@@ -1422,3 +1422,84 @@ export async function getHomepageFeedViewAll(
 
   return items
 }
+
+// A calendar edition includes every published launch, including paid products and
+// older records whose release date is represented by createdAt.
+export async function getLaunchEdition(week: string, page: number) {
+  const start = new Date(week)
+  const end = addUtcDaysDate(start, 7)
+  const size = HOMEPAGE_INITIAL_FEED_PAGE_SIZE
+  const [rows, dayCounts, planIds] = await Promise.all([
+    prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "Product"
+      WHERE status = 'published'
+        AND COALESCE("publishedAt", "createdAt") >= ${start}
+        AND COALESCE("publishedAt", "createdAt") < ${end}
+      ORDER BY COALESCE("publishedAt", "createdAt") DESC, id ASC
+      LIMIT ${size + 1} OFFSET ${(page - 1) * size}
+    `,
+    prisma.$queryRaw<{ day: string; count: number }[]>`
+      SELECT to_char(COALESCE("publishedAt", "createdAt"), 'YYYY-MM-DD') AS day, count(*)::int AS count
+      FROM "Product" WHERE status = 'published'
+        AND COALESCE("publishedAt", "createdAt") >= ${start}
+        AND COALESCE("publishedAt", "createdAt") < ${end}
+      GROUP BY day ORDER BY day DESC`,
+    getSponsoredPlacementPlanIds(),
+  ])
+  const ids = rows.slice(0, size).map((row) => row.id)
+  const products = await prisma.product.findMany({
+    where: buildPublicDiscoveryProductWhere({ id: { in: ids } }),
+    select: homepageFeedSelect,
+  })
+  const [items] = await buildFeedItemsFromProductGroups(
+    [products],
+    null,
+    new Set(planIds),
+  )
+  const byId = new Map(items.map((item) => [item.id, item]))
+  let preceding = 0
+  const calendar = dayCounts.map(({ day, count }) => {
+    const firstPage = Math.floor(preceding / size) + 1
+    preceding += count
+    return { day, page: firstPage }
+  })
+  return {
+    calendar,
+    items: ids.flatMap((id) => byId.get(id) ?? []),
+    hasMore: rows.length > size,
+  }
+}
+
+export async function getLatestLaunchDate(before = new Date()) {
+  const [latest] = await prisma.$queryRaw<{ date: Date }[]>`
+    SELECT COALESCE("publishedAt", "createdAt") AS date FROM "Product"
+    WHERE status = 'published' AND COALESCE("publishedAt", "createdAt") < ${before}
+    ORDER BY date DESC LIMIT 1`
+  return latest?.date ?? null
+}
+
+export async function getEditionPromotions(week: string) {
+  const now = new Date()
+  const planIds = await getSponsoredPlacementPlanIds()
+  if (!planIds.length) return []
+  // In-week paid launches already have sponsored rows on their publication day.
+  return prisma.product.findMany({
+    where: buildPublicDiscoveryProductWhere({
+      AND: [
+        buildActivePlacementPlanFilter(planIds, now),
+        {
+          NOT: buildReleaseWindowWhere({
+            gte: new Date(week),
+            lt: addUtcDaysDate(new Date(week), 7),
+          }),
+        },
+      ],
+    }),
+    orderBy: [
+      { planAssignedAt: { sort: "desc", nulls: "last" } },
+      { id: "asc" },
+    ],
+    select: { slug: true, name: true, tagline: true, logo: true },
+    take: HOMEPAGE_SPONSORED_LIMIT,
+  })
+}

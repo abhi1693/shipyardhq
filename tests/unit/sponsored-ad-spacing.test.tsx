@@ -11,7 +11,8 @@ import { BrowseRisingStars } from "@/components/templates/public/browse/BrowseRi
 import { TaxonomyProductGridFeed } from "@/components/templates/public/common/TaxonomyProductGridFeed"
 import { TaxonomyDetailPage } from "@/components/templates/public/common/TaxonomyDetailPage"
 import { PublicAdLayout } from "@/components/templates/public/common/PublicAdLayout"
-import { HomepageDropsInfiniteList } from "@/components/templates/public/homepage/homepage-client"
+import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdition"
+import { HomepageDiscoveryLayout } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
 import { DetailPromotionSlot } from "@/components/templates/public/products/detail/server-components"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 
@@ -253,29 +254,26 @@ describe("Single Carbon placement with sponsored products", () => {
   it("keeps multiple homepage launch sections free of Carbon placements", async () => {
     history.replaceState(null, "", "/")
     await render(
-      <>
-        <CarbonAd pathname="/" />
-        <HomepageDropsInfiniteList
-          initialItems={[
-            { ...product("paid"), isSponsored: true, categories: [] },
-            ...Array.from({ length: 6 }, (_, i) => ({
-              ...product(`today-${i}`),
-              categories: [],
-            })),
-            {
-              ...product("yesterday"),
-              createdAt: "2026-09-07T00:00:00Z",
-              categories: [],
-            },
+      <HomepageDiscoveryLayout
+        categories={[]}
+        sponsors={<aside>Weekly sponsors</aside>}
+      >
+        <LaunchEdition
+          items={[
+            { ...product("paid"), isSponsored: true },
+            ...Array.from({ length: 6 }, (_, i) => product(`today-${i}`)),
+            { ...product("yesterday"), createdAt: "2026-09-07T00:00:00Z" },
           ]}
-          initialHasMore={false}
-          initialNextPage={null}
-          pageSize={12}
-          launchPeriod={null}
-          referenceDateIso="2026-09-08T12:00:00Z"
+          page={1}
+          week="2026-09-07"
+          currentWeek="2026-09-07"
+          hasMore={false}
         />
-      </>,
+      </HomepageDiscoveryLayout>,
     )
+    expect(
+      container.querySelector(".edition-left [data-carbon-placement]"),
+    ).not.toBeNull()
     expect(
       container.querySelectorAll("[data-product-feed-section]").length,
     ).toBeGreaterThan(1)

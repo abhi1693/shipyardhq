@@ -10,10 +10,10 @@ export default function PublicHeaderAuth() {
       <div className="hidden items-center gap-3 lg:flex">
         <Button
           asChild
-          className="h-auto rounded-[4px] border-0 bg-black px-4 py-2 text-[12px] font-semibold leading-4 tracking-[0.05em] text-white shadow-none transition-transform hover:scale-95 hover:bg-black hover:brightness-100 hover:shadow-none active:brightness-100"
+          className="h-auto rounded-lg border-0 bg-[#173c4d] px-4 py-2 text-[12px] font-semibold leading-4 tracking-[0.05em] text-white shadow-none transition-transform hover:scale-95 hover:bg-[#204f63] hover:brightness-100 hover:shadow-none active:brightness-100"
         >
           <Link href={MEMBER_PRODUCTS_ADD_PATH} prefetch={false}>
-            Submit product
+            Submit a product
           </Link>
         </Button>
         <Button

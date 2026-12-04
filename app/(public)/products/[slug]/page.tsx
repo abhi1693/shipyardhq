@@ -10,10 +10,8 @@ import { JsonLdScript } from "next-seo"
 import { IconBrandChrome as ChromeIcon } from "@tabler/icons-react"
 import {
   Apple,
-  ArrowRight,
   BadgeCheck,
   Calendar,
-  ExternalLink,
   Globe,
   Laptop,
   Link as LinkIcon,
@@ -1276,7 +1274,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   )
 
   return (
-    <main className="min-h-screen bg-[#f8f9ff]">
+    <main className="min-h-screen bg-[#f6f8fa]">
       <CoreStructuredData
         scriptKeyPrefix={`product-${product.slug}`}
         webPage={{
@@ -1314,9 +1312,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         />
       ) : null}
       <ScrollReset triggerKey={product.slug} />
-      <PublicAdLayout pathname={`/products/${product.slug}`}>
-        <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-6">
-          <header className="mb-6 grid grid-cols-1 items-start gap-6 @[768px]/public-ad:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+      <PublicAdLayout
+        pathname={`/products/${product.slug}`}
+        beforeAd={
+          <header className="mx-auto w-full max-w-[1200px] px-4 pt-6 md:px-6 grid grid-cols-1 items-start gap-5 border-b border-[#dce5e8] pb-6 @[768px]/public-ad:grid-cols-[minmax(0,1fr)_auto] md:items-center">
             <div className="flex min-w-0 items-center gap-6">
               {product.logo ? (
                 <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#061d31] text-white md:h-20 md:w-20">
@@ -1337,7 +1336,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               )}
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-[32px] md:leading-10">
+                  <h1 className="text-3xl font-bold tracking-tight text-[#162e3b] md:text-[42px] md:leading-tight">
                     {product.name}
                   </h1>
                   {isVerified ? (
@@ -1379,9 +1378,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                   productSlug={product.slug}
                   trackWithBeacon={hasDirectWebsiteLink}
                   rel={websiteRel}
-                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-white px-6 text-sm font-semibold text-foreground transition hover:bg-muted/60 sm:flex-none"
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-[#173c4d] px-6 text-sm font-semibold text-white transition hover:bg-[#254f61] sm:flex-none"
                 >
-                  <ExternalLink className="h-4 w-4" aria-hidden />
                   Visit website
                 </ProductWebsiteLink>
               ) : null}
@@ -1390,7 +1388,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                   href={videoHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-white px-6 text-sm font-semibold text-foreground transition hover:bg-muted/60 sm:flex-none"
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-[#173c4d] px-6 text-sm font-semibold text-white transition hover:bg-[#254f61] sm:flex-none"
                 >
                   <PlayCircle className="h-4 w-4" aria-hidden />
                   Video
@@ -1404,7 +1402,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               />
             </div>
           </header>
-
+        }
+      >
+        <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-6">
           <div className="grid grid-cols-1 gap-6 @[1024px]/public-ad:grid-cols-12">
             <div className="flex min-w-0 flex-col gap-6 @[1024px]/public-ad:col-span-8">
               <ProductMediaGallery
@@ -1415,7 +1415,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               />
               <section className="rounded-xl border border-border bg-white p-6 shadow-sm">
                 <h2 className="mb-3 text-lg font-semibold text-foreground">
-                  The modern way to build with {product.name}.
+                  About {product.name}
                 </h2>
                 <ProductDescriptionCard description={product.description} />
                 {keywordTagItems.length ? (
@@ -1464,10 +1464,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                               {link.description}
                             </span>
                           </span>
-                          <ArrowRight
-                            className="mt-1 size-3.5 shrink-0 text-muted-foreground transition group-hover:text-[#0051d5]"
-                            aria-hidden
-                          />
                         </Link>
                       ))}
                     </div>
@@ -1477,12 +1473,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                     <details className="group mt-3">
                       <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-semibold text-muted-foreground transition hover:text-[#0051d5]">
                         <span>
-                          {`Show all research paths (${overflowInternalLinkCount})`}
+                          {`More research paths (${overflowInternalLinkCount})`}
                         </span>
-                        <ArrowRight
-                          className="size-3 transition group-open:rotate-90"
-                          aria-hidden
-                        />
                       </summary>
                       <div className="mt-3 grid gap-x-6 gap-y-4 border-t border-border pt-3 sm:grid-cols-2">
                         {overflowInternalLinkGroups.map((group) => (

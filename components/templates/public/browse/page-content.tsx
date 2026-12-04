@@ -97,10 +97,6 @@ export async function BrowsePageContent({
     hasActiveFilters,
   } = await getBrowsePagePayload(parsedFilters)
 
-  const launchedCount = categories.reduce(
-    (total, category) => total + (category._count?.products ?? 0),
-    0,
-  )
   const siteUrl = resolveSiteUrl()
   const itemList = {
     "@context": "https://schema.org",
@@ -136,16 +132,13 @@ export async function BrowsePageContent({
         query={normalizedFilters.query}
         categories={categories}
         useCases={useCases}
-        launchedCount={launchedCount}
       />
 
       <PublicAdLayout pathname={BROWSE_PATH}>
-        <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 gap-10 px-4 py-12 md:px-6 @[1024px]/public-ad:grid-cols-[minmax(0,1fr)_320px] xl:py-6">
+        <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 gap-6 px-4 py-6 md:px-6 @[1024px]/public-ad:grid-cols-[minmax(0,1fr)_320px] xl:py-6">
           <div className="min-w-0 space-y-12">
-            <BrowseRisingStars products={products} />
-
             <section>
-              <div className="mb-8 flex flex-col gap-4 border-b border-[#e2e8f0] pb-6 sm:flex-row sm:items-end sm:justify-between">
+              <div className="mb-4 flex flex-col gap-3 border-b border-[#e2e8f0] pb-3 sm:flex-row sm:items-end sm:justify-between">
                 <div className="space-y-2">
                   <div className="flex items-center gap-3">
                     <ListFilter
@@ -153,7 +146,7 @@ export async function BrowsePageContent({
                       aria-hidden
                     />
                     <h2 className="text-2xl font-bold tracking-tight text-[#061d31]">
-                      Fresh Finds
+                      Products
                     </h2>
                   </div>
                   <p className="text-sm text-[#43474c]">
@@ -202,6 +195,7 @@ export async function BrowsePageContent({
                 </div>
               )}
             </section>
+            <BrowseRisingStars products={products} />
           </div>
 
           <BrowseDiscoveryFilters

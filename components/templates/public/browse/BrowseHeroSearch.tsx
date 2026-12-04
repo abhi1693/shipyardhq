@@ -22,14 +22,12 @@ interface BrowseHeroSearchProps {
   query?: string
   categories: BrowseHeroCategory[]
   useCases: BrowseHeroUseCase[]
-  launchedCount: number
 }
 
 export function BrowseHeroSearch({
   query,
   categories,
   useCases,
-  launchedCount,
 }: BrowseHeroSearchProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -59,56 +57,51 @@ export function BrowseHeroSearch({
   }
 
   return (
-    <section className="bg-[#061d31] text-white">
-      <div className="mx-auto w-full max-w-[1240px] px-4 py-12 md:px-6 md:py-16 xl:py-12">
+    <section className="border-b border-[#dce5e8] bg-[#f6f8fa] text-[#162e3b]">
+      <div className="mx-auto w-full max-w-[1240px] px-4 py-8 md:px-6">
         <div className="max-w-3xl">
-          <div className="mb-4 flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-[#10b981]/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#10b981]">
-              Global Discovery
-            </span>
-            <span className="text-sm font-medium text-white/65">
-              {launchedCount.toLocaleString("en-US")} products ready to explore
-            </span>
-          </div>
-          <h1 className="max-w-2xl text-4xl font-black leading-tight text-white md:text-5xl">
-            What&apos;s the next big thing in tech?
+          <h1 className="text-4xl font-bold tracking-tight md:text-5xl">
+            Browse products
           </h1>
+          <p className="mt-2 text-sm text-[#526975]">
+            Find apps and tools by category, use case, or name.
+          </p>
           <form
             onSubmit={handleSubmit}
-            className="mt-8 flex flex-col gap-2 rounded-lg border border-white/15 bg-white/10 p-2 md:flex-row"
+            className="mt-5 flex gap-2 rounded-xl border border-[#cad8de] bg-white p-1.5"
           >
             <label className="relative min-w-0 flex-1">
               <span className="sr-only">Search products</span>
               <Search
-                className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-white/45"
+                className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#5b707c]"
                 aria-hidden="true"
               />
               <input
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                className="h-12 w-full rounded-md border-0 bg-transparent pl-12 pr-4 text-base text-white placeholder:text-white/45 focus:ring-2 focus:ring-[#10b981]"
+                className="h-12 w-full rounded-md border-0 bg-transparent pl-12 pr-4 text-base text-[#172f3d] placeholder:text-[#5b707c] focus:ring-2 focus:ring-[#10b981]"
                 placeholder="Search AI tools, analytics, infrastructure..."
                 type="search"
               />
             </label>
             <div className="flex gap-2">
-              <button className="h-12 rounded-md bg-[#10b981] px-6 text-sm font-extrabold text-white transition hover:bg-[#0ea371] active:scale-95">
-                Explore
+              <button className="h-12 rounded-md bg-[#173c4d] px-6 text-sm font-extrabold text-white transition hover:bg-[#254f61] active:scale-95">
+                Search
               </button>
             </div>
           </form>
           {trendingLinks.length ? (
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-white/45">
-                Trending
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#5b707c]">
+                Discover
               </span>
               {trendingLinks.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-sm font-semibold text-white transition hover:border-[#10b981] hover:bg-[#10b981]"
+                  className="rounded-full border border-[#d8e3e7] bg-white px-3 py-1 text-xs font-medium text-[#3f5b68] transition hover:border-[#10b981] hover:bg-[#edf4f6]"
                 >
-                  #{item.label}
+                  {item.label}
                 </Link>
               ))}
             </div>

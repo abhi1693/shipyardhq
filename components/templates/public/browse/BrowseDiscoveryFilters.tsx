@@ -435,6 +435,7 @@ export function BrowseDiscoveryFilters({
 }: BrowseDiscoveryFiltersProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const [expanded, setExpanded] = useState(false)
   const [categoryQuery, setCategoryQuery] = useState("")
   const [useCaseQuery, setUseCaseQuery] = useState("")
 
@@ -460,8 +461,20 @@ export function BrowseDiscoveryFilters({
   const navigate = (href: string) => router.push(href, { scroll: false })
 
   return (
-    <aside className="space-y-6 lg:sticky lg:top-24">
-      <section className="rounded-lg border border-[#e2e8f0] bg-white p-6">
+    <aside className="order-first self-start @[1024px]/public-ad:order-last">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls="browse-filter-options"
+        onClick={() => setExpanded(!expanded)}
+        className="rounded-lg border border-[#d5dfe4] bg-white px-4 py-2 text-sm font-semibold @[1024px]/public-ad:hidden"
+      >
+        {expanded ? "Hide filters" : "Show filters"}
+      </button>
+      <section
+        id="browse-filter-options"
+        className={`mt-3 rounded-lg border border-[#e2e8f0] bg-white p-6 @[1024px]/public-ad:mt-0 @[1024px]/public-ad:block ${expanded ? "block" : "hidden"}`}
+      >
         <div className="mb-6 flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.18em] text-[#43474c]">
             <ListFilter className="h-4 w-4 text-[#10b981]" aria-hidden />

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 
-import { ArrowUpRight, Handshake } from "lucide-react"
+import { Handshake } from "lucide-react"
 
 import { SquareImage } from "@/components/molecules/SquareImage"
 import { SponsorPromo } from "@/components/molecules/SponsorPromo"
@@ -100,10 +100,6 @@ export function PartnerSpotlightRotator({
                 {tagline ??
                   "Featured partner trusted by builders exploring Shipyard."}
               </span>
-            </span>
-            <span className="inline-flex h-9 w-fit items-center gap-2 rounded-lg bg-black px-4 text-sm font-semibold text-white transition-colors hover:bg-black/90">
-              View partner
-              <ArrowUpRight className="size-4" aria-hidden />
             </span>
           </a>
         </div>
