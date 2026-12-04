@@ -23,7 +23,7 @@ import {
 import { buildFaqStructuredData } from "@/lib/seo/faq"
 import { buildPageMetadata } from "@/lib/metadata"
 import { HOME_PATH, MEMBER_PRODUCTS_ADD_PATH, PRICING_PATH } from "@/lib/routes"
-import { resolveSiteUrl, siteConfig } from "@/lib/siteConfig"
+import { resolveSiteUrl } from "@/lib/siteConfig"
 import { BRAND_NAME } from "@/lib/brand"
 
 const PAGE_TITLE = "Pricing"
@@ -241,22 +241,15 @@ export default async function PricingPage() {
           id="weekly-sponsor"
           className="mx-auto max-w-6xl scroll-mt-20 px-4 sm:px-6"
         >
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#cbded0] bg-[#edf4ed] p-6 text-[#294a35]">
-            <div>
-              <h2 className="text-xl font-bold tracking-tight">
-                Sponsor a week on Shipyard
-              </h2>
-              <p className="mt-1 max-w-2xl text-sm">
-                Book the lead sponsor spot or a partner listing beside the
-                weekly launch feed. Contact us for dates and pricing.
-              </p>
-            </div>
-            <a
-              className="rounded-lg bg-[#315842] px-4 py-2 text-sm font-semibold text-white"
-              href={`mailto:${siteConfig.adminEmail}?subject=Weekly%20Shipyard%20sponsorship`}
-            >
-              Ask about a week
-            </a>
+          <div className="rounded-xl border border-[#cbded0] bg-[#edf4ed] p-6 text-[#294a35]">
+            <h2 className="text-xl font-bold tracking-tight">
+              Weekly sponsorships
+            </h2>
+            <p className="mt-1 max-w-2xl text-sm">
+              The lead sponsor appears beside the weekly launch feed. Additional
+              sponsors appear in the weekly partners list.
+            </p>
+            {/* TODO: Connect the weekly sponsor and partner placements to the payment provider. */}
           </div>
         </section>
 
