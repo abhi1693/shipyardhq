@@ -760,15 +760,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     ? "noopener sponsored"
     : "noopener noreferrer"
   const videoHref = normalizedVideoUrl
-  const leaderboardPoints =
-    typeof leaderboardScore?.score === "number" ? leaderboardScore.score : 0
   const leaderboardRank =
     typeof leaderboardScore?.rank === "number" ? leaderboardScore.rank : null
-  const hasMeaningfulLeaderboardMetrics = Boolean(
-    leaderboardScore && (leaderboardPoints > 0 || leaderboardRank !== null),
-  )
   const leaderboardPayload = {
-    points: leaderboardPoints,
     rank: leaderboardRank,
     available: Boolean(leaderboardScore),
   }
@@ -1510,33 +1504,16 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             </div>
 
             <aside className="flex min-w-0 flex-col gap-6 @[1024px]/public-ad:col-span-4">
-              {hasMeaningfulLeaderboardMetrics ? (
-                <section
-                  className={cn(
-                    "grid gap-3",
-                    leaderboardRank !== null ? "grid-cols-2" : "grid-cols-1",
-                  )}
-                >
-                  {leaderboardRank !== null ? (
-                    <div className="rounded-xl border border-border bg-white p-4 text-center shadow-sm">
-                      <span className="mb-1 block text-[11px] font-medium uppercase text-muted-foreground">
-                        Global rank
-                      </span>
-                      <span className="text-lg font-semibold text-foreground">
-                        #{numberFormatter.format(leaderboardRank)}
-                      </span>
-                    </div>
-                  ) : null}
-                  <div className="rounded-xl border border-border bg-white p-4 text-center shadow-sm">
-                    <span className="mb-1 block text-[11px] font-medium uppercase text-muted-foreground">
-                      Shipyard points
-                    </span>
-                    <span className="text-lg font-semibold text-emerald-700">
-                      {numberFormatter.format(leaderboardPoints)}
-                    </span>
-                  </div>
-                </section>
-              ) : null}
+              {leaderboardRank !== null && (
+                <div className="rounded-xl border border-border bg-white p-4 text-center shadow-sm">
+                  <span className="mb-1 block text-[11px] font-medium uppercase text-muted-foreground">
+                    Global rank
+                  </span>
+                  <span className="text-lg font-semibold text-foreground">
+                    #{numberFormatter.format(leaderboardRank)}
+                  </span>
+                </div>
+              )}
               {productDetailsCard}
               {productPromotionSlot}
               <section>

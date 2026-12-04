@@ -12,7 +12,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/atoms/tooltip"
-import { ProductScore } from "@/components/molecules/ProductScore"
 import { ProductCategoryPills } from "@/components/molecules/ProductCategoryPills"
 import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
 import { cn } from "@/lib/utils"
@@ -155,11 +154,6 @@ export function ProductFeedCard({
   })
   const hasBadges = resolvedBadges.length > 0
 
-  const scoreCount =
-    typeof item.scoreCount === "number" && Number.isFinite(item.scoreCount)
-      ? item.scoreCount
-      : null
-  const scoreLabel = "points"
   const logoSrc = isOptimizedImageSrc(item.logo) ? item.logo : null
   const logoFallback = item.name.slice(0, 1).toUpperCase()
   const cardContent = (
@@ -203,14 +197,6 @@ export function ProductFeedCard({
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:flex-nowrap sm:justify-end">
           {meta ? <span className="shrink-0">{meta}</span> : null}
-          {scoreCount !== null ? (
-            <ProductScore
-              count={scoreCount}
-              label={scoreLabel}
-              compact
-              className="border-border/50 bg-background px-3 py-1.5 text-xs shadow-none transition-colors"
-            />
-          ) : null}
         </div>
       </div>
       <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-2">

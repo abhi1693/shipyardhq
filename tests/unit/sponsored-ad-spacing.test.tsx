@@ -274,6 +274,10 @@ describe("Single Carbon placement with sponsored products", () => {
     expect(
       container.querySelector(".edition-left [data-carbon-placement]"),
     ).not.toBeNull()
+    expect(container.querySelector(".edition-row button")).toBeNull()
+    expect(container.querySelector(".edition-row")).not.toHaveTextContent(
+      /points|score/i,
+    )
     expect(
       container.querySelectorAll("[data-product-feed-section]").length,
     ).toBeGreaterThan(1)

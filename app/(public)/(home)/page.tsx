@@ -7,7 +7,6 @@ import {
   EditionLogo,
   LaunchEdition,
 } from "@/components/templates/public/homepage/LaunchEdition"
-import { HomepageVoteStateProvider } from "@/components/templates/public/homepage/homepage-client"
 import {
   getHomepageLaunchOfDay,
   getLatestLaunchDate,
@@ -234,19 +233,17 @@ async function EditionContent({ searchParams }: PageProps) {
         </aside>
       }
     >
-      <HomepageVoteStateProvider productIds={items.map((p) => p.id)}>
-        <LaunchEdition
-          items={items}
-          week={week}
-          currentWeek={currentWeek}
-          page={page}
-          hasMore={hasMore}
-          showcase={showcaseSlot}
-          calendar={calendar}
-          previousWeek={previousWeek}
-          promoted={inlinePartners}
-        />
-      </HomepageVoteStateProvider>
+      <LaunchEdition
+        items={items}
+        week={week}
+        currentWeek={currentWeek}
+        page={page}
+        hasMore={hasMore}
+        showcase={showcaseSlot}
+        calendar={calendar}
+        previousWeek={previousWeek}
+        promoted={inlinePartners}
+      />
     </HomepageDiscoveryLayout>
   )
 }

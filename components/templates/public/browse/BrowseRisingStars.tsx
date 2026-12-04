@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowUp, ImageIcon, TrendingUp } from "lucide-react"
+import { ImageIcon, TrendingUp } from "lucide-react"
 
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
@@ -72,7 +72,6 @@ export function BrowseRisingStars({ products }: BrowseRisingStarsProps) {
             ))
           : null}
         {risingProducts.map((product) => {
-          const score = Number(product.scoreCount)
           const isSponsored = Boolean(product.sponsored)
           const href = productCardPath(product.slug, { sponsored: isSponsored })
           return (
@@ -87,10 +86,6 @@ export function BrowseRisingStars({ products }: BrowseRisingStarsProps) {
               <div className="mb-4 flex items-start justify-between gap-4">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#e2e8f0] bg-[#f8fafc]">
                   <ProductLogo product={product} />
-                </span>
-                <span className="flex cursor-pointer items-center gap-1 text-sm font-bold text-[#10b981]">
-                  <ArrowUp className="h-4 w-4" aria-hidden />
-                  {score.toLocaleString("en-US")}
                 </span>
               </div>
               <h3 className="truncate text-lg font-bold text-[#061d31] transition group-hover:text-[#0051d5]">

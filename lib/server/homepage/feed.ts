@@ -1431,11 +1431,18 @@ export async function getLaunchEdition(week: string, page: number) {
   const size = HOMEPAGE_INITIAL_FEED_PAGE_SIZE
   const [rows, dayCounts, planIds] = await Promise.all([
     prisma.$queryRaw<{ id: string }[]>`
-      SELECT id FROM "Product"
-      WHERE status = 'published'
-        AND COALESCE("publishedAt", "createdAt") >= ${start}
-        AND COALESCE("publishedAt", "createdAt") < ${end}
-      ORDER BY COALESCE("publishedAt", "createdAt") DESC, id ASC
+      SELECT p.id
+      FROM "Product" p
+      LEFT JOIN "LeaderboardRun" board
+        ON board."periodStart" = date_trunc('month', COALESCE(p."publishedAt", p."createdAt"))
+        AND board."periodEnd" = board."periodStart" + interval '1 month'
+      LEFT JOIN "ProductLeaderboardScore" standing
+        ON standing."runId" = board.id AND standing."productId" = p.id
+      WHERE p.status = 'published'
+        AND COALESCE(p."publishedAt", p."createdAt") >= ${start}
+        AND COALESCE(p."publishedAt", p."createdAt") < ${end}
+      ORDER BY COALESCE(p."publishedAt", p."createdAt")::date DESC,
+        standing.rank ASC NULLS LAST, COALESCE(p."publishedAt", p."createdAt") DESC, p.id ASC
       LIMIT ${size + 1} OFFSET ${(page - 1) * size}
     `,
     prisma.$queryRaw<{ day: string; count: number }[]>`
@@ -1451,12 +1458,21 @@ export async function getLaunchEdition(week: string, page: number) {
     where: buildPublicDiscoveryProductWhere({ id: { in: ids } }),
     select: homepageFeedSelect,
   })
-  const [items] = await buildFeedItemsFromProductGroups(
-    [products],
-    null,
-    new Set(planIds),
+  const now = new Date()
+  const eligiblePlans = new Set(planIds)
+  const byId = new Map(
+    products.map((product) => {
+      const item = mapProductToFeedItem(
+        product,
+        new Set(),
+        now,
+        undefined,
+        undefined,
+        eligiblePlans,
+      )
+      return [product.id, item] as const
+    }),
   )
-  const byId = new Map(items.map((item) => [item.id, item]))
   let preceding = 0
   const calendar = dayCounts.map(({ day, count }) => {
     const firstPage = Math.floor(preceding / size) + 1

@@ -34,11 +34,6 @@ export function BrowseProductRow({ product }: { product: ProductCardItem }) {
   const isSponsored = Boolean(product.sponsored ?? product.isSponsored)
   const href = productCardPath(product.slug, { sponsored: isSponsored })
   const redirectsToWebsite = isSponsored
-  const score =
-    typeof product.scoreCount === "number" &&
-    Number.isFinite(product.scoreCount)
-      ? product.scoreCount
-      : null
   const category = product.categories?.[0]
 
   return (
@@ -88,14 +83,6 @@ export function BrowseProductRow({ product }: { product: ProductCardItem }) {
           {category.name}
         </Link>
       ) : null}
-      {score !== null && (
-        <span
-          className="text-xs tabular-nums text-[#596d77]"
-          aria-label={`Score ${score}`}
-        >
-          {score.toLocaleString("en-US")}
-        </span>
-      )}
     </article>
   )
 }

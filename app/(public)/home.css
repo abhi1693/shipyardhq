@@ -263,8 +263,7 @@
   overflow-wrap: anywhere;
 }
 .edition-meta,
-.sponsor-label,
-.edition-row .edition-vote {
+.sponsor-label {
   position: relative;
 }
 .edition-meta {
@@ -280,26 +279,6 @@
   padding: 3px 6px;
   font-size: 11px;
   font-weight: 650;
-}
-.edition-row .edition-vote {
-  border: 1px solid #dce5e8;
-  background: #ffffffb8;
-  color: #48616e;
-  box-shadow: none;
-  font-size: 11px;
-  gap: 2px;
-  border-radius: 7px;
-  padding: 4px;
-  min-width: 32px;
-  min-height: 32px;
-}
-.edition-vote[aria-pressed="true"] {
-  color: #075b72;
-  background: #dbeef2;
-}
-.edition-vote > span:first-child {
-  background: transparent;
-  color: inherit;
 }
 .edition-pagination {
   display: flex;

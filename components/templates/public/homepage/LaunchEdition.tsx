@@ -1,7 +1,6 @@
 import { Fragment } from "react"
 import Link from "next/link"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
-import { HomepageUpvoteButton } from "./homepage-client"
 import { editionDate, editionEnd, editionPath } from "@/lib/homepage/edition"
 import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
 import { BROWSE_PATH, categoryPath, productCardPath } from "@/lib/routes"
@@ -31,12 +30,7 @@ type EditionItem = Pick<
   HomepageFeedItem,
   "id" | "slug" | "name" | "tagline" | "logo" | "categories" | "createdAt"
 > &
-  Partial<
-    Pick<
-      HomepageFeedItem,
-      "publishedAt" | "isSponsored" | "scoreCount" | "isVoted" | "variant"
-    >
-  >
+  Partial<Pick<HomepageFeedItem, "publishedAt" | "isSponsored" | "variant">>
 
 export function LaunchEdition({
   items,
@@ -161,13 +155,6 @@ export function LaunchEdition({
                         </Link>
                       ) : null}
                     </div>
-                    <HomepageUpvoteButton
-                      productId={product.id}
-                      productSlug={product.slug}
-                      initialCount={product.scoreCount}
-                      initialUpvoted={product.isVoted}
-                      className="edition-vote"
-                    />
                   </article>
                   {slot && (
                     <article className="edition-row" data-sponsored="true">
