@@ -39,7 +39,6 @@ import { cn } from "@/lib/utils"
 
 type LeaderboardListItem = ProductCardBase & {
   rank: number
-  scoreCount: number
 }
 
 function formatBadgeLabel(value: string) {
@@ -205,7 +204,6 @@ function LeaderboardProductCard({ item }: { item: LeaderboardListItem }) {
               <LeaderboardUpvoteButton
                 productSlug={item.slug}
                 productName={item.name}
-                scoreCount={item.scoreCount}
               />
             </div>
           </div>
@@ -294,16 +292,9 @@ export async function LeaderboardPageContent({
         priorityPlanIds,
         placementNow: now,
       })
-      if (typeof base.scoreCount !== "number") {
-        throw new Error(
-          `Leaderboard product ${base.slug} is missing scoreCount`,
-        )
-      }
-
       return {
         ...base,
         rank: index + 1,
-        scoreCount: base.scoreCount,
         interest: interestMap.get(base.id) ?? null,
       }
     },

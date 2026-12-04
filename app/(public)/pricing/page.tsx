@@ -1,7 +1,6 @@
-import Link from "next/link"
 import { Suspense } from "react"
 import { JsonLdScript } from "next-seo"
-import { BarChart3, Megaphone, Pin, Sparkles } from "lucide-react"
+import { BarChart3, Megaphone, Pin } from "lucide-react"
 
 import {
   PRICING_FAQS,
@@ -15,12 +14,9 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/atoms/accordion"
-import { Button } from "@/components/atoms/button"
 import { Image } from "@/components/atoms/image"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
-import { PublicBuilderCountMessage } from "@/components/templates/public/common/PublicBuilderCountMessage"
 import {
-  FreeLaunchDeliverable,
   PricingFinalCta,
   PricingMobileStickyCta,
 } from "@/components/organisms/PricingConversionJourney"
@@ -214,64 +210,21 @@ export default async function PricingPage() {
         <JsonLdScript data={faqStructuredData} scriptKey="pricing-faq-jsonld" />
       ) : null}
 
-      <main className="overflow-hidden bg-[#f8f9ff] text-[#0b1c30]">
-        <section className="relative mx-auto max-w-[1200px] px-4 pb-12 pt-12 text-center sm:px-6 sm:pb-16 sm:pt-20">
-          <div
-            className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-80 bg-[radial-gradient(ellipse_at_top,#dce9ff_0%,rgba(248,249,255,0)_68%)] opacity-80"
-            aria-hidden
-          />
-
-          <div className="relative z-10">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#0051d5]/10 bg-[#EFF6FF] px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-[#0051d5] sm:mb-6">
-              <Sparkles className="size-4" aria-hidden />
-              <PublicBuilderCountMessage />
-            </div>
-
-            <h1 className="mx-auto max-w-3xl text-3xl font-bold leading-10 text-black sm:text-5xl sm:leading-[1.1] md:text-[56px]">
-              Turn your launch into measurable discovery.
-            </h1>
-            <p className="mx-auto mt-4 max-w-2xl text-base leading-6 text-[#43474c] sm:text-lg sm:leading-7">
-              Publish free, earn product visits, track website clicks, and buy
-              extra reach only when the timing is right.
-            </p>
-
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:flex sm:items-center sm:justify-center">
-              <Button
-                asChild
-                className="h-auto w-full rounded-lg border-0 bg-black px-3 py-3 text-base font-semibold text-white shadow-none hover:bg-black/90 sm:w-auto sm:px-8 sm:text-lg"
-              >
-                <Link href={MEMBER_PRODUCTS_ADD_PATH} prefetch={false}>
-                  Launch free
-                </Link>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                className="h-auto w-full rounded-lg border-[#E2E8F0] bg-white px-3 py-3 text-base font-semibold text-black shadow-none hover:bg-[#eff4ff] sm:w-auto sm:px-8 sm:text-lg"
-              >
-                <Link href="#plans">Compare plans</Link>
-              </Button>
-            </div>
-
-            <FreeLaunchDeliverable />
-          </div>
-        </section>
-
+      <main className="bg-[#f6f8fa] text-[#162e3b]">
         <section
           id="plans"
-          className="bg-[#eff4ff] px-4 py-20 sm:px-6 md:py-24"
+          className="mx-auto max-w-[1200px] scroll-mt-16 px-4 py-10 sm:px-6"
         >
-          <div className="mx-auto max-w-[1200px]">
-            <div className="mb-12 text-center md:mb-16">
-              <h2 className="text-3xl font-bold leading-10 text-black">
-                Launch placements
-              </h2>
-              <p className="mt-3 text-sm leading-5 text-[#43474c]">
-                Compare Free, Featured, and Pro together. Pay once by default,
-                or keep your placement running.
+          <div>
+            <header className="mx-auto mb-6 max-w-2xl text-center">
+              <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
+                Promote your launch.
+              </h1>
+              <p className="mt-3 text-base text-[#506673]">
+                Compare where your product appears with a Featured or Pro launch
+                placement.
               </p>
-            </div>
-
+            </header>
             <Suspense
               fallback={<PricingPlansSkeleton withSectionWrapper={false} />}
             >
@@ -284,16 +237,31 @@ export default async function PricingPage() {
           </div>
         </section>
 
+        <section
+          id="weekly-sponsor"
+          className="mx-auto max-w-6xl scroll-mt-20 px-4 sm:px-6"
+        >
+          <div className="rounded-xl border border-[#cbded0] bg-[#edf4ed] p-6 text-[#294a35]">
+            <h2 className="text-xl font-bold tracking-tight">
+              Weekly sponsorships
+            </h2>
+            <p className="mt-1 max-w-2xl text-sm">
+              The lead sponsor appears beside the weekly launch feed. Additional
+              sponsors appear in the weekly partners list.
+            </p>
+            {/* TODO: Connect the weekly sponsor and partner placements to the payment provider. */}
+          </div>
+        </section>
+
         <section className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6 md:py-24">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2">
             <div>
               <h2 className="text-3xl font-bold leading-10 text-black">
-                Where does the budget go?
+                What your placement includes
               </h2>
               <p className="mt-4 max-w-xl text-base leading-6 text-[#43474c]">
-                We prioritize ROI for makers. Every placement is designed to put
-                your product in front of discovery-ready builders and
-                operator-fans.
+                Compare placement windows and use your product analytics to see
+                which visits turn into website clicks.
               </p>
 
               <div className="mt-10 space-y-8">
@@ -319,7 +287,7 @@ export default async function PricingPage() {
               </div>
             </div>
 
-            <div className="relative overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl">
+            <div className="relative overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
               <Image
                 src={PRICING_DASHBOARD_IMAGE_URL}
                 alt="Product analytics dashboard preview with line charts and launch growth metrics."
@@ -332,7 +300,7 @@ export default async function PricingPage() {
           </div>
         </section>
 
-        <section className="bg-[#eff4ff] px-4 py-20 sm:px-6 md:py-24">
+        <section className="bg-[#edf2f4] px-4 py-20 sm:px-6 md:py-24">
           <div className="mx-auto max-w-2xl">
             <div className="mb-12 text-center md:mb-16">
               <h2 className="text-3xl font-bold leading-10 text-black">FAQ</h2>

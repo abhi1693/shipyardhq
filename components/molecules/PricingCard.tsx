@@ -11,7 +11,7 @@ import {
 import { Badge } from "@/components/atoms/badge"
 import { Button } from "@/components/atoms/button"
 import clsx from "clsx"
-import { IconAnchor, IconArrowUpRight, IconBolt } from "@tabler/icons-react"
+import { IconAnchor, IconBolt } from "@tabler/icons-react"
 import { PricingFeature } from "@/components/molecules/PricingFeature"
 import { MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
 import { formatPricingOfferPrice } from "@/lib/pricing/offer"
@@ -94,25 +94,50 @@ export function PricingCard({
       }))
 
   if (variant === "placement") {
+    if (isFree) {
+      return (
+        <article className="col-span-full flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#d5e0e4] bg-white px-6 py-5">
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight">{name}</h2>
+            <p className="mt-1 text-sm text-[#526773]">
+              A permanent product page, standard directory listing, and basic
+              analytics.
+            </p>
+          </div>
+          {ctaSlot ?? (
+            <a
+              href={ctaHref}
+              className="rounded-lg border border-[#d1dee2] px-4 py-2 text-sm font-semibold"
+            >
+              {ctaLabel}
+            </a>
+          )}
+        </article>
+      )
+    }
+    const hasShowcase = features.some(
+      (f) => f.enabled && f.key === "homepageLaunch",
+    )
+    const hasSponsoredRow = features.some(
+      (f) => f.enabled && f.key === "sponsoredProducts",
+    )
     const isPro = /pro/i.test(name)
     const accentClassName = isRecommended
-      ? "text-[#16a34a]"
+      ? "text-[#3d674b]"
       : isPro
         ? "text-black"
-        : "text-[#0051d5]"
+        : "text-[#375d6b]"
     const checkClassName = isRecommended
-      ? "text-[#16a34a]"
+      ? "text-[#3d674b]"
       : isPro
         ? "text-black"
-        : "text-[#0051d5]"
+        : "text-[#375d6b]"
 
     return (
       <Card
         className={clsx(
-          "relative flex h-full min-h-0 flex-col overflow-visible rounded-2xl border bg-white/80 p-0 shadow-none backdrop-blur transition-all duration-200 hover:-translate-y-1 hover:shadow-[0px_4px_12px_rgba(0,0,0,0.05)] lg:min-h-[34rem]",
-          isRecommended
-            ? "z-10 border-2 border-[#16a34a] bg-white shadow-xl md:scale-[1.03]"
-            : "border-[#E2E8F0]",
+          "relative flex h-full min-h-0 flex-col rounded-xl border bg-white p-0 shadow-none",
+          isRecommended ? "border-[#abcab4] bg-[#f6faf6]" : "border-[#E2E8F0]",
         )}
       >
         {isRecommended && !isFree ? (
@@ -122,7 +147,7 @@ export function PricingCard({
           </div>
         ) : null}
 
-        <CardHeader className="space-y-6 p-8 pb-0">
+        <CardHeader className="space-y-4 px-6 pt-6 pb-0">
           <div>
             <CardTitle className="text-lg font-semibold leading-6 text-black">
               {name}
@@ -156,13 +181,8 @@ export function PricingCard({
               ) : null}
             </div>
             {hasDiscount && formattedDiscount ? (
-              <span className="inline-flex w-fit items-center rounded-full border border-[#16a34a]/25 bg-[#16a34a]/10 px-2 py-0.5 text-xs font-semibold text-[#16a34a]">
+              <span className="inline-flex w-fit items-center rounded-full border border-[#16a34a]/25 bg-[#16a34a]/10 px-2 py-0.5 text-xs font-semibold text-[#3d674b]">
                 Save {formattedDiscount}%
-              </span>
-            ) : null}
-            {isFree ? (
-              <span className="inline-flex w-fit items-center rounded-full bg-[#EFF6FF] px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.08em] text-[#0051d5]">
-                Starter
               </span>
             ) : null}
             {boostLabel ? (
@@ -179,7 +199,35 @@ export function PricingCard({
           </div>
         </CardHeader>
 
-        <CardContent className="flex flex-1 flex-col p-8 pt-6">
+        <CardContent className="flex flex-1 flex-col px-6 pb-6 pt-4">
+          {(hasShowcase || hasSponsoredRow) && (
+            <div
+              className={clsx(
+                "mb-4 rounded-lg border px-4 py-3",
+                hasShowcase
+                  ? "border-[#d3e1d9] bg-[#eff5f0]"
+                  : "border-[#e1d1e5] bg-linear-to-r from-[#fbf8fc] to-[#f0e3f4]",
+              )}
+            >
+              <p className="text-xs font-semibold text-[#526773]">
+                {hasShowcase
+                  ? "Eligible showcase preview"
+                  : "Homepage feed preview"}
+              </p>
+              <div className="mt-2 flex items-center gap-3">
+                <IconAnchor
+                  aria-hidden
+                  className="size-9 rounded-lg bg-white p-2 text-[#425767]"
+                />
+                <span className="flex-1 text-base font-semibold">
+                  Your product
+                </span>
+                <span className="text-xs font-medium">
+                  {hasShowcase ? "Showcase" : "Sponsored"}
+                </span>
+              </div>
+            </div>
+          )}
           <div className="border-t border-[#E2E8F0] pt-6">
             <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#74777d]">
               Where you appear & what you get
@@ -190,7 +238,7 @@ export function PricingCard({
               </p>
             ) : null}
           </div>
-          <ul className="flex-1 space-y-4 border-t border-[#E2E8F0] pt-6">
+          <ul className="flex-1 space-y-2 border-t border-[#E2E8F0] pt-6">
             {displayedOfferItems.map((item) => (
               <li
                 key={item.id}
@@ -228,9 +276,6 @@ export function PricingCard({
               >
                 <a href={ctaHref}>
                   <span className="min-w-0">{ctaLabel}</span>
-                  {!isFree && (
-                    <IconArrowUpRight className="size-4 transition-transform group-hover:translate-x-1" />
-                  )}
                 </a>
               </Button>
             )}
@@ -343,9 +388,6 @@ export function PricingCard({
             >
               <a href={ctaHref}>
                 <span className="min-w-0">{ctaLabel}</span>
-                {!isFree && (
-                  <IconArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                )}
               </a>
             </Button>
           )}

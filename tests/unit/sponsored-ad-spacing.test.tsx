@@ -7,11 +7,12 @@ import { getProductFeedPage } from "@/actions/public/products/feedPage"
 import { getPartnerSpotlightProducts } from "@/actions/public/products/featured"
 import { BrowseProductRows } from "@/components/templates/public/browse/BrowseProductRows"
 import { BrowseProductRowsClient } from "@/components/templates/public/browse/BrowseProductRowsClient"
-import { BrowseRisingStars } from "@/components/templates/public/browse/BrowseRisingStars"
+import { BrowseSidebar } from "@/components/templates/public/browse/BrowseSidebar"
 import { TaxonomyProductGridFeed } from "@/components/templates/public/common/TaxonomyProductGridFeed"
 import { TaxonomyDetailPage } from "@/components/templates/public/common/TaxonomyDetailPage"
 import { PublicAdLayout } from "@/components/templates/public/common/PublicAdLayout"
-import { HomepageDropsInfiniteList } from "@/components/templates/public/homepage/homepage-client"
+import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdition"
+import { HomepageDiscoveryLayout } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
 import { DetailPromotionSlot } from "@/components/templates/public/products/detail/server-components"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 
@@ -182,8 +183,7 @@ describe("Single Carbon placement with sponsored products", () => {
     ]
     await render(
       <>
-        <CarbonAd pathname="/browse" />
-        <BrowseRisingStars products={products} />
+        <BrowseSidebar lead={null} />
         <BrowseProductRows products={products} />
       </>,
     )
@@ -191,6 +191,11 @@ describe("Single Carbon placement with sponsored products", () => {
       1,
     )
     expect(container.querySelectorAll("script")).toHaveLength(1)
+    expect(
+      container.querySelector(
+        ".browse-weekly + .browse-carbon [data-carbon-placement]",
+      ),
+    ).not.toBeNull()
     expect(
       container.querySelector('a[href="/r/sponsored/paid"]'),
     ).not.toBeNull()
@@ -234,7 +239,15 @@ describe("Single Carbon placement with sponsored products", () => {
       )
       const script = container.querySelector("script")
       expect(script).not.toBeNull()
-      await loadNextPage()
+      if (kind === "browse") {
+        const button = container.querySelector<HTMLButtonElement>(
+          ".browse-pagination button",
+        )!
+        expect(button).toHaveTextContent("Load more")
+        await act(async () => button.click())
+      } else {
+        await loadNextPage()
+      }
       expect(
         container.querySelector('a[href="/r/sponsored/paid"]'),
       ).not.toBeNull()
@@ -253,28 +266,29 @@ describe("Single Carbon placement with sponsored products", () => {
   it("keeps multiple homepage launch sections free of Carbon placements", async () => {
     history.replaceState(null, "", "/")
     await render(
-      <>
-        <CarbonAd pathname="/" />
-        <HomepageDropsInfiniteList
-          initialItems={[
-            { ...product("paid"), isSponsored: true, categories: [] },
-            ...Array.from({ length: 6 }, (_, i) => ({
-              ...product(`today-${i}`),
-              categories: [],
-            })),
-            {
-              ...product("yesterday"),
-              createdAt: "2026-09-07T00:00:00Z",
-              categories: [],
-            },
+      <HomepageDiscoveryLayout
+        categories={[]}
+        sponsors={<aside>Weekly sponsors</aside>}
+      >
+        <LaunchEdition
+          items={[
+            { ...product("paid"), isSponsored: true },
+            ...Array.from({ length: 6 }, (_, i) => product(`today-${i}`)),
+            { ...product("yesterday"), createdAt: "2026-09-07T00:00:00Z" },
           ]}
-          initialHasMore={false}
-          initialNextPage={null}
-          pageSize={12}
-          launchPeriod={null}
-          referenceDateIso="2026-09-08T12:00:00Z"
+          page={1}
+          week="2026-09-07"
+          currentWeek="2026-09-07"
+          hasMore={false}
         />
-      </>,
+      </HomepageDiscoveryLayout>,
+    )
+    expect(
+      container.querySelector(".edition-left [data-carbon-placement]"),
+    ).not.toBeNull()
+    expect(container.querySelector(".edition-row button")).toBeNull()
+    expect(container.querySelector(".edition-row")).not.toHaveTextContent(
+      /points|score/i,
     )
     expect(
       container.querySelectorAll("[data-product-feed-section]").length,

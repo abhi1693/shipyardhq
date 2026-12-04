@@ -1,6 +1,3 @@
-import { Handshake } from "lucide-react"
-
-import { Button } from "@/components/atoms/button"
 import { SquareImage } from "@/components/molecules/SquareImage"
 import { isOptimizedImageSrc } from "@/lib/images/sources"
 
@@ -26,16 +23,13 @@ export function PartnerSpotlight({
   return (
     <div
       data-partner-spotlight
-      className="fixed bottom-0 left-0 z-[60] w-full border-t border-white/10 bg-[#213145] text-white shadow-2xl"
+      className="fixed bottom-0 left-0 z-[60] w-full border-t border-[#cdded2] bg-[#f0f6f1] text-[#203b2c]"
     >
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
+      <div className="mx-auto flex h-12 max-w-[1200px] items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-4 sm:gap-6">
-          <div className="flex shrink-0 items-center gap-2 sm:border-r sm:border-white/20 sm:pr-6">
-            <Handshake className="size-5 text-[#C0FF00]" aria-hidden />
-            <span className="hidden text-[11px] font-bold uppercase tracking-[0.18em] sm:inline">
-              Partner Spotlight
-            </span>
-          </div>
+          <span className="text-xs font-semibold text-[#516959]">
+            Partner Spotlight
+          </span>
           <span className="hidden h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white/95 p-1 sm:flex">
             {logoSrc ? (
               <SquareImage
@@ -55,27 +49,17 @@ export function PartnerSpotlight({
           <a
             href={href}
             target="_blank"
-            rel="noopener noreferrer"
-            className="min-w-0 truncate text-sm font-semibold text-white/90 hover:text-white hover:underline"
+            rel="sponsored noopener noreferrer"
+            className="min-w-0 truncate text-sm font-semibold text-[#243f30] hover:text-[#132a1c] hover:underline"
           >
             <span>{product.name}</span>
             {tagline ? (
-              <span className="hidden font-normal text-white/70 lg:inline">
+              <span className="hidden font-normal text-[#516959] lg:inline">
                 {": "}
                 {tagline}
               </span>
             ) : null}
           </a>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <Button
-            asChild
-            className="h-9 rounded-full border-0 bg-[#C0FF00] px-4 text-xs font-bold uppercase tracking-[0.05em] text-black hover:bg-[#C0FF00]/90 sm:px-6"
-          >
-            <a href={href} target="_blank" rel="noopener noreferrer">
-              View Partner
-            </a>
-          </Button>
         </div>
       </div>
     </div>

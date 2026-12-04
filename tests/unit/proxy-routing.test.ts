@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   hasSeoQueryNoindexParams,
+  isDocumentRead,
   resolveSitemapChunkRewritePath,
   shouldRunClerkMiddleware,
 } from "@/lib/proxy-routing"
@@ -56,5 +57,16 @@ describe("proxy routing", () => {
       false,
     )
     expect(hasSeoQueryNoindexParams(new URLSearchParams("sort="))).toBe(false)
+  })
+})
+
+describe("document content negotiation", () => {
+  it.each([
+    ["GET", "", true],
+    ["HEAD", "", true],
+    ["GET", "1", false],
+    ["POST", "", false],
+  ] as const)("classifies %s requests with RSC=%s", (method, rsc, expected) => {
+    expect(isDocumentRead(method, new Headers({ rsc }))).toBe(expected)
   })
 })
