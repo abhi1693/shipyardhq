@@ -24,7 +24,7 @@ function ProductLogo({ product }: { product: ProductCardItem }) {
       src={product.logo}
       name={product.name}
       fill
-      sizes="56px"
+      sizes="44px"
       className="object-cover"
     />
   )
@@ -38,10 +38,12 @@ export function BrowseProductRow({ product }: { product: ProductCardItem }) {
 
   return (
     <article
-      className={`group flex items-center gap-3 border-b border-[#e1e7ea] px-4 py-4 last:border-b-0 ${isSponsored ? "bg-linear-to-r from-white to-[#f1e5f4]" : "bg-white hover:bg-[#f9fbfc]"}`}
+      className="browse-row group"
+      data-sponsored={isSponsored || undefined}
     >
       <Link
         href={href}
+        aria-label={product.name}
         prefetch={redirectsToWebsite ? false : undefined}
         target={redirectsToWebsite ? "_blank" : undefined}
         rel={redirectsToWebsite ? "noopener noreferrer sponsored" : undefined}
@@ -58,7 +60,7 @@ export function BrowseProductRow({ product }: { product: ProductCardItem }) {
             rel={
               redirectsToWebsite ? "noopener noreferrer sponsored" : undefined
             }
-            className="truncate text-base font-semibold text-[#061d31] transition group-hover:text-[#0051d5]"
+            className="truncate text-base font-bold text-[#061d31] transition group-hover:text-[#1e5766]"
           >
             {product.name}
           </Link>

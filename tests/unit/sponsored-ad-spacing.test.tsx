@@ -7,7 +7,7 @@ import { getProductFeedPage } from "@/actions/public/products/feedPage"
 import { getPartnerSpotlightProducts } from "@/actions/public/products/featured"
 import { BrowseProductRows } from "@/components/templates/public/browse/BrowseProductRows"
 import { BrowseProductRowsClient } from "@/components/templates/public/browse/BrowseProductRowsClient"
-import { BrowseRisingStars } from "@/components/templates/public/browse/BrowseRisingStars"
+import { BrowseSidebar } from "@/components/templates/public/browse/BrowseSidebar"
 import { TaxonomyProductGridFeed } from "@/components/templates/public/common/TaxonomyProductGridFeed"
 import { TaxonomyDetailPage } from "@/components/templates/public/common/TaxonomyDetailPage"
 import { PublicAdLayout } from "@/components/templates/public/common/PublicAdLayout"
@@ -183,8 +183,7 @@ describe("Single Carbon placement with sponsored products", () => {
     ]
     await render(
       <>
-        <CarbonAd pathname="/browse" />
-        <BrowseRisingStars products={products} />
+        <BrowseSidebar lead={null} />
         <BrowseProductRows products={products} />
       </>,
     )
@@ -192,6 +191,11 @@ describe("Single Carbon placement with sponsored products", () => {
       1,
     )
     expect(container.querySelectorAll("script")).toHaveLength(1)
+    expect(
+      container.querySelector(
+        ".browse-weekly + .browse-carbon [data-carbon-placement]",
+      ),
+    ).not.toBeNull()
     expect(
       container.querySelector('a[href="/r/sponsored/paid"]'),
     ).not.toBeNull()
@@ -235,7 +239,15 @@ describe("Single Carbon placement with sponsored products", () => {
       )
       const script = container.querySelector("script")
       expect(script).not.toBeNull()
-      await loadNextPage()
+      if (kind === "browse") {
+        const button = container.querySelector<HTMLButtonElement>(
+          ".browse-pagination button",
+        )!
+        expect(button).toHaveTextContent("Load more")
+        await act(async () => button.click())
+      } else {
+        await loadNextPage()
+      }
       expect(
         container.querySelector('a[href="/r/sponsored/paid"]'),
       ).not.toBeNull()

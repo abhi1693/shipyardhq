@@ -60,3 +60,9 @@ export function hasSeoQueryNoindexParams(searchParams: URLSearchParams) {
     searchParams.getAll(key).some((value) => value.trim().length > 0),
   )
 }
+
+// HTML/Markdown negotiation applies to document reads, not Server Actions or
+// the React Server Component requests made during client-side navigation.
+export function isDocumentRead(method: string, headers: Headers) {
+  return (method === "GET" || method === "HEAD") && headers.get("rsc") !== "1"
+}

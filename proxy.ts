@@ -11,6 +11,7 @@ import { MEMBER_BASE_PATH } from "@/lib/routes"
 import {
   hasSeoQueryNoindexParams,
   isMemberPath,
+  isDocumentRead,
   resolveSitemapChunkRewritePath,
   shouldRunClerkMiddleware,
 } from "@/lib/proxy-routing"
@@ -141,7 +142,7 @@ async function rewriteMissingProductRequest(req: NextRequest) {
 }
 
 function isPublicDocumentRequest(req: NextRequest) {
-  if (req.method !== "GET" && req.method !== "HEAD") {
+  if (!isDocumentRead(req.method, req.headers)) {
     return false
   }
 
@@ -221,7 +222,9 @@ export default async function proxy(req: NextRequest, event: NextFetchEvent) {
   }
 
   const url = new URL(req.url)
-  const dualmarkResponse = await handleDualmarkMiddleware(req)
+  const dualmarkResponse = isDocumentRead(req.method, req.headers)
+    ? await handleDualmarkMiddleware(req)
+    : NextResponse.next()
   if (
     dualmarkResponse.status !== 200 ||
     dualmarkResponse.headers.has("x-middleware-rewrite")

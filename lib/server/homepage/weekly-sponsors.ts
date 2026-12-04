@@ -1,3 +1,5 @@
+import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
+import { weekOf } from "@/lib/homepage/edition"
 import prisma from "@/lib/prisma"
 import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
 
@@ -32,4 +34,11 @@ export async function getWeeklySponsors(week: string) {
     lead: bySlug.get(slugs[0]) ?? null,
     partners: slugs.slice(1).flatMap((slug) => bySlug.get(slug) ?? []),
   }
+}
+
+export async function getCurrentWeeklyLead() {
+  "use cache"
+  applyCache([TAGS.homepage, TAGS.products], DEFAULT_TTL.fast)
+  const { lead } = await getWeeklySponsors(weekOf(new Date()))
+  return lead
 }
