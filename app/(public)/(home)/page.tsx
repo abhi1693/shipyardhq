@@ -1,5 +1,8 @@
 import Link from "next/link"
 import { Suspense } from "react"
+import { LaunchHero } from "@/components/templates/public/homepage/LaunchHero"
+import { WeeklySponsorShelf } from "@/components/templates/public/homepage/WeeklySponsorShelf"
+import { getCategoriesWithCounts } from "@/actions/public/categories/actions"
 import { notFound } from "next/navigation"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { HomepageDiscoveryLayout } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
@@ -14,6 +17,7 @@ import {
   getEditionPromotions,
 } from "@/lib/server/homepage/feed"
 import { getWeeklySponsors } from "@/lib/server/homepage/weekly-sponsors"
+import { getSiteVisitSeries } from "@/lib/server/analytics/siteVisits"
 import { getPeriodicLeaderboard } from "@/actions/public/leaderboard/actions"
 import { buildPageMetadata } from "@/lib/metadata"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
@@ -25,6 +29,9 @@ import {
 } from "@/lib/homepage/edition"
 import {
   HOME_PATH,
+  CATEGORIES_PATH,
+  MEMBER_PRODUCTS_ADD_PATH,
+  categoryPath,
   LEADERBOARD_PATH,
   PRICING_PATH,
   productPath,
@@ -69,30 +76,44 @@ async function getEditionData(requestedWeek: string | undefined, page: number) {
   const currentWeek = weekOf(new Date())
   const latest = requestedWeek ? null : await getLatestLaunchDate()
   const week = requestedWeek ?? (latest ? weekOf(latest) : currentWeek)
-  const [edition, booked, showcase, trending, partners, earlier] =
-    await Promise.all([
-      getLaunchEdition(week, page),
-      getWeeklySponsors(currentWeek),
-      getHomepageLaunchOfDay().catch(() => null),
-      getPeriodicLeaderboard({
-        period: "week",
-        periodStart: new Date(currentWeek),
-        periodEnd: editionEnd(currentWeek),
-        limit: 3,
-      })
-        .then((result) => result.products)
-        .catch(() => []),
-      getEditionPromotions(week),
-      getLatestLaunchDate(new Date(week)),
-    ])
+  const [
+    edition,
+    booked,
+    showcase,
+    trending,
+    partners,
+    earlier,
+    categories,
+    traffic,
+  ] = await Promise.all([
+    getLaunchEdition(week, page),
+    getWeeklySponsors(currentWeek),
+    getHomepageLaunchOfDay().catch(() => null),
+    getPeriodicLeaderboard({
+      period: "week",
+      periodStart: new Date(currentWeek),
+      periodEnd: editionEnd(currentWeek),
+      limit: 3,
+    })
+      .then((result) => result.products)
+      .catch(() => []),
+    getEditionPromotions(week),
+    getLatestLaunchDate(new Date(week)),
+    getCategoriesWithCounts(),
+    getSiteVisitSeries().catch(() => []),
+  ])
   return {
     week,
     currentWeek,
+    traffic,
     ...edition,
     booked,
     showcase,
     trending,
     partners,
+    popularCategories: categories
+      .toSorted((a, b) => b.count - a.count)
+      .slice(0, 5),
     previousWeek: earlier ? weekOf(earlier) : undefined,
   }
 }
@@ -150,6 +171,9 @@ async function EditionContent({ searchParams }: PageProps) {
     showcase,
     trending,
     partners,
+    popularCategories,
+    launchCount,
+    traffic,
   } = await getEditionData(params.week, page)
   if ((page > 1 || params.week) && !items.length) notFound()
   const categories = [
@@ -177,44 +201,17 @@ async function EditionContent({ searchParams }: PageProps) {
   return (
     <HomepageDiscoveryLayout
       categories={categories}
-      sponsors={
-        <aside
-          className="edition-right"
-          aria-label="Sponsors and trending products"
-        >
-          <section className="edition-lead">
-            <h2>Weekly sponsor</h2>
-            {lead ? (
-              <SponsorLink product={lead} />
-            ) : (
-              <div className="edition-available">
-                <strong>Your product here</strong>
-                <p>A fixed spot beside the launch feed for a full week.</p>
-              </div>
-            )}
-            <Link href={`${PRICING_PATH}#weekly-sponsor`}>
-              Sponsor this spot
-            </Link>
-          </section>
-          {weeklyPartners.length > 0 && (
-            <section className="edition-partners">
-              <div className="edition-rail-title">
-                <h2>Weekly partners</h2>
-                <Link href={`${PRICING_PATH}#weekly-sponsor`}>Placements</Link>
-              </div>
-              {weeklyPartners.slice(0, 2).map((p) => (
-                <SponsorLink key={p.slug} product={p} size={32} />
-              ))}
-              {weeklyPartners.length > 2 && (
-                <details>
-                  <summary>All {weeklyPartners.length} partners</summary>
-                  {weeklyPartners.slice(2).map((p) => (
-                    <SponsorLink key={p.slug} product={p} size={32} />
-                  ))}
-                </details>
-              )}
-            </section>
-          )}
+      hero={
+        <LaunchHero
+          launchCount={launchCount}
+          current={currentWeek === week}
+          products={items}
+          traffic={traffic}
+        />
+      }
+      sponsors={<WeeklySponsorShelf lead={lead} partners={weeklyPartners} />}
+      highlights={
+        <aside className="edition-right" aria-label="More to discover">
           {trending.length > 0 && (
             <section className="edition-trending">
               <h2>Trending this week</h2>
@@ -228,6 +225,22 @@ async function EditionContent({ searchParams }: PageProps) {
                 </Link>
               ))}
               <Link href={LEADERBOARD_PATH}>Leaderboard</Link>
+            </section>
+          )}
+          {popularCategories.length > 0 && (
+            <section className="edition-categories">
+              <h2>Popular categories</h2>
+              <ul>
+                {popularCategories.map((c) => (
+                  <li key={c.slug}>
+                    <Link href={categoryPath(c.slug)}>
+                      <strong>{c.name}</strong>
+                      <span>{c.count.toLocaleString("en-US")} products</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link href={CATEGORIES_PATH}>All categories</Link>
             </section>
           )}
         </aside>
@@ -244,6 +257,20 @@ async function EditionContent({ searchParams }: PageProps) {
         previousWeek={previousWeek}
         promoted={inlinePartners}
       />
+      <section className="edition-maker">
+        <div>
+          <h2>Launch on Shipyard</h2>
+          <p>
+            Give your product a public page and a place in the weekly directory.
+          </p>
+        </div>
+        <div>
+          <Link href={MEMBER_PRODUCTS_ADD_PATH} prefetch={false}>
+            List your product
+          </Link>
+          <Link href={PRICING_PATH}>Compare launch plans</Link>
+        </div>
+      </section>
     </HomepageDiscoveryLayout>
   )
 }
@@ -259,13 +286,8 @@ export default function HomePage(props: PageProps) {
       <Suspense
         fallback={
           <div className="edition-shell">
-            <div className="edition-intro">
-              <h1>
-                New on Shipyard<span>.</span>
-              </h1>
-              <p>A launch directory for discovering new apps and tools.</p>
-            </div>
-            <p className="edition-feed" role="status">
+            <LaunchHero />
+            <p className="edition-feed edition-loading" role="status">
               Loading launches…
             </p>
           </div>

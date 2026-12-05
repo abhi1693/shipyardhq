@@ -185,13 +185,19 @@ export function LaunchEdition({
       )}
       <nav className="edition-pagination" aria-label="Launch archive">
         {page > 1 && (
-          <Link href={editionPath(week, page - 1)}>Previous launches</Link>
+          <Link href={`${editionPath(week, page - 1)}#launch-board`}>
+            Previous launches
+          </Link>
         )}
         {hasMore && (
-          <Link href={editionPath(week, page + 1)}>More launches</Link>
+          <Link href={`${editionPath(week, page + 1)}#launch-board`}>
+            More launches
+          </Link>
         )}
         {previousWeek && (
-          <Link href={editionPath(previousWeek)}>Earlier week</Link>
+          <Link href={`${editionPath(previousWeek)}#launch-board`}>
+            Earlier week
+          </Link>
         )}
         {week !== currentWeek && <Link href="/">Latest week</Link>}
         <Link href={BROWSE_PATH}>Browse all products</Link>

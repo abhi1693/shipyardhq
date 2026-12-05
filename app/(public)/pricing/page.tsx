@@ -246,8 +246,8 @@ export default async function PricingPage() {
               Weekly sponsorships
             </h2>
             <p className="mt-1 max-w-2xl text-sm">
-              The lead sponsor appears beside the weekly launch feed. Additional
-              sponsors appear in the weekly partners list.
+              The lead sponsor and weekly partners appear above the homepage
+              launch feed.
             </p>
             {/* TODO: Connect the weekly sponsor and partner placements to the payment provider. */}
           </div>

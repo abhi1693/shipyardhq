@@ -1481,6 +1481,7 @@ export async function getLaunchEdition(week: string, page: number) {
   })
   return {
     calendar,
+    launchCount: preceding,
     items: ids.flatMap((id) => byId.get(id) ?? []),
     hasMore: rows.length > size,
   }

@@ -18,6 +18,7 @@ import {
   HOME_PATH,
   MEMBER_ONBOARDING_PATH,
   MEMBER_OVERVIEW_PATH,
+  MEMBER_PRODUCTS_ADD_PATH,
   MEMBER_PRODUCTS_PATH,
 } from "@/lib/routes"
 import { redirect } from "next/navigation"
@@ -77,8 +78,13 @@ async function MemberGate({ children }: { children: React.ReactNode }) {
   if (!activeUser.onboardedAt) {
     const headerList = await headers()
     const nextUrl = headerList.get("next-url") ?? ""
-    const safeRedirectTarget =
+    const requestUrl = URL.parse(headerList.get("x-clerk-clerk-url") ?? "")
+    const websiteUrl = requestUrl?.searchParams.get("websiteUrl")
+    let safeRedirectTarget =
       nextUrl.startsWith("/") && !nextUrl.startsWith("//") ? nextUrl : ""
+    if (requestUrl?.pathname === MEMBER_PRODUCTS_ADD_PATH && websiteUrl) {
+      safeRedirectTarget = `${MEMBER_PRODUCTS_ADD_PATH}?${new URLSearchParams({ websiteUrl })}`
+    }
     const isOnboardingUrl = safeRedirectTarget.startsWith(
       MEMBER_ONBOARDING_PATH,
     )

@@ -28,9 +28,13 @@ export function HomepageDiscoveryLayout({
   categories,
   children,
   sponsors,
+  hero,
+  highlights,
 }: {
   categories: ProductCategorySummary[]
   children: React.ReactNode
+  hero?: React.ReactNode
+  highlights?: React.ReactNode
   sponsors: React.ReactNode
 }) {
   return (
@@ -75,14 +79,10 @@ export function HomepageDiscoveryLayout({
           <CarbonAd pathname={HOME_PATH} variant="standard" />
         </div>
       </aside>
-      <div className="edition-intro">
-        <h1>
-          New on Shipyard<span>.</span>
-        </h1>
-        <p>A launch directory for discovering new apps and tools.</p>
-      </div>
-      <div className="edition-feed">{children}</div>
+      {hero}
       {sponsors}
+      <div className="edition-feed">{children}</div>
+      {highlights}
     </div>
   )
 }

@@ -27,7 +27,14 @@ export async function getWeeklySponsors(week: string) {
   if (!slugs.length) return { lead: null, partners: [] }
   const products = await prisma.product.findMany({
     where: buildPublicDiscoveryProductWhere({ slug: { in: slugs } }),
-    select: { id: true, slug: true, name: true, tagline: true, logo: true },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      tagline: true,
+      logo: true,
+      bannerImage: true,
+    },
   })
   const bySlug = new Map(products.map((product) => [product.slug, product]))
   return {

@@ -11,6 +11,7 @@ import { BrowseSidebar } from "@/components/templates/public/browse/BrowseSideba
 import { TaxonomyProductGridFeed } from "@/components/templates/public/common/TaxonomyProductGridFeed"
 import { TaxonomyDetailPage } from "@/components/templates/public/common/TaxonomyDetailPage"
 import { PublicAdLayout } from "@/components/templates/public/common/PublicAdLayout"
+import { WeeklySponsorShelf } from "@/components/templates/public/homepage/WeeklySponsorShelf"
 import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdition"
 import { HomepageDiscoveryLayout } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
 import { DetailPromotionSlot } from "@/components/templates/public/products/detail/server-components"
@@ -262,6 +263,32 @@ describe("Single Carbon placement with sponsored products", () => {
       ).toBeNull()
     },
   )
+
+  it("keeps every booked weekly sponsor reachable after the first three cards", async () => {
+    const [lead, ...partners] = ["lead", "two", "three", "four", "five"].map(
+      (id) => product(id),
+    )
+    await render(<WeeklySponsorShelf lead={lead} partners={partners} />)
+    const cards = [...container.querySelectorAll(".edition-sponsor-card")]
+    expect(cards.map((card) => card.getAttribute("href"))).toEqual(
+      [lead, ...partners].map((p) => `/r/sponsored/${p.slug}`),
+    )
+    expect(cards.filter((card) => !card.closest("details"))).toHaveLength(3)
+    expect(
+      cards.every((card) => card.getAttribute("rel")?.includes("sponsored")),
+    ).toBe(true)
+    expect(container.querySelector("summary")).toHaveTextContent(
+      "2 more partners",
+    )
+  })
+  it("shows the existing pricing placement link when a week has no sponsors", async () => {
+    await render(<WeeklySponsorShelf lead={null} partners={[]} />)
+    expect(container.querySelectorAll("a")).toHaveLength(1)
+    expect(container.querySelector("a")).toHaveAttribute(
+      "href",
+      "/pricing#weekly-sponsor",
+    )
+  })
 
   it("keeps multiple homepage launch sections free of Carbon placements", async () => {
     history.replaceState(null, "", "/")
