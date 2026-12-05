@@ -17,8 +17,7 @@ describe("weekly launch archives", () => {
     expect(isEditionWeek("2026-02-30")).toBe(false)
   })
 
-  it("pins pagination to the same archive when the current week changes", () => {
+  it("gives the entire week one archive URL", () => {
     expect(editionPath("2026-12-28")).toBe("/?week=2026-12-28")
-    expect(editionPath("2026-12-28", 2)).toBe("/?week=2026-12-28&page=2")
   })
 })

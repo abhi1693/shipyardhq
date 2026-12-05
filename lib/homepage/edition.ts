@@ -22,8 +22,8 @@ export function editionEnd(week: string) {
   return new Date(Date.parse(week) + 7 * DAY)
 }
 
-export function editionPath(week: string, page = 1) {
-  return `/?week=${week}${page > 1 ? `&page=${page}` : ""}`
+export function editionPath(week: string) {
+  return `/?week=${week}`
 }
 
 export function editionDate(

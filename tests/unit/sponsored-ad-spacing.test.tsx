@@ -326,7 +326,7 @@ describe("Single Carbon placement with sponsored products", () => {
     },
   )
 
-  it("keeps multiple homepage launch sections free of Carbon placements", async () => {
+  it("shows tools from different launch days in one weekly list with Carbon in the sidebar", async () => {
     history.replaceState(null, "", "/")
     await render(
       <HomepageDiscoveryLayout
@@ -335,14 +335,25 @@ describe("Single Carbon placement with sponsored products", () => {
       >
         <LaunchEdition
           items={[
-            { ...product("paid"), isSponsored: true },
-            ...Array.from({ length: 6 }, (_, i) => product(`today-${i}`)),
-            { ...product("yesterday"), createdAt: "2026-09-07T00:00:00Z" },
+            ...Array.from({ length: 24 }, (_, i) => product(`today-${i}`)),
+            {
+              ...product("yesterday"),
+              createdAt: "2026-09-07T00:00:00Z",
+              isEditorPick: true,
+            },
+            {
+              ...product("paid"),
+              createdAt: "2026-09-07T00:00:00Z",
+              isSponsored: true,
+            },
           ]}
-          page={1}
           week="2026-09-07"
           currentWeek="2026-09-07"
-          hasMore={false}
+          promoted={[
+            product("today-22"),
+            product("partner"),
+            product("partner"),
+          ]}
         />
       </HomepageDiscoveryLayout>,
     )
@@ -353,9 +364,39 @@ describe("Single Carbon placement with sponsored products", () => {
     expect(container.querySelector(".edition-row")).not.toHaveTextContent(
       /points|score/i,
     )
+    const list = container.querySelector(
+      '[data-product-feed-section="weekly"]',
+    )!
+    const rows = [...list.children]
+    expect(rows).toHaveLength(27)
     expect(
-      container.querySelectorAll("[data-product-feed-section]").length,
-    ).toBeGreaterThan(1)
+      rows
+        .slice(0, 3)
+        .map((row) => row.querySelector(".edition-copy > a")?.textContent),
+    ).toEqual(["today-22", "paid", "partner"])
+    expect(
+      rows.slice(0, 3).every((row) => row.hasAttribute("data-sponsored")),
+    ).toBe(true)
+    expect(
+      rows.slice(3).some((row) => row.hasAttribute("data-sponsored")),
+    ).toBe(false)
+    expect(rows[3].id).toBe("day-2026-09-08")
+    expect(rows.at(-1)?.id).toBe("day-2026-09-07")
+    expect(rows.at(-1)?.querySelector(".edition-pick")).toHaveTextContent(
+      "Editor’s pick",
+    )
+    expect(
+      list.querySelectorAll('.edition-copy > a[href^="/products/"]'),
+    ).toHaveLength(26)
+    expect(list.querySelector("#launch-yesterday")).toHaveTextContent(
+      "yesterday",
+    )
+    expect(
+      list.querySelectorAll('a[href="/r/sponsored/partner"]'),
+    ).toHaveLength(1)
+    expect(list).toHaveAccessibleName("New on Shipyard")
+    expect(container).toHaveTextContent("26 tools this week")
+    expect(container.querySelector('a[href*="#day-"]')).toBeNull()
     expect(container.querySelectorAll("[data-carbon-placement]")).toHaveLength(
       1,
     )
@@ -368,6 +409,23 @@ describe("Single Carbon placement with sponsored products", () => {
     expect(
       container.querySelector('a[href="/r/sponsored/paid"]'),
     ).not.toBeNull()
+  })
+
+  it("keeps a booked placement visible during a week with no launches", async () => {
+    await render(
+      <LaunchEdition
+        items={[]}
+        week="2026-09-07"
+        currentWeek="2026-09-07"
+        promoted={[product("partner")]}
+      />,
+    )
+    expect(container).toHaveTextContent("0 tools this week")
+    expect(container).toHaveTextContent("No launches for this week yet.")
+    expect(container.querySelectorAll(".edition-row")).toHaveLength(1)
+    expect(
+      container.querySelector(".edition-row[data-sponsored] a"),
+    ).toHaveAttribute("href", "/r/sponsored/partner")
   })
 
   it.each([true, false])(

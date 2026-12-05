@@ -11,7 +11,8 @@ import {
   WeeklySponsorShelf,
 } from "@/components/templates/public/homepage/WeeklySponsorShelf"
 import { getCategoriesWithCounts } from "@/actions/public/categories/actions"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
+import { HOMEPAGE_INITIAL_FEED_PAGE_SIZE } from "@/lib/homepage/feed-constants"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import {
   EditionCategoryNav,
@@ -49,21 +50,20 @@ import {
   LEADERBOARD_PATH,
   PRICING_PATH,
   productPath,
-  sponsoredProductRedirectPath,
 } from "@/lib/routes"
 import { siteConfig } from "@/lib/siteConfig"
 
 type PageProps = { searchParams: Promise<{ week?: string; page?: string }> }
 const description =
-  "Discover apps and tools by launch day. Browse this week’s new products, meet the makers, and find a placement for your next launch."
+  "Discover new apps and tools from independent makers. Browse this week’s new products, meet the makers, and find a placement for your next launch."
 
 export async function generateMetadata({ searchParams }: PageProps) {
-  const { week, page } = await searchParams
+  const { week } = await searchParams
   const archived = isEditionWeek(week)
-  const canonical = archived ? editionPath(week, Number(page) || 1) : HOME_PATH
+  const canonical = archived ? editionPath(week) : HOME_PATH
   const metadata = buildPageMetadata({
     title: archived
-      ? `Product launches for the week of ${week}${Number(page) > 1 ? ` · Page ${Number(page)}` : ""}`
+      ? `Product launches for the week of ${week}`
       : "New on Shipyard | Product launch directory",
     description,
     canonical,
@@ -131,7 +131,6 @@ async function getHomepageOpening() {
 
 async function getEditionData(
   requestedWeek: string | undefined,
-  page: number,
   currentWeek: string,
 ) {
   "use cache"
@@ -146,54 +145,21 @@ async function getEditionData(
     ],
     DEFAULT_TTL.fast,
   )
-  const latest = requestedWeek ? null : await getLatestLaunchDate()
-  const week = requestedWeek ?? (latest ? weekOf(latest) : currentWeek)
-  const [edition, showcase, partners, earlier] = await Promise.all([
-    getLaunchEdition(week, page),
+  const week = requestedWeek ?? currentWeek
+  const [items, showcase, partners, earlier] = await Promise.all([
+    getLaunchEdition(week),
     getHomepageLaunchOfDay().catch(() => null),
     getEditionPromotions(week),
-    getLatestLaunchDate(new Date(week)),
+    week !== currentWeek ? getLatestLaunchDate(new Date(week)) : null,
   ])
   return {
-    ...edition,
+    items,
     week,
     currentWeek,
-    page,
     showcase,
     partners,
     previousWeek: earlier ? weekOf(earlier) : undefined,
   }
-}
-
-type Sponsor = {
-  slug: string
-  name: string
-  tagline?: string | null
-  logo?: string | null
-}
-
-function SponsorLink({
-  product,
-  size = 34,
-}: {
-  product: Sponsor
-  size?: number
-}) {
-  return (
-    <Link
-      href={sponsoredProductRedirectPath(product.slug)}
-      prefetch={false}
-      target="_blank"
-      rel="sponsored noopener"
-      className="edition-sponsor-link"
-    >
-      <EditionLogo product={product} size={size} />
-      <span>
-        <strong>{product.name}</strong>
-        <small>{product.tagline}</small>
-      </span>
-    </Link>
-  )
 }
 
 const readOpening = cache(getHomepageOpening)
@@ -212,16 +178,23 @@ const readEdition = cache(async (searchParams: PageProps["searchParams"]) => {
     (page > 1 && !params.week)
   )
     notFound()
-  const edition = await getEditionData(params.week, page, currentWeek)
-  if ((page > 1 || params.week) && !edition.items.length) notFound()
+  const edition = await getEditionData(params.week, currentWeek)
+  if (params.week && !edition.items.length) notFound()
+  if (page > 1) {
+    const first = edition.items[(page - 1) * HOMEPAGE_INITIAL_FEED_PAGE_SIZE]
+    if (!first) notFound()
+    redirect(
+      `${editionPath(edition.week)}#launch-${encodeURIComponent(first.slug)}`,
+    )
+  }
   return edition
 })
 
 async function EditionCount({ searchParams }: PageProps) {
-  const { launchCount, week, currentWeek } = await readEdition(searchParams)
+  const { items, week, currentWeek } = await readEdition(searchParams)
   return (
     <EditionBrowseLink
-      launchCount={launchCount}
+      launchCount={items.length}
       current={currentWeek === week}
     />
   )
@@ -238,44 +211,22 @@ async function EditionCategories({ searchParams }: PageProps) {
 }
 
 async function EditionFeed({ searchParams }: PageProps) {
-  const { weeklySponsors } = await readOpening()
-  const bookedSlugs = weeklySponsors.map((sponsor) => sponsor.slug)
-  const {
-    week,
-    currentWeek,
-    items,
-    calendar,
-    previousWeek,
-    hasMore,
-    showcase,
-    partners,
-    page,
-  } = await readEdition(searchParams)
-  const occupied = new Set([
-    ...bookedSlugs,
-    ...items.map((p) => p.slug),
-    showcase?.slug,
-  ])
-  const inlinePartners = partners.filter((p) => !occupied.has(p.slug))
-  const showcaseSlot =
-    showcase && !bookedSlugs.includes(showcase.slug) ? (
-      <section className="edition-showcase">
-        <h2>Sponsored showcase</h2>
-        <SponsorLink product={showcase} size={44} />
-      </section>
-    ) : null
+  const [
+    { weeklySponsors },
+    { week, currentWeek, items, previousWeek, showcase, partners },
+  ] = await Promise.all([readOpening(), readEdition(searchParams)])
+  const bookedSlugs = new Set(weeklySponsors.map((sponsor) => sponsor.slug))
+  const placements = (showcase ? [showcase, ...partners] : partners).filter(
+    (product) => !bookedSlugs.has(product.slug),
+  )
   return (
     <>
       <LaunchEdition
         items={items}
         week={week}
         currentWeek={currentWeek}
-        page={page}
-        hasMore={hasMore}
-        showcase={showcaseSlot}
-        calendar={calendar}
         previousWeek={previousWeek}
-        promoted={inlinePartners}
+        promoted={placements}
       />
       <section className="edition-maker">
         <div>

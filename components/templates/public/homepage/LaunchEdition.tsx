@@ -1,9 +1,63 @@
-import { Fragment } from "react"
+import { cache } from "react"
 import Link from "next/link"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
-import { editionDate, editionEnd, editionPath } from "@/lib/homepage/edition"
+import { editionDate, editionPath } from "@/lib/homepage/edition"
+import { getPricingModelMeta } from "@/lib/pricing/models"
 import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
 import { BROWSE_PATH, categoryPath, productCardPath } from "@/lib/routes"
+import { LaunchEditionAnchor } from "./LaunchEditionAnchor"
+
+type EditionPricing = Pick<
+  HomepageFeedItem,
+  "pricingModel" | "startingPriceCents" | "currencyCode"
+>
+
+const currencyFormatter = cache(
+  (currency: string) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 2,
+      trailingZeroDisplay: "stripIfInteger",
+    }),
+)
+
+export function EditionPrice({ product }: { product: EditionPricing }) {
+  const { pricingModel, startingPriceCents, currencyCode } = product
+  const model =
+    pricingModel === "custom"
+      ? "Custom pricing"
+      : getPricingModelMeta(pricingModel)?.label
+  if (!model) return null
+
+  const currency = currencyCode?.trim().toUpperCase()
+  const hasFreeEntry =
+    pricingModel === "free" ||
+    (pricingModel === "freemium" && startingPriceCents === 0)
+  const hasAmount =
+    typeof startingPriceCents === "number" &&
+    Number.isSafeInteger(startingPriceCents) &&
+    startingPriceCents >= 0
+  const amount =
+    !hasFreeEntry && hasAmount && currency && /^[A-Z]{3}$/.test(currency)
+      ? currencyFormatter(currency).format(startingPriceCents / 100)
+      : null
+
+  return (
+    <span className="edition-product-price">
+      {amount ? (
+        <>
+          <span>
+            <small>From</small> {amount}
+          </span>{" "}
+          <small>{model}</small>
+        </>
+      ) : (
+        model
+      )}
+    </span>
+  )
+}
 
 export function EditionLogo({
   product,
@@ -30,178 +84,166 @@ type EditionItem = Pick<
   HomepageFeedItem,
   "id" | "slug" | "name" | "tagline" | "logo" | "categories" | "createdAt"
 > &
-  Partial<Pick<HomepageFeedItem, "publishedAt" | "isSponsored" | "variant">>
+  EditionPricing &
+  Partial<Pick<HomepageFeedItem, "publishedAt" | "isSponsored">> & {
+    isEditorPick?: boolean
+  }
+
+type EditionPromotion = Pick<EditionItem, "slug" | "name" | "logo"> &
+  EditionPricing & { tagline: string | null }
+
+type EditionRow = {
+  product: EditionPromotion
+  launch?: EditionItem
+  sponsored: boolean
+  dayAnchor?: string
+}
+
+function getEditionRows(items: EditionItem[], promoted: EditionPromotion[]) {
+  const placements = new Map(promoted.map((product) => [product.slug, product]))
+  const sponsors: EditionRow[] = []
+  const organic: EditionRow[] = []
+  let previousDay: string | undefined
+
+  for (const launch of items) {
+    const hasPlacement = placements.delete(launch.slug)
+    const sponsored = hasPlacement || launch.isSponsored === true
+    const day = (launch.publishedAt ?? launch.createdAt).slice(0, 10)
+    const rows = sponsored ? sponsors : organic
+    rows.push({
+      product: launch,
+      launch,
+      sponsored,
+      dayAnchor: day !== previousDay ? `day-${day}` : undefined,
+    })
+    previousDay = day
+  }
+
+  for (const product of placements.values()) {
+    sponsors.push({ product, sponsored: true })
+  }
+  return [...sponsors, ...organic]
+}
 
 export function LaunchEdition({
   items,
   week,
   currentWeek,
-  page,
-  hasMore,
-  showcase,
   promoted = [],
-  calendar,
   previousWeek,
 }: {
   items: EditionItem[]
   week: string
   currentWeek: string
-  page: number
-  hasMore: boolean
   previousWeek?: string
-  calendar?: { day: string; page: number }[]
-  promoted?: {
-    slug: string
-    name: string
-    logo: string
-    tagline: string | null
-  }[]
-  showcase?: React.ReactNode
+  promoted?: EditionPromotion[]
 }) {
-  const days = new Map<string, EditionItem[]>()
-  for (const item of items) {
-    const day = (item.publishedAt ?? item.createdAt).slice(0, 10)
-    if (!days.has(day)) days.set(day, [])
-    days.get(day)!.push(item)
-  }
-  const entries = Array.from(days)
-  const dayFormat = { month: "short", day: "numeric" } as const
-  let rowNumber = 0
+  const current = week === currentWeek
+  const rows = getEditionRows(items, promoted)
   return (
     <>
-      <div className="edition-calendar" id="launch-board">
-        <div>
-          <h2>
-            {week === currentWeek ? "This week’s launches" : "Weekly launches"}
-          </h2>
-          <p>
-            {editionDate(week, dayFormat)} –{" "}
-            {editionDate(new Date(editionEnd(week).getTime() - 1), {
-              ...dayFormat,
-              ...(week !== currentWeek && { year: "numeric" }),
-            })}
-          </p>
-        </div>
-        <nav aria-label="Jump to launch day">
-          {(calendar ?? entries.map(([day]) => ({ day, page }))).map(
-            ({ day, page: target }) => (
-              <a
-                key={day}
-                href={`${days.has(day) ? "" : editionPath(week, target)}#day-${day}`}
-              >
-                {editionDate(day, { weekday: "short" })}
-                <strong>{editionDate(day, { day: "numeric" })}</strong>
-              </a>
-            ),
+      <header className="edition-feed-heading" id="launch-board">
+        <h2 id="weekly-tools-title">
+          {current ? "New on Shipyard" : "Weekly launches"}
+        </h2>
+        <p>
+          {current ? (
+            <>
+              {items.length.toLocaleString("en-US")}{" "}
+              {items.length === 1 ? "tool" : "tools"} this week
+            </>
+          ) : (
+            <>
+              Week of{" "}
+              {editionDate(week, {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </>
           )}
-        </nav>
-      </div>
-      {entries.map(([day, products]) => (
-        <section
-          key={day}
-          className="edition-day"
-          id={`day-${day}`}
-          data-product-feed-section={day}
+        </p>
+      </header>
+      {rows.length > 0 && (
+        <ul
+          className="edition-rows"
+          data-product-feed-section="weekly"
+          aria-labelledby="weekly-tools-title"
+          role="list"
         >
-          <h3>
-            {editionDate(day, { weekday: "long" })}{" "}
-            <time dateTime={day}>{editionDate(day, dayFormat)}</time>
-          </h3>
-          <div className="edition-rows">
-            {products.map((product) => {
-              const sponsored = product.isSponsored
-              const category = product.categories[0]
-              rowNumber++
-              const position = rowNumber
-              const slot =
-                rowNumber >= 3 && (rowNumber - 3) % 8 === 0
-                  ? promoted[(page - 1) * 3 + (rowNumber - 3) / 8]
-                  : undefined
-              return (
-                <Fragment key={product.id}>
-                  <article
-                    className="edition-row"
-                    data-sponsored={sponsored || undefined}
+          {rows.map(({ product, launch, sponsored, dayAnchor }) => {
+            const category = launch?.categories[0]
+            const placementHref = productCardPath(product.slug, {
+              sponsored: true,
+            })
+            return (
+              <li
+                key={product.slug}
+                id={dayAnchor}
+                className="edition-row"
+                data-sponsored={sponsored || undefined}
+              >
+                <EditionLogo product={product} />
+                <div className="edition-copy" id={`launch-${product.slug}`}>
+                  <Link
+                    href={
+                      launch ? productCardPath(product.slug) : placementHref
+                    }
+                    prefetch={false}
+                    target={launch ? undefined : "_blank"}
+                    rel={launch ? undefined : "sponsored noopener"}
                   >
-                    <EditionLogo product={product} />
-                    <div className="edition-copy">
+                    {product.name}
+                  </Link>
+                  {product.tagline && (
+                    <p className="edition-tagline">{product.tagline}</p>
+                  )}
+                  <div className="edition-meta">
+                    {!launch ? (
+                      <span className="sponsor-label">Sponsored</span>
+                    ) : sponsored ? (
                       <Link
-                        href={productCardPath(product.slug)}
+                        className="sponsor-label"
+                        aria-label={`Visit ${product.name} (sponsored)`}
+                        href={placementHref}
+                        prefetch={false}
+                        target="_blank"
+                        rel="sponsored noopener"
+                      >
+                        Sponsored
+                      </Link>
+                    ) : launch.isEditorPick ? (
+                      <span className="edition-pick">Editor’s pick</span>
+                    ) : category?.slug ? (
+                      <Link
+                        className="edition-category"
+                        href={categoryPath(category.slug)}
                         prefetch={false}
                       >
-                        {product.name}
+                        {category.name}
                       </Link>
-                      <p>{product.tagline}</p>
-                    </div>
-                    <div className="edition-meta">
-                      {sponsored ? (
-                        <Link
-                          className="sponsor-label"
-                          aria-label={`Visit ${product.name} (sponsored)`}
-                          href={productCardPath(product.slug, {
-                            sponsored: true,
-                          })}
-                          prefetch={false}
-                          target="_blank"
-                          rel="sponsored noopener"
-                        >
-                          Sponsored
-                        </Link>
-                      ) : product.variant === "promoted" ? (
-                        <span>Editor’s pick</span>
-                      ) : category?.slug ? (
-                        <Link href={categoryPath(category.slug)}>
-                          {category.name}
-                        </Link>
-                      ) : null}
-                    </div>
-                  </article>
-                  {slot && (
-                    <article className="edition-row" data-sponsored="true">
-                      <EditionLogo product={slot} />
-                      <div className="edition-copy">
-                        <Link
-                          href={productCardPath(slot.slug, { sponsored: true })}
-                          prefetch={false}
-                          target="_blank"
-                          rel="sponsored noopener"
-                        >
-                          {slot.name}
-                        </Link>
-                        <p>{slot.tagline}</p>
-                      </div>
-                      <span className="sponsor-label">Sponsored</span>
-                    </article>
-                  )}
-                  {position === Math.min(8, items.length) && showcase}
-                </Fragment>
-              )
-            })}
-          </div>
-        </section>
-      ))}
-      {!entries.length && (
+                    ) : null}
+                  </div>
+                </div>
+                <EditionPrice product={product} />
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {items.length === 0 && (
         <p className="edition-empty">No launches for this week yet.</p>
       )}
-      <nav className="edition-pagination" aria-label="Launch archive">
-        {page > 1 && (
-          <Link href={`${editionPath(week, page - 1)}#launch-board`}>
-            Previous launches
-          </Link>
-        )}
-        {hasMore && (
-          <Link href={`${editionPath(week, page + 1)}#launch-board`}>
-            More launches
-          </Link>
-        )}
+      <nav className="edition-pagination" aria-label="Weekly tools navigation">
         {previousWeek && (
           <Link href={`${editionPath(previousWeek)}#launch-board`}>
             Earlier week
           </Link>
         )}
-        {week !== currentWeek && <Link href="/">Latest week</Link>}
+        {!current && <Link href="/#launch-board">This week</Link>}
         <Link href={BROWSE_PATH}>Browse all products</Link>
       </nav>
+      <LaunchEditionAnchor key={week} />
     </>
   )
 }
