@@ -83,6 +83,8 @@ export const BADGE_OPTIONS = [
 
 export const AI_SEARCH_READY_PLAN_FEATURE_KEY = "product.aiSearchReady"
 export const BACKLINK_PLAN_FEATURE_KEY = "backlink"
+export const HERO_WEEKLY_SPOT_FEATURE_KEY = "heroWeeklySpot"
+export const WEEKLY_SPONSOR_PLAN_SLUG = "weekly-sponsor"
 
 export const PLAN_FEATURE_KEYS = [
   "analytics.basic",
@@ -94,6 +96,7 @@ export const PLAN_FEATURE_KEYS = [
   "sponsoredProducts",
   "partnerSpotlight",
   "homepageLaunch",
+  HERO_WEEKLY_SPOT_FEATURE_KEY,
 ] as const
 
 export type PlanFeatureKey = (typeof PLAN_FEATURE_KEYS)[number]

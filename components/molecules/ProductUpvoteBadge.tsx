@@ -12,7 +12,6 @@ interface ProductUpvoteBadgeProps {
   initialUpvoted: boolean
   viewerSignedIn: boolean
   leaderboard?: {
-    points: number
     rank: number | null
     available: boolean
   }
@@ -238,44 +237,16 @@ export function ProductUpvoteBadge({
     </>
   )
 
-  const leaderboardPoints =
-    typeof leaderboard?.points === "number" &&
-    Number.isFinite(leaderboard.points)
-      ? leaderboard.points
-      : null
-  const leaderboardRank =
-    typeof leaderboard?.rank === "number" && Number.isFinite(leaderboard.rank)
-      ? leaderboard.rank
-      : null
-  const leaderboardAvailable = Boolean(leaderboard?.available)
-  const hasLeaderboardMetrics = Boolean(
-    leaderboardAvailable &&
-    ((leaderboardPoints ?? 0) > 0 || leaderboardRank !== null),
-  )
-  const leaderboardRow = hasLeaderboardMetrics ? (
-    <div>
-      <dl className="grid grid-cols-2 gap-4">
-        {(leaderboardPoints ?? 0) > 0 ? (
-          <div className="space-y-1">
-            <dt className="text-xs text-muted-foreground">
-              Points (this month)
-            </dt>
-            <dd className="text-lg font-semibold text-foreground">
-              {formatter.format(leaderboardPoints ?? 0)}
-            </dd>
-          </div>
-        ) : null}
-        {leaderboardRank !== null ? (
-          <div className="space-y-1 text-right">
-            <dt className="text-xs text-muted-foreground">Rank</dt>
-            <dd className="text-lg font-semibold text-foreground">
-              #{formatter.format(leaderboardRank)}
-            </dd>
-          </div>
-        ) : null}
-      </dl>
-    </div>
-  ) : null
+  const leaderboardRank = leaderboard?.rank
+  const leaderboardRow =
+    leaderboard?.available && typeof leaderboardRank === "number" ? (
+      <div>
+        <span className="text-xs text-muted-foreground">Rank</span>
+        <p className="text-lg font-semibold">
+          #{formatter.format(leaderboardRank)}
+        </p>
+      </div>
+    ) : null
 
   const actionElement = state.viewerSignedIn ? (
     <button

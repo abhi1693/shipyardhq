@@ -74,6 +74,13 @@ const FEATURES = [
     displayName: "Homepage Launch of the Day slot",
     description: "Eligibility for the sponsored homepage launch slot",
   },
+  {
+    key: "heroWeeklySpot",
+    name: "Weekly homepage sponsor spot",
+    displayName: "Weekly homepage sponsor card",
+    description:
+      "Displays your product above the homepage launch feed while your placement is active.",
+  },
 ]
 
 export async function seedPlanFeatures(prisma: PrismaClient) {

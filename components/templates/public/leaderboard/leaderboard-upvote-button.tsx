@@ -8,11 +8,9 @@ import { cn } from "@/lib/utils"
 export function LeaderboardUpvoteButton({
   productSlug,
   productName,
-  scoreCount,
 }: {
   productSlug: string
   productName?: string
-  scoreCount: number
 }) {
   const [redirectUrl, setRedirectUrl] = useState<string | null>(null)
   const [state, setState] = useState(() => ({
@@ -28,7 +26,7 @@ export function LeaderboardUpvoteButton({
     }
     setState(next)
     previous.current = next
-  }, [scoreCount])
+  }, [productSlug])
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -106,7 +104,7 @@ export function LeaderboardUpvoteButton({
           aria-hidden
         />
       </span>
-      <span>{scoreCount.toLocaleString("en-US")}</span>
+      <span>{state.upvoted ? "Upvoted" : "Upvote"}</span>
     </>
   )
 
@@ -116,7 +114,7 @@ export function LeaderboardUpvoteButton({
       className={buttonClassName}
       disabled={state.pending || state.upvoted}
       onClick={handleUpvote}
-      aria-label={`Upvote ${accessibleName}, ${scoreCount.toLocaleString("en-US")} points`}
+      aria-label={`Upvote ${accessibleName}`}
     >
       {content}
     </button>

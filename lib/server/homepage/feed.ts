@@ -1422,3 +1422,122 @@ export async function getHomepageFeedViewAll(
 
   return items
 }
+
+// A calendar edition includes every published launch, including paid products and
+// older records whose release date is represented by createdAt.
+export async function getLaunchEdition(week: string) {
+  const start = new Date(week)
+  const end = addUtcDaysDate(start, 7)
+  const now = new Date()
+  const [rows, products, planIds] = await Promise.all([
+    prisma.$queryRaw<{ id: string }[]>`
+      SELECT p.id
+      FROM "Product" p
+      LEFT JOIN "LeaderboardRun" board
+        ON board."periodStart" = date_trunc('month', COALESCE(p."publishedAt", p."createdAt"))
+        AND board."periodEnd" = board."periodStart" + interval '1 month'
+      LEFT JOIN "ProductLeaderboardScore" standing
+        ON standing."runId" = board.id AND standing."productId" = p.id
+      WHERE p.status = 'published'
+        AND COALESCE(p."publishedAt", p."createdAt") >= ${start}
+        AND COALESCE(p."publishedAt", p."createdAt") < ${end}
+      ORDER BY COALESCE(p."publishedAt", p."createdAt")::date DESC,
+        standing.rank ASC NULLS LAST, COALESCE(p."publishedAt", p."createdAt") DESC, p.id ASC
+    `,
+    prisma.product.findMany({
+      where: buildPublicDiscoveryProductWhere(
+        buildReleaseWindowWhere({ gte: start, lt: end }),
+      ),
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        tagline: true,
+        logo: true,
+        pricingModel: true,
+        startingPriceCents: true,
+        currencyCode: true,
+        publishedAt: true,
+        createdAt: true,
+        category: homepageFeedSelect.category,
+        categories: homepageFeedSelect.categories,
+        planId: true,
+        planGrants: homepageFeedSelect.planGrants,
+        ProductBadge: {
+          where: { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+          select: { badge: true },
+        },
+      },
+    }),
+    getSponsoredPlacementPlanIds(),
+  ])
+  const eligiblePlans = new Set(planIds)
+  const byId = new Map(products.map((product) => [product.id, product]))
+  return rows.flatMap(({ id }) => {
+    const product = byId.get(id)
+    if (!product) return []
+    return [
+      {
+        id,
+        slug: product.slug,
+        name: product.name,
+        tagline: product.tagline,
+        logo: product.logo,
+        pricingModel: product.pricingModel,
+        startingPriceCents: product.startingPriceCents,
+        currencyCode: product.currencyCode,
+        publishedAt: product.publishedAt?.toISOString(),
+        createdAt: product.createdAt.toISOString(),
+        categories: resolveProductCategories(
+          product.category,
+          product.categories,
+        ),
+        isSponsored: hasActivePlacementGrant(product, eligiblePlans, now),
+        isEditorPick: hasEditorPickBadge(
+          product.ProductBadge.map(({ badge }) => badge),
+        ),
+      },
+    ]
+  })
+}
+
+export async function getLatestLaunchDate(before = new Date()) {
+  const [latest] = await prisma.$queryRaw<{ date: Date }[]>`
+    SELECT COALESCE("publishedAt", "createdAt") AS date FROM "Product"
+    WHERE status = 'published' AND COALESCE("publishedAt", "createdAt") < ${before}
+    ORDER BY date DESC LIMIT 1`
+  return latest?.date ?? null
+}
+
+export async function getEditionPromotions(week: string) {
+  const now = new Date()
+  const planIds = await getSponsoredPlacementPlanIds()
+  if (!planIds.length) return []
+  return prisma.product.findMany({
+    where: buildPublicDiscoveryProductWhere({
+      AND: [
+        buildActivePlacementPlanFilter(planIds, now),
+        {
+          NOT: buildReleaseWindowWhere({
+            gte: new Date(week),
+            lt: addUtcDaysDate(new Date(week), 7),
+          }),
+        },
+      ],
+    }),
+    orderBy: [
+      { planAssignedAt: { sort: "desc", nulls: "last" } },
+      { id: "asc" },
+    ],
+    select: {
+      slug: true,
+      name: true,
+      tagline: true,
+      logo: true,
+      pricingModel: true,
+      startingPriceCents: true,
+      currencyCode: true,
+    },
+    take: HOMEPAGE_SPONSORED_LIMIT,
+  })
+}

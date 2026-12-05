@@ -7,11 +7,16 @@ import { getProductFeedPage } from "@/actions/public/products/feedPage"
 import { getPartnerSpotlightProducts } from "@/actions/public/products/featured"
 import { BrowseProductRows } from "@/components/templates/public/browse/BrowseProductRows"
 import { BrowseProductRowsClient } from "@/components/templates/public/browse/BrowseProductRowsClient"
-import { BrowseRisingStars } from "@/components/templates/public/browse/BrowseRisingStars"
+import { BrowseSidebar } from "@/components/templates/public/browse/BrowseSidebar"
 import { TaxonomyProductGridFeed } from "@/components/templates/public/common/TaxonomyProductGridFeed"
 import { TaxonomyDetailPage } from "@/components/templates/public/common/TaxonomyDetailPage"
 import { PublicAdLayout } from "@/components/templates/public/common/PublicAdLayout"
-import { HomepageDropsInfiniteList } from "@/components/templates/public/homepage/homepage-client"
+import {
+  WeeklySponsorShelf,
+  WeeklySponsorOverflow,
+} from "@/components/templates/public/homepage/WeeklySponsorShelf"
+import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdition"
+import { HomepageDiscoveryLayout } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
 import { DetailPromotionSlot } from "@/components/templates/public/products/detail/server-components"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 
@@ -182,8 +187,7 @@ describe("Single Carbon placement with sponsored products", () => {
     ]
     await render(
       <>
-        <CarbonAd pathname="/browse" />
-        <BrowseRisingStars products={products} />
+        <BrowseSidebar lead={null} />
         <BrowseProductRows products={products} />
       </>,
     )
@@ -191,6 +195,11 @@ describe("Single Carbon placement with sponsored products", () => {
       1,
     )
     expect(container.querySelectorAll("script")).toHaveLength(1)
+    expect(
+      container.querySelector(
+        ".browse-weekly + .browse-carbon [data-carbon-placement]",
+      ),
+    ).not.toBeNull()
     expect(
       container.querySelector('a[href="/r/sponsored/paid"]'),
     ).not.toBeNull()
@@ -234,7 +243,15 @@ describe("Single Carbon placement with sponsored products", () => {
       )
       const script = container.querySelector("script")
       expect(script).not.toBeNull()
-      await loadNextPage()
+      if (kind === "browse") {
+        const button = container.querySelector<HTMLButtonElement>(
+          ".browse-pagination button",
+        )!
+        expect(button).toHaveTextContent("Load more")
+        await act(async () => button.click())
+      } else {
+        await loadNextPage()
+      }
       expect(
         container.querySelector('a[href="/r/sponsored/paid"]'),
       ).not.toBeNull()
@@ -250,35 +267,136 @@ describe("Single Carbon placement with sponsored products", () => {
     },
   )
 
-  it("keeps multiple homepage launch sections free of Carbon placements", async () => {
+  it("keeps every booked weekly sponsor reachable after the first four slots", async () => {
+    const sponsors = ["lead", "two", "three", "four", "five"].map((id) =>
+      product(id),
+    )
+    await render(
+      <HomepageDiscoveryLayout
+        categories={[]}
+        sponsors={<WeeklySponsorShelf sponsors={sponsors} />}
+        sponsorOverflow={<WeeklySponsorOverflow sponsors={sponsors} />}
+      >
+        Launch feed
+      </HomepageDiscoveryLayout>,
+    )
+    const cards = [...container.querySelectorAll(".edition-sponsor-card")]
+    expect(cards.map((card) => card.getAttribute("href"))).toEqual(
+      sponsors.map((p) => `/r/sponsored/${p.slug}`),
+    )
+    expect(
+      cards.filter((card) => card.closest(".edition-first-screen")),
+    ).toHaveLength(4)
+    expect(cards.filter((card) => !card.closest("details"))).toHaveLength(4)
+    expect(
+      cards.every((card) => card.getAttribute("rel")?.includes("sponsored")),
+    ).toBe(true)
+    expect(container.querySelector("summary")).toHaveTextContent(
+      "1 more partner",
+    )
+  })
+  it.each([0, 1, 2, 3, 4])(
+    "displays four slots when %i sponsors are booked",
+    async (count) => {
+      const sponsors = Array.from({ length: count }, (_, index) =>
+        product(`booked-${index}`),
+      )
+      await render(
+        <WeeklySponsorShelf
+          sponsors={sponsors}
+          offer={{ price: "$49", includedInPro: true }}
+        />,
+      )
+      const slots = container.querySelector(".edition-sponsor-grid")!
+      expect(slots.children).toHaveLength(4)
+      expect(slots.querySelectorAll(".edition-sponsor-card")).toHaveLength(
+        count,
+      )
+      const openSlots = slots.querySelectorAll(
+        'a[href="/pricing#weekly-sponsor"]',
+      )
+      expect(openSlots).toHaveLength(4 - count)
+      for (const slot of openSlots) {
+        expect(slot).toHaveAccessibleName(/\$49 per week/)
+      }
+      expect(slots.querySelectorAll(".edition-open-price")).toHaveLength(
+        4 - count,
+      )
+      expect(container.querySelector("details")).toBeNull()
+    },
+  )
+
+  it("shows tools from different launch days in one weekly list with Carbon in the sidebar", async () => {
     history.replaceState(null, "", "/")
     await render(
-      <>
-        <CarbonAd pathname="/" />
-        <HomepageDropsInfiniteList
-          initialItems={[
-            { ...product("paid"), isSponsored: true, categories: [] },
-            ...Array.from({ length: 6 }, (_, i) => ({
-              ...product(`today-${i}`),
-              categories: [],
-            })),
+      <HomepageDiscoveryLayout
+        categories={[]}
+        sponsors={<aside>Weekly sponsors</aside>}
+      >
+        <LaunchEdition
+          items={[
+            ...Array.from({ length: 24 }, (_, i) => product(`today-${i}`)),
             {
               ...product("yesterday"),
               createdAt: "2026-09-07T00:00:00Z",
-              categories: [],
+              isEditorPick: true,
+            },
+            {
+              ...product("paid"),
+              createdAt: "2026-09-07T00:00:00Z",
+              isSponsored: true,
             },
           ]}
-          initialHasMore={false}
-          initialNextPage={null}
-          pageSize={12}
-          launchPeriod={null}
-          referenceDateIso="2026-09-08T12:00:00Z"
+          week="2026-09-07"
+          currentWeek="2026-09-07"
+          promoted={[
+            product("today-22"),
+            product("partner"),
+            product("partner"),
+          ]}
         />
-      </>,
+      </HomepageDiscoveryLayout>,
     )
     expect(
-      container.querySelectorAll("[data-product-feed-section]").length,
-    ).toBeGreaterThan(1)
+      container.querySelector(".edition-left [data-carbon-placement]"),
+    ).not.toBeNull()
+    expect(container.querySelector(".edition-row button")).toBeNull()
+    expect(container.querySelector(".edition-row")).not.toHaveTextContent(
+      /points|score/i,
+    )
+    const list = container.querySelector(
+      '[data-product-feed-section="weekly"]',
+    )!
+    const rows = [...list.children]
+    expect(rows).toHaveLength(27)
+    expect(
+      rows
+        .slice(0, 3)
+        .map((row) => row.querySelector(".edition-copy > a")?.textContent),
+    ).toEqual(["today-22", "paid", "partner"])
+    expect(
+      rows.slice(0, 3).every((row) => row.hasAttribute("data-sponsored")),
+    ).toBe(true)
+    expect(
+      rows.slice(3).some((row) => row.hasAttribute("data-sponsored")),
+    ).toBe(false)
+    expect(rows[3].id).toBe("day-2026-09-08")
+    expect(rows.at(-1)?.id).toBe("day-2026-09-07")
+    expect(rows.at(-1)?.querySelector(".edition-pick")).toHaveTextContent(
+      "Editor’s pick",
+    )
+    expect(
+      list.querySelectorAll('.edition-copy > a[href^="/products/"]'),
+    ).toHaveLength(26)
+    expect(list.querySelector("#launch-yesterday")).toHaveTextContent(
+      "yesterday",
+    )
+    expect(
+      list.querySelectorAll('a[href="/r/sponsored/partner"]'),
+    ).toHaveLength(1)
+    expect(list).toHaveAccessibleName("New on Shipyard")
+    expect(container).toHaveTextContent("26 tools this week")
+    expect(container.querySelector('a[href*="#day-"]')).toBeNull()
     expect(container.querySelectorAll("[data-carbon-placement]")).toHaveLength(
       1,
     )
@@ -291,6 +409,23 @@ describe("Single Carbon placement with sponsored products", () => {
     expect(
       container.querySelector('a[href="/r/sponsored/paid"]'),
     ).not.toBeNull()
+  })
+
+  it("keeps a booked placement visible during a week with no launches", async () => {
+    await render(
+      <LaunchEdition
+        items={[]}
+        week="2026-09-07"
+        currentWeek="2026-09-07"
+        promoted={[product("partner")]}
+      />,
+    )
+    expect(container).toHaveTextContent("0 tools this week")
+    expect(container).toHaveTextContent("No launches for this week yet.")
+    expect(container.querySelectorAll(".edition-row")).toHaveLength(1)
+    expect(
+      container.querySelector(".edition-row[data-sponsored] a"),
+    ).toHaveAttribute("href", "/r/sponsored/partner")
   })
 
   it.each([true, false])(

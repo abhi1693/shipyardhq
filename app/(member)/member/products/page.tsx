@@ -11,13 +11,18 @@ export const metadata = buildPageMetadata({
   description: "Manage your products, chart growth, and track performance.",
 })
 
-export default async function MemberProductsPage() {
+export default async function MemberProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ planId?: string }>
+}) {
   await connection()
   await auth.protect()
+  const { planId } = await searchParams
 
   return (
     <Suspense fallback={null}>
-      <MemberProductsPageContent />
+      <MemberProductsPageContent planId={planId} />
     </Suspense>
   )
 }

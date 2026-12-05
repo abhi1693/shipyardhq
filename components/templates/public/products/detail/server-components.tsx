@@ -25,7 +25,6 @@ export function ProductUpvoteBadgeServer({
   productSlug: string
   upvoteCount: number
   leaderboard?: {
-    points: number
     rank: number | null
     available: boolean
   }

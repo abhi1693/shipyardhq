@@ -47,9 +47,16 @@ export function PricingTable({
     ? selectedType
     : resolveInitialPricingPlanType(plans)
   const shouldShowToggle = showTypeToggle && availableOptions.length > 1
-  const displayPlans = showTypeToggle
+  const availablePlans = showTypeToggle
     ? selectPricingOfferPlans(plans, effectiveSelectedType)
     : plans
+  const displayPlans =
+    cardVariant === "placement"
+      ? [
+          ...availablePlans.filter((p) => p.price > 0),
+          ...availablePlans.filter((p) => p.price === 0),
+        ]
+      : availablePlans
   const recommendedPlanId = resolveRecommendedPlanId(displayPlans)
 
   const gridClassName = clsx(
@@ -57,8 +64,7 @@ export function PricingTable({
       ? "grid gap-8 grid-cols-1"
       : "grid gap-6 grid-cols-1",
     displayPlans.length >= 2 && "sm:grid-cols-2",
-    displayPlans.length >= 3 &&
-      (cardVariant === "placement" ? "lg:grid-cols-3" : "xl:grid-cols-3"),
+    displayPlans.length >= 3 && cardVariant !== "placement" && "xl:grid-cols-3",
   )
   const emptyStateLabel = showTypeToggle
     ? effectiveSelectedType === "recurring_price"
@@ -81,7 +87,7 @@ export function PricingTable({
             className={clsx(
               "inline-flex rounded-full border p-1",
               cardVariant === "placement"
-                ? "border-[#E2E8F0] bg-[#dce9ff]"
+                ? "border-[#d4dfe3] bg-[#e7edef]"
                 : "border-border bg-slate-100/80 shadow-sm",
             )}
           >

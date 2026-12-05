@@ -360,12 +360,34 @@ function EmptyProductsState() {
   )
 }
 
-export async function MemberProductsPageContent() {
+export async function MemberProductsPageContent({
+  planId,
+}: { planId?: string } = {}) {
   const { products, total } = await getUserProducts({ limit: "1000" })
   const productRows = products as unknown as MemberProductRow[]
 
   if (total === 0) {
     return <EmptyProductsState />
+  }
+
+  if (planId) {
+    return (
+      <section className="mx-auto max-w-2xl space-y-5">
+        <h1 className="text-2xl font-bold">Choose a product to promote</h1>
+        <ul className="divide-y rounded-xl border bg-white">
+          {productRows.map((product) => (
+            <li key={product.id}>
+              <Link
+                className="block px-5 py-3 font-medium hover:underline"
+                href={`${memberProductUpgradePath(product.slug)}?planId=${encodeURIComponent(planId)}`}
+              >
+                {product.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
   }
 
   return (

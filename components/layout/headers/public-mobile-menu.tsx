@@ -1,12 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { type SyntheticEvent, useState } from "react"
-import { useRouter } from "next/navigation"
-import { LogIn, Menu, PackagePlus, Search } from "lucide-react"
+import { LogIn, Menu, PackagePlus } from "lucide-react"
 
 import { Button } from "@/components/atoms/button"
-import { Input } from "@/components/atoms/input"
 import {
   Sheet,
   SheetClose,
@@ -17,31 +14,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/atoms/sheet"
-import { BROWSE_PATH, MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
+import { MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
 import { BRAND_NAME } from "@/lib/brand"
 import { publicHeaderLinks } from "./public-header-links"
 
-function buildBrowseHref(query: string): string {
-  const trimmed = query.trim()
-  if (!trimmed) return BROWSE_PATH
-
-  const params = new URLSearchParams({ q: trimmed })
-  return `${BROWSE_PATH}?${params.toString()}`
-}
-
 export default function PublicMobileMenu() {
-  const router = useRouter()
-  const [open, setOpen] = useState(false)
-  const [query, setQuery] = useState("")
-
-  const handleSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    router.push(buildBrowseHref(query))
-    setOpen(false)
-  }
-
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet>
       <SheetTrigger asChild>
         <Button
           type="button"
@@ -66,46 +45,25 @@ export default function PublicMobileMenu() {
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 py-5">
-          <form
-            role="search"
-            aria-label="Search products"
-            onSubmit={handleSubmit}
-          >
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-[#74777d]"
-                aria-hidden
-              />
-              <Input
-                name="q"
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                autoComplete="off"
-                placeholder="Search products..."
-                className="h-11 w-full rounded-[12px] border-[#c4c6cd] bg-[#eff4ff] py-2 pl-10 pr-4 text-[16px] leading-5 text-[#0b1c30] shadow-none placeholder:text-[#74777d] focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-[#0051d5]"
-              />
-            </div>
-          </form>
-
-          <nav aria-label="Mobile public navigation" className="flex flex-col">
-            {publicHeaderLinks.map((link) => (
-              <SheetClose key={link.href} asChild>
-                <Link
-                  href={link.href}
-                  className="flex items-center justify-between border-b border-[#EEF2F7] py-4 text-[15px] font-medium leading-5 text-[#28384d] transition-colors hover:text-black"
-                >
-                  {link.label}
-                  <span
-                    className="size-2 rounded-full bg-transparent"
-                    aria-hidden
-                  />
-                </Link>
-              </SheetClose>
-            ))}
-          </nav>
-        </div>
+        <nav
+          aria-label="Mobile public navigation"
+          className="flex flex-1 flex-col overflow-y-auto px-5 py-5"
+        >
+          {publicHeaderLinks.map((link) => (
+            <SheetClose key={link.href} asChild>
+              <Link
+                href={link.href}
+                className="flex items-center justify-between border-b border-[#EEF2F7] py-4 text-[15px] font-medium leading-5 text-[#28384d] transition-colors hover:text-black"
+              >
+                {link.label}
+                <span
+                  className="size-2 rounded-full bg-transparent"
+                  aria-hidden
+                />
+              </Link>
+            </SheetClose>
+          ))}
+        </nav>
 
         <SheetFooter className="gap-3 border-t border-[#E2E8F0] px-5 py-5">
           <SheetClose asChild>
