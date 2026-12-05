@@ -4,6 +4,7 @@ import {
   getDiscountedPriceCents,
   getPricingOfferPresentation,
   getPricingPlanCtaLabel,
+  getWeeklySponsorOffer,
   resolveInitialPricingPlanType,
   resolveRecommendedPlanId,
   selectPricingOfferPlans,
@@ -94,6 +95,7 @@ const pro = buildPlan({
     "product.aiSearchReady",
     "partnerSpotlight",
     "homepageLaunch",
+    "heroWeeklySpot",
   ],
 })
 const proRecurring = buildPlan({
@@ -106,6 +108,33 @@ const proRecurring = buildPlan({
 })
 
 describe("pricing offer packaging", () => {
+  it("keeps the standalone weekly subscription separate from the launch tiers", () => {
+    const weekly = buildPlan({
+      name: "Weekly sponsorship",
+      slug: "weekly-sponsor",
+      type: "recurring_price",
+      price: 4900,
+      boostForDays: 7,
+      featureKeys: ["heroWeeklySpot"],
+    })
+    const plans = [free, weekly, proRecurring]
+    expect(getWeeklySponsorOffer(plans)).toEqual({
+      plan: weekly,
+      price: "$49",
+      includedInPro: true,
+    })
+    expect(selectPricingOfferPlans(plans, "recurring_price")).toEqual([
+      free,
+      proRecurring,
+    ])
+    expect(resolveRecommendedPlanId(plans)).toBe(proRecurring.id)
+    expect(
+      getPricingOfferPresentation(weekly, plans).items.map(
+        (item) => item.label,
+      ),
+    ).toEqual(["Sponsor card above the homepage launch feed"])
+  })
+
   it("defaults to a paid one-time offer when both cadences exist", () => {
     expect(
       resolveInitialPricingPlanType([
@@ -210,6 +239,7 @@ describe("pricing offer packaging", () => {
         "AI crawler, device, browser & location insights",
         "AI-search ready badge + dedicated Markdown profile",
         "Launch of the Day homepage slot eligibility",
+        "Sponsor card above the homepage launch feed",
       ]),
     )
   })

@@ -131,6 +131,7 @@ const PLANS: PlanSeed[] = [
       { key: "sponsoredProducts" },
       { key: "partnerSpotlight" },
       { key: "homepageLaunch" },
+      { key: "heroWeeklySpot" },
     ],
   },
   {
@@ -158,7 +159,21 @@ const PLANS: PlanSeed[] = [
       { key: "sponsoredProducts" },
       { key: "partnerSpotlight" },
       { key: "homepageLaunch" },
+      { key: "heroWeeklySpot" },
     ],
+  },
+  {
+    name: "Weekly sponsorship",
+    slug: "weekly-sponsor",
+    description:
+      "A sponsor card above the homepage launch feed, billed weekly until canceled.",
+    type: PlanType.recurring_price,
+    price: 4900,
+    boostForDays: 7,
+    paymentFrequencyCount: 1,
+    paymentFrequencyInterval: TimeInterval.week,
+    // TODO: Bind the weekly subscription to its Dodo product when provisioned.
+    features: [{ key: "heroWeeklySpot" }],
   },
 ]
 

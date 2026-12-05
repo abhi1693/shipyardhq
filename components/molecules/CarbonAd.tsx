@@ -104,6 +104,7 @@ export function CarbonAd({
         className,
       )}
       data-carbon-placement
+      role="group"
       aria-label="Advertisement via Carbon"
     />
   )

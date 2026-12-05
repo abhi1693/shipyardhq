@@ -1,9 +1,7 @@
+import type { ReactNode } from "react"
 import { Globe2 } from "lucide-react"
 import Link from "next/link"
 import { ANALYTICS_PATH, MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
-import { EditionLogo } from "./LaunchEdition"
-
-type PreviewProduct = { name: string; logo?: string | null }
 
 type SiteVisitDay = { date: Date; sessions: number }
 
@@ -47,7 +45,7 @@ function VisitBars({ days }: { days: SiteVisitDay[] }) {
   )
 }
 
-function SiteVisits({ days }: { days: SiteVisitDay[] }) {
+export function SiteVisits({ days }: { days: SiteVisitDay[] }) {
   const windowDays = days.length
   const first = days[0]
   const last = days.at(-1)
@@ -63,7 +61,7 @@ function SiteVisits({ days }: { days: SiteVisitDay[] }) {
       prefetch={false}
       className="edition-site-visits"
       title={`Shipyard traffic · ${range}`}
-      aria-label={`View Shipyard analytics, ${visits.toLocaleString("en-US")} site visits over ${period}, ${range}`}
+      aria-description={`${visits.toLocaleString("en-US")} site visits, ${range}. View Shipyard analytics.`}
     >
       <VisitBars days={days} />
       <span>
@@ -77,23 +75,38 @@ function SiteVisits({ days }: { days: SiteVisitDay[] }) {
   )
 }
 
-export function LaunchHero({
+export function EditionBrowseLink({
   launchCount,
   current,
-  products = [],
-  traffic = [],
 }: {
   launchCount?: number
   current?: boolean
-  products?: PreviewProduct[]
-  traffic?: SiteVisitDay[]
 }) {
-  const logos = [
-    ...new Map(products.filter((p) => p.logo).map((p) => [p.logo, p])).values(),
-  ].slice(0, 4)
+  return (
+    <a className="edition-launch-count" href="#launch-board">
+      <span className="edition-browse-label">
+        {current === false ? "Browse this edition" : "New on Shipyard"}
+      </span>
+      {launchCount !== undefined && launchCount > 0 && (
+        <span className="edition-count-label">
+          {launchCount.toLocaleString("en-US")}{" "}
+          {launchCount === 1 ? "launch" : "launches"}
+        </span>
+      )}
+    </a>
+  )
+}
+
+export function LaunchHero({
+  visits,
+  browseLink,
+}: {
+  visits: ReactNode
+  browseLink: ReactNode
+}) {
   return (
     <header className="edition-intro">
-      <SiteVisits days={traffic} />
+      {visits}
       <h1>
         Discover new tools. <span>Launch your own.</span>
       </h1>
@@ -112,6 +125,7 @@ export function LaunchHero({
           name="websiteUrl"
           type="text"
           inputMode="url"
+          autoComplete="off"
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -124,24 +138,7 @@ export function LaunchHero({
         />
         <button type="submit">List your product</button>
       </form>
-      <a className="edition-launch-count" href="#launch-board">
-        {!!logos.length && (
-          <span className="edition-logo-stack" aria-hidden>
-            {logos.map((p) => (
-              <EditionLogo key={p.logo} product={p} size={25} />
-            ))}
-          </span>
-        )}
-        <span className="edition-browse-label">
-          {current === false ? "Browse this edition" : "New on Shipyard"}
-        </span>
-        {launchCount !== undefined && launchCount > 0 && (
-          <span className="edition-count-label">
-            {launchCount.toLocaleString("en-US")}{" "}
-            {launchCount === 1 ? "launch" : "launches"}
-          </span>
-        )}
-      </a>
+      {browseLink}
     </header>
   )
 }

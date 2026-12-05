@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
+import { HERO_WEEKLY_SPOT_FEATURE_KEY } from "@/lib/constants"
 import { Prisma } from "@/lib/vendor/prisma/client"
 import {
   buildActivePlacementPlanFilter,
@@ -105,6 +106,15 @@ export async function getHomepageLaunchPlanIds() {
   )
 
   return getEnabledPlanIdsForFeatureKeys([HOMEPAGE_LAUNCH_FEATURE_KEY])
+}
+
+export async function getWeeklySponsorPlanIds() {
+  "use cache"
+  applyCache(
+    [TAGS.plans, TAGS.planFeature(HERO_WEEKLY_SPOT_FEATURE_KEY)],
+    DEFAULT_TTL.slow,
+  )
+  return getEnabledPlanIdsForFeatureKeys([HERO_WEEKLY_SPOT_FEATURE_KEY])
 }
 
 export function buildPriorityPlanFilter(

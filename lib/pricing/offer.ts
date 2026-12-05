@@ -1,3 +1,8 @@
+import {
+  HERO_WEEKLY_SPOT_FEATURE_KEY,
+  WEEKLY_SPONSOR_PLAN_SLUG,
+} from "@/lib/constants"
+
 export const PRICING_PLAN_TYPES = ["one_time_price", "recurring_price"] as const
 
 export type PricingPlanType = (typeof PRICING_PLAN_TYPES)[number]
@@ -51,6 +56,9 @@ const FEATURE_COPY: Record<string, string[]> = {
     "Partner Spotlight eligibility in the sitewide bar and product, leaderboard & directory sponsor panels",
   ],
   homepageLaunch: ["Launch of the Day homepage slot eligibility"],
+  [HERO_WEEKLY_SPOT_FEATURE_KEY]: [
+    "Sponsor card above the homepage launch feed",
+  ],
 }
 
 const FREE_PLACEMENT_ITEMS: PricingOfferItem[] = [
@@ -74,6 +82,23 @@ export function isFreeOfferPlan(plan: OfferPlan) {
 
 export function isProOfferPlan(plan: OfferPlan) {
   return PRO_PLAN_PATTERN.test(`${plan.name} ${plan.slug ?? ""}`)
+}
+
+export function getWeeklySponsorOffer<T extends OfferPlan>(plans: T[]) {
+  const eligiblePlans = plans.filter((plan) =>
+    plan.features.some(
+      (feature) =>
+        feature.key === HERO_WEEKLY_SPOT_FEATURE_KEY && feature.enabled,
+    ),
+  )
+  const plan = eligiblePlans.find(
+    (plan) => plan.slug === WEEKLY_SPONSOR_PLAN_SLUG,
+  )
+  return {
+    plan,
+    price: plan ? formatPricingOfferPrice(getDiscountedPriceCents(plan)) : null,
+    includedInPro: eligiblePlans.some(isProOfferPlan),
+  }
 }
 
 function compareMiddlePlans(a: OfferPlan, b: OfferPlan) {
@@ -104,7 +129,12 @@ function chooseFreePlan(plans: OfferPlan[]) {
 
 function chooseMiddlePlan(plans: OfferPlan[]) {
   return [...plans]
-    .filter((plan) => !isFreeOfferPlan(plan) && !isProOfferPlan(plan))
+    .filter(
+      (plan) =>
+        !isFreeOfferPlan(plan) &&
+        !isProOfferPlan(plan) &&
+        plan.slug !== WEEKLY_SPONSOR_PLAN_SLUG,
+    )
     .sort(compareMiddlePlans)[0]
 }
 
@@ -244,6 +274,13 @@ export function getPricingOfferPresentation(
           label: "Included in Shipyard’s product sitemap",
         },
       ],
+    }
+  }
+
+  if (plan.slug === WEEKLY_SPONSOR_PLAN_SLUG) {
+    return {
+      intro: "Included with weekly sponsorship",
+      items: featureItemsForPlan(plan),
     }
   }
 

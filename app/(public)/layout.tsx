@@ -35,5 +35,9 @@ async function PublicPartnerSpotlight() {
   const product = await getPartnerSpotlightProduct("public-layout").catch(
     () => null,
   )
-  return <PartnerSpotlight product={product} />
+  return product ? (
+    <div className="public-spotlight-boundary contents">
+      <PartnerSpotlight product={product} />
+    </div>
+  ) : null
 }

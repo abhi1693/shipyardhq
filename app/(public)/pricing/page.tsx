@@ -1,4 +1,5 @@
 import { Suspense } from "react"
+import Link from "next/link"
 import { JsonLdScript } from "next-seo"
 import { BarChart3, Megaphone, Pin } from "lucide-react"
 
@@ -22,7 +23,14 @@ import {
 } from "@/components/organisms/PricingConversionJourney"
 import { buildFaqStructuredData } from "@/lib/seo/faq"
 import { buildPageMetadata } from "@/lib/metadata"
-import { HOME_PATH, MEMBER_PRODUCTS_ADD_PATH, PRICING_PATH } from "@/lib/routes"
+import {
+  HOME_PATH,
+  MEMBER_PRODUCTS_ADD_PATH,
+  MEMBER_PRODUCTS_PATH,
+  PRICING_PATH,
+} from "@/lib/routes"
+import { WEEKLY_SPONSOR_PLAN_SLUG } from "@/lib/constants"
+import { getWeeklySponsorOffer } from "@/lib/pricing/offer"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 import { BRAND_NAME } from "@/lib/brand"
 
@@ -108,7 +116,10 @@ function buildPricingStructuredData(plans: PricingSchemaPlan[]) {
       url: planUrl,
       price: (discountedCents / 100).toFixed(2),
       priceCurrency: "USD",
-      availability: "https://schema.org/InStock",
+      availability:
+        plan.slug === WEEKLY_SPONSOR_PLAN_SLUG && !plan.externalId
+          ? "https://schema.org/OutOfStock"
+          : "https://schema.org/InStock",
       itemOffered: { "@id": `${pricingUrl}#service` },
       seller: { "@id": `${siteUrl}#organization` },
       ...(plan.type === "recurring_price" && plan.paymentFrequencyInterval
@@ -183,6 +194,11 @@ function buildPricingStructuredData(plans: PricingSchemaPlan[]) {
 
 export default async function PricingPage() {
   const plans = await getPublicPlans()
+  const {
+    plan: weeklyPlan,
+    price: weeklyPrice,
+    includedInPro,
+  } = getWeeklySponsorOffer(plans)
   const pricingStructuredData = buildPricingStructuredData(plans)
   const faqStructuredData = buildFaqStructuredData(
     PRICING_FAQS.map((faq) => ({ question: faq.question, answer: faq.answer })),
@@ -246,10 +262,32 @@ export default async function PricingPage() {
               Weekly sponsorships
             </h2>
             <p className="mt-1 max-w-2xl text-sm">
-              The lead sponsor and weekly partners appear above the homepage
-              launch feed.
+              Your product appears above the homepage launch feed.
+              {includedInPro &&
+                " Included throughout your active Pro placement."}
             </p>
-            {/* TODO: Connect the weekly sponsor and partner placements to the payment provider. */}
+            {weeklyPlan && (
+              <div className="mt-4">
+                <p>
+                  <strong>
+                    {weeklyPrice} {weeklyPlan.priceSuffix}
+                  </strong>{" "}
+                  standalone. Renews weekly until canceled.
+                </p>
+                {weeklyPlan.externalId ? (
+                  <Link
+                    href={`${MEMBER_PRODUCTS_PATH}?planId=${encodeURIComponent(weeklyPlan.id)}`}
+                    className="mt-3 inline-block rounded-lg bg-[#294a35] px-4 py-2 text-sm font-semibold text-white"
+                  >
+                    Choose a product
+                  </Link>
+                ) : (
+                  <p className="mt-2 text-sm">
+                    Standalone checkout coming soon.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         </section>
 

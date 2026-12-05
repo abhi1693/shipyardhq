@@ -11,7 +11,10 @@ import { BrowseSidebar } from "@/components/templates/public/browse/BrowseSideba
 import { TaxonomyProductGridFeed } from "@/components/templates/public/common/TaxonomyProductGridFeed"
 import { TaxonomyDetailPage } from "@/components/templates/public/common/TaxonomyDetailPage"
 import { PublicAdLayout } from "@/components/templates/public/common/PublicAdLayout"
-import { WeeklySponsorShelf } from "@/components/templates/public/homepage/WeeklySponsorShelf"
+import {
+  WeeklySponsorShelf,
+  WeeklySponsorOverflow,
+} from "@/components/templates/public/homepage/WeeklySponsorShelf"
 import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdition"
 import { HomepageDiscoveryLayout } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
 import { DetailPromotionSlot } from "@/components/templates/public/products/detail/server-components"
@@ -264,31 +267,64 @@ describe("Single Carbon placement with sponsored products", () => {
     },
   )
 
-  it("keeps every booked weekly sponsor reachable after the first three cards", async () => {
-    const [lead, ...partners] = ["lead", "two", "three", "four", "five"].map(
-      (id) => product(id),
+  it("keeps every booked weekly sponsor reachable after the first four slots", async () => {
+    const sponsors = ["lead", "two", "three", "four", "five"].map((id) =>
+      product(id),
     )
-    await render(<WeeklySponsorShelf lead={lead} partners={partners} />)
+    await render(
+      <HomepageDiscoveryLayout
+        categories={[]}
+        sponsors={<WeeklySponsorShelf sponsors={sponsors} />}
+        sponsorOverflow={<WeeklySponsorOverflow sponsors={sponsors} />}
+      >
+        Launch feed
+      </HomepageDiscoveryLayout>,
+    )
     const cards = [...container.querySelectorAll(".edition-sponsor-card")]
     expect(cards.map((card) => card.getAttribute("href"))).toEqual(
-      [lead, ...partners].map((p) => `/r/sponsored/${p.slug}`),
+      sponsors.map((p) => `/r/sponsored/${p.slug}`),
     )
-    expect(cards.filter((card) => !card.closest("details"))).toHaveLength(3)
+    expect(
+      cards.filter((card) => card.closest(".edition-first-screen")),
+    ).toHaveLength(4)
+    expect(cards.filter((card) => !card.closest("details"))).toHaveLength(4)
     expect(
       cards.every((card) => card.getAttribute("rel")?.includes("sponsored")),
     ).toBe(true)
     expect(container.querySelector("summary")).toHaveTextContent(
-      "2 more partners",
+      "1 more partner",
     )
   })
-  it("shows the existing pricing placement link when a week has no sponsors", async () => {
-    await render(<WeeklySponsorShelf lead={null} partners={[]} />)
-    expect(container.querySelectorAll("a")).toHaveLength(1)
-    expect(container.querySelector("a")).toHaveAttribute(
-      "href",
-      "/pricing#weekly-sponsor",
-    )
-  })
+  it.each([0, 1, 2, 3, 4])(
+    "displays four slots when %i sponsors are booked",
+    async (count) => {
+      const sponsors = Array.from({ length: count }, (_, index) =>
+        product(`booked-${index}`),
+      )
+      await render(
+        <WeeklySponsorShelf
+          sponsors={sponsors}
+          offer={{ price: "$49", includedInPro: true }}
+        />,
+      )
+      const slots = container.querySelector(".edition-sponsor-grid")!
+      expect(slots.children).toHaveLength(4)
+      expect(slots.querySelectorAll(".edition-sponsor-card")).toHaveLength(
+        count,
+      )
+      const openSlots = slots.querySelectorAll(
+        'a[href="/pricing#weekly-sponsor"]',
+      )
+      expect(openSlots).toHaveLength(4 - count)
+      for (const slot of openSlots) {
+        expect(slot).toHaveAccessibleName(/\$49 per week/)
+      }
+      expect(slots.querySelectorAll(".edition-open-price")).toHaveLength(
+        4 - count,
+      )
+      expect(container.querySelector("details")).toBeNull()
+    },
+  )
 
   it("keeps multiple homepage launch sections free of Carbon placements", async () => {
     history.replaceState(null, "", "/")

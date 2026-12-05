@@ -1,5 +1,7 @@
 import Link from "next/link"
+import { Plus } from "lucide-react"
 import { ResilientImage } from "@/components/atoms/resilient-image"
+import { getRootDomain } from "@/lib/domain"
 import { PRICING_PATH, sponsoredProductRedirectPath } from "@/lib/routes"
 import { EditionLogo } from "./LaunchEdition"
 
@@ -9,9 +11,29 @@ interface Sponsor {
   tagline: string | null
   logo: string | null
   bannerImage?: string | null
+  artwork?: { src: string; srcSet: string } | null
+  websiteUrl?: string | null
 }
 
-function SponsorCard({ product, lead }: { product: Sponsor; lead: boolean }) {
+export const weeklySponsorSlots = 4
+const artworkSizes =
+  "(max-width: 620px) 47vw, (max-width: 1120px) and (min-height: 825px) and (orientation: portrait) 47vw, (max-width: 1120px) 24vw, 23vw"
+
+// The compact shelf hides artwork on short phones. Let the browser skip its download.
+const compactArtwork = {
+  media: "(max-width: 620px) and (max-height: 600px)",
+  srcSet: "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=",
+}
+
+function SponsorCard({ product, slot }: { product: Sponsor; slot?: number }) {
+  const sources = [
+    ...(slot === undefined ? [] : [compactArtwork]),
+    ...(product.artwork
+      ? [{ srcSet: product.artwork.srcSet, sizes: artworkSizes }]
+      : []),
+  ]
+  const domain = getRootDomain(product.websiteUrl)
+  const fallback = <EditionLogo product={product} size={64} />
   return (
     <Link
       className="edition-sponsor-card"
@@ -20,72 +42,124 @@ function SponsorCard({ product, lead }: { product: Sponsor; lead: boolean }) {
       target="_blank"
       rel="sponsored noopener noreferrer"
     >
-      <div className="edition-card-body">
-        <small>{lead ? "Weekly sponsor" : "Weekly partner"}</small>
-        <div className="edition-card-name">
-          <EditionLogo product={product} size={34} />
-          <strong>{product.name}</strong>
-        </div>
-        {product.tagline && <p>{product.tagline}</p>}
+      <div className="edition-card-art" aria-hidden="true">
+        {product.bannerImage ? (
+          <>
+            <ResilientImage
+              className="edition-art-backdrop"
+              src={product.artwork?.src ?? product.bannerImage}
+              sources={sources}
+              placeholder="empty"
+              alt=""
+              fill
+              sizes={artworkSizes}
+              fallback={null}
+            />
+            <ResilientImage
+              className="edition-art-banner"
+              loading={slot === undefined ? "lazy" : "eager"}
+              fetchPriority={slot === 0 ? "high" : "auto"}
+              src={product.artwork?.src ?? product.bannerImage}
+              sources={sources}
+              placeholder="empty"
+              alt=""
+              fill
+              sizes={artworkSizes}
+              fallback={fallback}
+            />
+          </>
+        ) : (
+          fallback
+        )}
       </div>
-      {product.bannerImage && (
-        <div className="edition-card-art">
-          <ResilientImage
-            src={product.bannerImage}
-            alt=""
-            fill
-            sizes="(max-width: 640px) 34vw, 190px"
-            className="object-cover"
-            fallback={null}
-          />
-        </div>
-      )}
+      <div className="edition-card-body">
+        <span className="edition-card-logo" aria-hidden="true">
+          <EditionLogo product={product} size={38} />
+        </span>
+        <strong>{product.name}</strong>
+        {product.tagline && <p>{product.tagline}</p>}
+        {domain && <small className="edition-card-footer">{domain}</small>}
+      </div>
     </Link>
   )
 }
 
 export function WeeklySponsorShelf({
-  lead,
-  partners,
+  sponsors,
+  offer,
 }: {
-  lead: Sponsor | null
-  partners: Sponsor[]
+  sponsors: Sponsor[]
+  offer?: { price: string | null; includedInPro: boolean }
 }) {
-  const sponsors = lead ? [lead, ...partners] : partners
   const plans = `${PRICING_PATH}#weekly-sponsor`
   return (
-    <section className="edition-shelf" aria-labelledby="edition-sponsor-title">
+    <section
+      id="weekly-sponsors"
+      className="edition-shelf"
+      aria-labelledby="edition-sponsor-title"
+    >
       <div className="edition-section-heading">
-        <h2 id="edition-sponsor-title">Featured sponsors</h2>
-        {sponsors.length > 1 && <Link href={plans}>Sponsorships</Link>}
-      </div>
-      <div
-        className="edition-sponsor-grid"
-        data-tiles={Math.min(3, sponsors.length)}
-      >
-        {sponsors.slice(0, 3).map((p) => (
-          <SponsorCard key={p.slug} product={p} lead={p.slug === lead?.slug} />
-        ))}
-        {sponsors.length < 2 && (
-          <Link className="edition-placement-link" href={plans}>
-            <strong>Sponsor a launch week</strong>
-            <span>See weekly placements</span>
-          </Link>
+        <h2 id="edition-sponsor-title">
+          {sponsors.length ? "This week’s sponsors" : "Weekly sponsorships"}
+        </h2>
+        {sponsors.length >= weeklySponsorSlots && (
+          <Link href={plans}>Sponsor Shipyard</Link>
         )}
       </div>
-      {sponsors.length > 3 && (
-        <details className="edition-more-partners">
-          <summary>
-            {sponsors.length - 3} more{" "}
-            {sponsors.length === 4 ? "partner" : "partners"}
-          </summary>
-          <div className="edition-sponsor-grid">
-            {sponsors.slice(3).map((p) => (
-              <SponsorCard key={p.slug} product={p} lead={false} />
-            ))}
-          </div>
-        </details>
-      )}
+      <div className="edition-sponsor-grid">
+        {Array.from({ length: weeklySponsorSlots }, (_, index) => {
+          const sponsor = sponsors[index]
+          return sponsor ? (
+            <SponsorCard key={sponsor.slug} product={sponsor} slot={index} />
+          ) : (
+            <Link
+              key={`open-${index}`}
+              className="edition-placement-link"
+              href={plans}
+            >
+              <div
+                className="edition-card-art edition-open-art"
+                aria-hidden="true"
+              />
+              <div className="edition-card-body">
+                <span className="edition-open-mark" aria-hidden="true">
+                  <Plus size={20} />
+                </span>
+                <strong>Sponsor this spot</strong>
+                {offer?.price && (
+                  <span className="edition-open-price">
+                    <b>{offer.price}</b> <span>per week</span>
+                  </span>
+                )}
+                {offer?.includedInPro && (
+                  <small className="edition-card-footer">
+                    Included with Pro
+                  </small>
+                )}
+              </div>
+            </Link>
+          )
+        })}
+      </div>
     </section>
+  )
+}
+
+export function WeeklySponsorOverflow({ sponsors }: { sponsors: Sponsor[] }) {
+  const extraPartners = sponsors.slice(weeklySponsorSlots)
+  if (!extraPartners.length) return null
+
+  return (
+    <details className="edition-more-partners">
+      <summary>
+        {extraPartners.length} more{" "}
+        {extraPartners.length === 1 ? "partner" : "partners"}
+      </summary>
+      <div className="edition-sponsor-grid">
+        {extraPartners.map((p) => (
+          <SponsorCard key={p.slug} product={p} />
+        ))}
+      </div>
+    </details>
   )
 }

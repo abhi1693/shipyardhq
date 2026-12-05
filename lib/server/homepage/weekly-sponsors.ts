@@ -2,50 +2,64 @@ import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import { weekOf } from "@/lib/homepage/edition"
 import prisma from "@/lib/prisma"
 import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
+import {
+  buildActivePlacementPlanFilter,
+  getWeeklySponsorPlanIds,
+} from "@/lib/products/priority-plans"
 
-// Each booking is a Monday (UTC) followed by product slugs in placement order.
-// SHIPYARD_WEEKLY_SPONSORS={"2026-12-07":["lead-slug","partner-slug"]}
-export async function getWeeklySponsors(week: string) {
+// Existing schedules can order entitled products within an edition.
+function scheduledOrder(week: string): string[] {
   const config = process.env.SHIPYARD_WEEKLY_SPONSORS
-  if (!config) return { lead: null, partners: [] }
+  if (!config) return []
   let schedule
   try {
     schedule = JSON.parse(config)
   } catch {
     console.warn("[homepage] Invalid weekly sponsorship schedule")
-    return { lead: null, partners: [] }
+    return []
   }
   const slots: unknown = schedule?.[week]
-  if (!Array.isArray(slots)) return { lead: null, partners: [] }
-  const slugs = [
+  if (!Array.isArray(slots)) return []
+  return [
     ...new Set(
       slots.filter(
         (slug): slug is string => typeof slug === "string" && slug.length > 0,
       ),
     ),
   ]
-  if (!slugs.length) return { lead: null, partners: [] }
+}
+
+export async function getWeeklySponsors(week: string) {
+  const planIds = await getWeeklySponsorPlanIds()
+  if (!planIds.length) return { lead: null, partners: [] }
   const products = await prisma.product.findMany({
-    where: buildPublicDiscoveryProductWhere({ slug: { in: slugs } }),
+    where: buildPublicDiscoveryProductWhere(
+      buildActivePlacementPlanFilter(planIds, new Date()),
+    ),
+    orderBy: [{ planAssignedAt: "asc" }, { id: "asc" }],
     select: {
       id: true,
       slug: true,
       name: true,
       tagline: true,
+      websiteUrl: true,
       logo: true,
       bannerImage: true,
     },
   })
-  const bySlug = new Map(products.map((product) => [product.slug, product]))
-  return {
-    lead: bySlug.get(slugs[0]) ?? null,
-    partners: slugs.slice(1).flatMap((slug) => bySlug.get(slug) ?? []),
-  }
+  const positions = new Map(
+    scheduledOrder(week).map((slug, index) => [slug, index]),
+  )
+  const rank = (slug: string) => positions.get(slug) ?? positions.size
+  const [lead, ...partners] = products.toSorted(
+    (a, b) => rank(a.slug) - rank(b.slug),
+  )
+  return { lead: lead ?? null, partners }
 }
 
 export async function getCurrentWeeklyLead() {
   "use cache"
-  applyCache([TAGS.homepage, TAGS.products], DEFAULT_TTL.fast)
+  applyCache([TAGS.homepage, TAGS.products, TAGS.plans], DEFAULT_TTL.fast)
   const { lead } = await getWeeklySponsors(weekOf(new Date()))
   return lead
 }

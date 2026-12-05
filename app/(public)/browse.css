@@ -22,8 +22,7 @@
 [data-public-layout]:has([data-browse-directory]) {
   padding-bottom: 0;
 }
-[data-public-layout]:has([data-browse-directory]) header form[role="search"],
-[data-public-layout]:has([data-browse-directory]) > [data-partner-spotlight] {
+[data-public-layout]:has([data-browse-directory]) [data-partner-spotlight] {
   display: none;
 }
 
