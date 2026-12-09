@@ -140,16 +140,10 @@ export async function generateMetadata(
   }
 
   const bannerImageUrl = toAbsoluteImageUrl(product.bannerImage)
-  const openGraphImages = bannerImageUrl
-    ? [
-        {
-          url: bannerImageUrl,
-          alt: `${product.name} preview`,
-        },
-      ]
-    : []
-
-  const twitterImages = bannerImageUrl ? [bannerImageUrl] : []
+  const imageUrl = bannerImageUrl ?? toAbsoluteImageUrl(product.logo)
+  const imageAlt = bannerImageUrl
+    ? `${product.name} preview`
+    : `${product.name} logo`
 
   const keywords =
     product.keywords
@@ -164,13 +158,13 @@ export async function generateMetadata(
       title: pageTitle,
       url: canonicalPath,
       description,
-      ...(openGraphImages.length ? { images: openGraphImages } : {}),
+      ...(imageUrl ? { images: [{ url: imageUrl, alt: imageAlt }] } : {}),
     },
     twitter: {
       title: pageTitle,
       card: "summary_large_image",
       description,
-      ...(twitterImages.length ? { images: twitterImages } : {}),
+      ...(imageUrl ? { images: [imageUrl] } : {}),
     },
   })
 
