@@ -149,13 +149,15 @@ export function CategoryIcon({
   icon,
   className,
   size = 18,
+  fallback = null,
 }: {
   icon: string | null | undefined
   className?: string
   size?: number
+  fallback?: React.ReactNode
 }) {
   const found = CATEGORY_ICON_OPTIONS.find((o) => o.value === icon)
   const Comp = found?.Icon
-  if (!Comp) return null
+  if (!Comp) return fallback
   return <Comp size={size} className={cn("text-muted-foreground", className)} />
 }

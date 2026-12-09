@@ -1,71 +1,113 @@
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { HomepageSidebar } from "@/components/templates/public/homepage/HomepageSidebar"
 
-const offer = { price: "$24.99", days: 7, includedInPro: true }
+import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdition"
+import { FEATURED_PARTNER_POSITIONS } from "@/lib/constants"
+import { assignFeaturedPartners } from "@/lib/server/homepage/featured-partners"
+vi.mock("@/lib/prisma", () => ({ default: {} }))
+
 const sidebar = {
   previous: null,
   current: true,
-  offer,
-  partners: [],
   leaders: [],
   leaderboardHref: "/leaderboard/weekly/2026/50",
 }
 
-describe("homepage featured partner slot", () => {
-  it("shows two separately priced vacancies when both spots are open", () => {
-    const root = document.createElement("div")
-    root.innerHTML = renderToStaticMarkup(<HomepageSidebar {...sidebar} />)
-    const slot = root.querySelector("#homepage-featured-partner")
-    const vacancies = slot!.querySelectorAll("a")
-    expect(vacancies).toHaveLength(2)
-    for (const vacancy of vacancies) {
-      expect(vacancy.querySelector("h2")).toHaveTextContent("Featured partner")
-      expect(vacancy).toHaveTextContent("Included with Pro")
-      expect(vacancy).toHaveTextContent("$24.99 for 7 days")
-      expect(vacancy).toHaveAttribute("href", "/pricing#featured-partner")
-    }
-  })
+const products = Array.from({ length: 80 }, (_, n) => ({
+  id: String(n),
+  slug: `product-${n}`,
+  name: `Product ${n}`,
+  categories: [],
+  tagline: "Test product",
+  logo: "",
+  createdAt: "2026-12-08",
+}))
 
-  const acme = {
-    slug: "acme",
-    name: "Acme",
-    logo: null,
-    tagline: "A project planner",
-  }
+function renderGrid(count: number) {
+  const root = document.createElement("div")
+  const slots = FEATURED_PARTNER_POSITIONS.map(
+    ({ after, slug, priceCents }, i) => ({
+      after,
+      slug,
+      days: 7,
+      price: `$${priceCents / 100}`,
+      products: i === 0 ? [products[33]] : [],
+    }),
+  )
+  root.innerHTML = renderToStaticMarkup(
+    <LaunchEdition
+      items={products.slice(0, count)}
+      week="2026-12-07"
+      currentWeek="2026-12-07"
+      partnerSlots={slots}
+    />,
+  )
+  return root
+}
 
-  it("shows one sponsored link and offers the remaining spot", () => {
-    const root = document.createElement("div")
-    root.innerHTML = renderToStaticMarkup(
-      <HomepageSidebar {...sidebar} partners={[acme]} />,
-    )
-    const slot = root.querySelector("#homepage-featured-partner")
-    expect(slot).toHaveTextContent("A project planner")
-    const links = slot!.querySelectorAll("a")
-    expect(links).toHaveLength(2)
-    expect(links[0]).toHaveAttribute("href", "/r/sponsored/acme")
-    expect(links[0]).toHaveAttribute(
-      "rel",
-      expect.stringContaining("sponsored"),
-    )
-    expect(links[1]).toHaveTextContent("$24.99 for 7 days")
-  })
+describe("homepage featured partner rows", () => {
+  it.each([0, 3, 4, 27, 28, 51, 52, 75, 76, 80])(
+    "inserts pairs at reached product counts with %i launches",
+    (count) => {
+      const root = renderGrid(count)
+      let launches = 0
+      const positions: number[] = []
+      for (const row of root.querySelectorAll(".edition-rows > li")) {
+        if (row.classList.contains("edition-row")) {
+          launches++
+          continue
+        }
+        positions.push(launches)
+        expect(row.getAttribute("data-featured-after")).toBe(String(launches))
+        const position = FEATURED_PARTNER_POSITIONS.find(
+          (p) => p.after === launches,
+        )!
+        const links = [...row.querySelectorAll("a")]
+        expect(links).toHaveLength(2)
+        expect(links[1]).toHaveAttribute("href", `/pricing#${position.slug}`)
+        expect(links[1]).toHaveTextContent(
+          `$${position.priceCents / 100}for 7 days`,
+        )
+        if (launches === 4) {
+          expect(links[0]).toHaveAttribute("href", "/r/sponsored/product-33")
+          expect(links[0]).toHaveAttribute(
+            "rel",
+            expect.stringContaining("sponsored"),
+          )
+        }
+      }
+      expect(positions).toEqual(
+        FEATURED_PARTNER_POSITIONS.map((p) => p.after).filter(
+          (n) => n <= count,
+        ),
+      )
+      expect(launches).toBe(count)
+    },
+  )
 
-  it("shows exactly two partners when inventory is full", () => {
-    const partners = [
-      acme,
-      { ...acme, slug: "atlas", name: "Atlas" },
-      { ...acme, slug: "other" },
+  it("keeps standalone bookings in their purchased row and fills remaining cards with distinct entitled partners", () => {
+    const product = (id: string, slug: string) => ({ id, plan: { slug } })
+    const lower = [
+      product("a", "featured-partner-row-4"),
+      product("b", "featured-partner-row-4"),
+      product("c", "featured-partner-row-4"),
     ]
-    const root = document.createElement("div")
-    root.innerHTML = renderToStaticMarkup(
-      <HomepageSidebar {...sidebar} partners={partners} />,
+    const included = [
+      product("d", "pro"),
+      product("e", "pro"),
+      product("f", "pro"),
+    ]
+    const [top, second, third, bottom] = assignFeaturedPartners(
+      [...lower, ...included],
+      "hour",
     )
-    const slot = root.querySelector("#homepage-featured-partner")!
-    expect(
-      [...slot.querySelectorAll("a")].map((link) => link.getAttribute("href")),
-    ).toEqual(["/r/sponsored/acme", "/r/sponsored/atlas"])
-    expect(slot).not.toHaveTextContent("Sponsor this spot")
+    expect(top).toHaveLength(2)
+    expect(second).toHaveLength(1)
+    expect(third).toHaveLength(0)
+    expect(new Set([...top, ...second])).toEqual(new Set(included))
+    expect(bottom).toHaveLength(2)
+    expect(bottom.every((p) => lower.includes(p))).toBe(true)
   })
 })
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   getDiscountedPriceCents,
-  getFeaturedPartnerOffer,
+  getFeaturedPartnerOffers,
   getPricingOfferPresentation,
   getPricingPlanCtaLabel,
   getWeeklySponsorOffer,
@@ -136,7 +136,7 @@ describe("pricing offer packaging", () => {
     ).toEqual(["Sponsor card above the homepage launch feed"])
   })
 
-  it("offers the seven-day sidebar placement independently of the launch tiers and weekly hero", () => {
+  it("offers the seven-day grid placements independently of the launch tiers and weekly hero", () => {
     const standalone = buildPlan({
       name: "Featured partner",
       type: "one_time_price",
@@ -149,13 +149,17 @@ describe("pricing offer packaging", () => {
       features: [...pro.features, ...standalone.features],
     }
     const plans = [free, standalone, eligiblePro]
-    expect(getFeaturedPartnerOffer(plans)).toEqual({
-      standalone,
-      pro: eligiblePro,
+    const offers = getFeaturedPartnerOffers(plans)
+    expect(offers.pro).toBe(eligiblePro)
+    expect(offers.positions[0]).toMatchObject({
+      plan: standalone,
       price: "$24.99",
+      after: 4,
     })
-    expect(getFeaturedPartnerOffer([pro]).standalone).toBeUndefined()
-    expect(getFeaturedPartnerOffer([pro]).pro).toBeUndefined()
+    expect(
+      offers.positions.slice(1).every((slot) => !slot.plan && !slot.price),
+    ).toBe(true)
+    expect(getFeaturedPartnerOffers([pro]).pro).toBeUndefined()
     expect(getWeeklySponsorOffer([standalone]).plan).toBeUndefined()
     expect(selectPricingOfferPlans(plans, "one_time_price")).toEqual([
       free,
@@ -166,7 +170,7 @@ describe("pricing offer packaging", () => {
       getPricingOfferPresentation(standalone, plans).items.map(
         (item) => item.label,
       ),
-    ).toEqual(["Featured partner placement in the homepage sidebar"])
+    ).toEqual(["Featured partner card in the homepage launch grid"])
   })
 
   it("defaults to a paid one-time offer when both cadences exist", () => {

@@ -97,7 +97,7 @@ export function CarbonAd({
   return (
     <div
       ref={containerRef}
-      style={{ minHeight: 155 }}
+      style={pathname === "/" ? undefined : { minHeight: 155 }}
       className={cn(
         "w-full max-w-[400px] text-left",
         variant === "standard" && "mx-auto lg:mx-0",

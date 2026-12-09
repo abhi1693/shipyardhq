@@ -10,10 +10,8 @@ import {
   pseoCanonicalForTotal,
   pseoRobotsForTotal,
 } from "@/lib/pseo/product-slices"
-import {
-  getCategoryDetailPayload,
-  getCategoryStaticParams,
-} from "@/lib/categories/page-cache"
+import { getCategoryDetailPayload } from "@/lib/categories/page-cache"
+import { getCategoryDirectoryEntries } from "@/lib/server/catalog"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { CATEGORIES_PATH, HOME_PATH, categoryPath } from "@/lib/routes"
 import { pluralize } from "@/lib/pluralize"
@@ -21,7 +19,8 @@ import { buildProductListItem } from "@/lib/seo/product-list"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 
 export async function generateStaticParams() {
-  return getCategoryStaticParams()
+  const categories = await getCategoryDirectoryEntries()
+  return categories.map(({ slug }) => ({ slug }))
 }
 
 export async function generateMetadata(

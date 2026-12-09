@@ -26,6 +26,15 @@ export async function getCategories(args: Prisma.CategoryFindManyArgs = {}) {
   }
 }
 
+export async function getCategoryDirectoryEntries() {
+  "use cache"
+  applyCache([TAGS.categories], DEFAULT_TTL.slow)
+  return getCategories({
+    select: { name: true, slug: true, icon: true },
+    orderBy: { name: "asc" },
+  })
+}
+
 export async function getUseCasesWithCounts() {
   "use cache"
   applyCache([TAGS.useCases, TAGS.categories, TAGS.products], DEFAULT_TTL.slow)

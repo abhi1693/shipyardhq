@@ -77,9 +77,9 @@ const FEATURES = [
   {
     key: "homepageFeaturedPartner",
     name: "Homepage featured partner",
-    displayName: "Featured partner in the homepage sidebar",
+    displayName: "Featured partner in the homepage launch grid",
     description:
-      "Features your product beside the homepage launch list while the placement is active.",
+      "Features your product in the homepage launch grid while the placement is active.",
   },
   {
     key: "heroWeeklySpot",

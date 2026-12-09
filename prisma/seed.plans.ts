@@ -1,3 +1,7 @@
+import {
+  FEATURED_PARTNER_POSITIONS,
+  HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
+} from "@/lib/constants"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 
@@ -164,17 +168,16 @@ const PLANS: PlanSeed[] = [
       { key: "heroWeeklySpot" },
     ],
   },
-  {
-    name: "Featured partner",
-    slug: "featured-partner",
-    description:
-      "One week in the featured partner rotation beside the homepage launch list.",
+  // TODO: Bind each standalone placement to its Dodo product when provisioned.
+  ...FEATURED_PARTNER_POSITIONS.map(({ after, slug, priceCents }) => ({
+    name: `Featured partner after product ${after}`,
+    slug,
+    description: `Seven days in the homepage launch grid after product ${after}.`,
     type: PlanType.one_time_price,
-    price: 2499,
+    price: priceCents,
     boostForDays: 7,
-    // TODO: Bind the standalone sidebar booking to its Dodo product when provisioned.
-    features: [{ key: "homepageFeaturedPartner" }],
-  },
+    features: [{ key: HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY }],
+  })),
   {
     name: "Weekly sponsorship",
     slug: "weekly-sponsor",

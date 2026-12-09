@@ -16,7 +16,10 @@ import {
   WeeklySponsorOverflow,
 } from "@/components/templates/public/homepage/WeeklySponsorShelf"
 import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdition"
-import { HomepageDiscoveryLayout } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
+import {
+  EditionCategoryNav,
+  HomepageDiscoveryLayout,
+} from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
 import { ProductProfileLayout } from "@/components/templates/public/products/detail/ProductProfileLayout"
 import { DetailPromotionSlot } from "@/components/templates/public/products/detail/server-components"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
@@ -334,7 +337,14 @@ describe("Single Carbon placement with sponsored products", () => {
     history.replaceState(null, "", "/")
     await render(
       <HomepageDiscoveryLayout
-        categories={[]}
+        categories={
+          <EditionCategoryNav
+            categories={[
+              { name: "Design", slug: "design", icon: "palette" },
+              { name: "Other tools", slug: "other-tools", icon: "legacy-key" },
+            ]}
+          />
+        }
         sponsors={<aside>Weekly sponsors</aside>}
       >
         <LaunchEdition
@@ -361,9 +371,21 @@ describe("Single Carbon placement with sponsored products", () => {
         />
       </HomepageDiscoveryLayout>,
     )
-    expect(
-      container.querySelector(".edition-left [data-carbon-placement]"),
-    ).not.toBeNull()
+    const sidebar = container.querySelector(".edition-left")!
+    const ad = container.querySelector(
+      ".edition-right > [data-public-ad-slot]:last-child",
+    )!
+    expect(ad.querySelector("[data-carbon-placement]")).not.toBeNull()
+    expect(sidebar.querySelector("[data-carbon-placement]")).toBeNull()
+    const categories = sidebar.querySelector(
+      '[aria-label="Discover by category"]',
+    )!
+    expect(categories.previousElementSibling).toHaveTextContent("Explore")
+    for (const link of categories.querySelectorAll("a")) {
+      expect(link).toHaveAccessibleName(link.textContent!)
+      expect(link.querySelector('[aria-hidden="true"] svg')).not.toBeNull()
+    }
+    expect(sidebar).not.toHaveTextContent("Launching a product?")
     expect(container.querySelector(".edition-row button")).toBeNull()
     expect(container.querySelector(".edition-row")).not.toHaveTextContent(
       /points|score/i,

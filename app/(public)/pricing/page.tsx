@@ -29,12 +29,9 @@ import {
   MEMBER_PRODUCTS_PATH,
   PRICING_PATH,
 } from "@/lib/routes"
+import { isStandalonePlacementPlan } from "@/lib/constants"
 import {
-  FEATURED_PARTNER_PLAN_SLUG,
-  isStandalonePlacementPlan,
-} from "@/lib/constants"
-import {
-  getFeaturedPartnerOffer,
+  getFeaturedPartnerOffers,
   getWeeklySponsorOffer,
 } from "@/lib/pricing/offer"
 import { resolveSiteUrl } from "@/lib/siteConfig"
@@ -205,7 +202,7 @@ export default async function PricingPage() {
     price: weeklyPrice,
     includedInPro,
   } = getWeeklySponsorOffer(plans)
-  const featuredPartner = getFeaturedPartnerOffer(plans)
+  const featuredPartner = getFeaturedPartnerOffers(plans)
   const pricingStructuredData = buildPricingStructuredData(plans)
   const faqStructuredData = buildFaqStructuredData(
     PRICING_FAQS.map((faq) => ({ question: faq.question, answer: faq.answer })),
@@ -269,7 +266,9 @@ export default async function PricingPage() {
               Weekly sponsorships
             </h2>
             <p className="mt-1 max-w-2xl text-sm">
-              Your product appears above the homepage launch feed.
+              Showcase your product with a visual card in the sponsor section at
+              the top of the homepage. Four cards are visible before the launch
+              grid.
               {includedInPro &&
                 " Included throughout your active Pro placement."}
             </p>
@@ -298,43 +297,47 @@ export default async function PricingPage() {
           </div>
         </section>
 
-        <section
-          id={FEATURED_PARTNER_PLAN_SLUG}
-          className="mx-auto mt-5 max-w-6xl scroll-mt-20 px-4 sm:px-6"
-        >
+        <section className="mx-auto mt-5 max-w-6xl scroll-mt-20 px-4 sm:px-6">
           <div className="rounded-xl border border-[#e4d5e7] bg-[#f9f2fa] p-6 text-[#49314d]">
             <h2 className="text-xl font-bold tracking-tight">
               Featured partner
             </h2>
             <p className="mt-1 text-sm">
-              Two partner spots rotate beside the homepage launch list.
+              Each row features two partner cards. Choose how early yours
+              appears in the weekly launch grid. A row appears once the list
+              reaches its product count.
             </p>
-            {featuredPartner.standalone && (
-              <div className="mt-4">
-                <p>
-                  <strong>
-                    {featuredPartner.price} for{" "}
-                    {featuredPartner.standalone.boostForDays} days
-                  </strong>{" "}
-                  · One-time payment
-                </p>
-                {featuredPartner.standalone.externalId ? (
-                  <Link
-                    className="mt-3 inline-block rounded-lg bg-[#63456a] px-4 py-2 text-sm font-semibold text-white"
-                    href={`${MEMBER_PRODUCTS_PATH}?planId=${encodeURIComponent(featuredPartner.standalone.id)}`}
-                  >
-                    Choose a product
-                  </Link>
-                ) : (
-                  <p className="mt-1 text-sm">
-                    Standalone checkout coming soon.
-                  </p>
-                )}
-              </div>
-            )}
+            <ul className="mt-4 divide-y divide-[#e4d5e7]">
+              {featuredPartner.positions.map(
+                ({ after, slug, plan, price }) =>
+                  plan && (
+                    <li
+                      key={slug}
+                      id={slug}
+                      className="flex scroll-mt-20 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-sm"
+                    >
+                      <span>After product {after}</span>
+                      <span>
+                        <strong>{price}</strong> for {plan.boostForDays} days
+                      </span>
+                      {plan.externalId && (
+                        <Link
+                          className="font-semibold underline underline-offset-2"
+                          href={`${MEMBER_PRODUCTS_PATH}?planId=${encodeURIComponent(plan.id)}`}
+                        >
+                          Choose a product
+                        </Link>
+                      )}
+                    </li>
+                  ),
+              )}
+            </ul>
+            {featuredPartner.positions.some(
+              ({ plan }) => plan && !plan.externalId,
+            ) && <p className="mt-2 text-sm">Standalone booking opens soon.</p>}
             {featuredPartner.pro && (
               <p className="mt-4 text-sm">
-                Included with an active Pro placement.
+                Active Pro placements can appear in available positions.
                 {featuredPartner.pro.externalId && (
                   <>
                     {" "}

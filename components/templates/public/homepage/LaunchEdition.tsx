@@ -1,10 +1,21 @@
-import { cache } from "react"
+import { cache, type CSSProperties } from "react"
 import Link from "next/link"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
+import {
+  FEATURED_PARTNER_INTERVAL,
+  FEATURED_PARTNERS_PER_ROW,
+  FEATURED_PARTNER_PLAN_SLUG,
+} from "@/lib/constants"
 import { editionDate, editionPath } from "@/lib/homepage/edition"
 import { getPricingModelMeta } from "@/lib/pricing/models"
 import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
-import { BROWSE_PATH, categoryPath, productCardPath } from "@/lib/routes"
+import {
+  BROWSE_PATH,
+  PRICING_PATH,
+  categoryPath,
+  productCardPath,
+  sponsoredProductRedirectPath,
+} from "@/lib/routes"
 import { LaunchEditionAnchor } from "./LaunchEditionAnchor"
 
 type EditionPricing = Pick<
@@ -125,11 +136,80 @@ function getEditionRows(items: EditionItem[], promoted: EditionPromotion[]) {
   return [...sponsors, ...organic]
 }
 
+type PartnerSlot = {
+  after: number
+  slug: string
+  price: string | null
+  days?: number
+  products: {
+    name: string
+    slug: string
+    logo: string | null
+    tagline: string | null
+  }[]
+}
+
+function FeaturedPartnerRow({ slot }: { slot: PartnerSlot }) {
+  const { products, price, days, after, slug } = slot
+  return (
+    <li
+      className="edition-featured-partner"
+      data-featured-after={after}
+      id={
+        slug === FEATURED_PARTNER_PLAN_SLUG
+          ? "homepage-featured-partner"
+          : undefined
+      }
+    >
+      {Array.from({ length: FEATURED_PARTNERS_PER_ROW }, (_, index) => {
+        const product = products[index]
+        if (!product && !price) return null
+        return (
+          <Link
+            key={index}
+            className="edition-partner-link"
+            href={
+              product
+                ? sponsoredProductRedirectPath(product.slug)
+                : `${PRICING_PATH}#${slug}`
+            }
+            target={product ? "_blank" : undefined}
+            rel={product ? "sponsored noopener noreferrer" : undefined}
+            prefetch={false}
+          >
+            {product ? (
+              <EditionLogo product={product} />
+            ) : (
+              <span aria-hidden="true" className="edition-partner-mark">
+                +
+              </span>
+            )}
+            <span className="edition-partner-copy">
+              <small>Featured partner</small>
+              <strong>{product?.name ?? "Sponsor this spot"}</strong>
+              {product?.tagline && (
+                <span className="edition-tagline">{product.tagline}</span>
+              )}
+            </span>
+            {!product && price && days && (
+              <span className="edition-product-price">
+                <b>{price}</b>
+                <small>for {days} days</small>
+              </span>
+            )}
+          </Link>
+        )
+      })}
+    </li>
+  )
+}
+
 export function LaunchEdition({
   items,
   week,
   currentWeek,
   promoted = [],
+  partnerSlots = [],
   previousWeek,
 }: {
   items: EditionItem[]
@@ -137,9 +217,75 @@ export function LaunchEdition({
   currentWeek: string
   previousWeek?: string
   promoted?: EditionPromotion[]
+  partnerSlots?: PartnerSlot[]
 }) {
   const current = week === currentWeek
   const rows = getEditionRows(items, promoted)
+  const entries = rows.map(({ product, launch, sponsored, dayAnchor }) => {
+    const category = launch?.categories[0]
+    const placementHref = productCardPath(product.slug, {
+      sponsored: true,
+    })
+    return (
+      <li
+        key={product.slug}
+        id={dayAnchor}
+        className="edition-row"
+        data-sponsored={sponsored || undefined}
+      >
+        <EditionLogo product={product} />
+        <div className="edition-copy" id={`launch-${product.slug}`}>
+          <Link
+            href={launch ? productCardPath(product.slug) : placementHref}
+            prefetch={false}
+            target={launch ? undefined : "_blank"}
+            rel={launch ? undefined : "sponsored noopener"}
+          >
+            {product.name}
+          </Link>
+          {product.tagline && (
+            <p className="edition-tagline">{product.tagline}</p>
+          )}
+          <div className="edition-meta">
+            {!launch ? (
+              <span className="sponsor-label">Sponsored</span>
+            ) : sponsored ? (
+              <Link
+                className="sponsor-label"
+                aria-label={`Visit ${product.name} (sponsored)`}
+                href={placementHref}
+                prefetch={false}
+                target="_blank"
+                rel="sponsored noopener"
+              >
+                Sponsored
+              </Link>
+            ) : launch.isEditorPick ? (
+              <span className="edition-pick">Editor’s pick</span>
+            ) : category?.slug ? (
+              <Link
+                className="edition-category"
+                href={categoryPath(category.slug)}
+                prefetch={false}
+              >
+                {category.name}
+              </Link>
+            ) : null}
+          </div>
+        </div>
+        <EditionPrice product={product} />
+      </li>
+    )
+  })
+  for (const slot of partnerSlots.toReversed()) {
+    if (slot.after <= rows.length && (slot.products.length || slot.price)) {
+      entries.splice(
+        slot.after,
+        0,
+        <FeaturedPartnerRow key={`partner-slot-${slot.after}`} slot={slot} />,
+      )
+    }
+  }
   return (
     <>
       <header className="edition-feed-heading" id="launch-board">
@@ -167,68 +313,16 @@ export function LaunchEdition({
       {rows.length > 0 && (
         <ul
           className="edition-rows"
+          style={
+            {
+              "--edition-partner-interval": FEATURED_PARTNER_INTERVAL,
+            } as CSSProperties
+          }
           data-product-feed-section="weekly"
           aria-labelledby="weekly-tools-title"
           role="list"
         >
-          {rows.map(({ product, launch, sponsored, dayAnchor }) => {
-            const category = launch?.categories[0]
-            const placementHref = productCardPath(product.slug, {
-              sponsored: true,
-            })
-            return (
-              <li
-                key={product.slug}
-                id={dayAnchor}
-                className="edition-row"
-                data-sponsored={sponsored || undefined}
-              >
-                <EditionLogo product={product} />
-                <div className="edition-copy" id={`launch-${product.slug}`}>
-                  <Link
-                    href={
-                      launch ? productCardPath(product.slug) : placementHref
-                    }
-                    prefetch={false}
-                    target={launch ? undefined : "_blank"}
-                    rel={launch ? undefined : "sponsored noopener"}
-                  >
-                    {product.name}
-                  </Link>
-                  {product.tagline && (
-                    <p className="edition-tagline">{product.tagline}</p>
-                  )}
-                  <div className="edition-meta">
-                    {!launch ? (
-                      <span className="sponsor-label">Sponsored</span>
-                    ) : sponsored ? (
-                      <Link
-                        className="sponsor-label"
-                        aria-label={`Visit ${product.name} (sponsored)`}
-                        href={placementHref}
-                        prefetch={false}
-                        target="_blank"
-                        rel="sponsored noopener"
-                      >
-                        Sponsored
-                      </Link>
-                    ) : launch.isEditorPick ? (
-                      <span className="edition-pick">Editor’s pick</span>
-                    ) : category?.slug ? (
-                      <Link
-                        className="edition-category"
-                        href={categoryPath(category.slug)}
-                        prefetch={false}
-                      >
-                        {category.name}
-                      </Link>
-                    ) : null}
-                  </div>
-                </div>
-                <EditionPrice product={product} />
-              </li>
-            )
-          })}
+          {entries}
         </ul>
       )}
       {items.length === 0 && (

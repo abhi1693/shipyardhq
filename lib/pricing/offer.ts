@@ -1,5 +1,6 @@
 import {
-  FEATURED_PARTNER_PLAN_SLUG,
+  FEATURED_PARTNER_POSITIONS,
+  isFeaturedPartnerPlan,
   HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
   isStandalonePlacementPlan,
   HERO_WEEKLY_SPOT_FEATURE_KEY,
@@ -60,7 +61,7 @@ const FEATURE_COPY: Record<string, string[]> = {
   ],
   homepageLaunch: ["Launch of the Day homepage slot eligibility"],
   [HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY]: [
-    "Featured partner placement in the homepage sidebar",
+    "Featured partner card in the homepage launch grid",
   ],
   [HERO_WEEKLY_SPOT_FEATURE_KEY]: [
     "Sponsor card above the homepage launch feed",
@@ -107,28 +108,29 @@ export function getWeeklySponsorOffer<T extends OfferPlan>(plans: T[]) {
   }
 }
 
-export function getFeaturedPartnerOffer<T extends OfferPlan>(plans: T[]) {
+export function getFeaturedPartnerOffers<T extends OfferPlan>(plans: T[]) {
   const eligible = plans.filter((p) =>
     p.features.some(
       (f) => f.enabled && f.key === HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
     ),
   )
-  const standalone = eligible.find(
-    (p) =>
-      p.slug === FEATURED_PARTNER_PLAN_SLUG &&
-      p.type === "one_time_price" &&
-      p.price > 0,
-  )
   const pro =
     eligible.find((p) => isProOfferPlan(p) && p.type === "one_time_price") ??
     eligible.find(isProOfferPlan)
-  return {
-    standalone,
-    pro,
-    price: standalone
-      ? formatPricingOfferPrice(getDiscountedPriceCents(standalone))
-      : null,
-  }
+  const positions = FEATURED_PARTNER_POSITIONS.map(({ after, slug }) => {
+    const plan = eligible.find(
+      (p) => p.slug === slug && p.type === "one_time_price" && p.price > 0,
+    )
+    return {
+      after,
+      slug,
+      plan,
+      price: plan
+        ? formatPricingOfferPrice(getDiscountedPriceCents(plan))
+        : null,
+    }
+  })
+  return { positions, pro }
 }
 
 function compareMiddlePlans(a: OfferPlan, b: OfferPlan) {
@@ -307,7 +309,7 @@ export function getPricingOfferPresentation(
     }
   }
 
-  if (plan.slug === FEATURED_PARTNER_PLAN_SLUG) {
+  if (isFeaturedPartnerPlan(plan.slug)) {
     return {
       intro: "Included with Featured partner",
       items: featureItemsForPlan(plan),

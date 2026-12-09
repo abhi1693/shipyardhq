@@ -87,13 +87,26 @@ export const HERO_WEEKLY_SPOT_FEATURE_KEY = "heroWeeklySpot"
 export const WEEKLY_SPONSOR_PLAN_SLUG = "weekly-sponsor"
 
 export const HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY = "homepageFeaturedPartner"
-export const HOMEPAGE_FEATURED_PARTNER_SLOTS = 2
 export const FEATURED_PARTNER_PLAN_SLUG = "featured-partner"
 
+export const FEATURED_PARTNERS_PER_ROW = 2
+export const FEATURED_PARTNER_INTERVAL = 24
+export const FEATURED_PARTNER_POSITIONS = [
+  { slug: FEATURED_PARTNER_PLAN_SLUG, priceCents: 2499 },
+  { slug: "featured-partner-row-2", priceCents: 1999 },
+  { slug: "featured-partner-row-3", priceCents: 999 },
+  { slug: "featured-partner-row-4", priceCents: 499 },
+].map((tier, index) => ({
+  ...tier,
+  after: 4 + index * FEATURED_PARTNER_INTERVAL,
+}))
+
+export function isFeaturedPartnerPlan(slug?: string) {
+  return FEATURED_PARTNER_POSITIONS.some((position) => position.slug === slug)
+}
+
 export function isStandalonePlacementPlan(slug?: string) {
-  return (
-    slug === WEEKLY_SPONSOR_PLAN_SLUG || slug === FEATURED_PARTNER_PLAN_SLUG
-  )
+  return slug === WEEKLY_SPONSOR_PLAN_SLUG || isFeaturedPartnerPlan(slug)
 }
 
 export const PLAN_FEATURE_KEYS = [

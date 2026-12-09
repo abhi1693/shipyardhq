@@ -1,47 +1,46 @@
 import Link from "next/link"
 import { Suspense } from "react"
-import {
-  Bookmark,
-  ChartNoAxesCombined,
-  LayoutGrid,
-  List,
-  Send,
-} from "lucide-react"
+import { ChartNoAxesCombined, LayoutGrid, List } from "lucide-react"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
+import { CategoryIcon } from "@/components/molecules/CategoryIcons"
 import {
   BROWSE_PATH,
   HOME_PATH,
   LEADERBOARD_PATH,
-  MEMBER_PRODUCTS_ADD_PATH,
-  PRICING_PATH,
   categoryPath,
 } from "@/lib/routes"
-import type { ProductCategorySummary } from "@/lib/products/categories"
 
 const links = [
   { label: "This week", href: HOME_PATH, icon: List },
   { label: "Browse products", href: BROWSE_PATH, icon: LayoutGrid },
   { label: "Leaderboard", href: LEADERBOARD_PATH, icon: ChartNoAxesCombined },
-  { label: "Launch placements", href: PRICING_PATH, icon: Bookmark },
 ]
 
 export function EditionCategoryNav({
   categories,
 }: {
-  categories: ProductCategorySummary[]
+  categories: { name: string; slug: string; icon: string }[]
 }) {
   if (!categories.length) return null
   return (
-    <nav aria-label="Discover by category">
+    <nav aria-label="Discover by category" className="edition-category-nav">
       <h2>Discover by category</h2>
-      {categories.map(
-        (category) =>
-          category.slug && (
-            <Link key={category.slug} href={categoryPath(category.slug)}>
+      <ul>
+        {categories.map((category) => (
+          <li key={category.slug}>
+            <Link href={categoryPath(category.slug)} prefetch={false}>
+              <span aria-hidden="true" className="edition-nav-icon">
+                <CategoryIcon
+                  icon={category.icon}
+                  size={16}
+                  fallback={<LayoutGrid size={16} />}
+                />
+              </span>
               {category.name}
             </Link>
-          ),
-      )}
+          </li>
+        ))}
+      </ul>
     </nav>
   )
 }
@@ -63,33 +62,20 @@ export function HomepageDiscoveryLayout({
 }) {
   return (
     <div className="edition-shell" data-homepage-discovery>
-      <Suspense fallback={null}>
-        <aside className="edition-left" aria-label="Discovery sidebar">
-          <div className="edition-left-nav">
-            <nav aria-label="Discovery">
-              <h2>Explore</h2>
-              {links.map(({ label, href, icon: Icon }) => (
-                <Link key={href} href={href}>
-                  <Icon size={16} aria-hidden />
-                  {label}
-                </Link>
-              ))}
-            </nav>
-            {categories}
-            <div className="edition-submit">
-              <Send size={16} aria-hidden />
-              <h2>Launching a product?</h2>
-              <p>Give it a public page on Shipyard.</p>
-              <Link href={MEMBER_PRODUCTS_ADD_PATH} prefetch={false}>
-                List your product free
-              </Link>
-            </div>
-          </div>
-          <div className="edition-carbon" data-public-ad-slot>
-            <CarbonAd pathname={HOME_PATH} variant="standard" />
-          </div>
-        </aside>
-      </Suspense>
+      <aside className="edition-left" aria-label="Discovery sidebar">
+        <nav aria-label="Discovery">
+          <h2>Explore</h2>
+          {links.map(({ label, href, icon: Icon }) => (
+            <Link key={href} href={href}>
+              <span aria-hidden="true" className="edition-nav-icon">
+                <Icon size={16} />
+              </span>
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <Suspense fallback={null}>{categories}</Suspense>
+      </aside>
       <div className="edition-opening">
         <div className="edition-first-screen">
           {hero}
@@ -98,7 +84,12 @@ export function HomepageDiscoveryLayout({
         {sponsorOverflow}
       </div>
       <div className="edition-feed">{children}</div>
-      {highlights}
+      <aside className="edition-right" aria-label="More to discover">
+        {highlights}
+        <div className="edition-carbon" data-public-ad-slot>
+          <CarbonAd pathname={HOME_PATH} variant="standard" />
+        </div>
+      </aside>
     </div>
   )
 }
