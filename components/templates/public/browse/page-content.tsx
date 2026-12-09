@@ -1,6 +1,7 @@
 import Link from "next/link"
 
-import { EmptyState } from "@/components/molecules/empty-state"
+import { getPublicPlans } from "@/actions/public/plans/actions"
+import { getWeeklySponsorOffer } from "@/lib/pricing/offer"
 import { BROWSE_PATH } from "@/lib/routes"
 import {
   BROWSE_INITIAL_PAGE_SIZE,
@@ -15,6 +16,7 @@ import {
   getProductTypeMeta,
 } from "@/lib/product-types/models"
 import { BADGE_OPTIONS } from "@/lib/constants"
+import { BrowseSearch } from "./BrowseSearch"
 import { BrowseToolbar, type BrowseFilterGroup } from "./BrowseToolbar"
 import { BrowseSidebar } from "./BrowseSidebar"
 import { getCurrentWeeklyLead } from "@/lib/server/homepage/weekly-sponsors"
@@ -51,7 +53,8 @@ const parsePriceBound = (value: string | undefined) => {
 
 const parseSearchParams = (params: BrowseSearchParams): BrowsePageFilters => {
   const categoryRaw = resolveSingle(params.category)
-  const sortRaw = resolveSingle(params.sort)
+  const requestedSort = resolveSingle(params.sort)
+  const sortRaw = requestedSort === "trending" ? "votes" : requestedSort
   const queryRaw = resolveSingle(params.q)?.trim()
   const platformRaw = resolveSingle(params.platform)
   const pricingModelRaw = resolveSingle(params.pricingModel)
@@ -83,9 +86,10 @@ export async function BrowsePageContent({
   const params = await searchParams
   const parsedFilters = parseSearchParams(params)
 
-  const [payload, lead] = await Promise.all([
+  const [payload, lead, plans] = await Promise.all([
     getBrowsePagePayload(parsedFilters),
     getCurrentWeeklyLead(),
+    getPublicPlans(),
   ])
   const {
     filters: normalizedFilters,
@@ -131,6 +135,14 @@ export async function BrowsePageContent({
       })),
     },
     {
+      name: "pricingModel",
+      label: "Pricing",
+      options: PRICING_MODEL_SLUGS.map((value) => ({
+        value,
+        label: getPricingModelMeta(value)!.label,
+      })),
+    },
+    {
       name: "platform",
       label: "Platform",
       options: PLATFORM_SLUGS.map((value) => ({
@@ -145,19 +157,6 @@ export async function BrowsePageContent({
         value,
         label: getProductTypeMeta(value)!.label,
       })),
-    },
-    {
-      name: "pricingModel",
-      label: "Pricing",
-      options: PRICING_MODEL_SLUGS.map((value) => ({
-        value,
-        label: getPricingModelMeta(value)!.label,
-      })),
-    },
-    {
-      name: "badge",
-      label: "Badge",
-      options: BADGE_OPTIONS.map(({ value, label }) => ({ value, label })),
     },
   ]
   const feedParams = {
@@ -186,24 +185,43 @@ export async function BrowsePageContent({
           <h1>
             Browse products<span>.</span>
           </h1>
+          <BrowseSearch
+            query={normalizedFilters.query}
+            visibleResults={products.length}
+          />
+        </div>
+        <BrowseSidebar lead={lead} price={getWeeklySponsorOffer(plans).price}>
           <BrowseToolbar
-            key={filterKey}
+            total={total}
             filters={normalizedFilters}
             groups={groups}
           />
-          {hasActiveFilters && (
+        </BrowseSidebar>
+        <div className="browse-results" id="browse-results" tabIndex={-1}>
+          <div className="browse-list-heading">
             <div className="browse-summary">
-              <span>
-                {[
-                  `${total.toLocaleString("en-US")} ${total === 1 ? "product" : "products"}`,
-                  ...filterSummary.slice(2),
-                ].join(" · ")}
-              </span>
-              <Link href={BROWSE_PATH}>Reset filters</Link>
+              <strong role="status">
+                {total.toLocaleString("en-US")}{" "}
+                {total === 1 ? "product" : "products"}
+              </strong>
+              {filterSummary.length > 2 && (
+                <span>{filterSummary.slice(2).join(" · ")}</span>
+              )}
+              {hasActiveFilters && products.length > 0 && (
+                <Link href={BROWSE_PATH}>Reset filters</Link>
+              )}
             </div>
-          )}
-        </div>
-        <div className="browse-results">
+            {products.length > 0 && (
+              <>
+                <span className="browse-category-heading" aria-hidden="true">
+                  Category
+                </span>
+                <span className="browse-price-heading" aria-hidden="true">
+                  Pricing
+                </span>
+              </>
+            )}
+          </div>
           {products.length ? (
             <BrowseProductRowsClient
               key={filterKey}
@@ -214,15 +232,15 @@ export async function BrowsePageContent({
               searchParams={feedParams}
             />
           ) : (
-            <EmptyState
-              title="No products found"
-              description="Try a different search or clear your filters."
-              actionLabel="Reset filters"
-              actionHref={BROWSE_PATH}
-            />
+            <div className="browse-empty">
+              <h2>No products found</h2>
+              <p>Try a different search or clear your filters.</p>
+              {hasActiveFilters && (
+                <Link href={BROWSE_PATH}>Clear filters</Link>
+              )}
+            </div>
           )}
         </div>
-        <BrowseSidebar lead={lead} />
       </div>
     </div>
   )

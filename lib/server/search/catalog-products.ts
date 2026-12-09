@@ -5,6 +5,32 @@ import {
 } from "@/lib/products/public-discovery"
 import { DEFAULT_APP_BASE_URL } from "@/lib/app-url"
 import { productPath } from "@/lib/routes"
+import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
+import { discoveryResults } from "./discovery-results"
+import { searchDiscoveryIndex } from "./discovery-search"
+
+export async function getIndexedProductSlugs(query: string) {
+  "use cache"
+  applyCache([TAGS.products], DEFAULT_TTL.medium)
+  try {
+    const response = await searchDiscoveryIndex(
+      [{ role: "user", content: query }],
+      24,
+      AbortSignal.timeout(1500),
+      "keyword",
+    )
+    if (!response.ok) return []
+    const data = await response.json()
+    if (!data.success || !Array.isArray(data.result?.chunks)) return []
+    return discoveryResults(query, data.result.chunks).flatMap(({ item }) => {
+      const match = /^\/products\/([^/]+)$/.exec(new URL(item.key).pathname)
+      return match ? [match[1]] : []
+    })
+  } catch {
+    // Browse still searches the local catalog when the index is unavailable.
+    return []
+  }
+}
 
 export async function getCatalogSearchProducts(
   text: string,

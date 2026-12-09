@@ -1,11 +1,7 @@
 import { pluralize } from "@/lib/pluralize"
 import { getBrowseProducts } from "@/actions/public/browse/actions"
-import { getProducts } from "@/actions/public/products/featured"
 import { getCategories } from "@/lib/server/catalog"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
-import type { Prisma } from "@/lib/vendor/prisma/client"
-import type { ProductCardBase } from "@/components/molecules/ProductCard"
-import { getProductInterestSignalsMap } from "@/lib/server/analytics/productInterest"
 import { getPlatformMeta } from "@/lib/platforms/config"
 import {
   getPricingModelMeta,
@@ -16,7 +12,6 @@ import {
   productTypeValueFromSlug,
 } from "@/lib/product-types/models"
 import { BADGE_OPTIONS } from "@/lib/constants"
-import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
 
 export const browseSortLabelMap: Record<BrowseSort, string> = {
   new: "Newest",
@@ -25,7 +20,7 @@ export const browseSortLabelMap: Record<BrowseSort, string> = {
   az: "A–Z",
 }
 
-export const BROWSE_INITIAL_PAGE_SIZE = 12
+export const BROWSE_INITIAL_PAGE_SIZE = 50
 
 export type BrowseSort = "new" | "trending" | "votes" | "az"
 
@@ -42,28 +37,12 @@ export type BrowsePageFilters = {
   badge?: string
 }
 
-type CategoryWithProductCount = {
-  id: string
-  name: string
-  slug: string
-  icon: string
-  description: string
-  createdAt: Date
-  updatedAt: Date
-  _count: { products: number }
-}
-
-type CategoryWithAssignmentCount = Omit<CategoryWithProductCount, "_count"> & {
-  _count: { productAssignments: number }
-}
-
 export type BrowsePagePayload = {
   filters: BrowsePageFilters
   products: Awaited<ReturnType<typeof getBrowseProducts>>["products"]
   hasMore: Awaited<ReturnType<typeof getBrowseProducts>>["hasMore"]
   total: Awaited<ReturnType<typeof getBrowseProducts>>["total"]
-  featured: Awaited<ReturnType<typeof getProducts>>
-  categories: CategoryWithProductCount[]
+  categories: { name: string; slug: string }[]
   sortLabel: string
   filterSummary: string[]
   headline: string
@@ -71,56 +50,17 @@ export type BrowsePagePayload = {
   selectedCategoryLabel?: string
 }
 
-const CATEGORY_QUERY = {
-  where: {
-    productAssignments: {
-      some: {
-        product: buildPublicDiscoveryProductWhere(),
-      },
-    },
-  },
-  include: {
-    _count: {
-      select: {
-        productAssignments: {
-          where: {
-            product: buildPublicDiscoveryProductWhere(),
-          },
-        },
-      },
-    },
-  },
-  orderBy: [{ productAssignments: { _count: "desc" } }, { name: "asc" }],
-} satisfies Prisma.CategoryFindManyArgs
-
-async function getBrowseCategories(): Promise<CategoryWithProductCount[]> {
+async function getBrowseCategories() {
   "use cache"
   applyCache(
-    [
-      "browse:filter-categories",
-      TAGS.categoryDirectory,
-      TAGS.categories,
-      TAGS.products,
-    ],
+    ["browse:filter-categories", TAGS.categoryDirectory, TAGS.categories],
     DEFAULT_TTL.slow,
   )
 
-  const categoriesRaw = (await getCategories(
-    CATEGORY_QUERY,
-  )) as CategoryWithAssignmentCount[]
-
-  return categoriesRaw.map((category) => ({
-    id: category.id,
-    name: category.name,
-    slug: category.slug,
-    icon: category.icon,
-    description: category.description,
-    createdAt: category.createdAt,
-    updatedAt: category.updatedAt,
-    _count: {
-      products: category._count.productAssignments,
-    },
-  }))
+  return getCategories({
+    select: { name: true, slug: true },
+    orderBy: { name: "asc" },
+  })
 }
 
 const normalizePriceBound = (value: number | undefined) => {
@@ -169,7 +109,7 @@ export const getBrowsePagePayload = async (
 ): Promise<BrowsePagePayload> => {
   const filters = normalizeFilters(input)
 
-  const [browseResult, featured, categories] = await Promise.all([
+  const [browseResult, categories] = await Promise.all([
     getBrowseProducts({
       categorySlug: filters.category,
       sort: filters.sort,
@@ -189,23 +129,10 @@ export const getBrowsePagePayload = async (
           : undefined,
       badge: filters.badge,
     }),
-    getProducts("featured"),
     getBrowseCategories(),
   ])
 
-  const products: ProductCardBase[] = browseResult.products
-  const { hasMore, total } = browseResult
-
-  const interestMap = await getProductInterestSignalsMap({
-    products: products.map((product) => ({
-      id: product.id,
-      slug: product.slug,
-    })),
-  })
-  const productsWithInterest = products.map((product) => ({
-    ...product,
-    interest: interestMap.get(product.id) ?? null,
-  }))
+  const { products, hasMore, total } = browseResult
   const sortLabel = browseSortLabelMap[filters.sort] ?? browseSortLabelMap.new
 
   const selectedCategoryLabel = filters.category
@@ -276,10 +203,9 @@ export const getBrowsePagePayload = async (
 
   return {
     filters,
-    products: productsWithInterest,
+    products,
     hasMore,
     total,
-    featured,
     categories,
     sortLabel,
     filterSummary,

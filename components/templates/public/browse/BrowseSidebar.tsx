@@ -1,4 +1,5 @@
 import Link from "next/link"
+import type { ReactNode } from "react"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
 import {
@@ -14,9 +15,17 @@ type WeeklyLead = {
   logo: string | null
 }
 
-export function BrowseSidebar({ lead }: { lead: WeeklyLead | null }) {
+export function BrowseSidebar({
+  lead,
+  price,
+  children,
+}: {
+  lead: WeeklyLead | null
+  price?: string | null
+  children?: ReactNode
+}) {
   return (
-    <aside className="browse-sidebar" aria-label="Sponsors">
+    <aside className="browse-sidebar" aria-label="Browse sidebar">
       <section className="browse-weekly">
         <h2>Weekly sponsor</h2>
         {lead ? (
@@ -49,7 +58,13 @@ export function BrowseSidebar({ lead }: { lead: WeeklyLead | null }) {
           >
             <strong>Sponsor this spot</strong>
             <span className="browse-sponsor-tagline">
-              Put your product beside the directory.
+              {price ? (
+                <>
+                  <b>{price}</b> per week
+                </>
+              ) : (
+                "View sponsorship plans"
+              )}
             </span>
           </Link>
         )}
@@ -57,6 +72,7 @@ export function BrowseSidebar({ lead }: { lead: WeeklyLead | null }) {
       <div data-public-ad-slot className="browse-carbon">
         <CarbonAd pathname={BROWSE_PATH} />
       </div>
+      {children}
     </aside>
   )
 }

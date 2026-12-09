@@ -65,7 +65,10 @@ export function BrowseProductRowsClient({
 
   return (
     <section aria-label="Products" data-testid="browse-product-rows-client">
-      <BrowseProductRows products={[...initialProducts, ...extra]} />
+      <BrowseProductRows
+        products={[...initialProducts, ...extra]}
+        searchActive={Boolean(searchParams.q)}
+      />
       {hasMore && (
         <div className="browse-pagination">
           {status === "error" && (

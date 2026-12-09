@@ -1,4 +1,4 @@
-import { cache, type CSSProperties } from "react"
+import type { CSSProperties } from "react"
 import Link from "next/link"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import {
@@ -7,7 +7,7 @@ import {
   FEATURED_PARTNER_PLAN_SLUG,
 } from "@/lib/constants"
 import { editionDate, editionPath } from "@/lib/homepage/edition"
-import { getPricingModelMeta } from "@/lib/pricing/models"
+import { ProductPrice } from "@/components/atoms/product-price"
 import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
 import {
   BROWSE_PATH,
@@ -22,53 +22,6 @@ type EditionPricing = Pick<
   HomepageFeedItem,
   "pricingModel" | "startingPriceCents" | "currencyCode"
 >
-
-const currencyFormatter = cache(
-  (currency: string) =>
-    new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 2,
-      trailingZeroDisplay: "stripIfInteger",
-    }),
-)
-
-export function EditionPrice({ product }: { product: EditionPricing }) {
-  const { pricingModel, startingPriceCents, currencyCode } = product
-  const model =
-    pricingModel === "custom"
-      ? "Custom pricing"
-      : getPricingModelMeta(pricingModel)?.label
-  if (!model) return null
-
-  const currency = currencyCode?.trim().toUpperCase()
-  const hasFreeEntry =
-    pricingModel === "free" ||
-    (pricingModel === "freemium" && startingPriceCents === 0)
-  const hasAmount =
-    typeof startingPriceCents === "number" &&
-    Number.isSafeInteger(startingPriceCents) &&
-    startingPriceCents >= 0
-  const amount =
-    !hasFreeEntry && hasAmount && currency && /^[A-Z]{3}$/.test(currency)
-      ? currencyFormatter(currency).format(startingPriceCents / 100)
-      : null
-
-  return (
-    <span className="edition-product-price">
-      {amount ? (
-        <>
-          <span>
-            <small>From</small> {amount}
-          </span>{" "}
-          <small>{model}</small>
-        </>
-      ) : (
-        model
-      )}
-    </span>
-  )
-}
 
 export function EditionLogo({
   product,
@@ -273,7 +226,7 @@ export function LaunchEdition({
             ) : null}
           </div>
         </div>
-        <EditionPrice product={product} />
+        <ProductPrice className="edition-product-price" product={product} />
       </li>
     )
   })

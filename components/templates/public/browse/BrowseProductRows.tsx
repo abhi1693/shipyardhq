@@ -1,108 +1,101 @@
 import Link from "next/link"
-import { BadgeCheck, ImageIcon } from "lucide-react"
+import { BadgeCheck } from "lucide-react"
 
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
-import { categoryPath } from "@/lib/routes"
+import { ProductPrice } from "@/components/atoms/product-price"
 import type {
   ProductCardBase,
   ProductCardItem,
 } from "@/components/molecules/ProductCard"
 import { toProductCardItem } from "@/lib/products/card-item"
-import { productCardPath } from "@/lib/routes"
+import { categoryPath, productCardPath } from "@/lib/routes"
+import { trackDiscovery } from "@/lib/analytics/discoveryEvents"
 
-function ProductLogo({ product }: { product: ProductCardItem }) {
-  if (!product.logo) {
-    return (
-      <div className="flex h-full w-full items-center justify-center bg-[#eff4ff] text-[#43474c]">
-        <ImageIcon className="h-6 w-6" aria-hidden />
-      </div>
-    )
+export function BrowseProductRow({
+  product,
+  searchPosition,
+}: {
+  product: ProductCardItem
+  searchPosition?: number
+}) {
+  const isSponsored = Boolean(product.sponsored ?? product.isSponsored)
+  const category = product.categories?.[0]
+  function trackSearchClick() {
+    if (searchPosition)
+      trackDiscovery({
+        name: "ai_search_result_click",
+        params: {
+          result_type: "product",
+          result_position: searchPosition,
+          placement: isSponsored ? "sponsored" : "organic",
+        },
+      })
   }
 
   return (
-    <ProductLogoImage
-      src={product.logo}
-      name={product.name}
-      fill
-      sizes="44px"
-      className="object-cover"
-    />
-  )
-}
-
-export function BrowseProductRow({ product }: { product: ProductCardItem }) {
-  const isSponsored = Boolean(product.sponsored ?? product.isSponsored)
-  const href = productCardPath(product.slug, { sponsored: isSponsored })
-  const redirectsToWebsite = isSponsored
-  const category = product.categories?.[0]
-
-  return (
-    <article
-      className="browse-row group"
-      data-sponsored={isSponsored || undefined}
-    >
-      <Link
-        href={href}
-        aria-label={product.name}
-        prefetch={redirectsToWebsite ? false : undefined}
-        target={redirectsToWebsite ? "_blank" : undefined}
-        rel={redirectsToWebsite ? "noopener noreferrer sponsored" : undefined}
-        className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-[#eff4ff]"
-      >
-        <ProductLogo product={product} />
-      </Link>
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Link
-            href={href}
-            prefetch={redirectsToWebsite ? false : undefined}
-            target={redirectsToWebsite ? "_blank" : undefined}
-            rel={
-              redirectsToWebsite ? "noopener noreferrer sponsored" : undefined
-            }
-            className="truncate text-base font-bold text-[#061d31] transition group-hover:text-[#1e5766]"
-          >
-            {product.name}
-          </Link>
-          {product.isVerified && (
-            <BadgeCheck
-              className="size-4 text-[#387591]"
-              aria-label="Verified"
-            />
-          )}
-        </div>
-        <p className="line-clamp-1 text-sm text-[#43474c]">{product.tagline}</p>
-      </div>
-      {isSponsored ? (
-        <span className="rounded bg-[#fbf5fc] px-2 py-1 text-xs font-semibold text-[#69396f]">
-          Sponsored
+    <article className="browse-row" data-sponsored={isSponsored || undefined}>
+      <div className="browse-product">
+        <span className="browse-logo" aria-hidden="true">
+          <ProductLogoImage
+            src={product.logo}
+            name={product.name}
+            fill
+            sizes="44px"
+            optimizationWidth={88}
+            className="object-cover"
+          />
         </span>
-      ) : category?.slug ? (
-        <Link
-          className="hidden max-w-36 text-right text-xs text-[#526773] sm:block"
-          href={categoryPath(category.slug)}
-        >
+        <div className="min-w-0">
+          <div className="browse-product-title">
+            <Link
+              href={productCardPath(product.slug, { sponsored: isSponsored })}
+              prefetch={isSponsored ? false : undefined}
+              target={isSponsored ? "_blank" : undefined}
+              rel={isSponsored ? "noopener noreferrer sponsored" : undefined}
+              onClick={searchPosition ? trackSearchClick : undefined}
+              onAuxClick={
+                searchPosition
+                  ? (event) => {
+                      if (event.button === 1) trackSearchClick()
+                    }
+                  : undefined
+              }
+            >
+              {product.name}
+            </Link>
+            {product.isVerified && (
+              <BadgeCheck size={15} role="img" aria-label="Verified" />
+            )}
+            {isSponsored && <span className="browse-sponsored">Sponsored</span>}
+          </div>
+          {product.tagline && <p>{product.tagline}</p>}
+        </div>
+      </div>
+      {category?.slug && (
+        <Link className="browse-category" href={categoryPath(category.slug)}>
           {category.name}
         </Link>
-      ) : null}
+      )}
+      <ProductPrice className="browse-price" product={product} />
     </article>
   )
 }
 
 export function BrowseProductRows({
   products,
+  searchActive = false,
 }: {
   products: ProductCardBase[]
+  searchActive?: boolean
 }) {
-  const items = products.map((product) => toProductCardItem(product))
-
   return (
-    <div
-      className="overflow-hidden rounded-xl border border-[#d8e2e6]"
-      data-product-feed-section="fresh-finds"
-    >
-      {items.map((item) => (
-        <BrowseProductRow key={item.id} product={item} />
+    <div className="browse-list" data-product-feed-section="fresh-finds">
+      {products.map((product, index) => (
+        <BrowseProductRow
+          key={product.id}
+          product={toProductCardItem(product)}
+          searchPosition={searchActive ? index + 1 : undefined}
+        />
       ))}
     </div>
   )

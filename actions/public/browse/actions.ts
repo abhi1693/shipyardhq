@@ -9,7 +9,6 @@ import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import {
   mapProductCardRecordToBase,
   productCardSelect,
-  type ProductCardRecord,
 } from "@/lib/products/selects"
 import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
 import {
@@ -17,6 +16,7 @@ import {
   productTagMatch,
 } from "@/lib/products/public-discovery"
 import { parseDiscoveryQuery } from "@/lib/site-search"
+import { getIndexedProductSlugs } from "@/lib/server/search/catalog-products"
 import {
   buildPriorityPlanFilter,
   buildRegularPlanFilter,
@@ -81,14 +81,21 @@ export async function getBrowseProducts({
     const category = await prisma.category.findUnique({
       where: { slug: categorySlug },
     })
-    if (!category) return { products: [], hasMore: false }
+    if (!category) return { products: [], hasMore: false, total: 0 }
     categoryIds = [category.id]
   }
 
-  // Prepare keyword token variants for array matching
-  const { text: q, tagsOnly } = parseDiscoveryQuery(query ?? "")
+  const { text, tagsOnly } = parseDiscoveryQuery(query ?? "")
+  const q = text.replace(/\s+/g, " ")
+  const indexedSlugs =
+    !tagsOnly && q.length >= 3 && q.length <= 120
+      ? await getIndexedProductSlugs(q)
+      : []
   const tokens = q ? q.split(/[\s,]+/).filter(Boolean) : []
-  const tokensLower = tokens.map((t) => t.toLowerCase())
+  const tokensLower = tokens.map((token) => token.toLowerCase())
+  const slug = q.toLowerCase().replaceAll(" ", "-")
+  const literal = q.replace(/[\\%_]/g, "\\$&")
+  const contains = { contains: literal, mode: "insensitive" } as const
   const now = new Date()
 
   const priceFilter: Prisma.ProductWhereInput | null = (() => {
@@ -101,17 +108,19 @@ export async function getBrowseProducts({
       ...(hasMax ? { lte: maxPriceCents } : {}),
     }
 
+    const paidPrice: Prisma.ProductWhereInput = {
+      pricingModel: { not: "free" },
+      currencyCode: { equals: "USD", mode: "insensitive" },
+      startingPriceCents: startingPriceFilter,
+    }
+
     if (!hasMin || (minPriceCents ?? 0) <= 0) {
       return {
-        OR: [
-          { pricingModel: "free" },
-          { startingPriceCents: 0 },
-          { startingPriceCents: startingPriceFilter },
-        ],
+        OR: [{ pricingModel: "free" }, { startingPriceCents: 0 }, paidPrice],
       }
     }
 
-    return { startingPriceCents: startingPriceFilter }
+    return paidPrice
   })()
 
   const verificationFilter: Prisma.ProductVerificationWhereInput = {
@@ -157,27 +166,28 @@ export async function getBrowseProducts({
       : q
         ? {
             OR: [
-              { name: { contains: q, mode: "insensitive" } },
-              { tagline: { contains: q, mode: "insensitive" } },
-              { description: { contains: q, mode: "insensitive" } },
+              ...(indexedSlugs.length ? [{ slug: { in: indexedSlugs } }] : []),
+              { slug },
+              { name: contains },
+              { tagline: contains },
+              { description: contains },
               {
                 category: {
-                  is: { name: { contains: q, mode: "insensitive" } },
+                  is: { name: contains },
                 },
               },
               {
                 categories: {
                   some: {
                     category: {
-                      is: { name: { contains: q, mode: "insensitive" } },
+                      is: { name: contains },
                     },
                   },
                 },
               },
-              // Keyword array matches (best-effort for case)
-              ...(tokens.length ? [{ keywords: { hasSome: tokens } }] : []),
-              ...(tokensLower.length
-                ? [{ keywords: { hasSome: tokensLower } }]
+              ...(tokens.length ? [{ keywords: { hasEvery: tokens } }] : []),
+              ...(q !== q.toLowerCase() && tokensLower.length
+                ? [{ keywords: { hasEvery: tokensLower } }]
                 : []),
               { keywords: { has: q } },
               productTagMatch(q, q.length >= 3),
@@ -198,73 +208,42 @@ export async function getBrowseProducts({
 
   const priorityPlanIds = await getPriorityPlacementPlanIds()
 
-  const priorityWhere: Prisma.ProductWhereInput = {
-    AND: [baseWhere, buildPriorityPlanFilter(priorityPlanIds, now)],
-  }
-
-  const regularWhere: Prisma.ProductWhereInput = {
-    AND: [baseWhere, buildRegularPlanFilter(priorityPlanIds, now)],
-  }
-
-  // Compute counts to perform correct merged pagination
-  const [totalPriority, totalRegular] = priorityPlanIds.length
-    ? await Promise.all([
-        prisma.product.count({
-          where: priorityWhere,
-        }),
-        prisma.product.count({
-          where: regularWhere,
-        }),
-      ])
-    : [
-        0,
-        await prisma.product.count({
-          where: baseWhere,
-        }),
+  const placements: Prisma.ProductWhereInput[] = priorityPlanIds.length
+    ? [
+        { AND: [baseWhere, buildPriorityPlanFilter(priorityPlanIds, now)] },
+        { AND: [baseWhere, buildRegularPlanFilter(priorityPlanIds, now)] },
       ]
-
-  // Determine how many priority items fall into this page window
-  let prioritySkip = 0
-  let priorityTake = 0
-  let regularSkip = 0
-  let regularTake = 0
-
-  if (skip < totalPriority) {
-    // Page starts within priority segment
-    prioritySkip = skip
-    priorityTake = Math.min(pageSize, totalPriority - prioritySkip)
-    regularSkip = 0
-    regularTake = Math.max(0, pageSize - priorityTake)
-  } else {
-    // Page starts after all priority items
-    prioritySkip = totalPriority // no fetch needed
-    priorityTake = 0
-    regularSkip = skip - totalPriority
-    regularTake = pageSize
+    : [baseWhere]
+  const exactMatch: Prisma.ProductWhereInput = {
+    OR: [{ name: { equals: literal, mode: "insensitive" } }, { slug }],
   }
+  const groups =
+    q && !tagsOnly && sort === "new"
+      ? placements.flatMap((where) => [
+          { AND: [where, exactMatch] },
+          { AND: [where, { NOT: exactMatch }] },
+        ])
+      : placements
 
-  const [priorityProducts, regularProducts] = await Promise.all([
-    priorityTake
-      ? prisma.product.findMany({
-          where: priorityWhere,
-          orderBy,
-          skip: prioritySkip,
-          take: priorityTake,
-          select: productCardSelect,
-        })
-      : Promise.resolve([] as ProductCardRecord[]),
-    regularTake
-      ? prisma.product.findMany({
-          where: regularWhere,
-          orderBy,
-          skip: regularSkip,
-          take: regularTake,
-          select: productCardSelect,
-        })
-      : Promise.resolve([] as ProductCardRecord[]),
-  ])
-
-  const allProducts = [...priorityProducts, ...regularProducts]
+  const counts = await Promise.all(
+    groups.map((where) => prisma.product.count({ where })),
+  )
+  let total = 0
+  const pages = groups.map((where, index) => {
+    const groupStart = total
+    total += counts[index]
+    const start = Math.max(groupStart, skip)
+    const end = Math.min(total, skip + pageSize)
+    if (start >= end) return []
+    return prisma.product.findMany({
+      where,
+      orderBy: [orderBy, { id: "asc" }],
+      skip: start - groupStart,
+      take: end - start,
+      select: productCardSelect,
+    })
+  })
+  const allProducts = (await Promise.all(pages)).flat()
   const scoreMap = await getCurrentScoreMap(allProducts.map((p) => p.id))
   const products = allProducts.map((product) =>
     mapProductCardRecordToBase(product, now, {
@@ -273,7 +252,6 @@ export async function getBrowseProducts({
       placementNow: now,
     }),
   )
-  const total = totalPriority + totalRegular
   const hasMore = skip + products.length < total
 
   return { products, hasMore, total }

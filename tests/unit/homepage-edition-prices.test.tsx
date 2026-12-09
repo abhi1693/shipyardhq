@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
-import { EditionPrice } from "@/components/templates/public/homepage/LaunchEdition"
+import { ProductPrice } from "@/components/atoms/product-price"
 
 describe("weekly product prices", () => {
   it.each([
@@ -17,7 +17,7 @@ describe("weekly product prices", () => {
     "displays %s with amount %s and currency %s",
     (pricingModel, startingPriceCents, currencyCode, expected) => {
       const html = renderToStaticMarkup(
-        <EditionPrice
+        <ProductPrice
           product={{ pricingModel, startingPriceCents, currencyCode }}
         />,
       )
