@@ -1,21 +1,17 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { getProductFeedPage } from "@/actions/public/products/feedPage"
+import {
+  getProductFeedPage,
+  type ProductFeedPageRequest,
+} from "@/actions/public/products/feedPage"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 import { BrowseProductRows } from "@/components/templates/public/browse/BrowseProductRows"
 
-type BrowseRowsSearchParams = {
-  category?: string
-  sort?: string
-  q?: string
-  platform?: string
-  pricingModel?: string
-  productType?: string
-  minPrice?: number
-  maxPrice?: number
-  badge?: string
-}
+export type BrowseRowsSearchParams = Omit<
+  Extract<ProductFeedPageRequest, { kind: "browse" }>,
+  "kind" | "page" | "pageSize"
+>
 
 interface BrowseProductRowsClientProps {
   initialProducts: ProductCardBase[]

@@ -68,6 +68,7 @@ export const ModelName = {
   ProductTrafficDeviceDaily: 'ProductTrafficDeviceDaily',
   ProductTrafficCountryDaily: 'ProductTrafficCountryDaily',
   ProductTrafficCityDaily: 'ProductTrafficCityDaily',
+  CategoryPageTrafficDaily: 'CategoryPageTrafficDaily',
   SiteTrafficDaily: 'SiteTrafficDaily',
   SiteTrafficHourly: 'SiteTrafficHourly',
   SiteTrafficCompositionDaily: 'SiteTrafficCompositionDaily',
@@ -395,6 +396,18 @@ export const ProductTrafficCityDailyScalarFieldEnum = {
 } as const
 
 export type ProductTrafficCityDailyScalarFieldEnum = (typeof ProductTrafficCityDailyScalarFieldEnum)[keyof typeof ProductTrafficCityDailyScalarFieldEnum]
+
+
+export const CategoryPageTrafficDailyScalarFieldEnum = {
+  path: 'path',
+  date: 'date',
+  pageLoads: 'pageLoads',
+  visits: 'visits',
+  weeklyVisitors: 'weeklyVisitors',
+  visitors30d: 'visitors30d'
+} as const
+
+export type CategoryPageTrafficDailyScalarFieldEnum = (typeof CategoryPageTrafficDailyScalarFieldEnum)[keyof typeof CategoryPageTrafficDailyScalarFieldEnum]
 
 
 export const SiteTrafficDailyScalarFieldEnum = {

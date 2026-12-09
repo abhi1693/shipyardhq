@@ -85,6 +85,11 @@ export const AI_SEARCH_READY_PLAN_FEATURE_KEY = "product.aiSearchReady"
 export const BACKLINK_PLAN_FEATURE_KEY = "backlink"
 export const HERO_WEEKLY_SPOT_FEATURE_KEY = "heroWeeklySpot"
 export const WEEKLY_SPONSOR_PLAN_SLUG = "weekly-sponsor"
+export const CATEGORY_SPONSOR_FEATURE_KEY = "categorySponsor"
+export const CATEGORY_SPONSOR_PLAN_SLUG = "category-sponsor"
+
+export const TAG_SPONSOR_FEATURE_KEY = "tagSponsor"
+export const TAG_SPONSOR_PLAN_SLUG = "tag-sponsor"
 
 export const HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY = "homepageFeaturedPartner"
 export const FEATURED_PARTNER_PLAN_SLUG = "featured-partner"
@@ -106,7 +111,12 @@ export function isFeaturedPartnerPlan(slug?: string) {
 }
 
 export function isStandalonePlacementPlan(slug?: string) {
-  return slug === WEEKLY_SPONSOR_PLAN_SLUG || isFeaturedPartnerPlan(slug)
+  return (
+    slug === WEEKLY_SPONSOR_PLAN_SLUG ||
+    slug === CATEGORY_SPONSOR_PLAN_SLUG ||
+    slug === TAG_SPONSOR_PLAN_SLUG ||
+    isFeaturedPartnerPlan(slug)
+  )
 }
 
 export const PLAN_FEATURE_KEYS = [
@@ -121,6 +131,8 @@ export const PLAN_FEATURE_KEYS = [
   "homepageLaunch",
   HERO_WEEKLY_SPOT_FEATURE_KEY,
   HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
+  CATEGORY_SPONSOR_FEATURE_KEY,
+  TAG_SPONSOR_FEATURE_KEY,
 ] as const
 
 export type PlanFeatureKey = (typeof PLAN_FEATURE_KEYS)[number]

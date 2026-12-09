@@ -29,8 +29,14 @@ import {
   MEMBER_PRODUCTS_PATH,
   PRICING_PATH,
 } from "@/lib/routes"
-import { isStandalonePlacementPlan } from "@/lib/constants"
 import {
+  CATEGORY_SPONSOR_PLAN_SLUG,
+  TAG_SPONSOR_PLAN_SLUG,
+  isStandalonePlacementPlan,
+} from "@/lib/constants"
+import {
+  getCategorySponsorOffer,
+  getTagSponsorOffer,
   getFeaturedPartnerOffers,
   getWeeklySponsorOffer,
 } from "@/lib/pricing/offer"
@@ -203,6 +209,20 @@ export default async function PricingPage() {
     includedInPro,
   } = getWeeklySponsorOffer(plans)
   const featuredPartner = getFeaturedPartnerOffers(plans)
+  const directoryOffers = [
+    {
+      kind: "category",
+      title: "Category sponsorship",
+      slug: CATEGORY_SPONSOR_PLAN_SLUG,
+      offer: getCategorySponsorOffer(plans),
+    },
+    {
+      kind: "tag",
+      title: "Tag sponsorship",
+      slug: TAG_SPONSOR_PLAN_SLUG,
+      offer: getTagSponsorOffer(plans),
+    },
+  ]
   const pricingStructuredData = buildPricingStructuredData(plans)
   const faqStructuredData = buildFaqStructuredData(
     PRICING_FAQS.map((faq) => ({ question: faq.question, answer: faq.answer })),
@@ -353,6 +373,55 @@ export default async function PricingPage() {
             )}
           </div>
         </section>
+
+        {directoryOffers.map(({ kind, title, slug, offer }) => (
+          <section
+            key={slug}
+            id={slug}
+            className="mx-auto mt-5 max-w-6xl scroll-mt-20 px-4 sm:px-6"
+          >
+            <div className="rounded-xl border border-[#e4d5e7] bg-[#f9f2fa] p-6 text-[#49314d]">
+              <h2 className="text-xl font-bold tracking-tight">{title}</h2>
+              <p className="mt-1 text-sm">
+                One sponsored product appears in the sidebar of each matching
+                {kind} page.
+              </p>
+              {!offer.standalone && (
+                <p className="mt-2 text-sm">Standalone booking opens soon.</p>
+              )}
+              {offer.standalone && (
+                <>
+                  <p className="mt-3 text-sm">
+                    <strong>{offer.price}</strong>{" "}
+                    {offer.standalone.priceSuffix ??
+                      `for ${offer.standalone.boostForDays} days`}
+                  </p>
+                  {offer.standalone.externalId ? (
+                    <Link
+                      className="mt-2 inline-block text-sm font-semibold underline underline-offset-2"
+                      href={`${MEMBER_PRODUCTS_PATH}?planId=${encodeURIComponent(offer.standalone.id)}`}
+                    >
+                      Choose a product
+                    </Link>
+                  ) : (
+                    <p className="mt-2 text-sm">
+                      Standalone booking opens soon.
+                    </p>
+                  )}
+                </>
+              )}
+              {offer.includedPlans.length > 0 && (
+                <p className="mt-3 text-sm">
+                  Included with active{" "}
+                  {Array.from(
+                    new Set(offer.includedPlans.map((plan) => plan.name)),
+                  ).join(" and ")}{" "}
+                  placements.
+                </p>
+              )}
+            </div>
+          </section>
+        ))}
 
         <section className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6 md:py-24">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2">

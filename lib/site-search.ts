@@ -4,6 +4,11 @@ export const SEARCH_PAGE_TYPE = "page_type"
 export const SEARCH_RESULT_GROUP = "result_group"
 export const SEARCH_PREVIEW_LIMIT = 6
 export const SPONSORED_SEARCH_GROUP = "Sponsored"
+export const chatStarters = [
+  "Is Shipyard a good place to launch?",
+  "Find alternatives to Product Hunt",
+  "What’s included in Shipyard Pro?",
+]
 
 export function parseDiscoveryQuery(input: string) {
   const query = input.trim()

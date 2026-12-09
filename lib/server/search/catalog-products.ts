@@ -15,9 +15,8 @@ export async function getIndexedProductSlugs(query: string) {
   try {
     const response = await searchDiscoveryIndex(
       [{ role: "user", content: query }],
-      24,
-      AbortSignal.timeout(1500),
       "keyword",
+      AbortSignal.timeout(1500),
     )
     if (!response.ok) return []
     const data = await response.json()

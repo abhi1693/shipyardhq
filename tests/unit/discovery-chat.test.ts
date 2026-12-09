@@ -194,6 +194,7 @@ it.each(["/", "/browse", "/products/listed-tool"])(
     )
     expect(query.messages).toEqual(history)
     expect(query.ai_search_options.query_rewrite.enabled).toBe(true)
+    expect(query.ai_search_options.cache.enabled).toBe(false)
     expect(chat.messages.slice(1)).toEqual(history)
     expect(chat.messages[0].content).toContain(
       "https://shipyardhq.dev/products/listed-tool",
@@ -202,6 +203,15 @@ it.each(["/", "/browse", "/products/listed-tool"])(
       "https://shipyardhq.dev/products/organic",
     )
     expect(chat.ai_search_options.cache.enabled).toBe(false)
+    expect(chat.ai_search_options).toMatchObject({
+      retrieval: {
+        retrieval_type: "hybrid",
+        max_num_results: 8,
+        match_threshold: 0.53,
+      },
+      reranking: { enabled: true },
+      query_rewrite: { enabled: false },
+    })
     const event = (await result.text()).split("\n")[0].slice("data: ".length)
     expect(JSON.parse(event).choices[0].delta.content.split("\n")).toEqual([
       "- **[Listed Tool](https://shipyardhq.dev/products/listed-tool) _Sponsored_** Exports SVG.",
@@ -324,10 +334,45 @@ it("ends a no-match turn without calling the answer model", async () => {
     JSON.parse(upstream.mock.calls[0][1].body).ai_search_options,
   ).toMatchObject({
     query_rewrite: { enabled: false },
-    retrieval: { retrieval_type: "vector", match_threshold: 0.53 },
+    cache: { enabled: false },
+    retrieval: {
+      retrieval_type: "hybrid",
+      keyword_match_mode: "or",
+      max_num_results: 8,
+      match_threshold: 0.53,
+    },
+    reranking: { enabled: true },
   })
   expect(db.product.findMany).not.toHaveBeenCalled()
 })
+
+it.each([
+  ["What’s included in Shipyard Pro?", true],
+  ["How much would that plan cost my company?", false],
+])(
+  "limits answer caching to public starter questions: %s",
+  async (question, cacheable) => {
+    db.planFeatureAssignment.findMany.mockResolvedValue([])
+    const upstream = vi
+      .fn()
+      .mockResolvedValueOnce(matches())
+      .mockResolvedValueOnce(
+        Response.json({
+          choices: [{ message: { content: "Shipyard offers launch plans." } }],
+        }),
+      )
+    vi.stubGlobal("fetch", upstream)
+    expect(
+      (await ask([{ role: "user", content: question }], "/", false)).ok,
+    ).toBe(true)
+    expect(
+      JSON.parse(upstream.mock.calls[1][1].body).ai_search_options.cache,
+    ).toEqual({
+      enabled: cacheable,
+      cache_threshold: "super_strict_match",
+    })
+  },
+)
 
 it("skips generation when the index only returns images", async () => {
   const upstream = vi.fn().mockResolvedValueOnce(

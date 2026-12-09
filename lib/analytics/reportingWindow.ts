@@ -56,6 +56,10 @@ export function getCompletedAnalyticsWindow(
   return buildWindow(addUtcDays(referenceDate, -1), days)
 }
 
+export function getDirectoryVisitorWindow(end: Date) {
+  return buildWindow(end, ANALYTICS_REPORTING_WINDOW_DAYS)
+}
+
 export function getAnalyticsReportingWindow(
   referenceDate = new Date(),
 ): AnalyticsReportingWindow {

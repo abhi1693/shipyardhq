@@ -46,3 +46,11 @@
 [data-public-layout]:has([data-homepage]) > [data-partner-spotlight] {
   display: none;
 }
+
+[data-public-layout]:has([data-taxonomy-directory]) {
+  padding-bottom: 0;
+}
+
+[data-public-layout]:has([data-taxonomy-directory]) [data-partner-spotlight] {
+  display: none;
+}

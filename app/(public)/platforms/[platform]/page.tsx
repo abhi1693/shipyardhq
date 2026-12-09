@@ -1,14 +1,13 @@
+import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
 import { PlatformPageContent } from "@/components/templates/public/platforms/page-content"
 import { getPlatformMeta } from "@/lib/platforms/config"
-import {
-  getPlatformPagePayload,
-  getPlatformStaticParams,
-} from "@/lib/platforms/page-cache"
+import { getPlatformStaticParams } from "@/lib/platforms/page-cache"
 import { buildPageMetadata } from "@/lib/metadata"
 import {
+  getProductSliceTotal,
   pseoCanonicalForTotal,
   pseoRobotsForTotal,
 } from "@/lib/pseo/product-slices"
@@ -26,29 +25,25 @@ export async function generateMetadata(
   const platformMeta = getPlatformMeta(platform)
   if (!platformMeta) return {}
 
-  const payload = await getPlatformPagePayload(platformMeta.slug, {
-    sort: "new",
-    page: 1,
-    verified: false,
-  })
+  const total = await getProductSliceTotal({ platform: platformMeta.value })
 
   const metadata = buildPageMetadata({
     title: `${platformMeta.label} products and launches`,
     description:
-      payload && payload.total > 0
-        ? `Discover ${payload.total} ${platformMeta.label} ${payload.total === 1 ? "product" : "products"} launching on ${BRAND_NAME}. ${platformMeta.description}`
+      total > 0
+        ? `Discover ${total} ${platformMeta.label} ${total === 1 ? "product" : "products"} launching on ${BRAND_NAME}. ${platformMeta.description}`
         : `Discover ${platformMeta.label} product launches on ${BRAND_NAME}. ${platformMeta.description}`,
     section: "Platforms",
     canonical: pseoCanonicalForTotal(
       platformPath(platformMeta.slug),
       PLATFORMS_PATH,
-      payload?.total ?? 0,
+      total,
     ),
   })
 
   return {
     ...metadata,
-    robots: pseoRobotsForTotal(payload?.total ?? 0),
+    robots: pseoRobotsForTotal(total),
   }
 }
 
@@ -56,7 +51,7 @@ export default function PlatformPage(
   props: Parameters<typeof PlatformPageContent>[0],
 ) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<TaxonomyDetailSkeleton />}>
       <PlatformPageContent {...props} />
     </Suspense>
   )

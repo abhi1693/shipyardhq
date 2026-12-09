@@ -284,6 +284,8 @@ enum AnalyticsIngestionJob {
   product_traffic_breakdowns
   site_traffic_daily
   site_traffic_breakdowns
+  category_page_traffic_daily
+  tag_page_traffic_daily
 }
 
 model AnalyticsIngestionRun {
@@ -450,6 +452,17 @@ model ProductTrafficCityDaily {
   @@unique([productId, date, source, city, region, country, countryCode])
   @@index([productId, date])
   @@index([city])
+}
+
+model CategoryPageTrafficDaily {
+  path           String
+  date           DateTime @db.Date
+  pageLoads      Int
+  visits         Int
+  weeklyVisitors Int?
+  visitors30d    Int?
+
+  @@id([path, date])
 }
 
 model SiteTrafficDaily {

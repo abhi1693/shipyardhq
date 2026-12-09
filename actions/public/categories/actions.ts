@@ -104,6 +104,9 @@ const mapProductToFeedItem = (
     name: product.name,
     logo: product.logo,
     tagline: product.tagline || FALLBACK_TAGLINE,
+    pricingModel: product.pricingModel,
+    startingPriceCents: product.startingPriceCents,
+    currencyCode: product.currencyCode,
     createdAt: coerceDateString(product.createdAt),
     updatedAt: coerceDateString(product.updatedAt),
     badges,
@@ -278,7 +281,7 @@ export async function getCategoryWithProducts(
     prisma.product.findMany({
       where,
       select: categoryProductSelect,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip,
       take: safePageSize,
     }),

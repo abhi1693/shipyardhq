@@ -43,7 +43,9 @@ export type CategoryDetailPayload = {
   metrics: CategoryMetrics
 }
 
-export const CATEGORY_DETAIL_INITIAL_PAGE_SIZE = 12
+export function getCategoryDetailListing(slug: string) {
+  return getCategoryWithProducts(slug, 1, 50)
+}
 
 const formatLatestLaunchDate = (value?: string) => {
   if (!value) return null
@@ -134,7 +136,7 @@ export async function getCategoryDetailPayload(
   )
 
   const [categoryData, featured] = await Promise.all([
-    getCategoryWithProducts(slug, 1, CATEGORY_DETAIL_INITIAL_PAGE_SIZE),
+    getCategoryWithProducts(slug, 1, 12),
     getFeaturedByCategorySlug(slug, 7),
   ])
 

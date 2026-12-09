@@ -1,14 +1,12 @@
-import { Hash } from "lucide-react"
+import { Suspense } from "react"
 import { JsonLdScript } from "next-seo"
-
 import { formatTagLabel } from "@/app/(public)/tags/_utils"
-import {
-  TaxonomyIndexPage,
-  type TaxonomyIndexItem,
-} from "@/components/templates/public/common/TaxonomyIndexPage"
+import { getTagDirectoryEntries } from "@/actions/public/tags/actions"
+import { DirectoryList } from "@/components/templates/public/common/DirectoryList"
+import { CarbonAd } from "@/components/molecules/CarbonAd"
+import styles from "@/components/templates/public/categories/category-directory.module.css"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { HOME_PATH, TAGS_PATH, tagPath } from "@/lib/routes"
-import { getTagsIndexPayload } from "@/lib/tags/page-cache"
 import { buildPageMetadata } from "@/lib/metadata"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 import { BRAND_NAME } from "@/lib/brand"
@@ -22,22 +20,38 @@ export const metadata = buildPageMetadata({
   canonical: TAGS_PATH,
 })
 
-export default async function TagsIndexPage() {
-  const { initialItems, totalTags } = await getTagsIndexPayload()
-  const items: TaxonomyIndexItem[] = initialItems.map((tag, index) => {
-    const title = formatTagLabel(tag.canonical || tag.keyword)
+export default function TagsIndexPage() {
+  return (
+    <div className={styles.page}>
+      <div className={styles.shell}>
+        <h1 className={styles.title}>
+          Browse tags<span aria-hidden="true">.</span>
+        </h1>
+        <Suspense
+          fallback={
+            <p className={styles.intro} role="status">
+              Loading tags…
+            </p>
+          }
+        >
+          <DirectoryContent />
+        </Suspense>
+        <aside aria-label="Tag directory sidebar" className={styles.rail}>
+          <div className={styles.ad} data-public-ad-slot>
+            <CarbonAd pathname={TAGS_PATH} />
+          </div>
+        </aside>
+      </div>
+    </div>
+  )
+}
 
-    return {
-      key: tag.slug,
-      title,
-      description: `Products tagged with ${title} across the Shipyard launch directory.`,
-      href: tagPath(tag.slug),
-      count: tag.productCount,
-      icon: <Hash className="h-5 w-5" aria-hidden />,
-      momentum: 5.2 + (index % 5) * 1.6,
-      tone: index % 3 === 0 ? "blue" : index % 3 === 1 ? "green" : "orange",
-    }
-  })
+async function DirectoryContent() {
+  const entries = (await getTagDirectoryEntries()).map((tag) => ({
+    ...tag,
+    name: formatTagLabel(tag.name),
+  }))
+  const totalTags = entries.length
   const siteUrl = resolveSiteUrl()
   const pageUrl = `${siteUrl}${TAGS_PATH}`
   const itemListId = `${pageUrl}#itemlist`
@@ -65,10 +79,10 @@ export default async function TagsIndexPage() {
     description: `Popular product tags, technologies, and launch niches indexed by ${BRAND_NAME}.`,
     numberOfItems: totalTags,
     itemListOrder: "https://schema.org/ItemListOrderDescending",
-    itemListElement: items
+    itemListElement: entries
       .slice(0, DIRECTORY_ITEM_LIST_LIMIT)
       .map((item, index) => {
-        const itemUrl = `${siteUrl}${item.href}`
+        const itemUrl = `${siteUrl}${tagPath(item.slug)}`
 
         return {
           "@type": "ListItem",
@@ -77,53 +91,31 @@ export default async function TagsIndexPage() {
           item: {
             "@type": "CollectionPage",
             "@id": `${itemUrl}#collection`,
-            name: item.title,
+            name: item.name,
             url: itemUrl,
-            description: item.description,
           },
         }
       }),
   }
 
   return (
-    <TaxonomyIndexPage
-      carbonPathname="/tags"
-      title="Discover every keyword powering launches"
-      description="Track the trends, technologies, and niches defining the next generation of high-performance products."
-      searchPlaceholder={`Search ${totalTags.toLocaleString()}+ tags...`}
-      itemsHeading="All Tags"
-      items={items}
-      totalItems={totalTags}
-      pulseTitle="Tag Pulse"
-      pulseStats={[
-        { label: "Indexed tags", value: totalTags.toLocaleString() },
-        {
-          label: "Most active tag",
-          value: items[0]?.title ?? "No tags yet",
-        },
-      ]}
-      quickLinksTitle="Popular Tags"
-      emptyTitle="No tags yet"
-      emptyDescription="Once products add keywords, you will be able to explore them here."
-      structuredData={
-        <>
-          <CoreStructuredData
-            scriptKeyPrefix="tags"
-            webPage={{ path: TAGS_PATH, name: PAGE_TITLE }}
-            breadcrumbs={{
-              items: [
-                { name: "Home", path: HOME_PATH },
-                { name: PAGE_TITLE, path: TAGS_PATH },
-              ],
-            }}
-          />
-          <JsonLdScript
-            data={collectionPage}
-            scriptKey="tags-collection-jsonld"
-          />
-          <JsonLdScript data={itemList} scriptKey="tags-itemlist-jsonld" />
-        </>
-      }
-    />
+    <>
+      <p className={styles.intro}>
+        Find products by technology, workflow, or topic.
+      </p>
+      <DirectoryList kind="tags" entries={entries} />
+      <CoreStructuredData
+        scriptKeyPrefix="tags"
+        webPage={{ path: TAGS_PATH, name: PAGE_TITLE }}
+        breadcrumbs={{
+          items: [
+            { name: "Home", path: HOME_PATH },
+            { name: PAGE_TITLE, path: TAGS_PATH },
+          ],
+        }}
+      />
+      <JsonLdScript data={collectionPage} scriptKey="tags-collection-jsonld" />
+      <JsonLdScript data={itemList} scriptKey="tags-itemlist-jsonld" />
+    </>
   )
 }

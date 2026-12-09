@@ -15,11 +15,7 @@ import { Filter } from "lucide-react"
 import type { BrowsePageFilters } from "@/lib/browse/cache"
 import { BROWSE_PATH } from "@/lib/routes"
 
-export type BrowseFilterGroup = {
-  name: "category" | "platform" | "pricingModel" | "productType"
-  label: string
-  options: { value: string; label: string }[]
-}
+import type { BrowseFilterGroup } from "@/lib/browse/filters"
 
 const sortOptions = [
   { value: "new", label: "Newest" },
@@ -65,8 +61,14 @@ export function BrowseToolbar({
   filters,
   groups,
   total,
+  pathname = BROWSE_PATH,
+  verification,
+  defaultSort = "new",
 }: {
   filters: BrowsePageFilters
+  pathname?: string
+  verification?: boolean
+  defaultSort?: "new" | "trending"
   groups: BrowseFilterGroup[]
   total: number
 }) {
@@ -84,7 +86,8 @@ export function BrowseToolbar({
   const toggle = useRef<HTMLButtonElement>(null)
   const activeCount =
     groups.filter(({ name }) => filters[name]).length +
-    Number(filters.minPrice != null || filters.maxPrice != null)
+    Number(filters.minPrice != null || filters.maxPrice != null) +
+    Number(verification === true)
 
   useEffect(() => {
     const row = searchForm.current?.querySelector<HTMLInputElement>(
@@ -114,10 +117,14 @@ export function BrowseToolbar({
     const params = new URLSearchParams()
     for (const [name, raw] of values) {
       const value = String(raw).trim()
-      if (value && !(name === "sort" && value === "new"))
+      if (value && !(name === "sort" && value === defaultSort))
         params.set(name, value)
     }
-    if (params.get("pricingModel") !== "free") {
+    if (
+      (values.has("pricingModel")
+        ? params.get("pricingModel")
+        : filters.pricingModel) !== "free"
+    ) {
       for (const name of ["minPrice", "maxPrice"] as const) {
         const value = range ? range.get(name) : filters[name]
         if (value != null && value !== "") params.set(name, String(value))
@@ -125,7 +132,7 @@ export function BrowseToolbar({
     }
     startTransition(() => {
       if (change) select(change)
-      const href = params.size ? `${BROWSE_PATH}?${params}` : BROWSE_PATH
+      const href = params.size ? `${pathname}?${params}` : pathname
       if (range || change) router.push(href, { scroll: false })
       else router.replace(href, { scroll: false })
     })
@@ -175,17 +182,23 @@ export function BrowseToolbar({
         <form
           ref={searchForm}
           id="browse-search-form"
-          action={BROWSE_PATH}
+          action={pathname}
           onSubmit={submit}
           aria-label="Browse products"
         >
-          {filters.badge && (
+          {filters.badge && pathname === BROWSE_PATH && (
             <input type="hidden" name="badge" value={filters.badge} />
           )}
           <fieldset className="browse-facet">
             <legend>Sort by</legend>
             <div className="browse-sort-choices">
-              {sortOptions.map(({ value, label }) => (
+              {(defaultSort === "trending"
+                ? [
+                    { value: "trending", label: "Most viewed" },
+                    ...sortOptions.filter((option) => option.value !== "votes"),
+                  ]
+                : sortOptions
+              ).map(({ value, label }) => (
                 <label key={value}>
                   <input
                     type="radio"
@@ -199,6 +212,22 @@ export function BrowseToolbar({
               ))}
             </div>
           </fieldset>
+          {verification !== undefined && (
+            <fieldset className="browse-facet">
+              <legend>Verification</legend>
+              <label className="browse-verified">
+                <input
+                  type="checkbox"
+                  name="verified"
+                  value="true"
+                  defaultChecked={verification}
+                  key={String(verification)}
+                  onChange={changeSelection}
+                />{" "}
+                Verified only
+              </label>
+            </fieldset>
+          )}
           {groups.map((group) => (
             <BrowseFacet
               key={group.name}

@@ -16,7 +16,6 @@ export function UsersIndexSkeleton() {
           </div>
           <aside className="flex w-full max-w-sm flex-col gap-6 lg:ml-auto">
             <PromoCardSkeleton />
-            <PromoCardSkeleton subtle />
           </aside>
         </div>
       </div>
@@ -70,7 +69,7 @@ function MakerCardSkeleton() {
   )
 }
 
-function PromoCardSkeleton({ subtle = false }: { subtle?: boolean }) {
+function PromoCardSkeleton() {
   return (
     <section className="rounded-3xl border border-border bg-[color:var(--brand-1)/0.08] p-6 text-white shadow-sm">
       <div className="space-y-4">
@@ -81,11 +80,7 @@ function PromoCardSkeleton({ subtle = false }: { subtle?: boolean }) {
           <Skeleton className="h-3 w-3/5 rounded-full" tone="muted" />
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <ButtonSkeleton
-            size="sm"
-            labelWidth="9rem"
-            className={subtle ? "bg-white/20" : undefined}
-          />
+          <ButtonSkeleton size="sm" labelWidth="9rem" />
           <Skeleton className="h-3 w-28 rounded-full" tone="soft" />
         </div>
       </div>

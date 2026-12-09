@@ -2,7 +2,12 @@ import Link from "next/link"
 import { Rocket, Sparkles } from "lucide-react"
 
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
-import type { TaxonomySponsorProduct } from "@/components/templates/public/common/TaxonomyDetailPage"
+export interface TaxonomySponsorProduct {
+  slug: string
+  name: string
+  tagline?: string | null
+  logo?: string | null
+}
 
 const SPONSOR_DISPLAY_LIMIT = 4
 

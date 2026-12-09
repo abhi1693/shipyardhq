@@ -16,7 +16,6 @@ import { Card, CardContent } from "@/components/atoms/card"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { CardSkeleton } from "@/components/atoms/card.skeleton"
 import { ProductCategoryPills } from "@/components/molecules/ProductCategoryPills"
-import { LazyTrafficStatsPanel } from "@/components/templates/public/common/LazyTrafficStatsPanel"
 import { LeaderboardUpvoteButton } from "@/components/templates/public/leaderboard/leaderboard-upvote-button"
 import { PromotedShips } from "@/components/templates/public/leaderboard/promoted-ships"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
@@ -270,8 +269,7 @@ export async function LeaderboardPageContent({
     limit: Number(sp?.limit ?? 50),
   }
 
-  const { stats, products, categoryName } =
-    await getLeaderboardPagePayload(filters)
+  const { products, categoryName } = await getLeaderboardPagePayload(filters)
   const now = new Date()
   const monthlyArchivePath = currentMonthlyLeaderboardPath(now)
   const [interestMap, partnerSpotlightProducts, priorityPlanIds] =
@@ -338,7 +336,14 @@ export async function LeaderboardPageContent({
             dailyArchivePath={getDailyArchivePath(now)}
           />
           <div className="grid grid-cols-1 gap-6 @[1024px]/public-ad:grid-cols-12">
-            <section className="space-y-3 @[1024px]/public-ad:col-span-8">
+            <section
+              className={cn(
+                "space-y-3",
+                partnerSpotlightProducts.length
+                  ? "@[1024px]/public-ad:col-span-8"
+                  : "@[1024px]/public-ad:col-span-12",
+              )}
+            >
               <h2 className="sr-only">Ranked products</h2>
               {leaderboardItems.length > 0 ? (
                 <>
@@ -359,10 +364,11 @@ export async function LeaderboardPageContent({
                 <EmptyLeaderboard />
               )}
             </section>
-            <aside className="space-y-6 @[1024px]/public-ad:col-span-4">
-              <LazyTrafficStatsPanel initialStats={stats} />
-              <PromotedShips products={partnerSpotlightProducts} />
-            </aside>
+            {partnerSpotlightProducts.length > 0 && (
+              <aside className="@[1024px]/public-ad:col-span-4">
+                <PromotedShips products={partnerSpotlightProducts} />
+              </aside>
+            )}
           </div>
         </div>
       </PublicAdLayout>
@@ -384,13 +390,8 @@ export function LeaderboardPageSkeleton() {
               />
             ))}
           </section>
-          <aside className="space-y-6 lg:col-span-4">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <CardSkeleton
-                key={index}
-                className="h-56 rounded-xl border border-[#E2E8F0] bg-white"
-              />
-            ))}
+          <aside className="lg:col-span-4">
+            <CardSkeleton className="h-56 rounded-xl border border-[#E2E8F0] bg-white" />
           </aside>
         </div>
       </div>

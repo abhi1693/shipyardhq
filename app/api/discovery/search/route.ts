@@ -28,12 +28,11 @@ export async function POST(request: Request) {
       : localProducts.then((products) =>
           searchDiscoveryIndex(
             [{ role: "user", content: query }],
-            24,
+            "keyword",
             AbortSignal.any([
               request.signal,
               AbortSignal.timeout(products?.length ? 1500 : 10000),
             ]),
-            "keyword",
           ).catch(() => null),
         ),
     getDiscoveryCollections(query),

@@ -23,7 +23,9 @@
 @source "../../components/organisms/directory/**/*.{js,ts,jsx,tsx}";
 @source "../../components/templates/public/categories/**/*.{js,ts,jsx,tsx}";
 @source "../../components/templates/public/common/Taxonomy*.tsx";
-@source "../../components/templates/public/common/Traffic*.tsx";
 @source "../../components/templates/public/common/taxonomy-sponsors.ts";
 @source "../../components/templates/public/platforms/**/*.{js,ts,jsx,tsx}";
 @source "../../components/templates/public/product-types/**/*.{js,ts,jsx,tsx}";
+
+@source "../../components/templates/public/common/Directory*.tsx";
+@source "../../components/templates/public/tags/**/*.{js,ts,jsx,tsx}";

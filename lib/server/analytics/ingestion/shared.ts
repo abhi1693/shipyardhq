@@ -1,6 +1,8 @@
 import { subDays } from "date-fns"
 
 export type IngestionJobKey =
+  | "category_page_traffic_daily"
+  | "tag_page_traffic_daily"
   | "product_traffic_daily"
   | "product_traffic_breakdowns"
   | "site_traffic_daily"

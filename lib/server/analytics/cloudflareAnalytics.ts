@@ -33,6 +33,7 @@ const HTTP_DIMENSIONS = [
   "clientDeviceType",
   "clientRequestHTTPHost",
   "clientRequestPath",
+  "clientIP",
   "apiGatewayMatchedEndpoint",
   "edgeResponseStatus",
   "payPerCrawlStatus",
@@ -167,12 +168,24 @@ function buildHttpFilter(args: {
   start: string
   end: string
   pagePaths?: string[]
+  htmlPageHost?: string
   pathPrefix?: string
   verifiedBotCategories?: string[]
 }) {
   const expressions: Array<Record<string, unknown>> = [
     { datetime_geq: args.start, datetime_lt: args.end },
   ]
+
+  if (args.htmlPageHost) {
+    expressions.push({
+      clientRequestHTTPHost: args.htmlPageHost,
+      clientRequestHTTPMethodName: "GET",
+      edgeResponseContentTypeName: "html",
+      edgeResponseStatus_in: [200, 304],
+      requestSource: "eyeball",
+      verifiedBotCategory: "",
+    })
+  }
 
   if (args.pagePaths) {
     const pagePaths = Array.from(
@@ -200,7 +213,13 @@ function buildHttpFilter(args: {
   return { AND: expressions }
 }
 
-function splitQueryWindows(times: { start: string; end: string }) {
+function splitQueryWindows(
+  times: { start: string; end: string },
+  retentionDays = parsePositiveInteger(
+    process.env.CLOUDFLARE_ANALYTICS_RETENTION_DAYS,
+    DEFAULT_RETENTION_DAYS,
+  ),
+) {
   const requestedStart = new Date(times.start)
   const requestedEnd = new Date(times.end)
   if (
@@ -214,12 +233,7 @@ function splitQueryWindows(times: { start: string; end: string }) {
   const earliestAvailable = new Date(now)
   earliestAvailable.setUTCHours(0, 0, 0, 0)
   earliestAvailable.setUTCDate(
-    earliestAvailable.getUTCDate() -
-      (parsePositiveInteger(
-        process.env.CLOUDFLARE_ANALYTICS_RETENTION_DAYS,
-        DEFAULT_RETENTION_DAYS,
-      ) -
-        1),
+    earliestAvailable.getUTCDate() - (retentionDays - 1),
   )
 
   const start = new Date(
@@ -279,11 +293,13 @@ function mergeHttpGroups(
 }
 
 export type CloudflareHttpQuery = {
+  retentionDays?: number
   dimensions?: CloudflareHttpDimension[]
   dateRange?: AnalyticsDateRange
   startTime?: string
   endTime?: string
   pagePaths?: string[]
+  htmlPageHost?: string
   pathPrefix?: string
   verifiedBotCategories?: string[]
   limit?: number
@@ -359,7 +375,7 @@ export async function queryCloudflareHttpGroupsWithMetadata(
     }
   `
 
-  const windows = splitQueryWindows(times)
+  const windows = splitQueryWindows(times, args.retentionDays)
   const groupSets: CloudflareHttpGroup[][] = []
   let truncated = false
   let windowsQueried = 0
@@ -368,6 +384,7 @@ export async function queryCloudflareHttpGroupsWithMetadata(
     const filter = buildHttpFilter({
       ...window,
       pagePaths: args.pagePaths,
+      htmlPageHost: args.htmlPageHost,
       pathPrefix: args.pathPrefix,
       verifiedBotCategories: args.verifiedBotCategories,
     })
@@ -414,7 +431,13 @@ export async function queryCloudflareHttpGroupsWithMetadata(
         )
       }
 
-      const groups = payload.data?.viewer?.zones?.[0]?.groups ?? []
+      const zoneGroups = payload.data?.viewer?.zones?.[0]?.groups
+      if (args.htmlPageHost && !Array.isArray(zoneGroups)) {
+        throw new CloudflareAnalyticsError(
+          "Cloudflare returned no zone analytics dataset",
+        )
+      }
+      const groups = zoneGroups ?? []
       if (args.splitOnLimit && groups.length >= limit) {
         const startMs = new Date(window.start).getTime()
         const endMs = new Date(window.end).getTime()

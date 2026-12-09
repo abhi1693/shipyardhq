@@ -2,6 +2,7 @@ import "@cloudflare/ai-search-snippet/chat"
 import type { ChatBubbleSnippet } from "@cloudflare/ai-search-snippet/chat"
 import linkify from "linkify-element"
 import {
+  chatStarters,
   discoveryResultType,
   isDiscoveryImagePath,
   isRetiredUseCasePage,
@@ -9,11 +10,6 @@ import {
 import { DEFAULT_APP_BASE_URL } from "@/lib/app-url"
 import { trackDiscovery } from "@/lib/analytics/discoveryEvents"
 
-const chatStarters = [
-  "Is Shipyard a good place to launch?",
-  "Find alternatives to Product Hunt",
-  "What’s included in Shipyard Pro?",
-]
 function linkChatReplies(messages: Element) {
   const replies = messages.querySelectorAll<HTMLElement>(
     ".chat-message-assistant .chat-message-bubble:not(:has(.chat-streaming)) .chat-message-text",

@@ -50,7 +50,7 @@ export type BrowsePagePayload = {
   selectedCategoryLabel?: string
 }
 
-async function getBrowseCategories() {
+export async function getBrowseCategories() {
   "use cache"
   applyCache(
     ["browse:filter-categories", TAGS.categoryDirectory, TAGS.categories],
@@ -68,7 +68,9 @@ const normalizePriceBound = (value: number | undefined) => {
   return Math.max(0, Math.min(500, Math.round(value)))
 }
 
-const normalizeFilters = (filters: BrowsePageFilters): BrowsePageFilters => {
+export const normalizeBrowseFilters = (
+  filters: BrowsePageFilters,
+): BrowsePageFilters => {
   const page =
     Number.isFinite(filters.page) && filters.page > 0 ? filters.page : 1
   const query = filters.query?.trim()
@@ -107,7 +109,7 @@ const normalizeFilters = (filters: BrowsePageFilters): BrowsePageFilters => {
 export const getBrowsePagePayload = async (
   input: BrowsePageFilters,
 ): Promise<BrowsePagePayload> => {
-  const filters = normalizeFilters(input)
+  const filters = normalizeBrowseFilters(input)
 
   const [browseResult, categories] = await Promise.all([
     getBrowseProducts({

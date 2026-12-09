@@ -1,10 +1,15 @@
 import { auth } from "@clerk/nextjs/server"
 import { z } from "zod"
 import {
+  chatRetrieval,
   discoveryTextPage,
   searchDiscoveryIndex,
 } from "@/lib/server/search/discovery-search"
-import { discoveryResultType, SHIPYARD_SEARCH_ORIGIN } from "@/lib/site-search"
+import {
+  chatStarters,
+  discoveryResultType,
+  SHIPYARD_SEARCH_ORIGIN,
+} from "@/lib/site-search"
 import {
   chatPlacementInstructions,
   relevantChatPlacements,
@@ -28,8 +33,6 @@ import {
   guestChatLimitReply,
 } from "@/lib/server/search/chat-feedback"
 import { reserveGuestChatPrompt } from "@/lib/server/search/guest-chat-quota"
-
-const CHAT_MINIMUM_SIMILARITY = 0.53
 
 const chatRequest = z.object({
   messages: z
@@ -100,9 +103,8 @@ export async function POST(request: Request) {
   const messages = completedChatHistory(body.data.messages)
   const search = await searchDiscoveryIndex(
     messages,
-    40,
+    "chat",
     AbortSignal.any([request.signal, AbortSignal.timeout(15000)]),
-    { minimumSimilarity: CHAT_MINIMUM_SIMILARITY },
   ).catch(() => null)
   const data = await search?.json().catch(() => null)
   const searchBlock = gatewayBlockReply(data)
@@ -153,7 +155,8 @@ export async function POST(request: Request) {
     )
   )
     return sendChatReply(collectionLink(named[0]), stream)
-  const eligible = await getActivePreferredProducts().catch(() => [])
+  const placements = await getActivePreferredProducts().catch(() => null)
+  const eligible = placements ?? []
   const sponsors = relevantChatPlacements(eligible, urls, query)
   if (
     messages.length > 1 &&
@@ -167,6 +170,12 @@ export async function POST(request: Request) {
     }
   }
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(90000)])
+  const structured = eligible.length > 0 || collections.length > 0
+  const cacheAnswer =
+    placements !== null &&
+    !structured &&
+    messages.length === 1 &&
+    chatStarters.includes(latest.content)
   function complete(instructions: string, streaming: boolean) {
     return fetch(`${SHIPYARD_SEARCH_ORIGIN}/chat/completions`, {
       method: "POST",
@@ -180,7 +189,12 @@ export async function POST(request: Request) {
         messages: [{ role: "system", content: instructions }, ...messages],
         stream: streaming,
         ai_search_options: {
-          cache: { enabled: false },
+          retrieval: chatRetrieval,
+          reranking: { enabled: true },
+          cache: {
+            enabled: cacheAnswer,
+            cache_threshold: "super_strict_match",
+          },
           query_rewrite: { enabled: false },
         },
       }),
@@ -188,7 +202,6 @@ export async function POST(request: Request) {
     }).catch(() => null)
   }
 
-  const structured = eligible.length > 0 || collections.length > 0
   const instructions = chatPlacementInstructions(
     sponsors,
     structured,

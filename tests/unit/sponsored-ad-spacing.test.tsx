@@ -8,7 +8,6 @@ import { getPartnerSpotlightProducts } from "@/actions/public/products/featured"
 import { BrowseProductRows } from "@/components/templates/public/browse/BrowseProductRows"
 import { BrowseProductRowsClient } from "@/components/templates/public/browse/BrowseProductRowsClient"
 import { BrowseSidebar } from "@/components/templates/public/browse/BrowseSidebar"
-import { TaxonomyProductGridFeed } from "@/components/templates/public/common/TaxonomyProductGridFeed"
 import { TaxonomyDetailPage } from "@/components/templates/public/common/TaxonomyDetailPage"
 import { PublicAdLayout } from "@/components/templates/public/common/PublicAdLayout"
 import {
@@ -121,22 +120,6 @@ describe("Single Carbon placement with sponsored products", () => {
       await vi.advanceTimersByTimeAsync(0)
     })
   }
-  async function loadNextPage() {
-    const target = container.querySelector(
-      '[data-testid="browse-infinite-scroll-trigger"]',
-    )!
-    expect(target).not.toBeNull()
-    await act(async () =>
-      intersections.get(target)?.(
-        [{ target, isIntersecting: true } as IntersectionObserverEntry],
-        {} as IntersectionObserver,
-      ),
-    )
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(0)
-    })
-  }
-
   it.each([
     "/",
     "/browse",
@@ -224,40 +207,52 @@ describe("Single Carbon placement with sponsored products", () => {
         hasMore: false,
       })
       const initialProducts = [product("organic")]
-      await render(
-        <>
-          <CarbonAd pathname="/browse" />
-          {kind === "browse" ? (
-            <BrowseProductRowsClient
-              initialProducts={initialProducts}
-              initialHasMore
-              initialPage={2}
-              pageSize={1}
-              searchParams={{}}
-            />
-          ) : (
-            <TaxonomyProductGridFeed
-              products={initialProducts}
-              hasMore
-              initialPage={2}
-              pageSize={1}
-              searchParams={{}}
-              emptyTitle="Empty"
-            />
-          )}
-        </>,
+      const scope =
+        kind === "taxonomy"
+          ? { alternative: "other", pricingModel: "free" }
+          : {}
+      const rows = (
+        <BrowseProductRowsClient
+          initialProducts={initialProducts}
+          initialHasMore
+          initialPage={2}
+          pageSize={1}
+          searchParams={scope}
+        />
       )
+      if (kind === "taxonomy") {
+        history.replaceState(null, "", "/alternatives/other")
+        await render(
+          <TaxonomyDetailPage
+            title="Other alternatives"
+            description="Tools"
+            icon={null}
+            total={2}
+            feed={rows}
+            feedTestId="feed"
+            carbonPathname="/alternatives/other"
+          />,
+        )
+      } else {
+        await render(
+          <>
+            <CarbonAd pathname="/browse" />
+            {rows}
+          </>,
+        )
+      }
       const script = container.querySelector("script")
       expect(script).not.toBeNull()
-      if (kind === "browse") {
-        const button = container.querySelector<HTMLButtonElement>(
-          ".browse-pagination button",
-        )!
-        expect(button).toHaveTextContent("Load more")
-        await act(async () => button.click())
-      } else {
-        await loadNextPage()
-      }
+      const button = container.querySelector<HTMLButtonElement>(
+        ".browse-pagination button",
+      )!
+      await act(async () => button.click())
+      expect(getProductFeedPage).toHaveBeenCalledWith({
+        kind: "browse",
+        page: 2,
+        pageSize: 1,
+        ...scope,
+      })
       expect(
         container.querySelector('a[href="/r/sponsored/paid"]'),
       ).not.toBeNull()
@@ -516,40 +511,31 @@ describe("Single Carbon placement with sponsored products", () => {
     },
   )
 
-  it.each([true, false])(
-    "keeps one taxonomy Carbon ad outside the optional sponsors sidebar (sponsor=%s)",
-    async (sponsored) => {
-      await render(
-        <TaxonomyDetailPage
-          title="Directory"
-          description="Tools"
-          icon={null}
-          primaryCta={{ href: "/browse", label: "Browse" }}
-          secondaryCta={{ href: "/browse", label: "More" }}
-          tertiaryCta={{ href: "/browse", label: "All" }}
-          stats={[]}
-          feed={<span>Products</span>}
-          feedTestId="feed"
-          carbonPathname="/browse"
-          sponsorProducts={sponsored ? [product("paid", true)] : []}
-        />,
-      )
-      const sponsors = container
-        .querySelector('aside a[href="/r/sponsored/paid"]')
-        ?.closest("section")
-      expect(Boolean(sponsors)).toBe(sponsored)
-      expect(
-        container.querySelectorAll("aside [data-carbon-placement]"),
-      ).toHaveLength(1)
-      expect(container.querySelectorAll("script")).toHaveLength(1)
-      expect(
-        container.querySelector(
-          "[data-public-ad-slot] [data-carbon-placement]",
-        ),
-      ).not.toBeNull()
-      expect(
-        sponsors?.parentElement?.querySelector("[data-carbon-placement]"),
-      ).toBeFalsy()
-    },
-  )
+  it("shows Carbon and filter controls in the taxonomy sidebar", async () => {
+    history.replaceState(null, "", "/platforms/web")
+    await render(
+      <TaxonomyDetailPage
+        title="Web products"
+        description="Tools"
+        icon={null}
+        total={5}
+        feed={<span>Products</span>}
+        filters={
+          <fieldset>
+            <legend>Sort by</legend>
+          </fieldset>
+        }
+        feedTestId="feed"
+        carbonPathname="/platforms/web"
+      />,
+    )
+    expect(
+      container.querySelectorAll(
+        "aside [data-public-ad-slot] [data-carbon-placement]",
+      ),
+    ).toHaveLength(1)
+    expect(container.querySelector("aside legend")).toHaveTextContent("Sort by")
+    expect(container.querySelector("aside [rel~=sponsored]")).toBeNull()
+    expect(container.querySelectorAll("script")).toHaveLength(1)
+  })
 })

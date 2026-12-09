@@ -1,0 +1,110 @@
+.browse-list {
+  border: 1px solid #d8e2e6;
+  border-radius: 12px;
+  overflow: clip;
+  background: white;
+}
+.browse-row {
+  min-height: 70px;
+  position: relative;
+  padding-block: 9px;
+  border-bottom: 1px solid #e0e8e7;
+}
+.browse-row:last-child {
+  border-bottom: 0;
+}
+.browse-row:hover {
+  background: #f6faf8;
+}
+.browse-row[data-sponsored] {
+  background: var(--sponsored-row-background);
+}
+.browse-product {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.browse-logo {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #edf3f2;
+}
+.browse-product-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: #102d38;
+}
+.browse-product-title a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.browse-product-title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.browse-product-title a:focus-visible::after {
+  outline: 2px solid #327387;
+  outline-offset: -3px;
+  border-radius: 5px;
+}
+.browse-product-title svg {
+  flex: none;
+  color: #387591;
+}
+.browse-sponsored {
+  flex: none;
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: #69456f;
+  background: #fffbff;
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+.browse-product p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  color: #465962;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.browse-category {
+  position: relative;
+  justify-self: start;
+  grid-column: 2;
+  font-size: 0.8rem;
+  color: #41655f;
+}
+.browse-category:hover {
+  text-decoration: underline;
+}
+.browse-price {
+  grid-column: 3;
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  color: #253f42;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.browse-price small {
+  font-size: 0.72rem;
+  color: #52656c;
+  font-weight: 450;
+}

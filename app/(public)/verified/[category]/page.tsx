@@ -1,3 +1,4 @@
+import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -76,7 +77,7 @@ export default function VerifiedCategoryPage(props: {
   searchParams: Promise<PseoSearchParams>
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<TaxonomyDetailSkeleton />}>
       <VerifiedCategoryPageContent {...props} />
     </Suspense>
   )
@@ -113,7 +114,6 @@ async function VerifiedCategoryPageContent({
     <ProductSlicePage
       title={title}
       description={description}
-      intro={`Verified ${lowerCategoryNounPhrase(category.name, "tools")} are products where Shipyard has a stronger maker or profile signal than a basic listing. Use this slice when trust markers, active launch pages, and clean public product metadata matter as much as category fit.`}
       pagePath={pagePath}
       scriptKeyPrefix={`verified-category-${categorySlug}`}
       breadcrumbs={[
@@ -138,12 +138,10 @@ async function VerifiedCategoryPageContent({
       total={payload.total}
       hasMore={payload.hasMore}
       parsed={{ ...parsed, verified: true }}
-      rawSearchParams={rawSearchParams}
       searchParams={{
         category: categorySlug,
         verified: true,
       }}
-      chips={[category.name, "Verified"]}
       itemListName={title}
       itemListDescription={description}
       faqQualifier={`verified ${lowerCategoryNounPhrase(category.name, "tools")}`}

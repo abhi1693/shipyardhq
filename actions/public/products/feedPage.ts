@@ -113,19 +113,8 @@ export async function getProductFeedPage(
     case "tag": {
       const result = await getKeywordTagProducts(request.slug, request.page)
 
-      const tagProducts: ProductCardBase[] = result?.products ?? []
-      const interestMap = await getProductInterestSignalsMap({
-        products: tagProducts.map((product) => ({
-          id: product.id,
-          slug: product.slug,
-        })),
-      })
-
       return {
-        items: tagProducts.map((product) => ({
-          ...product,
-          interest: interestMap.get(product.id) ?? null,
-        })),
+        items: result?.products ?? [],
         hasMore: result?.hasMore ?? false,
         total: result?.total ?? 0,
       }

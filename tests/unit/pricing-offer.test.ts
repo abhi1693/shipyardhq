@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  getCategorySponsorOffer,
   getDiscountedPriceCents,
   getFeaturedPartnerOffers,
   getPricingOfferPresentation,
@@ -109,6 +110,41 @@ const proRecurring = buildPlan({
 })
 
 describe("pricing offer packaging", () => {
+  it("requires the category feature on standalone and bundled offers", () => {
+    const standalone = buildPlan({
+      name: "Category sponsor",
+      type: "one_time_price",
+      price: 1500,
+      boostForDays: 7,
+      featureKeys: ["categorySponsor"],
+    })
+    const bundled = {
+      ...pro,
+      features: [...pro.features, ...standalone.features],
+    }
+    const disabled = {
+      ...standalone,
+      features: standalone.features.map((f) => ({ ...f, enabled: false })),
+    }
+    expect(
+      getCategorySponsorOffer([disabled, featured]).standalone,
+    ).toBeUndefined()
+    const plans = [free, standalone, featured, bundled]
+    expect(getCategorySponsorOffer(plans)).toEqual({
+      standalone,
+      price: "$15",
+      includedPlans: [bundled],
+    })
+    expect(selectPricingOfferPlans(plans, "one_time_price")).toEqual([
+      free,
+      featured,
+      bundled,
+    ])
+    expect(getPricingOfferPresentation(standalone, plans).intro).toBe(
+      "Included with category sponsorship",
+    )
+  })
+
   it("keeps the standalone weekly subscription separate from the launch tiers", () => {
     const weekly = buildPlan({
       name: "Weekly sponsorship",

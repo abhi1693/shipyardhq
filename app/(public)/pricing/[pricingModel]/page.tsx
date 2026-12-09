@@ -1,14 +1,13 @@
+import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
 import { PricingModelPageContent } from "@/components/templates/public/pricing/pricing-model-page-content"
-import {
-  getPricingModelPagePayload,
-  getPricingModelStaticParams,
-} from "@/lib/pricing/page-cache"
+import { getPricingModelStaticParams } from "@/lib/pricing/page-cache"
 import { getPricingModelMeta } from "@/lib/pricing/models"
 import { buildPageMetadata } from "@/lib/metadata"
 import {
+  getProductSliceTotal,
   pseoCanonicalForTotal,
   pseoRobotsForTotal,
 } from "@/lib/pseo/product-slices"
@@ -26,14 +25,10 @@ export async function generateMetadata(
   const meta = getPricingModelMeta(pricingModel)
   if (!meta) return {}
 
-  const payload = await getPricingModelPagePayload(meta.slug, {
-    sort: "new",
-    page: 1,
-    verified: false,
-  })
+  const total = await getProductSliceTotal({ pricingModel: meta.value })
 
-  const description = payload?.total
-    ? `${payload.total} ${meta.label.toLowerCase()} ${pluralize(payload.total, "product")} to explore. ${meta.description}`
+  const description = total
+    ? `${total} ${meta.label.toLowerCase()} ${pluralize(total, "product")} to explore. ${meta.description}`
     : meta.description
 
   const metadata = buildPageMetadata({
@@ -43,13 +38,13 @@ export async function generateMetadata(
     canonical: pseoCanonicalForTotal(
       pricingModelPath(meta.slug),
       PRICING_PATH,
-      payload?.total ?? 0,
+      total,
     ),
   })
 
   return {
     ...metadata,
-    robots: pseoRobotsForTotal(payload?.total ?? 0),
+    robots: pseoRobotsForTotal(total),
   }
 }
 
@@ -57,7 +52,7 @@ export default function PricingModelPage(
   props: Parameters<typeof PricingModelPageContent>[0],
 ) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<TaxonomyDetailSkeleton />}>
       <PricingModelPageContent {...props} />
     </Suspense>
   )

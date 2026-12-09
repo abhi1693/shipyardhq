@@ -1,3 +1,4 @@
+import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -90,7 +91,7 @@ export default function CategoryPlatformPage(props: {
   searchParams: Promise<PseoSearchParams>
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<TaxonomyDetailSkeleton />}>
       <CategoryPlatformPageContent {...props} />
     </Suspense>
   )
@@ -136,7 +137,6 @@ async function CategoryPlatformPageContent({
     <ProductSlicePage
       title={pageTitle}
       description={description}
-      intro={`${platformMeta.label} support matters when ${lowerCategoryNounPhrase(category.name, "tools")} need to fit an existing workflow. This page narrows ${category.name.toLowerCase()} listings to products marked for ${platformMeta.label}, then keeps freshness, verification, and public discovery signals available for comparison.`}
       pagePath={pagePath}
       scriptKeyPrefix={`category-${slug}-platform-${platformMeta.slug}`}
       breadcrumbs={[
@@ -166,12 +166,10 @@ async function CategoryPlatformPageContent({
       total={resultCount}
       hasMore={payload.hasMore}
       parsed={parsed}
-      rawSearchParams={resolvedSearchParams}
       searchParams={{
         category: slug,
         platform: platformMeta.slug,
       }}
-      chips={[category.name, platformMeta.label]}
       itemListName={pageTitle}
       itemListDescription={description}
       faqQualifier={`${lowerCategoryNounPhrase(category.name, "tools")} for ${platformMeta.label}`}

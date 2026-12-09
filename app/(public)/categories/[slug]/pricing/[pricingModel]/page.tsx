@@ -1,3 +1,4 @@
+import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -90,7 +91,7 @@ export default function CategoryPricingPage(props: {
   searchParams: Promise<PseoSearchParams>
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<TaxonomyDetailSkeleton />}>
       <CategoryPricingPageContent {...props} />
     </Suspense>
   )
@@ -138,7 +139,6 @@ async function CategoryPricingPageContent({
     <ProductSlicePage
       title={pageTitle}
       description={description}
-      intro={`${pricingModelMeta.label} pricing changes how buyers compare ${lowerCategoryNounPhrase(category.name, "tools")}: this page narrows the category to products that publish that pricing model, then keeps the current sort and verification filters available for deeper evaluation.`}
       pagePath={pagePath}
       scriptKeyPrefix={`category-${slug}-pricing-${pricingModelMeta.slug}`}
       breadcrumbs={[
@@ -168,12 +168,10 @@ async function CategoryPricingPageContent({
       total={resultCount}
       hasMore={payload.hasMore}
       parsed={parsed}
-      rawSearchParams={resolvedSearchParams}
       searchParams={{
         category: slug,
         pricingModel: pricingModelMeta.slug,
       }}
-      chips={[category.name, `${pricingModelMeta.label} pricing`]}
       itemListName={pageTitle}
       itemListDescription={description}
       faqQualifier={`${pricingModelMeta.label.toLowerCase()} ${lowerCategoryNounPhrase(category.name, "tools")}`}

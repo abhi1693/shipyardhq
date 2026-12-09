@@ -7,35 +7,20 @@ import { JsonLdScript } from "next-seo"
 import { formatTagLabel } from "@/app/(public)/tags/_utils"
 import {
   getKeywordTagBySlug,
-  getKeywordTagProducts,
+  TAG_PRODUCTS_PAGE_SIZE,
   getKeywordTagSummaries,
 } from "@/actions/public/tags/actions"
-import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
-import { TaxonomyDetailPage } from "@/components/templates/public/common/TaxonomyDetailPage"
-import { TaxonomyTrafficStatsSidebar } from "@/components/templates/public/common/TaxonomyTrafficStatsSidebar"
-import { getTaxonomySponsorProducts } from "@/components/templates/public/common/taxonomy-sponsors"
-import {
-  buildTaxonomyProductSections,
-  TaxonomyProductSections,
-} from "@/components/templates/public/common/TaxonomyProductRows"
-import {
-  BROWSE_PATH,
-  HOME_PATH,
-  MEMBER_PRODUCTS_ADD_PATH,
-  PRICING_PATH,
-  TAGS_PATH,
-  tagPath,
-} from "@/lib/routes"
+import { DirectoryProductFeed } from "@/components/templates/public/common/DirectoryProductFeed"
+import { CarbonAd } from "@/components/molecules/CarbonAd"
+import { HOME_PATH, TAGS_PATH, tagPath } from "@/lib/routes"
+import "@/components/templates/public/browse/product-rows.css"
+import styles from "@/components/templates/public/categories/detail/detail.module.css"
 import { buildPageMetadata } from "@/lib/metadata"
 import { getTagDetailPayload } from "@/lib/tags/page-cache"
-import { toProductCardItem } from "@/lib/products/card-item"
-import { hasEditorPickBadge } from "@/lib/products/badges"
 import { stripLegacyKeywordHash } from "@/lib/tags"
 import { tagRobotsForProductCount } from "@/lib/tags/indexing"
 import { canonicalForInventoryCount } from "@/lib/seo/indexing"
-import type { ProductCardItem } from "@/components/molecules/ProductCard"
-import { stableUnitInterval } from "@/lib/stable-random"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 
@@ -87,84 +72,19 @@ interface TagPageProps {
   params: Promise<{ slug: string }>
 }
 
-const FALLBACK_TAGLINE =
-  "Discover launch-ready tools from indie makers worldwide."
-
-function mapProductCardItemToFeedItem(
-  product: ProductCardItem,
-): HomepageFeedItem {
-  const resolveCategoryName = () => {
-    if (typeof product.categoryName !== "undefined") {
-      return product.categoryName ?? null
-    }
-    return product.category?.name ?? null
-  }
-
-  const resolveCategorySlug = () => {
-    if (typeof product.categorySlug !== "undefined") {
-      return product.categorySlug ?? null
-    }
-    return product.category?.slug ?? null
-  }
-
-  const isPriorityPlacement =
-    typeof product.isSponsored !== "undefined"
-      ? product.isSponsored
-      : Boolean(product.sponsored)
-  const isEditorPick = hasEditorPickBadge(product.badges ?? [])
-
-  const variant =
-    typeof product.variant !== "undefined"
-      ? product.variant
-      : isPriorityPlacement
-        ? "sponsored"
-        : isEditorPick
-          ? "promoted"
-          : "default"
-
-  return {
-    id: product.id,
-    slug: product.slug,
-    name: product.name,
-    logo: product.logo,
-    tagline: product.tagline || FALLBACK_TAGLINE,
-    createdAt: product.createdAt ?? "",
-    updatedAt: product.updatedAt ?? "",
-    badges: product.badges ?? [],
-    category: resolveCategoryName(),
-    categorySlug: resolveCategorySlug(),
-    categories: product.categories ?? [],
-    upvoteCount: product.analytics?.upvotes ?? 0,
-    scoreCount:
-      typeof product.scoreCount === "number" ? product.scoreCount : undefined,
-    updatesCount: product.updatesCount,
-    isSponsored: isPriorityPlacement,
-    isVoted: Boolean(product.isVoted),
-    isVerified: Boolean(product.isVerified),
-    variant,
-    shuffleRank: stableUnitInterval(`tag-feed:${product.id}:${product.slug}`),
-  }
-}
-
-const MAX_TAG_PAGES = 50
-
-function resolveReferenceDateIso(
-  items: HomepageFeedItem[],
-  fallback?: Date | null,
-) {
-  for (const item of items) {
-    const parsed = new Date(item.publishedAt ?? item.createdAt ?? "")
-    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString()
-  }
-
-  return fallback && !Number.isNaN(fallback.getTime())
-    ? fallback.toISOString()
-    : null
-}
-
 export default function TagDetailPage(props: TagPageProps) {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <div className={styles.page}>
+          <div className={styles.shell}>
+            <p role="status" className={styles.intro}>
+              Loading tag…
+            </p>
+          </div>
+        </div>
+      }
+    >
       <TagDetailPageContent {...props} />
     </Suspense>
   )
@@ -173,10 +93,7 @@ export default function TagDetailPage(props: TagPageProps) {
 async function TagDetailPageContent({ params }: TagPageProps) {
   const { slug } = await params
 
-  const [payload, taxonomySponsors] = await Promise.all([
-    getTagDetailPayload(slug, 1),
-    getTaxonomySponsorProducts(),
-  ])
+  const payload = await getTagDetailPayload(slug, 1)
   if (!payload) {
     redirect("/tags")
   }
@@ -191,47 +108,8 @@ async function TagDetailPageContent({ params }: TagPageProps) {
   const pagePath = tagPath(summary.slug)
   const pageDescription = `Explore ${totalTaggedProducts} Shipyard product ${totalTaggedProducts === 1 ? "launch" : "launches"} using the ${tagLabel} keyword. Browse related apps, SaaS tools, APIs, and startup projects.`
 
-  const collectedProducts = [...products.products]
-  let hasMore = products.hasMore
-  let page = 2
-
-  while (hasMore && page <= MAX_TAG_PAGES) {
-    const nextPage = await getKeywordTagProducts(summary.slug, page)
-    if (!nextPage) {
-      break
-    }
-
-    collectedProducts.push(...nextPage.products)
-
-    const expectedTotal = nextPage.total ?? totalTaggedProducts
-    hasMore = nextPage.hasMore && collectedProducts.length < expectedTotal
-    page += 1
-  }
-
-  const tagProductItems = collectedProducts.map((product) =>
-    toProductCardItem(product),
-  )
-  const tagProductIdSet = new Set(tagProductItems.map((item) => item.id))
-
-  const combinedFeedItems = tagProductItems
-    .map((item) => mapProductCardItemToFeedItem(item))
-    .sort((a, b) => {
-      const aTime = new Date(a.createdAt ?? "").getTime()
-      const bTime = new Date(b.createdAt ?? "").getTime()
-      if (Number.isNaN(aTime) && Number.isNaN(bTime)) return 0
-      if (Number.isNaN(aTime)) return 1
-      if (Number.isNaN(bTime)) return -1
-      return bTime - aTime
-    })
-  const referenceDateIso = resolveReferenceDateIso(
-    combinedFeedItems,
-    summary.lastUpdated,
-  )
-
-  const taggedCount = tagProductIdSet.size
-  const feedSections = referenceDateIso
-    ? buildTaxonomyProductSections(combinedFeedItems, referenceDateIso)
-    : []
+  const tagProductItems = products.products
+  const referenceDateIso = summary.lastUpdated?.toISOString()
   const siteUrl = resolveSiteUrl()
   const pageUrl = `${siteUrl}${pagePath}`
   const itemListId = `${pageUrl}#itemlist`
@@ -246,7 +124,7 @@ async function TagDetailPageContent({ params }: TagPageProps) {
     keywords: [tagLabel, summary.canonical, summary.keyword]
       .filter(Boolean)
       .join(", "),
-    numberOfItems: taggedCount,
+    numberOfItems: totalTaggedProducts,
     about: {
       "@type": "Thing",
       name: tagLabel,
@@ -265,7 +143,7 @@ async function TagDetailPageContent({ params }: TagPageProps) {
     "@id": itemListId,
     name: `${tagLabel} product launches`,
     description: pageDescription,
-    numberOfItems: taggedCount,
+    numberOfItems: totalTaggedProducts,
     itemListOrder: "https://schema.org/ItemListOrderDescending",
     itemListElement: tagProductItems.slice(0, 20).map((product, index) =>
       buildProductListItem({
@@ -277,79 +155,72 @@ async function TagDetailPageContent({ params }: TagPageProps) {
   }
 
   return (
-    <TaxonomyDetailPage
-      carbonPathname={pagePath}
-      title={tagLabel}
-      description={pageDescription}
-      icon={<Hash className="h-10 w-10 text-[#c0ff00]" aria-hidden />}
-      primaryCta={{
-        href: MEMBER_PRODUCTS_ADD_PATH,
-        label: "Launch with this keyword",
-      }}
-      secondaryCta={{
-        href: PRICING_PATH,
-        label: "Explore promotion tiers",
-      }}
-      tertiaryCta={{
-        href: `${BROWSE_PATH}?tag=${encodeURIComponent(summary.slug)}`,
-        label: "Trending this week",
-      }}
-      stats={[
-        { label: "Total Products", value: totalTaggedProducts },
-        { label: "Tagged", value: taggedCount },
-        { label: "Launches", value: combinedFeedItems.length },
-      ]}
-      feed={
-        <div className="space-y-6">
-          <h2 className="sr-only">Tag feed</h2>
-          {combinedFeedItems.length > 0 ? (
-            <TaxonomyProductSections sections={feedSections} />
-          ) : (
-            <div className="rounded-lg border border-[#e2e8f0] bg-white p-8 text-center text-sm text-[#43474c]">
-              No launches use this keyword yet. Check back soon.
-            </div>
-          )}
-          {taggedCount > 0 ? (
-            <p className="text-center text-xs uppercase tracking-[0.2em] text-muted-foreground/80">
-              Showing {new Intl.NumberFormat().format(taggedCount)} tagged
-              product{taggedCount === 1 ? "" : "s"}
-            </p>
-          ) : null}
-        </div>
-      }
-      feedTestId="tag-feed-section"
-      structuredData={
-        <>
-          <CoreStructuredData
-            scriptKeyPrefix={`tag-${summary.slug}`}
-            webPage={{
-              path: pagePath,
-              name: `${tagLabel} product launches`,
-              description: pageDescription,
-              keywords: [tagLabel, summary.canonical, summary.keyword],
-            }}
-            breadcrumbs={{
-              items: [
-                { name: "Home", path: HOME_PATH },
-                { name: "Tags", path: TAGS_PATH },
-                { name: tagLabel, path: pagePath },
-              ],
-            }}
+    <div className={styles.page}>
+      <div className={styles.shell}>
+        <header className={styles.intro}>
+          <div className={styles.title}>
+            <span aria-hidden="true" className={styles.icon}>
+              <Hash size={27} />
+            </span>
+            <h1>
+              {tagLabel}
+              <span aria-hidden="true">.</span>
+            </h1>
+          </div>
+        </header>
+        <section
+          className={styles.feed}
+          aria-label="Tagged products"
+          data-testid="tag-feed-section"
+        >
+          <div className={styles.listHeading}>
+            <h2>
+              {totalTaggedProducts.toLocaleString("en-US")}{" "}
+              {totalTaggedProducts === 1 ? "product" : "products"}
+            </h2>
+            {totalTaggedProducts > 0 && <span>Pricing</span>}
+          </div>
+          <DirectoryProductFeed
+            key={summary.slug}
+            kind="tag"
+            slug={summary.slug}
+            initialProducts={tagProductItems}
+            initialPage={products.hasMore ? 2 : null}
+            pageSize={TAG_PRODUCTS_PAGE_SIZE}
           />
-          <JsonLdScript
-            data={collectionPage}
-            scriptKey={`tag-${summary.slug}-collection-jsonld`}
-          />
-          {taggedCount > 0 ? (
-            <JsonLdScript
-              data={itemList}
-              scriptKey={`tag-${summary.slug}-itemlist-jsonld`}
-            />
-          ) : null}
-        </>
-      }
-      sponsorProducts={taxonomySponsors}
-      trafficStats={<TaxonomyTrafficStatsSidebar />}
-    />
+        </section>
+        <aside aria-label="Tag sidebar" className={styles.rail}>
+          <div className={styles.ad} data-public-ad-slot>
+            <CarbonAd pathname={pagePath} />
+          </div>
+        </aside>
+      </div>
+      <CoreStructuredData
+        scriptKeyPrefix={`tag-${summary.slug}`}
+        webPage={{
+          path: pagePath,
+          name: `${tagLabel} product launches`,
+          description: pageDescription,
+          keywords: [tagLabel, summary.canonical, summary.keyword],
+        }}
+        breadcrumbs={{
+          items: [
+            { name: "Home", path: HOME_PATH },
+            { name: "Tags", path: TAGS_PATH },
+            { name: tagLabel, path: pagePath },
+          ],
+        }}
+      />
+      <JsonLdScript
+        data={collectionPage}
+        scriptKey={`tag-${summary.slug}-collection-jsonld`}
+      />
+      {totalTaggedProducts > 0 ? (
+        <JsonLdScript
+          data={itemList}
+          scriptKey={`tag-${summary.slug}-itemlist-jsonld`}
+        />
+      ) : null}
+    </div>
   )
 }

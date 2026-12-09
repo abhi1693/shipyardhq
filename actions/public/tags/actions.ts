@@ -20,7 +20,7 @@ import { getPriorityPlacementPlanIds } from "@/lib/products/priority-plans"
 import { getProductInterestSignalsMap } from "@/lib/server/analytics/productInterest"
 
 const TAG_LIST_LIMIT = 200
-export const TAG_PRODUCTS_PAGE_SIZE = 24
+export const TAG_PRODUCTS_PAGE_SIZE = 50
 export const TAG_DIRECTORY_DEFAULT_PAGE_SIZE = 36
 const TAG_CACHE_TTL = DEFAULT_TTL.slowest
 
@@ -116,6 +116,23 @@ export async function getKeywordTagSummaries(limit: number = TAG_LIST_LIMIT) {
   const safeLimit = sanitizeTagListLimit(limit)
   const rows = await fetchKeywordTagSummaries(safeLimit)
   return rows.map(mapTagRow)
+}
+
+export async function getTagDirectoryEntries() {
+  "use cache"
+  applyCache([TAGS.tagsPage, TAGS.keywords], TAG_CACHE_TTL)
+  return prisma.$queryRaw<
+    { slug: string; name: string; count: number }[]
+  >(Prisma.sql`
+    SELECT slug, name, count FROM (
+      SELECT DISTINCT ON (slug) slug, MIN(canonical) AS name, COUNT(DISTINCT "productId")::int AS count
+      FROM "ProductKeyword"
+      WHERE "productStatus" = 'published'
+      GROUP BY slug, keyword
+      HAVING COUNT(DISTINCT "productId") >= ${TAG_MIN_INDEXABLE_PRODUCTS}
+      ORDER BY slug, count DESC, name ASC
+    ) directory ORDER BY count DESC, name ASC, slug ASC
+  `)
 }
 
 export interface TagDirectoryPageParams {
@@ -254,7 +271,7 @@ async function fetchProductIdsByKeyword(
     FROM "ProductKeyword"
     WHERE "productStatus" = 'published'
       AND keyword = ${normalizedKeyword}
-    ORDER BY "productUpdatedAt" DESC
+    ORDER BY "productUpdatedAt" DESC, "productId" ASC
     OFFSET ${offset}
     LIMIT ${limit}
   `)

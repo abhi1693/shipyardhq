@@ -14,8 +14,23 @@ import { trackDiscovery } from "@/lib/analytics/discoveryEvents"
 export function BrowseProductRow({
   product,
   searchPosition,
+  showCategory = true,
 }: {
-  product: ProductCardItem
+  showCategory?: boolean
+  product: Pick<
+    ProductCardItem,
+    | "name"
+    | "slug"
+    | "logo"
+    | "tagline"
+    | "isVerified"
+    | "isSponsored"
+    | "sponsored"
+    | "categories"
+    | "pricingModel"
+    | "startingPriceCents"
+    | "currencyCode"
+  >
   searchPosition?: number
 }) {
   const isSponsored = Boolean(product.sponsored ?? product.isSponsored)
@@ -71,7 +86,7 @@ export function BrowseProductRow({
           {product.tagline && <p>{product.tagline}</p>}
         </div>
       </div>
-      {category?.slug && (
+      {showCategory && category?.slug && (
         <Link className="browse-category" href={categoryPath(category.slug)}>
           {category.name}
         </Link>

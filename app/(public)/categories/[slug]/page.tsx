@@ -2,15 +2,17 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import { JsonLdScript } from "next-seo"
 
-import { CategoryDetailPageContent } from "@/components/templates/public/categories/detail/page-content"
-import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
-import { getCategoryMeta } from "@/actions/public/categories/actions"
+import {
+  CategoryDetailFallback,
+  CategoryDetailPageContent,
+} from "@/components/templates/public/categories/detail/page-content"
+import { getCategoriesPagePayload } from "@/lib/categories/cache"
 import { buildMetaDescription, buildPageMetadata } from "@/lib/metadata"
 import {
   pseoCanonicalForTotal,
   pseoRobotsForTotal,
 } from "@/lib/pseo/product-slices"
-import { getCategoryDetailPayload } from "@/lib/categories/page-cache"
+import { getCategoryDetailListing } from "@/lib/categories/page-cache"
 import { getCategoryDirectoryEntries } from "@/lib/server/catalog"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { CATEGORIES_PATH, HOME_PATH, categoryPath } from "@/lib/routes"
@@ -27,10 +29,11 @@ export async function generateMetadata(
   props: Parameters<typeof CategoryDetailPageContent>[0],
 ): Promise<Metadata> {
   const { slug } = await props.params
-  const category = await getCategoryMeta(slug)
+  const { categories } = await getCategoriesPagePayload()
+  const category = categories.find((entry) => entry.slug === slug)
   if (!category) return {}
 
-  const productCount = category._count.products
+  const productCount = category.count
   const fallbackDescription = `Explore ${productCount.toLocaleString("en-US")} ${pluralize(
     productCount,
     "product",
@@ -77,7 +80,7 @@ export default function CategoryPage(
 ) {
   const paramsPromise = props.params
   return (
-    <Suspense fallback={<TaxonomyDetailSkeleton />}>
+    <Suspense fallback={<CategoryDetailFallback />}>
       <CategoryStructuredData params={paramsPromise} />
       <CategoryDetailPageContent {...props} />
     </Suspense>
@@ -90,7 +93,7 @@ async function CategoryStructuredData({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const payload = await getCategoryDetailPayload(slug)
+  const payload = await getCategoryDetailListing(slug)
   if (!payload) return null
 
   const path = categoryPath(slug)
@@ -107,22 +110,20 @@ async function CategoryStructuredData({
     "@type": "ItemList",
     "@id": `${pageUrl}#itemlist`,
     name: `${categoryName} products`,
-    description: `Browse ${payload.productsPage.total} ${pluralize(
-      payload.productsPage.total,
+    description: `Browse ${payload.total} ${pluralize(
+      payload.total,
       "product",
     )} in ${categoryName} on Shipyard.`,
-    numberOfItems: payload.productsPage.total,
+    numberOfItems: payload.total,
     itemListOrder: "https://schema.org/ItemListOrderDescending",
-    itemListElement: payload.productsPage.products
-      .slice(0, 20)
-      .map((product, index) =>
-        buildProductListItem({
-          product,
-          position: index + 1,
-          siteUrl,
-          categoryName,
-        }),
-      ),
+    itemListElement: payload.products.slice(0, 20).map((product, index) =>
+      buildProductListItem({
+        product,
+        position: index + 1,
+        siteUrl,
+        categoryName,
+      }),
+    ),
   }
 
   return (

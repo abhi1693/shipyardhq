@@ -5,34 +5,29 @@ import { notFound } from "next/navigation"
 import { JsonLdScript } from "next-seo"
 
 import {
-  ALTERNATIVE_DETAIL_PAGE_SIZE,
   getAlternativeDetail,
   getAlternativeProductsPage,
   getAlternativesWithCounts,
-  getFeaturedAlternatives,
 } from "@/actions/public/alternatives/actions"
-import AlternativeProductsClient from "@/app/(public)/alternatives/[slug]/AlternativeProductsClient"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/atoms/avatar"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
-import { TaxonomyDetailPage } from "@/components/templates/public/common/TaxonomyDetailPage"
-import { TaxonomyTrafficStatsSidebar } from "@/components/templates/public/common/TaxonomyTrafficStatsSidebar"
-import { getTaxonomySponsorProducts } from "@/components/templates/public/common/taxonomy-sponsors"
+import { TaxonomyListing } from "@/components/templates/public/common/TaxonomyListing"
+import {
+  getProductSlicePayload,
+  parsePseoSearchParams,
+  type PseoSearchParams,
+} from "@/lib/pseo/product-slices"
 import { resolveTaxonomyReferenceDateIso } from "@/components/templates/public/common/TaxonomyProductRows"
 import { buildPageMetadata } from "@/lib/metadata"
-import {
-  ALTERNATIVES_PATH,
-  HOME_PATH,
-  MEMBER_PRODUCTS_ADD_PATH,
-  PRICING_PATH,
-  alternativePath,
-} from "@/lib/routes"
+import { ALTERNATIVES_PATH, HOME_PATH, alternativePath } from "@/lib/routes"
 import { buildFaqStructuredData } from "@/lib/seo/faq"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { siteConfig } from "@/lib/siteConfig"
 
 interface AlternativeDetailPageProps {
   params: Promise<{ slug: string }>
+  searchParams: Promise<PseoSearchParams>
 }
 
 export async function generateStaticParams() {
@@ -115,6 +110,7 @@ export default function AlternativeDetailPage(
 
 async function AlternativeDetailPageContent({
   params,
+  searchParams,
 }: AlternativeDetailPageProps) {
   const { slug } = await params
 
@@ -123,28 +119,17 @@ async function AlternativeDetailPageContent({
     notFound()
   }
 
-  const [productsPage, featuredAlternatives, taxonomySponsors] =
-    await Promise.all([
-      getAlternativeProductsPage({
-        alternativeId: alternative.id,
-        page: 1,
-        pageSize: ALTERNATIVE_DETAIL_PAGE_SIZE,
-      }),
-      getFeaturedAlternatives({
-        excludeId: alternative.id,
-        take: 6,
-      }),
-      getTaxonomySponsorProducts(),
-    ])
-
-  const referenceDateIso = resolveTaxonomyReferenceDateIso(productsPage.items)
-  const curatedCount =
-    productsPage.total > 0 ? Math.min(productsPage.total, 8) : 0
-  const description = alternative.description?.trim().length
-    ? alternative.description
-    : curatedCount
-      ? `A curated collection of the ${curatedCount} best alternatives to ${alternative.name}.`
-      : `We're curating the best alternatives to ${alternative.name}.`
+  const parsed = parsePseoSearchParams(await searchParams)
+  const productsPage = await getProductSlicePayload({
+    filters: { alternativeSlug: alternative.slug },
+    parsed,
+  })
+  const referenceDateIso = resolveTaxonomyReferenceDateIso(
+    productsPage.products,
+  )
+  const description =
+    alternative.description?.trim() ||
+    `Compare products listed as alternatives to ${alternative.name}.`
 
   const alternativeUrl = new URL(
     alternativePath(alternative.slug),
@@ -152,13 +137,15 @@ async function AlternativeDetailPageContent({
   ).toString()
   const websiteUrl = alternative.websiteUrl?.trim()
 
-  const itemListElements = productsPage.items.map((product, index) =>
-    buildProductListItem({
-      product,
-      position: index + 1,
-      siteUrl: siteConfig.url,
-    }),
-  )
+  const itemListElements = productsPage.products
+    .slice(0, 20)
+    .map((product, index) =>
+      buildProductListItem({
+        product,
+        position: index + 1,
+        siteUrl: siteConfig.url,
+      }),
+    )
 
   const seoKeywords = [
     `best ${alternative.name} alternatives`,
@@ -174,7 +161,7 @@ async function AlternativeDetailPageContent({
       ? `Compare the top ${productsPage.total} ${alternative.name} alternatives, competitors, and similar tools Shipyard makers rely on.`
       : `Explore curated ${alternative.name} competitors, similar tools, and replacement platforms.`
 
-  const topProductNames = productsPage.items
+  const topProductNames = productsPage.products
     .slice(0, 3)
     .map((product) => product.name)
     .filter(Boolean)
@@ -205,7 +192,10 @@ async function AlternativeDetailPageContent({
     name: `Products like ${alternative.name}`,
     description: structuredDescription,
     numberOfItems: productsPage.total,
-    itemListOrder: "https://schema.org/ItemListOrderDescending",
+    itemListOrder:
+      parsed.sort === "az"
+        ? "https://schema.org/ItemListOrderAscending"
+        : "https://schema.org/ItemListOrderDescending",
     itemListElement: itemListElements,
   }
   const collectionPageData = {
@@ -250,9 +240,9 @@ async function AlternativeDetailPageContent({
   }
 
   return (
-    <TaxonomyDetailPage
+    <TaxonomyListing
       carbonPathname={alternativePath(alternative.slug)}
-      title={`Best ${alternative.name} alternatives`}
+      title={`${alternative.name} alternatives`}
       description={description}
       icon={
         <AlternativeIcon
@@ -260,48 +250,20 @@ async function AlternativeDetailPageContent({
           logoUrl={alternative.logoUrl}
         />
       }
-      primaryCta={{
-        href: MEMBER_PRODUCTS_ADD_PATH,
-        label: "Submit your alternative",
-      }}
-      secondaryCta={{
-        href: PRICING_PATH,
-        label: "Explore promotion tiers",
-      }}
-      tertiaryCta={{
-        href: ALTERNATIVES_PATH,
-        label: "Browse all alternatives",
-      }}
-      stats={[
-        { label: "Mapped Products", value: productsPage.total },
-        { label: "Featured", value: featuredAlternatives.length },
-        { label: "Alternatives", value: curatedCount },
-      ]}
-      feed={
-        <AlternativeProductsClient
-          alternativeId={alternative.id}
-          initialItems={productsPage.items}
-          initialHasMore={productsPage.hasMore}
-          initialPage={productsPage.nextPage ?? 2}
-          pageSize={ALTERNATIVE_DETAIL_PAGE_SIZE}
-          referenceDateIso={referenceDateIso}
-        />
-      }
+      scope={{ alternative: alternative.slug }}
+      parsed={parsed}
+      total={productsPage.total}
+      products={productsPage.products}
+      hasMore={productsPage.hasMore}
       afterFeed={
-        <section className="rounded-lg border border-[#e2e8f0] bg-white p-6">
-          <h2 className="text-2xl font-bold text-[#0b1c30]">
-            Comparing {alternative.name} alternatives
-          </h2>
-          <div className="mt-5 space-y-5">
-            {comparisonFaqs.map((faq) => (
-              <div key={faq.question} className="space-y-2">
-                <h3 className="text-sm font-semibold text-[#0b1c30]">
-                  {faq.question}
-                </h3>
-                <p className="text-sm leading-6 text-[#43474c]">{faq.answer}</p>
-              </div>
-            ))}
-          </div>
+        <section>
+          <h2>Comparing {alternative.name} alternatives</h2>
+          {comparisonFaqs.map((faq) => (
+            <details key={faq.question}>
+              <summary>{faq.question}</summary>
+              <p>{faq.answer}</p>
+            </details>
+          ))}
         </section>
       }
       feedTestId="alternative-feed-section"
@@ -343,8 +305,6 @@ async function AlternativeDetailPageContent({
           />
         </>
       }
-      sponsorProducts={taxonomySponsors}
-      trafficStats={<TaxonomyTrafficStatsSidebar />}
     />
   )
 }

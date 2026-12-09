@@ -1,4 +1,8 @@
 import {
+  CATEGORY_SPONSOR_FEATURE_KEY,
+  CATEGORY_SPONSOR_PLAN_SLUG,
+  TAG_SPONSOR_FEATURE_KEY,
+  TAG_SPONSOR_PLAN_SLUG,
   FEATURED_PARTNER_POSITIONS,
   isFeaturedPartnerPlan,
   HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
@@ -131,6 +135,43 @@ export function getFeaturedPartnerOffers<T extends OfferPlan>(plans: T[]) {
     }
   })
   return { positions, pro }
+}
+
+export function getCategorySponsorOffer<T extends OfferPlan>(plans: T[]) {
+  return getDirectorySponsorOffer(
+    plans,
+    CATEGORY_SPONSOR_FEATURE_KEY,
+    CATEGORY_SPONSOR_PLAN_SLUG,
+  )
+}
+
+export function getTagSponsorOffer<T extends OfferPlan>(plans: T[]) {
+  return getDirectorySponsorOffer(
+    plans,
+    TAG_SPONSOR_FEATURE_KEY,
+    TAG_SPONSOR_PLAN_SLUG,
+  )
+}
+
+function getDirectorySponsorOffer<T extends OfferPlan>(
+  plans: T[],
+  key: string,
+  slug: string,
+) {
+  const eligible = plans.filter((plan) =>
+    plan.features.some((feature) => feature.enabled && feature.key === key),
+  )
+  const standalone = eligible.find((plan) => plan.slug === slug)
+  const includedPlans = eligible.filter(
+    (plan) => !isStandalonePlacementPlan(plan.slug),
+  )
+  return {
+    standalone,
+    price: standalone
+      ? formatPricingOfferPrice(getDiscountedPriceCents(standalone))
+      : null,
+    includedPlans,
+  }
 }
 
 function compareMiddlePlans(a: OfferPlan, b: OfferPlan) {
@@ -312,6 +353,19 @@ export function getPricingOfferPresentation(
   if (isFeaturedPartnerPlan(plan.slug)) {
     return {
       intro: "Included with Featured partner",
+      items: featureItemsForPlan(plan),
+    }
+  }
+
+  if (
+    plan.slug === CATEGORY_SPONSOR_PLAN_SLUG ||
+    plan.slug === TAG_SPONSOR_PLAN_SLUG
+  ) {
+    return {
+      intro:
+        plan.slug === TAG_SPONSOR_PLAN_SLUG
+          ? "Included with tag sponsorship"
+          : "Included with category sponsorship",
       items: featureItemsForPlan(plan),
     }
   }

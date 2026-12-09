@@ -24,6 +24,7 @@ import {
 } from "@/lib/products/priority-plans"
 
 interface GetBrowseProductsOptions {
+  productIds?: string[]
   categorySlug?: string
   verified?: boolean
   sort?: "new" | "trending" | "votes" | "az"
@@ -53,6 +54,7 @@ const buildProductCategoryFilter = (
 }
 
 export async function getBrowseProducts({
+  productIds,
   categorySlug,
   verified,
   sort = "new",
@@ -135,6 +137,7 @@ export async function getBrowseProducts({
   ]
 
   const productFilters: Prisma.ProductWhereInput = {
+    ...(productIds ? { id: { in: productIds } } : {}),
     ...(Object.keys(verificationFilter).length
       ? { verification: { is: verificationFilter } }
       : {}),

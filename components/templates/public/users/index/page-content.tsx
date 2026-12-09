@@ -1,11 +1,6 @@
 import Link from "next/link"
-import { Suspense } from "react"
 
 import { getPublicUsersPage } from "@/actions/public/users/actions"
-import {
-  TrafficSidebarStats,
-  TrafficSidebarStatsSkeleton,
-} from "@/components/templates/public/common/TrafficSidebarStats"
 import { TaxonomySponsorsSidebar } from "@/components/templates/public/common/TaxonomySponsorsSidebar"
 import { getTaxonomySponsorProducts } from "@/components/templates/public/common/taxonomy-sponsors"
 import MakersFeedClient from "@/components/templates/public/users/index/MakersFeedClient"
@@ -62,7 +57,11 @@ export async function UsersIndexPageContent() {
         </section>
 
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-8">
+          <div
+            className={
+              taxonomySponsors.length ? "lg:col-span-8" : "lg:col-span-12"
+            }
+          >
             <div className="mb-6">
               <div>
                 <h2 className="text-2xl font-semibold text-black">
@@ -86,13 +85,11 @@ export async function UsersIndexPageContent() {
             </section>
           </div>
 
-          <aside className="space-y-8 lg:col-span-4">
-            <Suspense fallback={<TrafficSidebarStatsSkeleton />}>
-              <TrafficSidebarStats />
-            </Suspense>
-
-            <TaxonomySponsorsSidebar products={taxonomySponsors} />
-          </aside>
+          {taxonomySponsors.length > 0 && (
+            <aside className="lg:col-span-4">
+              <TaxonomySponsorsSidebar products={taxonomySponsors} />
+            </aside>
+          )}
         </div>
       </div>
     </main>
