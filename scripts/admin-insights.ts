@@ -655,7 +655,6 @@ async function getOverview(currentStart: Date) {
     publishedProducts,
     drafts,
     categories,
-    useCases,
     siteTraffic,
     productTraffic,
     latestIngestion,
@@ -667,7 +666,6 @@ async function getOverview(currentStart: Date) {
     prisma.product.count({ where: { status: "published" } }),
     prisma.productDraft.count(),
     prisma.category.count(),
-    prisma.useCase.count(),
     prisma.siteTrafficDaily.aggregate({
       _avg: { bounceRate: true, engagementRate: true },
       _sum: { pageViews: true, sessions: true, uniqueVisitors: true },
@@ -725,7 +723,6 @@ async function getOverview(currentStart: Date) {
     siteVisitors: siteTraffic._sum.uniqueVisitors ?? 0,
     totalProducts,
     totalUsers,
-    useCases,
   }
 }
 
@@ -1220,9 +1217,8 @@ function renderReport(report: Record<string, any>, options: CliOptions) {
         value: `${formatNumber(overview.totalProducts)} total`,
       },
       {
-        detail: `${formatNumber(overview.categories)} categories`,
         label: "Catalog",
-        value: `${formatNumber(overview.useCases)} use cases`,
+        value: `${formatNumber(overview.categories)} categories`,
       },
       {
         detail: `${formatNumber(overview.siteVisitors)} visitors`,

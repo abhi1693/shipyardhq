@@ -53,7 +53,7 @@ const FEATURE_COPY: Record<string, string[]> = {
     "AI-search ready badge + dedicated Markdown profile",
   ],
   priorityPlacement: [
-    "Priority position in Browse, alternatives, use-case, platform, pricing-model & product-type results",
+    "Priority position in Browse, alternatives, platform, pricing-model & product-type results",
   ],
   sponsoredProducts: ["Sponsored card in the homepage launch feed"],
   partnerSpotlight: [

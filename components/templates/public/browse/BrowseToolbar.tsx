@@ -8,13 +8,7 @@ import type { BrowsePageFilters } from "@/lib/browse/cache"
 import { BROWSE_PATH } from "@/lib/routes"
 
 export type BrowseFilterGroup = {
-  name:
-    | "category"
-    | "useCase"
-    | "platform"
-    | "pricingModel"
-    | "productType"
-    | "badge"
+  name: "category" | "platform" | "pricingModel" | "productType" | "badge"
   label: string
   options: { value: string; label: string }[]
 }

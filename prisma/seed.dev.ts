@@ -25,7 +25,6 @@ import { seedAlternatives } from "./seed.alternatives"
 import { seedCategories } from "./seed.categories"
 import { seedPlanFeatures } from "./seed.plan-features"
 import { seedPlans } from "./seed.plans"
-import { seedUseCases } from "./seed.use-cases"
 
 const prismaPromise = import("@/lib/prisma").then(
   (module) => module.default as PrismaClient,
@@ -715,7 +714,6 @@ const devProducts: DevProductSeed[] = [
 
 async function seedReferenceData(prisma: PrismaClient) {
   await seedCategories(prisma)
-  await seedUseCases(prisma)
   await seedPlanFeatures(prisma)
   await seedPlans(prisma)
 }
@@ -1651,6 +1649,107 @@ async function seedLeaderboard(
   }
 }
 
+export async function seedDevAgentCenter(
+  prisma: PrismaClient,
+  today = utcStartOfDay(new Date()),
+) {
+  const websiteUrl = "https://agentcenter.sh"
+  const assets =
+    "https://media.shipyardhq.dev/user_374b4hopKjnPKg6Q8ZwdyE27dkq/products/prod_mxcinkya_so82sho3_n5ht7pi4"
+  const publishedAt = new Date("2026-12-07T00:23:08.724Z")
+  return prisma.$transaction(async (tx) => {
+    const plan = await tx.plan.findUniqueOrThrow({
+      where: { slug: "featured" },
+      select: { id: true, boostForDays: true },
+    })
+    const fields = {
+      name: "AgentCenter",
+      tagline:
+        "A Mac app to monitor and manage coding agents like Claude Code, Codex, and Cursor",
+      description:
+        "AgentCenter tracks local coding-agent sessions on macOS, including their CPU and memory use. Developers can stop leftover dev servers, clean up stale worktrees and check agent configurations. Scanning and monitoring are free, with a one-time Pro purchase for additional features.",
+      websiteUrl,
+      logo: assets + "/logos/1796602565856-apple-touch-icon.webp",
+      bannerImage: assets + "/banners/1796602601917-og.webp",
+      type: ProductType.desktop_app,
+      platforms: [Platform.mac],
+      pricingModel: PricingModel.one_time,
+      startingPriceCents: 1200,
+      currencyCode: "USD",
+      status: ProductStatus.published,
+      publishedAt,
+      keywords: [
+        "coding agents",
+        "mac app",
+        "dev server management",
+        "disk cleanup",
+        "agent configuration",
+        "session monitoring",
+      ],
+      category: { connect: { slug: "developer-tools" } },
+      plan: { connect: { id: plan.id } },
+      planAssignedAt: today,
+      user: {
+        connectOrCreate: {
+          where: { clerkId: "dev_clerk_agentcenter" },
+          create: {
+            clerkId: "dev_clerk_agentcenter",
+            email: "dev.agentcenter@shipyard.local",
+            firstName: "Jon-C.",
+            lastName: "Phillips",
+          },
+        },
+      },
+    }
+    const product = await tx.product.upsert({
+      where: { slug: "agentcenter" },
+      create: { ...fields, slug: "agentcenter", createdAt: publishedAt },
+      update: fields,
+      select: { id: true },
+    })
+    const categories = await tx.category.findMany({
+      where: {
+        slug: {
+          in: ["developer-tools", "productivity", "automation-and-workflow"],
+        },
+      },
+      select: { id: true },
+    })
+    await tx.productCategory.createMany({
+      data: categories.map((category) => ({
+        productId: product.id,
+        categoryId: category.id,
+      })),
+      skipDuplicates: true,
+    })
+    const verification = {
+      verificationTxt: generateVerificationTxtFromWebsite(websiteUrl),
+      verifiedAt: publishedAt,
+      isVerified: true,
+    }
+    await tx.productVerification.upsert({
+      where: { productId: product.id },
+      create: { productId: product.id, ...verification },
+      update: verification,
+    })
+    const grant = {
+      productId: product.id,
+      planId: plan.id,
+      source: "dodo_payment",
+      status: "active",
+      startsAt: today,
+      expiresAt: addUtcDays(today, plan.boostForDays),
+      metadata: { fixture: "dev-agentcenter-featured" },
+    } as const
+    await tx.productPlanGrant.upsert({
+      where: { id: "dev-agentcenter-featured" },
+      create: { id: "dev-agentcenter-featured", ...grant },
+      update: grant,
+    })
+    return product
+  })
+}
+
 async function main() {
   const prisma = await prismaPromise
   const today = utcStartOfDay(new Date())
@@ -1660,6 +1759,7 @@ async function main() {
   const ctx = await loadContext(prisma)
 
   await upsertDevProducts(prisma, ctx, today)
+  await seedDevAgentCenter(prisma, today)
 
   const products = await prisma.product.findMany({
     where: { slug: { in: devProducts.map((product) => product.slug) } },

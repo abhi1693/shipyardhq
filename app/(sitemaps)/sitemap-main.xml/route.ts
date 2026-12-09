@@ -13,20 +13,18 @@ import {
   PRICING_PATH,
   PRODUCT_TYPES_PATH,
   TAGS_PATH,
-  USE_CASES_PATH,
   WHY_SHIPYARD_PATH,
   categoryPath,
   guidePath,
   platformPath,
   pricingModelPath,
   productTypePath,
-  usecasePath,
 } from "@/lib/routes"
 import { PLATFORM_SLUGS } from "@/lib/platforms/config"
 import { PRICING_MODEL_SLUGS } from "@/lib/pricing/models"
 import { PRODUCT_TYPE_SLUGS } from "@/lib/product-types/models"
 import { PSEO_MIN_INDEXABLE_PRODUCTS } from "@/lib/pseo/product-slices"
-import { getMainSitemapData } from "@/lib/server/sitemap-data"
+import { getMainSitemapCategories } from "@/lib/server/sitemap-data"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 import {
   sitemapChangefreqForAge,
@@ -40,7 +38,6 @@ const STATIC_ENTRIES = [
   { path: BROWSE_PATH, changefreq: "daily", priority: "0.9" },
   { path: LEADERBOARD_PATH, changefreq: "daily", priority: "0.8" },
   { path: CATEGORIES_PATH, changefreq: "weekly", priority: "0.7" },
-  { path: USE_CASES_PATH, changefreq: "weekly", priority: "0.65" },
   { path: ALTERNATIVES_PATH, changefreq: "weekly", priority: "0.65" },
   { path: PLATFORMS_PATH, changefreq: "weekly", priority: "0.6" },
   { path: PRODUCT_TYPES_PATH, changefreq: "weekly", priority: "0.6" },
@@ -68,7 +65,7 @@ export async function GET() {
   const base = resolveSiteUrl()
   const now = new Date()
 
-  const { categories, useCases } = await getMainSitemapData()
+  const categories = await getMainSitemapCategories()
 
   const entries: SitemapUrlEntry[] = [
     ...STATIC_ENTRIES.map(({ path, changefreq, priority }) => ({
@@ -117,18 +114,6 @@ export async function GET() {
             priority: "0.5",
           },
         ]
-      }),
-    ...useCases
-      .filter((useCase) => useCase.productCount >= PSEO_MIN_INDEXABLE_PRODUCTS)
-      .map((useCase): SitemapUrlEntry => {
-        const updatedAt = new Date(useCase.updatedAt)
-        const age = daysSince(updatedAt, now)
-        return {
-          loc: `${base}${usecasePath(useCase.slug)}`,
-          lastmod: updatedAt,
-          changefreq: sitemapChangefreqForAge(age),
-          priority: age <= 60 ? "0.6" : "0.5",
-        }
       }),
   ]
 

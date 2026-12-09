@@ -2,7 +2,7 @@
 
 [← Back to the project overview](../README.md)
 
-Shipyard HQ is a launch intelligence network for independent builders. Makers can submit products, publish launches, collect upvotes, track analytics, and buy placement plans. Public users can browse launches, leaderboards, categories, tags, use cases, platforms, pricing models, alternatives, and maker profiles.
+Shipyard HQ is a launch intelligence network for independent builders. Makers can submit products, publish launches, collect upvotes, track analytics, and buy placement plans. Public users can browse launches, leaderboards, categories, tags, platforms, pricing models, alternatives, and maker profiles.
 
 ## Stack
 
@@ -204,7 +204,6 @@ Development seed overrides:
 - `npm run prisma:seed` - run the main seed.
 - `npm run prisma:seed:dev` - seed local development data.
 - `npm run prisma:seed:categories` - seed categories.
-- `npm run prisma:seed:usecases` - seed use cases.
 - `npm run prisma:seed:plan-features` - seed plan features.
 - `npm run prisma:seed:plans` - seed plans.
 - `npm run prisma:seed:alternatives` - seed alternatives.
@@ -440,7 +439,6 @@ Additional security notes live in:
 - `/leaderboard` - current leaderboard
 - `/categories` - category index
 - `/tags` - tag index
-- `/use-cases` - use-case index
 - `/platforms` - platform index
 - `/pricing` - pricing model index
 - `/alternatives` - alternatives index

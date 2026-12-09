@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { toMarkdownPath } from "@dualmark/core"
 import { buildSiteSeo, siteConfig } from "@/lib/siteConfig"
+import { SEARCH_PAGE_TYPE, discoveryPageType } from "@/lib/site-search"
 
 const siteSeo = buildSiteSeo()
 
@@ -301,6 +302,10 @@ export function buildPageMetadata(options: PageMetadataOptions = {}): Metadata {
   }
 
   if (canonical) {
+    const pageType = discoveryPageType(canonical)
+    if (pageType !== "Directory") {
+      metadata.other = { [SEARCH_PAGE_TYPE]: pageType }
+    }
     metadata.alternates = metadata.alternates || {}
     metadata.alternates.canonical = canonical
     const markdownPath = markdownAlternatePath(canonical)

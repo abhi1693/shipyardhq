@@ -11,6 +11,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react"
+import { SiteSearchButton } from "@/components/molecules/SiteSearch"
 import { BrandWordmark } from "@/components/molecules/BrandWordmark"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
 import PublicMobileMenu from "@/components/layout/headers/public-mobile-menu"
@@ -116,6 +117,7 @@ export function ProductProfileLayout({
             )}
           </nav>
           <nav aria-label="Account" className="profile-account">
+            <SiteSearchButton />
             <Link href={PRICING_PATH}>Pricing</Link>
             <Link href="/login" prefetch={false}>
               Log in

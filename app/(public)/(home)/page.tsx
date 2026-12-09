@@ -52,7 +52,7 @@ import { siteConfig } from "@/lib/siteConfig"
 
 type PageProps = { searchParams: Promise<{ week?: string; page?: string }> }
 const description =
-  "Discover new apps and tools from independent makers. Browse this week’s new products, meet the makers, and find a placement for your next launch."
+  "Discover apps and tools from solo founders, indie hackers, entrepreneurs, and product teams. Browse this week’s launches or list your own product."
 
 export async function generateMetadata({ searchParams }: PageProps) {
   const { week } = await searchParams

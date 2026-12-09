@@ -12,7 +12,11 @@ import {
   type ProductCardRecord,
 } from "@/lib/products/selects"
 import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
-import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
+import {
+  buildPublicDiscoveryProductWhere,
+  productTagMatch,
+} from "@/lib/products/public-discovery"
+import { parseDiscoveryQuery } from "@/lib/site-search"
 import {
   buildPriorityPlanFilter,
   buildRegularPlanFilter,
@@ -20,7 +24,6 @@ import {
 } from "@/lib/products/priority-plans"
 
 interface GetBrowseProductsOptions {
-  useCaseSlug?: string
   categorySlug?: string
   verified?: boolean
   sort?: "new" | "trending" | "votes" | "az"
@@ -36,10 +39,6 @@ interface GetBrowseProductsOptions {
   alternativeSlug?: string
 }
 
-type UseCaseCategoryRef = Prisma.UseCaseCategoryGetPayload<{
-  select: { categoryId: true }
-}>
-
 const buildProductCategoryFilter = (
   categoryIds?: string[],
 ): Prisma.ProductWhereInput | null => {
@@ -54,7 +53,6 @@ const buildProductCategoryFilter = (
 }
 
 export async function getBrowseProducts({
-  useCaseSlug,
   categorySlug,
   verified,
   sort = "new",
@@ -79,41 +77,16 @@ export async function getBrowseProducts({
 
   let categoryIds: string[] | undefined
 
-  if (useCaseSlug) {
-    const useCase = await prisma.useCase.findUnique({
-      where: { slug: useCaseSlug },
-      include: {
-        categories: { select: { categoryId: true } },
-      },
-    })
-
-    if (!useCase) return { products: [], hasMore: false }
-
-    categoryIds = useCase.categories.map(
-      (uc: UseCaseCategoryRef) => uc.categoryId,
-    )
-
-    // If a use case is selected but has no assigned categories,
-    // return no results instead of ignoring the filter.
-    if (!categoryIds?.length) {
-      return { products: [], hasMore: false }
-    }
-  }
-
   if (categorySlug) {
     const category = await prisma.category.findUnique({
       where: { slug: categorySlug },
     })
     if (!category) return { products: [], hasMore: false }
-    // A category narrows the selected use-case set; it must not replace it.
-    if (categoryIds && !categoryIds.includes(category.id)) {
-      return { products: [], hasMore: false }
-    }
     categoryIds = [category.id]
   }
 
   // Prepare keyword token variants for array matching
-  const q = query?.trim()
+  const { text: q, tagsOnly } = parseDiscoveryQuery(query ?? "")
   const tokens = q ? q.split(/[\s,]+/).filter(Boolean) : []
   const tokensLower = tokens.map((t) => t.toLowerCase())
   const now = new Date()
@@ -179,35 +152,38 @@ export async function getBrowseProducts({
         }
       : {}),
     ...(andFilters.length ? { AND: andFilters } : {}),
-    ...(q
-      ? {
-          OR: [
-            { name: { contains: q, mode: "insensitive" } },
-            { tagline: { contains: q, mode: "insensitive" } },
-            { description: { contains: q, mode: "insensitive" } },
-            {
-              category: {
-                is: { name: { contains: q, mode: "insensitive" } },
+    ...(tagsOnly && q
+      ? productTagMatch(q, q.length >= 3)
+      : q
+        ? {
+            OR: [
+              { name: { contains: q, mode: "insensitive" } },
+              { tagline: { contains: q, mode: "insensitive" } },
+              { description: { contains: q, mode: "insensitive" } },
+              {
+                category: {
+                  is: { name: { contains: q, mode: "insensitive" } },
+                },
               },
-            },
-            {
-              categories: {
-                some: {
-                  category: {
-                    is: { name: { contains: q, mode: "insensitive" } },
+              {
+                categories: {
+                  some: {
+                    category: {
+                      is: { name: { contains: q, mode: "insensitive" } },
+                    },
                   },
                 },
               },
-            },
-            // Keyword array matches (best-effort for case)
-            ...(tokens.length ? [{ keywords: { hasSome: tokens } }] : []),
-            ...(tokensLower.length
-              ? [{ keywords: { hasSome: tokensLower } }]
-              : []),
-            { keywords: { has: q } },
-          ],
-        }
-      : {}),
+              // Keyword array matches (best-effort for case)
+              ...(tokens.length ? [{ keywords: { hasSome: tokens } }] : []),
+              ...(tokensLower.length
+                ? [{ keywords: { hasSome: tokensLower } }]
+                : []),
+              { keywords: { has: q } },
+              productTagMatch(q, q.length >= 3),
+            ],
+          }
+        : {}),
   }
   const baseWhere = buildPublicDiscoveryProductWhere(productFilters)
 

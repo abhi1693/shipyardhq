@@ -1,7 +1,7 @@
 import { pluralize } from "@/lib/pluralize"
 import { getBrowseProducts } from "@/actions/public/browse/actions"
 import { getProducts } from "@/actions/public/products/featured"
-import { getUseCasesWithCounts, getCategories } from "@/lib/server/catalog"
+import { getCategories } from "@/lib/server/catalog"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import type { Prisma } from "@/lib/vendor/prisma/client"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
@@ -30,7 +30,6 @@ export const BROWSE_INITIAL_PAGE_SIZE = 12
 export type BrowseSort = "new" | "trending" | "votes" | "az"
 
 export type BrowsePageFilters = {
-  useCase?: string
   category?: string
   sort: BrowseSort
   page: number
@@ -64,13 +63,11 @@ export type BrowsePagePayload = {
   hasMore: Awaited<ReturnType<typeof getBrowseProducts>>["hasMore"]
   total: Awaited<ReturnType<typeof getBrowseProducts>>["total"]
   featured: Awaited<ReturnType<typeof getProducts>>
-  useCases: Awaited<ReturnType<typeof getUseCasesWithCounts>>
   categories: CategoryWithProductCount[]
   sortLabel: string
   filterSummary: string[]
   headline: string
   hasActiveFilters: boolean
-  selectedUseCaseLabel?: string
   selectedCategoryLabel?: string
 }
 
@@ -148,7 +145,6 @@ const normalizeFilters = (filters: BrowsePageFilters): BrowsePageFilters => {
     maxPrice = previousMin
   }
   return {
-    useCase: filters.useCase || undefined,
     category: filters.category || undefined,
     sort: filters.sort,
     page,
@@ -173,9 +169,8 @@ export const getBrowsePagePayload = async (
 ): Promise<BrowsePagePayload> => {
   const filters = normalizeFilters(input)
 
-  const [browseResult, featured, useCases, categories] = await Promise.all([
+  const [browseResult, featured, categories] = await Promise.all([
     getBrowseProducts({
-      useCaseSlug: filters.useCase,
       categorySlug: filters.category,
       sort: filters.sort,
       page: filters.page,
@@ -195,7 +190,6 @@ export const getBrowsePagePayload = async (
       badge: filters.badge,
     }),
     getProducts("featured"),
-    getUseCasesWithCounts(),
     getBrowseCategories(),
   ])
 
@@ -214,12 +208,6 @@ export const getBrowsePagePayload = async (
   }))
   const sortLabel = browseSortLabelMap[filters.sort] ?? browseSortLabelMap.new
 
-  const selectedUseCaseLabel = filters.useCase
-    ? useCases.find(
-        (entry: (typeof useCases)[number]) => entry.slug === filters.useCase,
-      )?.label
-    : undefined
-
   const selectedCategoryLabel = filters.category
     ? categories.find(
         (entry: (typeof categories)[number]) => entry.slug === filters.category,
@@ -227,7 +215,6 @@ export const getBrowsePagePayload = async (
     : undefined
 
   const hasActiveFilters = Boolean(
-    filters.useCase ||
     filters.category ||
     filters.platform ||
     filters.pricingModel ||
@@ -243,10 +230,6 @@ export const getBrowsePagePayload = async (
     `Showing ${products.length} ${pluralize(products.length, "result")}`,
     `Sorted by ${sortLabel}`,
   ]
-
-  if (selectedUseCaseLabel) {
-    filterSummary.push(`Use case: ${selectedUseCaseLabel}`)
-  }
 
   if (selectedCategoryLabel) {
     filterSummary.push(`Category: ${selectedCategoryLabel}`)
@@ -289,9 +272,7 @@ export const getBrowsePagePayload = async (
     ? `Searching “${filters.query}”`
     : selectedCategoryLabel
       ? `${selectedCategoryLabel} launches`
-      : selectedUseCaseLabel
-        ? `${selectedUseCaseLabel} playbook`
-        : "Every Shipyard launch"
+      : "Every Shipyard launch"
 
   return {
     filters,
@@ -299,13 +280,11 @@ export const getBrowsePagePayload = async (
     hasMore,
     total,
     featured,
-    useCases,
     categories,
     sortLabel,
     filterSummary,
     headline,
     hasActiveFilters,
-    selectedUseCaseLabel,
     selectedCategoryLabel,
   }
 }

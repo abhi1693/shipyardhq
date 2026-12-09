@@ -25,7 +25,6 @@ import { resolveSiteUrl } from "@/lib/siteConfig"
 type StrOrArr = string | string[] | undefined
 
 interface BrowseSearchParams {
-  useCase?: StrOrArr
   category?: StrOrArr
   sort?: StrOrArr
   q?: StrOrArr
@@ -51,7 +50,6 @@ const parsePriceBound = (value: string | undefined) => {
 }
 
 const parseSearchParams = (params: BrowseSearchParams): BrowsePageFilters => {
-  const useCaseRaw = resolveSingle(params.useCase)
   const categoryRaw = resolveSingle(params.category)
   const sortRaw = resolveSingle(params.sort)
   const queryRaw = resolveSingle(params.q)?.trim()
@@ -61,8 +59,6 @@ const parseSearchParams = (params: BrowseSearchParams): BrowsePageFilters => {
   const badgeRaw = resolveSingle(params.badge)
 
   return {
-    useCase:
-      useCaseRaw && useCaseRaw !== "__all__" ? useCaseRaw.trim() : undefined,
     category:
       categoryRaw && categoryRaw !== "__all__" ? categoryRaw.trim() : undefined,
     sort: isBrowseSort(sortRaw) ? sortRaw : "new",
@@ -96,7 +92,6 @@ export async function BrowsePageContent({
     products,
     hasMore,
     total = 0,
-    useCases,
     categories,
     filterSummary,
     hasActiveFilters,
@@ -136,11 +131,6 @@ export async function BrowsePageContent({
       })),
     },
     {
-      name: "useCase",
-      label: "Use case",
-      options: useCases.map(({ slug, label }) => ({ value: slug, label })),
-    },
-    {
       name: "platform",
       label: "Platform",
       options: PLATFORM_SLUGS.map((value) => ({
@@ -173,7 +163,6 @@ export async function BrowsePageContent({
   const feedParams = {
     q: normalizedFilters.query,
     sort: normalizedFilters.sort,
-    useCase: normalizedFilters.useCase,
     category: normalizedFilters.category,
     platform: normalizedFilters.platform,
     pricingModel: normalizedFilters.pricingModel,

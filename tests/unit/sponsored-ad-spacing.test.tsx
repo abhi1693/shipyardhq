@@ -36,7 +36,6 @@ vi.mock("@/actions/public/products/featured", () => ({
 }))
 vi.mock("@/actions/public/products/actions", () => ({
   getPublicProductsByCategory: vi.fn(),
-  getPublicProductsByUseCase: vi.fn(),
 }))
 vi.mock("@/lib/server/analytics/productInterest", () => ({
   getProductInterestSignalsMap: vi.fn(),

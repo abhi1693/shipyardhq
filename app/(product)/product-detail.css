@@ -590,3 +590,9 @@
     font-size: 14px;
   }
 }
+
+@media (max-width: 480px) {
+  .profile-account .profile-submit {
+    display: none;
+  }
+}

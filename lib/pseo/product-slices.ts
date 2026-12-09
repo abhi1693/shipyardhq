@@ -41,7 +41,6 @@ export type ParsedPseoSearchParams = {
 }
 
 export type ProductSliceFilters = {
-  useCaseSlug?: string
   categorySlug?: string
   platform?: Platform
   pricingModel?: PricingModel
@@ -126,7 +125,6 @@ export async function getProductSlicePayload({
     [
       TAGS.products,
       TAGS.categories,
-      TAGS.useCases,
       TAGS.alternativeProducts,
       TAGS.planFeature("priorityPlacement"),
     ],
@@ -134,7 +132,6 @@ export async function getProductSlicePayload({
   )
 
   const result = await getBrowseProducts({
-    useCaseSlug: filters.useCaseSlug,
     categorySlug: filters.categorySlug,
     platform: filters.platform,
     pricingModel: filters.pricingModel,

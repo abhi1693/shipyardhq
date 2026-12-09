@@ -15,7 +15,6 @@ interface ProductGridClientProps {
   initialPage: number
   pageSize?: number
   searchParams: {
-    useCase?: string
     category?: string
     verified?: boolean
     sort?: string
@@ -42,7 +41,6 @@ export default function ProductGridClient({
 
   const normalizedSearch = useMemo(
     () => ({
-      useCase: searchParams.useCase,
       category: searchParams.category,
       verified: searchParams.verified,
       sort: searchParams.sort,
@@ -62,7 +60,6 @@ export default function ProductGridClient({
       searchParams.pricingModel,
       searchParams.q,
       searchParams.sort,
-      searchParams.useCase,
       searchParams.verified,
     ],
   )

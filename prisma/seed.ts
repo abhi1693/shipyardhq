@@ -24,7 +24,6 @@ import { seedAlternatives } from "./seed.alternatives"
 import { seedCategories } from "./seed.categories"
 import { seedPlanFeatures } from "./seed.plan-features"
 import { seedPlans } from "./seed.plans"
-import { seedUseCases } from "./seed.use-cases"
 
 const prismaPromise = import("@/lib/prisma").then(
   (module) => module.default as PrismaClient,
@@ -262,7 +261,6 @@ async function upsertProduct(
 async function main() {
   prisma = await prismaPromise
   await seedCategories(prisma)
-  await seedUseCases(prisma)
   await seedPlanFeatures(prisma)
   await seedPlans(prisma)
 

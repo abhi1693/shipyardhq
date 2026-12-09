@@ -56,7 +56,7 @@ const CORE_REASONS: FeatureCard[] = [
     icon: IconUsersGroup,
     title: "Multiple discovery paths",
     description:
-      "Eligible launches can appear in the homepage feed, Browse, leaderboards, categories, use cases, platforms, and product-type directories.",
+      "Eligible launches can appear in the homepage feed, Browse, leaderboards, categories, platforms, and product-type directories.",
   },
   {
     icon: IconChecklist,
@@ -99,7 +99,7 @@ const MAKER_SWITCH_REASONS: MakerSwitchReason[] = [
     icon: IconClockHour4,
     title: "Discovery can outlive launch day",
     description:
-      "Product, category, use-case, alternative, and leaderboard pages give a listing more than one route back into discovery.",
+      "Product, category, alternative, and leaderboard pages give a listing more than one route back into discovery.",
   },
   {
     icon: IconChartArrows,
@@ -124,7 +124,7 @@ const COMPARISON_POINTS = [
   {
     feature: "Discovery window",
     shipyard:
-      "Listings remain connected to product, category, use-case, alternative, and leaderboard pages.",
+      "Listings remain connected to product, category, alternative, and leaderboard pages.",
     others:
       "A leaderboard-first launch can concentrate most attention into a short ranking window.",
   },

@@ -57,20 +57,7 @@ const publicProductSelect = {
   publishedAt: true,
   createdAt: true,
   updatedAt: true,
-  category: {
-    include: {
-      useCases: {
-        include: {
-          useCase: {
-            select: {
-              slug: true,
-              label: true,
-            },
-          },
-        },
-      },
-    },
-  },
+  category: true,
   categories: {
     orderBy: [{ createdAt: "asc" }, { categoryId: "asc" }],
     take: 3,
@@ -660,47 +647,6 @@ const compactProductInclude = {
 type CompactProduct = Prisma.ProductGetPayload<{
   include: typeof compactProductInclude
 }>
-
-export async function getPublicProductsByUseCase(
-  useCaseSlug: string,
-  excludeId: string,
-  limit = 6,
-): Promise<CompactProduct[]> {
-  "use cache"
-  applyCache(
-    [TAGS.products, TAGS.category(String(useCaseSlug))],
-    DEFAULT_TTL.medium,
-  )
-
-  const effectiveLimit = Math.max(1, Math.min(limit, 12))
-
-  const randomProductIds = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT p.id
-      FROM "Product" AS p
-      INNER JOIN "ProductCategory" AS pc ON pc."productId" = p.id
-      INNER JOIN "UseCaseCategory" AS uc ON uc."categoryId" = pc."categoryId"
-      INNER JOIN "UseCase" AS u ON u.id = uc."useCaseId"
-      WHERE u.slug = ${useCaseSlug}
-        AND p.status = 'published'
-        ${buildPublicDiscoverySqlFilter("p")}
-        AND p.id <> ${excludeId}
-      ORDER BY RANDOM()
-      LIMIT ${effectiveLimit}
-    `
-
-  if (!randomProductIds.length) {
-    return []
-  }
-
-  return prisma.product.findMany({
-    where: buildPublicDiscoveryProductWhere({
-      id: {
-        in: randomProductIds.map(({ id }: { id: string }) => id),
-      },
-    }),
-    include: compactProductInclude,
-  })
-}
 
 export async function getPublicProductsByCategory(
   categorySlug: string,

@@ -1,4 +1,3 @@
-import { getPublicUseCasesWithCounts } from "@/actions/public/use-cases/actions"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import prisma from "@/lib/prisma"
 import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
@@ -23,15 +22,6 @@ export async function getMainSitemapCategories() {
     },
     orderBy: { updatedAt: "desc" },
   })
-}
-
-export async function getMainSitemapData() {
-  const [categories, useCases] = await Promise.all([
-    getMainSitemapCategories(),
-    getPublicUseCasesWithCounts(),
-  ])
-
-  return { categories, useCases }
 }
 
 export async function getProductSitemapStats() {

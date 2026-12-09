@@ -42,8 +42,6 @@ describe("ad network placement", () => {
     "/browse",
     "/categories",
     "/categories/developer-tools/",
-    "/use-cases",
-    "/use-cases/launch-a-saas",
     "/alternatives",
     "/alternatives/notion",
     "/tags",
@@ -56,9 +54,6 @@ describe("ad network placement", () => {
     "/categories/developer-tools/platforms/web",
     "/categories/developer-tools/pricing/free",
     "/categories/developer-tools/product-types/saas",
-    "/use-cases/launch-a-saas/categories/developer-tools",
-    "/use-cases/launch-a-saas/platforms/web",
-    "/use-cases/launch-a-saas/pricing/free",
     "/alternatives/notion/categories/developer-tools",
     "/verified/developer-tools",
     "/editor-picks/developer-tools",
@@ -74,6 +69,11 @@ describe("ad network placement", () => {
   })
 
   it.each([
+    "/use-cases",
+    "/use-cases/launch-a-saas",
+    "/use-cases/launch-a-saas/categories/developer-tools",
+    "/use-cases/launch-a-saas/platforms/web",
+    "/use-cases/launch-a-saas/pricing/free",
     "/guides",
     "/guides/product-launch-checklist",
     "/guides/submit-product-to-directories",

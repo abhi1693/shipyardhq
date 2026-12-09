@@ -1,6 +1,6 @@
 import {
   getPublicProductBySlug,
-  getPublicProductsByUseCase,
+  getPublicProductsByCategory,
 } from "@/actions/public/products/actions"
 import { productPath } from "@/lib/routes"
 import { resolveProductOfferFromPricing } from "@/lib/seo/product"
@@ -10,8 +10,8 @@ export type PublicProduct = NonNullable<
   Awaited<ReturnType<typeof getPublicProductBySlug>>
 >
 
-type UseCaseProduct = Awaited<
-  ReturnType<typeof getPublicProductsByUseCase>
+type CategoryProduct = Awaited<
+  ReturnType<typeof getPublicProductsByCategory>
 >[number]
 
 export const APPLICATION_CATEGORY_MAP: Record<string, string> = {
@@ -60,14 +60,10 @@ type SimilarProduct = {
 export type ProductPagePayload = {
   product: PublicProduct
   similarProducts: SimilarProduct[]
-  similarUseCase: {
-    slug: string
-    label: string
-  } | null
   structuredData: Record<string, unknown> | null
 }
 
-function mapUseCaseProducts(products: UseCaseProduct[]): SimilarProduct[] {
+function mapCategoryProducts(products: CategoryProduct[]): SimilarProduct[] {
   return products.map((item) => ({
     id: item.id,
     slug: item.slug,
@@ -153,26 +149,15 @@ export async function getProductPagePayload(
     return null
   }
 
-  const useCaseSlug = product.category.useCases?.[0]?.useCase?.slug ?? null
-
-  const similarProductsRaw = useCaseSlug
-    ? await getPublicProductsByUseCase(useCaseSlug, product.id)
-    : []
-
-  const similarProducts = mapUseCaseProducts(similarProductsRaw)
-  const similarUseCase = product.category.useCases?.[0]?.useCase
-    ? {
-        slug: product.category.useCases[0].useCase.slug,
-        label: product.category.useCases[0].useCase.label,
-      }
-    : null
+  const similarProducts = mapCategoryProducts(
+    await getPublicProductsByCategory(product.category.slug, product.id),
+  )
 
   const structuredData = buildProductStructuredData(product)
 
   return {
     product,
     similarProducts,
-    similarUseCase,
     structuredData,
   }
 }

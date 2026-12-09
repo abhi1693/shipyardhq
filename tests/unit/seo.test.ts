@@ -3,11 +3,7 @@ import { describe, expect, it } from "vitest"
 import robots from "@/app/robots"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { toAbsoluteUrlFromSite } from "@/lib/seo/base"
-import {
-  FILTERED_BROWSE_ROBOTS,
-  hasBrowseSearchParams,
-  isPlainUseCaseBrowseState,
-} from "@/lib/browse/seo"
+import { FILTERED_BROWSE_ROBOTS, hasBrowseSearchParams } from "@/lib/browse/seo"
 import {
   buildProductStructuredData,
   resolveProductOfferFromPricing,
@@ -404,18 +400,19 @@ describe("crawler directives", () => {
     expect(nextConfig.htmlLimitedBots?.test("facebookexternalhit")).toBe(true)
   })
 
+  it("permanently redirects retired Use Cases pages and their Markdown versions home", async () => {
+    const redirects = await nextConfig.redirects?.()
+    for (const source of ["/use-cases/:path*", "/use-cases.md"]) {
+      expect(redirects).toContainEqual({
+        source,
+        destination: "/",
+        permanent: true,
+      })
+    }
+  })
+
   it("keeps canonical browse indexable and marks filtered browse states noindex", () => {
     expect(hasBrowseSearchParams({})).toBe(false)
-    expect(isPlainUseCaseBrowseState({ useCase: "launch-marketplace" })).toBe(
-      true,
-    )
-    expect(
-      isPlainUseCaseBrowseState({
-        useCase: "launch-marketplace",
-        page: "1",
-        sort: "new",
-      }),
-    ).toBe(true)
     expect(
       hasBrowseSearchParams({
         tag: "ai-procesi-da871c",
@@ -425,18 +422,6 @@ describe("crawler directives", () => {
         pricingModel: "free",
       }),
     ).toBe(true)
-    expect(
-      isPlainUseCaseBrowseState({
-        useCase: "launch-marketplace",
-        tag: "ai-procesi-da871c",
-        badge: "trending",
-        sort: "votes",
-        productType: "open-source",
-        platform: "ios",
-        category: "analytics",
-        pricingModel: "free",
-      }),
-    ).toBe(false)
 
     expect(FILTERED_BROWSE_ROBOTS).toMatchObject({
       index: false,

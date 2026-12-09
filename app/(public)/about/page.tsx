@@ -15,7 +15,7 @@ import {
 
 const PAGE_TITLE = "About Shipyard HQ"
 const PAGE_DESCRIPTION =
-  "Learn how Shipyard HQ helps founders submit products, build lasting directory discovery, compare launches, and measure product visibility."
+  "Learn how founders, entrepreneurs, and product teams launch software on Shipyard HQ and how visitors discover and compare products."
 
 export const metadata = buildPageMetadata({
   title: PAGE_TITLE,
@@ -34,7 +34,7 @@ const PUBLISHING_PRINCIPLES = [
   },
   {
     title: "Lasting discovery",
-    body: "Shipyard connects products to useful category, use-case, platform, pricing, alternative, and leaderboard paths so discovery can continue after launch day.",
+    body: "Shipyard connects products to useful category, platform, pricing, alternative, and leaderboard paths so discovery can continue after launch day.",
   },
 ]
 
@@ -65,10 +65,10 @@ export default function AboutPage() {
             A product launch directory built for useful, lasting discovery
           </h1>
           <p className="mx-auto mt-6 max-w-3xl text-pretty text-base leading-8 text-[#d0e4ff]/85 md:text-lg">
-            {BRAND_NAME} helps independent founders and product teams publish
-            complete launch pages, appear in relevant product directories, learn
-            from discovery signals, and give interested visitors a clear path to
-            the product.
+            {BRAND_NAME} helps founders, entrepreneurs, and product teams
+            publish complete launch pages, appear in relevant product
+            directories, learn from discovery signals, and give interested
+            visitors a clear path to the product.
           </p>
         </div>
       </section>
@@ -98,10 +98,10 @@ export default function AboutPage() {
           <div className="rounded-xl border border-[#b8d1f5] bg-[#eef5ff] p-7">
             <h2 className="text-xl font-bold text-[#0b1c30]">Who it serves</h2>
             <ul className="mt-4 space-y-3 text-sm leading-6 text-[#43474c]">
-              <li>Founders preparing to submit a product or app</li>
-              <li>Buyers comparing new software by use case or category</li>
+              <li>Founders and entrepreneurs launching a product or app</li>
+              <li>Buyers comparing new software by category</li>
               <li>
-                Independent makers building their first discovery channels
+                Solo founders and indie hackers reaching their first users
               </li>
               <li>
                 Product teams measuring launches, votes, and referral interest

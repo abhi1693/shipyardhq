@@ -1,4 +1,5 @@
 import { withDualmark } from "@dualmark/nextjs"
+import { SHIPYARD_SEARCH_ORIGIN } from "./lib/site-search"
 import type { NextConfig } from "next"
 
 const isDev = process.env.NODE_ENV === "development"
@@ -85,6 +86,7 @@ function buildContentSecurityPolicy() {
       "connect-src",
       "'self'",
       ...devConnectSources,
+      SHIPYARD_SEARCH_ORIGIN,
       ...googleAnalyticsHosts,
       "https://bzr.openai.com",
       "https://bzrcdn.openai.com",
@@ -169,6 +171,8 @@ const nextConfig: NextConfig = {
   ],
   async redirects() {
     const pathRedirects = [
+      { source: "/use-cases/:path*", destination: "/", permanent: true },
+      { source: "/use-cases.md", destination: "/", permanent: true },
       {
         source: "/rank-in-public",
         destination: "/browse",
@@ -203,6 +207,11 @@ const nextConfig: NextConfig = {
     ]
     const wwwHost = [{ type: "host" as const, value: "www.shipyardhq.dev" }]
     return [
+      {
+        source: "/api/discovery/stats",
+        destination: `${SHIPYARD_SEARCH_ORIGIN}/stats`,
+        permanent: false,
+      },
       // Resolve legacy paths on www directly to their final apex URL.
       ...pathRedirects.map((rule) => ({
         ...rule,

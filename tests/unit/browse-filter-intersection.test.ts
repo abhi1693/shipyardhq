@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const db = vi.hoisted(() => ({
-  useCase: { findUnique: vi.fn() },
   category: { findUnique: vi.fn() },
   product: { count: vi.fn(), findMany: vi.fn() },
 }))
@@ -62,11 +61,8 @@ function matches(product: (typeof fixtures)[number], where: Where): boolean {
   )
 }
 
-describe("browse use-case and category intersection", () => {
+describe("browse category filtering", () => {
   beforeEach(() => {
-    db.useCase.findUnique.mockResolvedValue({
-      categories: [{ categoryId: "a" }],
-    })
     db.category.findUnique.mockImplementation(async ({ where }) =>
       ["a", "b"].includes(where.slug) ? { id: where.slug } : null,
     )
@@ -81,12 +77,8 @@ describe("browse use-case and category intersection", () => {
     )
   })
 
-  it("narrows to a member category and includes primary and secondary assignments", async () => {
-    db.useCase.findUnique.mockResolvedValue({
-      categories: [{ categoryId: "a" }, { categoryId: "b" }],
-    })
+  it("narrows to a category and includes primary and secondary assignments", async () => {
     const result = await getBrowseProducts({
-      useCaseSlug: "use-case",
       categorySlug: "a",
     })
     expect(result.products.map((product) => product.id)).toEqual([
@@ -96,50 +88,18 @@ describe("browse use-case and category intersection", () => {
     expect(result.total).toBe(2)
   })
 
-  it("returns no matches for an unrelated category instead of dropping the use case", async () => {
-    const result = await getBrowseProducts({
-      useCaseSlug: "use-case",
-      categorySlug: "b",
-    })
-    expect(result.products).toEqual([])
-    expect(result.hasMore).toBe(false)
-    expect(db.product.findMany).not.toHaveBeenCalled()
-  })
-
-  it.each([null, { categories: [] }])(
-    "returns no matches for missing or unassigned use cases",
-    async (useCase) => {
-      db.useCase.findUnique.mockResolvedValue(useCase)
-      expect(
-        (await getBrowseProducts({ useCaseSlug: "unknown", categorySlug: "b" }))
-          .products,
-      ).toEqual([])
-      expect(db.product.findMany).not.toHaveBeenCalled()
-    },
-  )
-
   it("keeps category-only filtering", async () => {
     expect(
       (await getBrowseProducts({ categorySlug: "b" })).products.map(
         (product) => product.id,
       ),
     ).toEqual(["primary-b"])
-    expect(db.useCase.findUnique).not.toHaveBeenCalled()
-  })
-
-  it("keeps use-case-only filtering", async () => {
-    expect(
-      (await getBrowseProducts({ useCaseSlug: "use-case" })).products.map(
-        (product) => product.id,
-      ),
-    ).toEqual(["primary-a", "secondary-a"])
   })
 
   it("returns no matches for an unknown category", async () => {
     expect(
       (
         await getBrowseProducts({
-          useCaseSlug: "use-case",
           categorySlug: "missing",
         })
       ).products,

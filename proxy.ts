@@ -206,6 +206,11 @@ function addAgentDiscoveryHeaders(req: NextRequest, response: NextResponse) {
 const handleClerkMiddleware = clerkMiddleware()
 
 export default async function proxy(req: NextRequest, event: NextFetchEvent) {
+  const url = new URL(req.url)
+  if (url.pathname === "/browse" && url.searchParams.has("useCase")) {
+    return NextResponse.redirect(new URL("/", url), 308)
+  }
+
   const mediaImageRedirect = await redirectMediaImageOptimizationRequest(req)
   if (mediaImageRedirect) {
     return mediaImageRedirect
@@ -221,7 +226,6 @@ export default async function proxy(req: NextRequest, event: NextFetchEvent) {
     return missingProductRewrite
   }
 
-  const url = new URL(req.url)
   const dualmarkResponse = isDocumentRead(req.method, req.headers)
     ? await handleDualmarkMiddleware(req)
     : NextResponse.next()

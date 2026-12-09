@@ -14,37 +14,3 @@ export function hasBrowseSearchParams(params: object) {
         : Boolean(value?.trim()),
   )
 }
-
-function resolveSingleParam(value: BrowseSearchParamValue) {
-  const item = Array.isArray(value) ? value[0] : value
-  const trimmed = item?.trim()
-  return trimmed?.length ? trimmed : undefined
-}
-
-function isIgnoredUseCaseCanonicalParam(
-  key: string,
-  value: BrowseSearchParamValue,
-) {
-  const single = resolveSingleParam(value)
-  if (!single) return true
-
-  return (
-    (key === "page" && single === "1") || (key === "sort" && single === "new")
-  )
-}
-
-export function isPlainUseCaseBrowseState(params: object) {
-  const entries = Object.entries(
-    params as Record<string, BrowseSearchParamValue>,
-  )
-  const useCase = resolveSingleParam(
-    (params as Record<string, BrowseSearchParamValue>).useCase,
-  )
-
-  if (!useCase || useCase === "__all__") return false
-
-  return entries.every(
-    ([key, value]) =>
-      key === "useCase" || isIgnoredUseCaseCanonicalParam(key, value),
-  )
-}

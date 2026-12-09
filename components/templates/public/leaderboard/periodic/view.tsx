@@ -6,7 +6,6 @@ import { getFeaturedAlternatives } from "@/actions/public/alternatives/actions"
 import { getCategoryHighlights } from "@/actions/public/categories/actions"
 import type { PeriodicLeaderboardPayload } from "@/actions/public/leaderboard/actions"
 import { getPartnerSpotlightProduct } from "@/actions/public/products/featured"
-import { getUseCaseHighlights } from "@/actions/public/use-cases/actions"
 import { Button } from "@/components/atoms/button"
 import { Card, CardContent } from "@/components/atoms/card"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
@@ -22,11 +21,9 @@ import {
   LEADERBOARD_PATH,
   LEADERBOARD_MONTHLY_PATH,
   USERS_PATH,
-  USE_CASES_PATH,
   alternativePath,
   categoryPath,
   productCardPath,
-  usecasePath,
 } from "@/lib/routes"
 import {
   getIsoWeekKey,
@@ -521,11 +518,9 @@ function MonthlyArchiveSidebar({
 
 function MonthlyShortcuts({
   categories,
-  useCases,
   alternatives,
 }: {
   categories: Awaited<ReturnType<typeof getCategoryHighlights>>
-  useCases: Awaited<ReturnType<typeof getUseCaseHighlights>>
   alternatives: Awaited<ReturnType<typeof getFeaturedAlternatives>>
 }) {
   return (
@@ -557,32 +552,6 @@ function MonthlyShortcuts({
                 >
                   <span className="size-1.5 rounded-full bg-[#0051d5]" />
                   {category.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-[12px] font-semibold uppercase leading-4 tracking-[0.05em] text-[#43474c]">
-              Use Cases
-            </span>
-            <Link
-              href={USE_CASES_PATH}
-              className="text-[11px] font-medium uppercase leading-[14px] text-[#0051d5] hover:underline"
-            >
-              View all
-            </Link>
-          </div>
-          <ul className="space-y-2">
-            {useCases.slice(0, 3).map((useCase) => (
-              <li key={useCase.id}>
-                <Link
-                  href={usecasePath(useCase.slug)}
-                  className="flex items-center gap-2 text-[14px] leading-5 hover:text-[#0051d5]"
-                >
-                  <span className="size-1.5 rounded-full bg-[#0051d5]" />
-                  {useCase.label}
                 </Link>
               </li>
             ))}
@@ -658,13 +627,11 @@ function PeriodicArchiveSidebar({
   groups,
   buildSidebarPath,
   categories,
-  useCases,
   alternatives,
 }: {
   groups: MonthArchiveGroup[]
   buildSidebarPath: (year: number, month: number) => string
   categories: Awaited<ReturnType<typeof getCategoryHighlights>>
-  useCases: Awaited<ReturnType<typeof getUseCaseHighlights>>
   alternatives: Awaited<ReturnType<typeof getFeaturedAlternatives>>
 }) {
   return (
@@ -673,11 +640,7 @@ function PeriodicArchiveSidebar({
         groups={groups}
         buildSidebarPath={buildSidebarPath}
       />
-      <MonthlyShortcuts
-        categories={categories}
-        useCases={useCases}
-        alternatives={alternatives}
-      />
+      <MonthlyShortcuts categories={categories} alternatives={alternatives} />
       <CommunityStatCard />
     </>
   )
@@ -1384,9 +1347,8 @@ export async function PeriodicLeaderboardView({
   )
 
   if (leaderboard.period === "day") {
-    const [categories, useCases, alternatives] = await Promise.all([
+    const [categories, alternatives] = await Promise.all([
       getCategoryHighlights(3),
-      getUseCaseHighlights(3),
       getFeaturedAlternatives({ take: 3 }),
     ])
     const rankedItems = items.slice(0, 100)
@@ -1461,7 +1423,6 @@ export async function PeriodicLeaderboardView({
                 groups={groupedArchive}
                 buildSidebarPath={buildSidebarPath}
                 categories={categories}
-                useCases={useCases}
                 alternatives={alternatives}
               />
             </aside>
@@ -1472,9 +1433,8 @@ export async function PeriodicLeaderboardView({
   }
 
   if (leaderboard.period === "week") {
-    const [categories, useCases, alternatives] = await Promise.all([
+    const [categories, alternatives] = await Promise.all([
       getCategoryHighlights(3),
-      getUseCaseHighlights(3),
       getFeaturedAlternatives({ take: 3 }),
     ])
 
@@ -1568,7 +1528,6 @@ export async function PeriodicLeaderboardView({
                 groups={groupedArchive}
                 buildSidebarPath={buildSidebarPath}
                 categories={categories}
-                useCases={useCases}
                 alternatives={alternatives}
               />
             </aside>
@@ -1579,13 +1538,11 @@ export async function PeriodicLeaderboardView({
   }
 
   if (leaderboard.period === "month") {
-    const [categories, useCases, alternatives, partnerProduct] =
-      await Promise.all([
-        getCategoryHighlights(3),
-        getUseCaseHighlights(3),
-        getFeaturedAlternatives({ take: 3 }),
-        getPartnerSpotlightProduct(now.toISOString().slice(0, 13)),
-      ])
+    const [categories, alternatives, partnerProduct] = await Promise.all([
+      getCategoryHighlights(3),
+      getFeaturedAlternatives({ take: 3 }),
+      getPartnerSpotlightProduct(now.toISOString().slice(0, 13)),
+    ])
 
     const rankedItems = items.slice(0, 100)
     const featuredItems = rankedItems.slice(0, 3)
@@ -1691,7 +1648,6 @@ export async function PeriodicLeaderboardView({
                 groups={groupedArchive}
                 buildSidebarPath={buildSidebarPath}
                 categories={categories}
-                useCases={useCases}
                 alternatives={alternatives}
               />
             </aside>

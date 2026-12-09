@@ -41,10 +41,6 @@ import {
   productPath,
   productTypePath,
   tagPath,
-  usecaseCategoryPath,
-  usecasePath,
-  usecasePlatformPath,
-  usecasePricingPath,
   userPath,
 } from "@/lib/routes"
 import { siteConfig } from "@/lib/siteConfig"
@@ -151,14 +147,7 @@ export async function generateMetadata(
     },
   })
 
-  if (keywords.length) {
-    return {
-      ...metadata,
-      keywords,
-    }
-  }
-
-  return metadata
+  return { ...metadata, keywords: keywords.length ? keywords : null }
 }
 
 const PRICING_MODEL_LABELS: Record<string, string> = {
@@ -634,10 +623,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           }
         : undefined
 
-  const primaryUseCaseSlug =
-    sidebarProduct.category?.useCases?.[0]?.useCase?.slug ?? null
-  const primaryUseCaseLabel =
-    sidebarProduct.category?.useCases?.[0]?.useCase?.label ?? null
   const primaryCategorySlug = sidebarProduct.category?.slug ?? null
   const publishedSource = product.publishedAt || product.createdAt
   const publishedLabel = publishedSource
@@ -709,27 +694,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     publishedSource && !Number.isNaN(new Date(publishedSource).getTime())
       ? new Date(publishedSource)
       : null
-  const useCaseLinks = uniqueInternalLinks([
-    ...(sidebarProduct.category?.useCases ?? [])
-      .map((item) => item.useCase)
-      .filter((useCase): useCase is { slug: string; label: string } =>
-        Boolean(useCase?.slug && useCase?.label),
-      )
-      .map((useCase) => ({
-        label: `Use case: ${useCase.label}`,
-        href: usecasePath(useCase.slug),
-        description: `Compare products for teams that ${useCase.label.toLowerCase()}, including tools related to ${product.name}.`,
-      })),
-    ...(primaryUseCaseSlug && primaryCategorySlug && categoryLabel
-      ? [
-          {
-            label: `${categoryLabel} for ${primaryUseCaseLabel ?? "this use case"}`,
-            href: usecaseCategoryPath(primaryUseCaseSlug, primaryCategorySlug),
-            description: `Narrow the research to ${categoryLabel.toLowerCase()} products for ${primaryUseCaseLabel?.toLowerCase() ?? "this use case"}.`,
-          },
-        ]
-      : []),
-  ])
   const platformDirectoryLinks = uniqueInternalLinks(
     platformValues
       .map((platform) => getPlatformMetaByValue(platform))
@@ -754,15 +718,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               },
             ]
           : []),
-        ...(primaryUseCaseSlug
-          ? [
-              {
-                label: `${platform.label} tools for this use case`,
-                href: usecasePlatformPath(primaryUseCaseSlug, platform.slug),
-                description: `Compare ${platform.label} products for the same use case as ${product.name}.`,
-              },
-            ]
-          : []),
       ]),
   )
   const pricingDirectoryLinks = uniqueInternalLinks(
@@ -782,15 +737,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               label: `${categoryLabel} with ${pricingModelLabel ?? pricingModelSlug} pricing`,
               href: categoryPricingPath(primaryCategorySlug, pricingModelSlug),
               description: `Compare ${categoryLabel.toLowerCase()} products by pricing model.`,
-            },
-          ]
-        : []),
-      ...(primaryUseCaseSlug && pricingModelSlug
-        ? [
-            {
-              label: `${pricingModelLabel ?? pricingModelSlug} tools for this use case`,
-              href: usecasePricingPath(primaryUseCaseSlug, pricingModelSlug),
-              description: `Compare products for ${primaryUseCaseLabel?.toLowerCase() ?? "this use case"} by pricing model.`,
             },
           ]
         : []),
@@ -907,15 +853,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   )
   const similarInternalLinks = uniqueInternalLinks(
     [
-      ...(primaryUseCaseSlug
-        ? [
-            {
-              label: "Similar products by use case",
-              href: usecasePath(primaryUseCaseSlug),
-              description: `Browse more products for ${primaryUseCaseLabel?.toLowerCase() ?? "the same use case"}.`,
-            },
-          ]
-        : []),
       ...productCategories.flatMap((category) =>
         category.slug
           ? [
@@ -933,11 +870,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const internalLinkGroups: InternalLinkGroup[] = [
     {
       title: "Product context",
-      links: uniqueInternalLinks([
-        ...taxonomyLinks,
-        ...makerInternalLinks,
-        ...useCaseLinks,
-      ]),
+      links: uniqueInternalLinks([...taxonomyLinks, ...makerInternalLinks]),
     },
     {
       title: "Pricing and platform slices",
@@ -962,15 +895,13 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     currentProductSlug: product.slug,
     weeklyLead,
   })
-  const similarProductsContent =
-    primaryUseCaseSlug || primaryCategorySlug
-      ? await SimilarProductsServer({
-          categorySlug: primaryCategorySlug,
-          productId: product.id,
-          useCaseSlug: primaryUseCaseSlug,
-          variant: "compact",
-        })
-      : null
+  const similarProductsContent = primaryCategorySlug
+    ? await SimilarProductsServer({
+        categorySlug: primaryCategorySlug,
+        productId: product.id,
+        variant: "compact",
+      })
+    : null
   return (
     <ProductProfileLayout
       name={product.name}

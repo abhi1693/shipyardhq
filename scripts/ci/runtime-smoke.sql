@@ -24,10 +24,6 @@ FROM (VALUES
 -- small, real taxonomy relationships those generateStaticParams loaders read.
 INSERT INTO "ProductCategory" ("productId", "categoryId")
 SELECT id, "categoryId" FROM "Product";
-INSERT INTO "UseCase" (id, label, slug, "updatedAt")
-VALUES ('smoke-use-case', 'CI Use Case', 'ci-use-case', now());
-INSERT INTO "UseCaseCategory" ("useCaseId", "categoryId")
-VALUES ('smoke-use-case', 'smoke-category');
 INSERT INTO "AlternativeProduct" (id, name, slug, description, "websiteUrl", "logoUrl", "updatedAt")
 VALUES ('smoke-alternative', 'CI Alternative', 'ci-alternative', 'Synthetic CI alternative',
   'https://example.invalid/alternative', 'https://example.invalid/logo.png', now());

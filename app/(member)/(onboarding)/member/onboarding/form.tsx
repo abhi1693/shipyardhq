@@ -24,6 +24,7 @@ import {
   IconLoader2,
 } from "@tabler/icons-react"
 
+import { SiteSearchButton } from "@/components/molecules/SiteSearch"
 import { BrandLogo } from "@/components/atoms/brand-logo"
 import { BRAND_NAME } from "@/lib/brand"
 import { cn } from "@/lib/utils"
@@ -166,6 +167,9 @@ export function OnboardingForm({
             <span className="text-lg font-semibold tracking-normal text-[#00162a]">
               {BRAND_NAME}
             </span>
+            <div className="ml-auto">
+              <SiteSearchButton />
+            </div>
           </div>
           <h1 className="text-2xl font-semibold tracking-normal text-[#0b1c30]">
             {firstName ? `Welcome, ${firstName}` : "Set up your workspace"}

@@ -12,42 +12,25 @@ import { toProductCardItem } from "@/lib/products/card-item"
 import { getProductInterestSignalsMap } from "@/lib/server/analytics/productInterest"
 import { getPartnerSpotlightProducts } from "@/actions/public/products/featured"
 import { resolveProductCategories } from "@/lib/products/categories"
-import {
-  getPublicProductsByCategory,
-  getPublicProductsByUseCase,
-} from "@/actions/public/products/actions"
+import { getPublicProductsByCategory } from "@/actions/public/products/actions"
 
 const SIMILAR_PRODUCTS_LIMIT = 3
 
 export async function SimilarProductsServer({
   productId,
   categorySlug,
-  useCaseSlug,
   variant = "card",
 }: {
   productId: string
   categorySlug?: string | null
-  useCaseSlug?: string | null
   variant?: "card" | "compact"
 }) {
-  if (!useCaseSlug && !categorySlug) return null
-
-  const useCaseProducts = useCaseSlug
-    ? await getPublicProductsByUseCase(
-        useCaseSlug,
-        productId,
-        SIMILAR_PRODUCTS_LIMIT,
-      )
-    : []
-  const similarProducts = useCaseProducts.length
-    ? useCaseProducts
-    : categorySlug
-      ? await getPublicProductsByCategory(
-          categorySlug,
-          productId,
-          SIMILAR_PRODUCTS_LIMIT,
-        )
-      : []
+  if (!categorySlug) return null
+  const similarProducts = await getPublicProductsByCategory(
+    categorySlug,
+    productId,
+    SIMILAR_PRODUCTS_LIMIT,
+  )
 
   if (!similarProducts.length) return null
 

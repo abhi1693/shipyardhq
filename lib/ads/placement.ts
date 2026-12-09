@@ -1,14 +1,11 @@
 export function isCarbonTaxonomyPath(pathname: string) {
   const path = pathname.replace(/\/+$/, "") || "/"
   return (
-    /^\/(?:categories|use-cases|alternatives|tags|platforms|product-types)(?:\/[^/]+)?$/.test(
+    /^\/(?:categories|alternatives|tags|platforms|product-types)(?:\/[^/]+)?$/.test(
       path,
     ) ||
     /^\/pricing\/[^/]+$/.test(path) ||
     /^\/categories\/[^/]+\/(?:pricing|platforms|product-types)\/[^/]+$/.test(
-      path,
-    ) ||
-    /^\/use-cases\/[^/]+\/(?:categories|pricing|platforms)\/[^/]+$/.test(
       path,
     ) ||
     /^\/alternatives\/[^/]+\/categories\/[^/]+$/.test(path) ||

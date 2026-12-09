@@ -19,7 +19,6 @@ export type ProductFeedPageRequest =
   | {
       kind: "browse"
       page: number
-      useCase?: string
       category?: string
       sort?: string
       q?: string
@@ -75,7 +74,6 @@ export async function getProductFeedPage(
       const productTypeEnum = productTypeValueFromSlug(request.productType)
       const result = await getBrowseProducts({
         page: request.page,
-        useCaseSlug: request.useCase,
         categorySlug: request.category,
         verified: request.verified,
         sort: isValidBrowseSort(request.sort) ? request.sort : undefined,

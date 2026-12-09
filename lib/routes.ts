@@ -90,7 +90,6 @@ export const EDITORIAL_POLICY_PATH = "/editorial-policy" as const
 export const GUIDES_PATH = "/guides" as const
 export const guidePath = (slug: string) => `${GUIDES_PATH}/${slug}`
 export const ANALYTICS_PATH = "/analytics" as const
-export const USE_CASES_PATH = "/use-cases" as const
 export const CATEGORIES_PATH = "/categories" as const
 export const USERS_PATH = "/users" as const
 export const TAGS_PATH = "/tags" as const
@@ -117,15 +116,6 @@ export const categoryProductTypePath = (
   categorySlug: string,
   productType: string,
 ) => `${categoryPath(categorySlug)}/product-types/${productType}`
-export const usecasePath = (slug: string) => `${USE_CASES_PATH}/${slug}`
-export const usecaseCategoryPath = (
-  useCaseSlug: string,
-  categorySlug: string,
-) => `${usecasePath(useCaseSlug)}/categories/${categorySlug}`
-export const usecasePricingPath = (useCaseSlug: string, pricingModel: string) =>
-  `${usecasePath(useCaseSlug)}/pricing/${pricingModel}`
-export const usecasePlatformPath = (useCaseSlug: string, platform: string) =>
-  `${usecasePath(useCaseSlug)}/platforms/${platform}`
 export const tagPath = (slug: string) => `${TAGS_PATH}/${slug}`
 export const toolPath = (slug: string) => `${TOOLS_PATH}/${slug}`
 export const productPath = (slug: string) => `/products/${slug}`

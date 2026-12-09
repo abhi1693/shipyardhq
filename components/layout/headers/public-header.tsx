@@ -1,3 +1,4 @@
+import { SiteSearchButton } from "@/components/molecules/SiteSearch"
 import { BrandWordmark } from "@/components/molecules/BrandWordmark"
 import PublicHeaderAuth from "./public-header-auth"
 import PublicHeaderNav from "./public-header-nav"
@@ -10,7 +11,10 @@ export default function PublicHeader() {
 
         <PublicHeaderNav />
 
-        <PublicHeaderAuth />
+        <div className="site-header-actions">
+          <SiteSearchButton />
+          <PublicHeaderAuth />
+        </div>
       </div>
     </header>
   )

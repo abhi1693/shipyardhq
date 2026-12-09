@@ -6,7 +6,6 @@ import type { ProductCardBase } from "@/components/molecules/ProductCard"
 import { BrowseProductRows } from "@/components/templates/public/browse/BrowseProductRows"
 
 type BrowseRowsSearchParams = {
-  useCase?: string
   category?: string
   sort?: string
   q?: string

@@ -23,9 +23,6 @@ import {
   pricingModelPath,
   productTypePath,
   tagPath,
-  usecaseCategoryPath,
-  usecasePlatformPath,
-  usecasePricingPath,
 } from "@/lib/routes"
 import { getPlatformMetaByValue } from "@/lib/platforms/config"
 import { pricingModelSlugFromValue } from "@/lib/pricing/models"
@@ -71,7 +68,6 @@ type ProductSlicePageProps = {
   parsed: ParsedPseoSearchParams
   rawSearchParams: PseoSearchParams
   searchParams: {
-    useCase?: string
     category?: string
     verified?: boolean
     sort?: string
@@ -225,32 +221,6 @@ function buildAdjacentFilterLinks({
       }
     }
 
-    if (searchParams.useCase) {
-      if (categorySlug && !searchParams.category) {
-        links.push({
-          label: "Use case by category",
-          href: usecaseCategoryPath(searchParams.useCase, categorySlug),
-          description: "Narrow this use case by product category.",
-        })
-      }
-      if (pricingSlug && !searchParams.pricingModel) {
-        links.push({
-          label: "Use case by pricing",
-          href: usecasePricingPath(searchParams.useCase, pricingSlug),
-          description: "Narrow this use case by pricing model.",
-        })
-      }
-      for (const platform of product.platforms ?? []) {
-        const platformMeta = getPlatformMetaByValue(platform)
-        if (!platformMeta || searchParams.platform) continue
-        links.push({
-          label: `Use case for ${platformMeta.label}`,
-          href: usecasePlatformPath(searchParams.useCase, platformMeta.slug),
-          description: "Narrow this use case by supported platform.",
-        })
-      }
-    }
-
     if (searchParams.alternative && categorySlug && !searchParams.category) {
       links.push({
         label: "Alternative by category",
@@ -259,7 +229,7 @@ function buildAdjacentFilterLinks({
       })
     }
 
-    if (pricingSlug && !searchParams.category && !searchParams.useCase) {
+    if (pricingSlug && !searchParams.category) {
       links.push({
         label: `${pricingSlug.replace(/-/g, " ")} pricing`,
         href: pricingModelPath(pricingSlug),
@@ -267,7 +237,7 @@ function buildAdjacentFilterLinks({
       })
     }
 
-    if (productTypeSlug && !searchParams.category && !searchParams.useCase) {
+    if (productTypeSlug && !searchParams.category) {
       links.push({
         label: `${productTypeSlug.replace(/-/g, " ")} products`,
         href: productTypePath(productTypeSlug),
@@ -376,7 +346,6 @@ export function ProductSlicePage({
   const verifiedCount = products.filter((product) => product.isVerified).length
   const referenceDateIso = resolveTaxonomyReferenceDateIso(products)
   const browseParams = new URLSearchParams()
-  if (searchParams.useCase) browseParams.set("useCase", searchParams.useCase)
   if (searchParams.category) browseParams.set("category", searchParams.category)
   if (searchParams.platform) browseParams.set("platform", searchParams.platform)
   if (searchParams.pricingModel) {

@@ -193,16 +193,7 @@ select.browse-control {
   background: #f8fbfc;
 }
 .browse-row[data-sponsored] {
-  background:
-    repeating-linear-gradient(
-        125deg,
-        transparent 0 12px,
-        #d8bfdf 13px,
-        #ebdaef 22px,
-        transparent 24px
-      )
-      right center / 34px 100% no-repeat,
-    linear-gradient(108deg, #f8f3fa, #eee2f2);
+  background: var(--sponsored-row-background);
 }
 .browse-pagination {
   text-align: center;

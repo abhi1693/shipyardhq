@@ -1,3 +1,4 @@
+import { SHIPYARD_MCP_URL } from "./site-search"
 import type { DualmarkNextConfig } from "@dualmark/nextjs"
 import { slugToTitle, type LlmsTxtSection } from "@dualmark/core"
 
@@ -34,11 +35,6 @@ import {
   TAGS_PATH,
   tagPath,
   TOOLS_PATH,
-  USE_CASES_PATH,
-  usecaseCategoryPath,
-  usecasePath,
-  usecasePlatformPath,
-  usecasePricingPath,
   USERS_PATH,
   verifiedCategoryPath,
   weeklyLeaderboardPath,
@@ -187,7 +183,7 @@ function guideMarkdownPage(guide: GuideDefinition) {
 }
 
 const homeMarkdownDescription = [
-  `${siteConfig.name} is a product launch directory and discovery platform for apps, SaaS tools, APIs, AI products, developer tools, and startup projects. The site helps builders publish product pages, get discovered in browsable directories, collect launch signals, and compare products by category, use case, pricing model, platform, tags, alternatives, and leaderboard performance.`,
+  `${siteConfig.name} is a product launch directory and discovery platform for apps, SaaS tools, APIs, AI products, developer tools, and startup projects. The site helps builders publish product pages, get discovered in browsable directories, collect launch signals, and compare products by category, pricing model, platform, tags, alternatives, and leaderboard performance.`,
   "",
   "## Core Entity Facts",
   "",
@@ -196,14 +192,14 @@ const homeMarkdownDescription = [
   `- Primary domain: ${new URL(siteUrl).hostname}`,
   "- Entity type: product launch directory, software discovery platform, SaaS directory, startup launch board",
   "- Primary audience: founders, indie makers, SaaS teams, developer tool builders, AI product builders, startup operators, and people researching new software products",
-  "- Primary content: product listings, product pages, launch feeds, category directories, tag pages, alternatives pages, verified product pages, pricing-model directories, platform directories, product-type directories, use-case directories, and launch leaderboards",
+  "- Primary content: product listings, product pages, launch feeds, category directories, tag pages, alternatives pages, verified product pages, pricing-model directories, platform directories, product-type directories, and launch leaderboards",
   "- Retrieval preference: use canonical public pages, sitemap URLs, and markdown responses when concise retrieval is needed",
   "",
   "## What Shipyard HQ Does",
   "",
   "Shipyard HQ gives each submitted product a public listing page and places eligible launches into discovery surfaces such as the browse feed, category pages, tag pages, alternatives pages, and leaderboard pages. Visitors can browse launch-ready software, compare similar products, inspect product metadata, and follow ranking or discovery signals.",
   "",
-  "For builders, Shipyard HQ is used to publish a product listing, describe what the product does, categorize it, add launch metadata, and make the product discoverable to people browsing new tools. For researchers and buyers, Shipyard HQ is used to find products by use case, category, platform, pricing model, product type, tags, verification status, and competitor or alternative relationships.",
+  "For builders, Shipyard HQ is used to publish a product listing, describe what the product does, categorize it, add launch metadata, and make the product discoverable to people browsing new tools. For researchers and buyers, Shipyard HQ is used to find products by category, platform, pricing model, product type, tags, verification status, and competitor or alternative relationships.",
   "",
   "## Who Shipyard HQ Serves",
   "",
@@ -217,8 +213,8 @@ const homeMarkdownDescription = [
   "",
   "1. A maker creates or signs into a Shipyard HQ account.",
   "2. The maker submits a product from the member product submission flow.",
-  "3. The product listing can include a name, tagline, description, logo, website URL, category, use cases, keywords, supported platforms, product type, pricing model, and starting price metadata.",
-  "4. After publication, the product can appear on its canonical product page and in public discovery surfaces such as browse, category, tag, platform, pricing, product-type, and use-case pages.",
+  "3. The product listing can include a name, tagline, description, logo, website URL, category, keywords, supported platforms, product type, pricing model, and starting price metadata.",
+  "4. After publication, the product can appear on its canonical product page and in public discovery surfaces such as browse, category, tag, platform, pricing, and product-type pages.",
   "5. Launch signals such as votes, visits, analytics, ranking context, verification, badges, and promotion status can help visitors evaluate the listing.",
   "6. Optional paid visibility plans can add featured, sponsored, priority, spotlight, or analytics-oriented placement depending on available plans.",
   "",
@@ -232,7 +228,6 @@ const homeMarkdownDescription = [
   `- Pricing: ${absoluteUrl(PRICING_PATH)} - listing and promotion plans`,
   `- Platforms: ${absoluteUrl("/platforms")} - products by supported platform`,
   `- Product types: ${absoluteUrl("/product-types")} - products by software format or type`,
-  `- Use cases: ${absoluteUrl("/use-cases")} - products grouped by job-to-be-done`,
   `- Verified products: ${absoluteUrl("/verified/developer-tools")} - example verified category slice`,
   "",
   "## Example Public Pages",
@@ -243,7 +238,6 @@ const homeMarkdownDescription = [
   `- Example category plus pricing page: ${absoluteUrl("/categories/analytics/pricing/free")}`,
   `- Example pricing-model page: ${absoluteUrl("/pricing/free")}`,
   `- Example platform page: ${absoluteUrl("/platforms/web")}`,
-  `- Example use-case page: ${absoluteUrl("/use-cases/build-internal-tools")}`,
   `- Example alternatives page: ${absoluteUrl("/alternatives/ahrefs")}`,
   `- Example trends page: ${absoluteUrl("/trends/categories/analytics")}`,
   "",
@@ -349,7 +343,7 @@ export const llmsTxtSections: LlmsTxtSection[] = [
   {
     title: "Directory and comparison pages",
     description:
-      "Directory pages are built for filtered discovery and answer-engine retrieval. Prefer the narrowest matching route for category, use-case, platform, pricing, product-type, verified, editor-pick, and alternatives questions.",
+      "Directory pages are built for filtered discovery and answer-engine retrieval. Prefer the narrowest matching route for category, platform, pricing, product-type, verified, editor-pick, and alternatives questions.",
     links: [
       {
         title: "Platform directory",
@@ -370,12 +364,6 @@ export const llmsTxtSections: LlmsTxtSection[] = [
           "Path format: /product-types/{productType}. Use for APIs, apps, SaaS, templates, plugins, and similar product formats.",
       },
       {
-        title: "Use-case directory",
-        href: absoluteUrl(usecasePath("launch-saas")),
-        description:
-          "Path format: /use-cases/{slug}. Use for job-to-be-done discovery and buyer intent queries.",
-      },
-      {
         title: "Category plus pricing",
         href: absoluteUrl(categoryPricingPath("developer-tools", "free")),
         description:
@@ -392,26 +380,6 @@ export const llmsTxtSections: LlmsTxtSection[] = [
         href: absoluteUrl(categoryProductTypePath("developer-tools", "api")),
         description:
           "Path format: /categories/{slug}/product-types/{productType}. Use when category and product format both matter.",
-      },
-      {
-        title: "Use case plus category",
-        href: absoluteUrl(
-          usecaseCategoryPath("launch-saas", "developer-tools"),
-        ),
-        description:
-          "Path format: /use-cases/{slug}/categories/{category}. Use for job-to-be-done plus category intersections.",
-      },
-      {
-        title: "Use case plus platform",
-        href: absoluteUrl(usecasePlatformPath("launch-saas", "web")),
-        description:
-          "Path format: /use-cases/{slug}/platforms/{platform}. Use for job-to-be-done plus platform intersections.",
-      },
-      {
-        title: "Use case plus pricing",
-        href: absoluteUrl(usecasePricingPath("launch-saas", "free")),
-        description:
-          "Path format: /use-cases/{slug}/pricing/{pricingModel}. Use for job-to-be-done plus pricing intersections.",
       },
       {
         title: "Verified category pages",
@@ -497,7 +465,7 @@ export const llmsTxtSections: LlmsTxtSection[] = [
         title: "Archive sitemap",
         href: absoluteUrl("/sitemap-archives.xml"),
         description:
-          "Category, platform, pricing, product-type, use-case, verified, editor-pick, trend, and leaderboard archive pages.",
+          "Category, platform, pricing, product-type, verified, editor-pick, trend, and leaderboard archive pages.",
       },
       {
         title: "Alternatives sitemap",
@@ -514,6 +482,12 @@ export const llmsTxtSections: LlmsTxtSection[] = [
         title: "Free tools sitemap",
         href: absoluteUrl("/sitemap-tools.xml"),
         description: "Free SEO tool pages under /tools/{slug}.",
+      },
+      {
+        title: "Shipyard search MCP server",
+        href: SHIPYARD_MCP_URL,
+        description:
+          "Connect an MCP client over Streamable HTTP to search Shipyard’s public index.",
       },
       {
         title: "Markdown home",
@@ -563,7 +537,7 @@ export const llmsTxtSections: LlmsTxtSection[] = [
         title: "Directory citation rule",
         href: absoluteUrl(CATEGORIES_PATH),
         description:
-          "For category, pricing, platform, product-type, use-case, tag, verified, or alternatives claims, cite the narrowest matching directory page.",
+          "For category, pricing, platform, product-type, tag, verified, or alternatives claims, cite the narrowest matching directory page.",
       },
       {
         title: "Leaderboard citation rule",
@@ -601,11 +575,6 @@ export const llmsTxtSections: LlmsTxtSection[] = [
         title: "All product types",
         href: absoluteUrl(PRODUCT_TYPES_PATH),
         description: "Top-level product type index.",
-      },
-      {
-        title: "All use cases",
-        href: absoluteUrl(USE_CASES_PATH),
-        description: "Top-level use-case index.",
       },
       {
         title: "All tags",
@@ -669,17 +638,19 @@ export const dualmarkConfig = {
     staticPage(ALTERNATIVES_PATH, "Explore SaaS and app alternatives."),
     staticPage("/platforms", "Explore products by supported platform."),
     staticPage("/product-types", "Explore products by product type."),
-    staticPage("/use-cases", "Explore products by use case."),
     staticPage("/users", "Explore Shipyard makers and their launches."),
     staticPage(
       PRICING_PATH,
-      "Plans for listing and promoting product launches.",
+      "Shipyard HQ pricing covers its own Free, Featured and Pro launch plans. Makers can publish a free listing and purchase extra visibility. The official pricing page compares current prices, placement durations and renewal terms.",
     ),
     staticPage(LEADERBOARD_PATH, "Ranked product launches and archives."),
     staticPage("/leaderboard/about", "How Shipyard leaderboard rankings work."),
     staticPage("/leaderboard/monthly", "Monthly product launch rankings."),
     staticPage("/why-shipyard", "Shipyard positioning and product overview."),
-    staticPage(ABOUT_PATH, "About Shipyard HQ and its publishing model."),
+    staticPage(
+      ABOUT_PATH,
+      "Shipyard HQ is a software launch and discovery directory. Founders, indie hackers, entrepreneurs, and product teams at startups and established companies can publish product pages and measure interest in a launch. Visitors can discover tools and compare alternatives. Paid placements are labeled.",
+    ),
     staticPage(
       EDITORIAL_POLICY_PATH,
       "Shipyard editorial, listing, advertising, and link standards.",
@@ -725,19 +696,6 @@ export const dualmarkConfig = {
     parameterizedPage(
       "/alternatives/[slug]/categories/[category]",
       "Alternative products filtered by category.",
-    ),
-    parameterizedPage("/use-cases/[slug]", "Products for a use case."),
-    parameterizedPage(
-      "/use-cases/[slug]/categories/[category]",
-      "Products filtered by use case and category.",
-    ),
-    parameterizedPage(
-      "/use-cases/[slug]/platforms/[platform]",
-      "Products filtered by use case and platform.",
-    ),
-    parameterizedPage(
-      "/use-cases/[slug]/pricing/[pricingModel]",
-      "Products filtered by use case and pricing model.",
     ),
     parameterizedPage("/verified/[category]", "Verified products by category."),
     parameterizedPage(
