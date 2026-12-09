@@ -130,6 +130,7 @@ const PLANS: PlanSeed[] = [
       { key: "priorityPlacement" },
       { key: "sponsoredProducts" },
       { key: "partnerSpotlight" },
+      { key: "homepageFeaturedPartner" },
       { key: "homepageLaunch" },
       { key: "heroWeeklySpot" },
     ],
@@ -158,9 +159,21 @@ const PLANS: PlanSeed[] = [
       { key: "priorityPlacement" },
       { key: "sponsoredProducts" },
       { key: "partnerSpotlight" },
+      { key: "homepageFeaturedPartner" },
       { key: "homepageLaunch" },
       { key: "heroWeeklySpot" },
     ],
+  },
+  {
+    name: "Featured partner",
+    slug: "featured-partner",
+    description:
+      "One week in the featured partner rotation beside the homepage launch list.",
+    type: PlanType.one_time_price,
+    price: 2499,
+    boostForDays: 7,
+    // TODO: Bind the standalone sidebar booking to its Dodo product when provisioned.
+    features: [{ key: "homepageFeaturedPartner" }],
   },
   {
     name: "Weekly sponsorship",

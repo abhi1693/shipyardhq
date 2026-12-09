@@ -13,6 +13,8 @@ import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
 import {
   buildActivePlacementPlanFilter,
   getPartnerSpotlightPlanIds,
+  PARTNER_SPOTLIGHT_FEATURE_KEY,
+  type PartnerSpotlightFeature,
   getSponsoredProductsPlanIds,
 } from "@/lib/products/priority-plans"
 
@@ -203,13 +205,14 @@ export type PartnerSpotlightProduct = PartnerSpotlightProductResult
 
 export async function getPartnerSpotlightProducts(
   limit = 100,
+  feature: PartnerSpotlightFeature = PARTNER_SPOTLIGHT_FEATURE_KEY,
 ): Promise<PartnerSpotlightProductResult[]> {
   "use cache"
   applyCache(
     [
       TAGS.products,
-      TAGS.placement("partnerSpotlight"),
-      TAGS.planFeature("partnerSpotlight"),
+      TAGS.placement(feature),
+      TAGS.planFeature(feature),
       TAGS.plans,
     ],
     600,
@@ -217,7 +220,7 @@ export async function getPartnerSpotlightProducts(
 
   const effectiveLimit = Math.max(1, limit)
   const now = new Date()
-  const partnerPlanIds = await getPartnerSpotlightPlanIds()
+  const partnerPlanIds = await getPartnerSpotlightPlanIds(feature)
   if (!partnerPlanIds.length) {
     return []
   }
@@ -256,31 +259,54 @@ export async function getPartnerSpotlightProducts(
 export async function getPartnerSpotlightProduct(
   rotationKey: string,
   limit = 100,
+  feature: PartnerSpotlightFeature = PARTNER_SPOTLIGHT_FEATURE_KEY,
 ): Promise<PartnerSpotlightProduct | null> {
+  const [partner] = await getRotatingPartnerSpotlights(rotationKey, {
+    slots: 1,
+    limit,
+    feature,
+  })
+  return partner ?? null
+}
+
+export async function getRotatingPartnerSpotlights(
+  rotationKey: string,
+  {
+    slots,
+    limit = 100,
+    feature,
+  }: {
+    slots: number
+    limit?: number
+    feature: PartnerSpotlightFeature
+  },
+): Promise<PartnerSpotlightProduct[]> {
   "use cache"
   applyCache(
     [
       TAGS.products,
-      TAGS.placement("partnerSpotlight"),
-      TAGS.planFeature("partnerSpotlight"),
+      TAGS.placement(feature),
+      TAGS.planFeature(feature),
       TAGS.plans,
     ],
     DEFAULT_TTL.fast,
   )
 
-  const products = await getPartnerSpotlightProducts(limit)
+  const products = await getPartnerSpotlightProducts(limit, feature)
 
-  if (!products.length) {
-    return null
-  }
+  return [...products]
+    .sort((a, b) => {
+      const aRank = stableUnitInterval(
+        `partner-spotlight:${rotationKey}:${a.id}`,
+      )
+      const bRank = stableUnitInterval(
+        `partner-spotlight:${rotationKey}:${b.id}`,
+      )
 
-  return [...products].sort((a, b) => {
-    const aRank = stableUnitInterval(`partner-spotlight:${rotationKey}:${a.id}`)
-    const bRank = stableUnitInterval(`partner-spotlight:${rotationKey}:${b.id}`)
-
-    if (aRank !== bRank) return aRank - bRank
-    return a.name.localeCompare(b.name)
-  })[0]
+      if (aRank !== bRank) return aRank - bRank
+      return a.name.localeCompare(b.name)
+    })
+    .slice(0, slots)
 }
 
 // Get products that have the sponsored placement plan feature enabled

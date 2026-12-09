@@ -17,10 +17,14 @@ import {
 } from "@/components/templates/public/homepage/WeeklySponsorShelf"
 import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdition"
 import { HomepageDiscoveryLayout } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
+import { ProductProfileLayout } from "@/components/templates/public/products/detail/ProductProfileLayout"
 import { DetailPromotionSlot } from "@/components/templates/public/products/detail/server-components"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 
-vi.mock("next/navigation", () => ({ usePathname: () => location.pathname }))
+vi.mock("next/navigation", () => ({
+  usePathname: () => location.pathname,
+  useRouter: () => ({ push: vi.fn() }),
+}))
 vi.mock("@/actions/public/products/feedPage", () => ({
   getProductFeedPage: vi.fn(),
 }))
@@ -428,6 +432,33 @@ describe("Single Carbon placement with sponsored products", () => {
     ).toHaveAttribute("href", "/r/sponsored/partner")
   })
 
+  it.each([
+    { current: "current", expected: "weekly", label: "Weekly sponsor" },
+    { current: "weekly", expected: "partner", label: "Partner spotlight" },
+  ])(
+    "shows the booked sponsor without promoting a product on its own page ($current)",
+    async ({ current, expected, label }) => {
+      vi.mocked(getPartnerSpotlightProducts).mockResolvedValue([
+        product("weekly"),
+        product("partner"),
+      ])
+      await render(
+        await DetailPromotionSlot({
+          currentProductSlug: current,
+          weeklyLead: {
+            ...product("weekly"),
+            websiteUrl: "https://weekly.example",
+            bannerImage: null,
+          },
+        }),
+      )
+      const placement = container.querySelector("section")
+      expect(placement?.getAttribute("aria-label")).toBe(label)
+      expect(placement?.querySelector("a")?.getAttribute("href")).toBe(
+        `/r/sponsored/${expected}`,
+      )
+    },
+  )
   it.each([true, false])(
     "keeps one product-page Carbon ad outside the optional spotlight sidebar (sponsor=%s)",
     async (sponsored) => {
@@ -439,9 +470,9 @@ describe("Single Carbon placement with sponsored products", () => {
         currentProductSlug: "current",
       })
       await render(
-        <PublicAdLayout pathname="/products/current">
+        <ProductProfileLayout pathname="/products/current">
           <aside data-product-sidebar>{spotlightContent}</aside>
-        </PublicAdLayout>,
+        </ProductProfileLayout>,
       )
       const spotlight = container
         .querySelector('a[href="/r/sponsored/paid"]')

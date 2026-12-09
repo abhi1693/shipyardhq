@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { connection } from "next/server"
 import { cache, Suspense } from "react"
 import {
   EditionBrowseLink,
@@ -10,7 +11,8 @@ import {
   WeeklySponsorOverflow,
   WeeklySponsorShelf,
 } from "@/components/templates/public/homepage/WeeklySponsorShelf"
-import { getCategoriesWithCounts } from "@/actions/public/categories/actions"
+import { getRotatingPartnerSpotlights } from "@/actions/public/products/featured"
+import { getPeriodicLeaderboardByParams } from "@/actions/public/leaderboard/actions"
 import { notFound, redirect } from "next/navigation"
 import { HOMEPAGE_INITIAL_FEED_PAGE_SIZE } from "@/lib/homepage/feed-constants"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
@@ -18,39 +20,37 @@ import {
   EditionCategoryNav,
   HomepageDiscoveryLayout,
 } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
-import {
-  EditionLogo,
-  LaunchEdition,
-} from "@/components/templates/public/homepage/LaunchEdition"
+import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdition"
+import { HomepageSidebar } from "@/components/templates/public/homepage/HomepageSidebar"
 import {
   getHomepageLaunchOfDay,
   getLatestLaunchDate,
+  getPreviousEditionPreview,
   getLaunchEdition,
   getEditionPromotions,
 } from "@/lib/server/homepage/feed"
 import { getWeeklySponsors } from "@/lib/server/homepage/weekly-sponsors"
 import { getPublicPlans } from "@/actions/public/plans/actions"
-import { getWeeklySponsorOffer } from "@/lib/pricing/offer"
+import {
+  getWeeklySponsorOffer,
+  getFeaturedPartnerOffer,
+} from "@/lib/pricing/offer"
 import { buildSignedImgproxyResponsiveImage } from "@/lib/images/imgproxy"
 import { getSiteVisitSeries } from "@/lib/server/analytics/siteVisits"
-import { getPeriodicLeaderboard } from "@/actions/public/leaderboard/actions"
 import { buildPageMetadata } from "@/lib/metadata"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
-import {
-  editionEnd,
-  editionPath,
-  isEditionWeek,
-  weekOf,
-} from "@/lib/homepage/edition"
+import { editionPath, isEditionWeek, weekOf } from "@/lib/homepage/edition"
 import {
   HOME_PATH,
-  CATEGORIES_PATH,
   MEMBER_PRODUCTS_ADD_PATH,
-  categoryPath,
-  LEADERBOARD_PATH,
   PRICING_PATH,
-  productPath,
+  weeklyLeaderboardPath,
 } from "@/lib/routes"
+import { getIsoWeekYearAndNumber } from "@/lib/server/leaderboard/weeks"
+import {
+  HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
+  HOMEPAGE_FEATURED_PARTNER_SLOTS,
+} from "@/lib/constants"
 import { siteConfig } from "@/lib/siteConfig"
 
 type PageProps = { searchParams: Promise<{ week?: string; page?: string }> }
@@ -87,20 +87,12 @@ async function getHomepageOpening() {
     ],
     DEFAULT_TTL.fast,
   )
-  const currentWeek = weekOf(new Date())
-  const [booked, plans, traffic, categories, trending] = await Promise.all([
+  const now = new Date()
+  const currentWeek = weekOf(now)
+  const [booked, plans, traffic] = await Promise.all([
     getWeeklySponsors(currentWeek),
     getPublicPlans(),
     getSiteVisitSeries().catch(() => []),
-    getCategoriesWithCounts(),
-    getPeriodicLeaderboard({
-      period: "week",
-      periodStart: new Date(currentWeek),
-      periodEnd: editionEnd(currentWeek),
-      limit: 3,
-    })
-      .then((result) => result.products)
-      .catch(() => []),
   ])
   const sponsors = booked.lead
     ? [booked.lead, ...booked.partners]
@@ -117,15 +109,18 @@ async function getHomepageOpening() {
     }),
   )
   const { price, includedInPro } = getWeeklySponsorOffer(plans)
+  const featured = getFeaturedPartnerOffer(plans)
   return {
     currentWeek,
     traffic,
-    trending,
+    partnerRotationKey: now.toISOString().slice(0, 13),
+    partnerOffer: {
+      price: featured.price,
+      days: featured.standalone?.boostForDays,
+      includedInPro: Boolean(featured.pro),
+    },
     weeklySponsors,
     weeklyOffer: { price, includedInPro },
-    popularCategories: categories
-      .toSorted((a, b) => b.count - a.count)
-      .slice(0, 5),
   }
 }
 
@@ -283,49 +278,43 @@ function SponsorPlaceholder() {
     </section>
   )
 }
-async function HomepageHighlights() {
-  const { popularCategories, trending } = await readOpening()
+async function HomepageHighlights({ searchParams }: PageProps) {
+  const [{ week, currentWeek, items }, { partnerOffer, partnerRotationKey }] =
+    await Promise.all([readEdition(searchParams), readOpening()])
+  const isoWeek = getIsoWeekYearAndNumber(new Date(currentWeek))
+  const [previous, partners, leaderboard] = await Promise.all([
+    getPreviousEditionPreview(week),
+    getRotatingPartnerSpotlights(partnerRotationKey, {
+      slots: HOMEPAGE_FEATURED_PARTNER_SLOTS,
+      feature: HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
+    }),
+    getPeriodicLeaderboardByParams({ period: "week", ...isoWeek, limit: 3 }),
+  ])
   return (
-    <>
-      {" "}
-      {popularCategories.length > 0 && (
-        <section className="edition-categories">
-          <h2>Popular categories</h2>
-          <ul>
-            {popularCategories.map((c) => (
-              <li key={c.slug}>
-                <Link href={categoryPath(c.slug)}>
-                  <strong>{c.name}</strong>
-                  <span>{c.count.toLocaleString("en-US")} products</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link href={CATEGORIES_PATH}>All categories</Link>
-        </section>
-      )}
-      {trending.length > 0 && (
-        <section className="edition-trending">
-          <h2>Trending this week</h2>
-          {trending.map((p) => (
-            <Link key={p.slug} href={productPath(p.slug)}>
-              <EditionLogo product={p} size={32} />
-              <span>
-                <strong>{p.name}</strong>
-                <small>{p.category?.name}</small>
-              </span>
-            </Link>
-          ))}
-          <Link href={LEADERBOARD_PATH}>Leaderboard</Link>
-        </section>
-      )}
-    </>
+    <HomepageSidebar
+      pick={items.find((item) => item.isEditorPick)}
+      leaders={leaderboard?.products ?? []}
+      leaderboardHref={weeklyLeaderboardPath(isoWeek.year, isoWeek.week)}
+      previous={previous}
+      current={week === currentWeek}
+      partners={partners}
+      offer={partnerOffer}
+    />
   )
+}
+
+// Archive metadata depends on the requested week.
+async function EditionMetadataMarker() {
+  await connection()
+  return null
 }
 
 export default function HomePage({ searchParams }: PageProps) {
   return (
     <div data-homepage className="edition-home">
+      <Suspense fallback={null}>
+        <EditionMetadataMarker />
+      </Suspense>
       <CoreStructuredData
         scriptKeyPrefix="home"
         webPage={{ path: HOME_PATH, name: siteConfig.tagline }}
@@ -366,7 +355,7 @@ export default function HomePage({ searchParams }: PageProps) {
         highlights={
           <aside className="edition-right" aria-label="More to discover">
             <Suspense fallback={<span aria-hidden="true" />}>
-              <HomepageHighlights />
+              <HomepageHighlights searchParams={searchParams} />
             </Suspense>
           </aside>
         }

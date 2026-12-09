@@ -29,8 +29,14 @@ import {
   MEMBER_PRODUCTS_PATH,
   PRICING_PATH,
 } from "@/lib/routes"
-import { WEEKLY_SPONSOR_PLAN_SLUG } from "@/lib/constants"
-import { getWeeklySponsorOffer } from "@/lib/pricing/offer"
+import {
+  FEATURED_PARTNER_PLAN_SLUG,
+  isStandalonePlacementPlan,
+} from "@/lib/constants"
+import {
+  getFeaturedPartnerOffer,
+  getWeeklySponsorOffer,
+} from "@/lib/pricing/offer"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 import { BRAND_NAME } from "@/lib/brand"
 
@@ -117,7 +123,7 @@ function buildPricingStructuredData(plans: PricingSchemaPlan[]) {
       price: (discountedCents / 100).toFixed(2),
       priceCurrency: "USD",
       availability:
-        plan.slug === WEEKLY_SPONSOR_PLAN_SLUG && !plan.externalId
+        isStandalonePlacementPlan(plan.slug) && !plan.externalId
           ? "https://schema.org/OutOfStock"
           : "https://schema.org/InStock",
       itemOffered: { "@id": `${pricingUrl}#service` },
@@ -199,6 +205,7 @@ export default async function PricingPage() {
     price: weeklyPrice,
     includedInPro,
   } = getWeeklySponsorOffer(plans)
+  const featuredPartner = getFeaturedPartnerOffer(plans)
   const pricingStructuredData = buildPricingStructuredData(plans)
   const faqStructuredData = buildFaqStructuredData(
     PRICING_FAQS.map((faq) => ({ question: faq.question, answer: faq.answer })),
@@ -287,6 +294,59 @@ export default async function PricingPage() {
                   </p>
                 )}
               </div>
+            )}
+          </div>
+        </section>
+
+        <section
+          id={FEATURED_PARTNER_PLAN_SLUG}
+          className="mx-auto mt-5 max-w-6xl scroll-mt-20 px-4 sm:px-6"
+        >
+          <div className="rounded-xl border border-[#e4d5e7] bg-[#f9f2fa] p-6 text-[#49314d]">
+            <h2 className="text-xl font-bold tracking-tight">
+              Featured partner
+            </h2>
+            <p className="mt-1 text-sm">
+              Two partner spots rotate beside the homepage launch list.
+            </p>
+            {featuredPartner.standalone && (
+              <div className="mt-4">
+                <p>
+                  <strong>
+                    {featuredPartner.price} for{" "}
+                    {featuredPartner.standalone.boostForDays} days
+                  </strong>{" "}
+                  · One-time payment
+                </p>
+                {featuredPartner.standalone.externalId ? (
+                  <Link
+                    className="mt-3 inline-block rounded-lg bg-[#63456a] px-4 py-2 text-sm font-semibold text-white"
+                    href={`${MEMBER_PRODUCTS_PATH}?planId=${encodeURIComponent(featuredPartner.standalone.id)}`}
+                  >
+                    Choose a product
+                  </Link>
+                ) : (
+                  <p className="mt-1 text-sm">
+                    Standalone checkout coming soon.
+                  </p>
+                )}
+              </div>
+            )}
+            {featuredPartner.pro && (
+              <p className="mt-4 text-sm">
+                Included with an active Pro placement.
+                {featuredPartner.pro.externalId && (
+                  <>
+                    {" "}
+                    <Link
+                      className="font-semibold underline underline-offset-2"
+                      href={`${MEMBER_PRODUCTS_PATH}?planId=${encodeURIComponent(featuredPartner.pro.id)}`}
+                    >
+                      Choose a product for Pro
+                    </Link>
+                  </>
+                )}
+              </p>
             )}
           </div>
         </section>

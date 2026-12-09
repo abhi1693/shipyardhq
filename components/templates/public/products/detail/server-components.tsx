@@ -1,10 +1,13 @@
 import Link from "next/link"
-import { Rocket } from "lucide-react"
+import type { getCurrentWeeklyLead } from "@/lib/server/homepage/weekly-sponsors"
+import {
+  PRICING_PATH,
+  productPath,
+  sponsoredProductRedirectPath,
+} from "@/lib/routes"
 
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
-import ProductUpvoteBadge from "@/components/molecules/ProductUpvoteBadge"
 import { ProductCard } from "@/components/molecules/ProductCard"
-import { ProductCategoryPills } from "@/components/molecules/ProductCategoryPills"
 import { toProductCardItem } from "@/lib/products/card-item"
 import { getProductInterestSignalsMap } from "@/lib/server/analytics/productInterest"
 import { getPartnerSpotlightProducts } from "@/actions/public/products/featured"
@@ -15,32 +18,6 @@ import {
 } from "@/actions/public/products/actions"
 
 const SIMILAR_PRODUCTS_LIMIT = 3
-
-export function ProductUpvoteBadgeServer({
-  productSlug,
-  upvoteCount,
-  leaderboard,
-  variant,
-}: {
-  productSlug: string
-  upvoteCount: number
-  leaderboard?: {
-    rank: number | null
-    available: boolean
-  }
-  variant?: "card" | "inline"
-}) {
-  return (
-    <ProductUpvoteBadge
-      productSlug={productSlug}
-      count={upvoteCount}
-      initialUpvoted={false}
-      viewerSignedIn={false}
-      leaderboard={leaderboard}
-      variant={variant}
-    />
-  )
-}
 
 export async function SimilarProductsServer({
   productId,
@@ -74,6 +51,28 @@ export async function SimilarProductsServer({
 
   if (!similarProducts.length) return null
 
+  if (variant === "compact") {
+    return (
+      <div className="profile-related">
+        {similarProducts.map((item) => (
+          <Link key={item.id} href={productPath(item.slug)}>
+            <ProductLogoImage
+              src={item.logo}
+              name={item.name}
+              width={36}
+              height={36}
+              loading="lazy"
+            />
+            <span>
+              <strong>{item.name}</strong>
+              {item.tagline && <small>{item.tagline}</small>}
+            </span>
+          </Link>
+        ))}
+      </div>
+    )
+  }
+
   const interestMap = await getProductInterestSignalsMap({
     products: similarProducts.map((product) => ({
       id: product.id,
@@ -103,52 +102,6 @@ export async function SimilarProductsServer({
     }),
   )
 
-  if (variant === "compact") {
-    return (
-      <div className="space-y-3">
-        {cardItems.map((item) => (
-          <Link
-            key={item.id}
-            href={`/products/${item.slug}`}
-            className="group flex items-center gap-3 rounded-lg border border-transparent bg-white p-2 transition hover:border-border hover:bg-muted/30"
-          >
-            <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded bg-muted">
-              {item.logo ? (
-                <ProductLogoImage
-                  src={item.logo}
-                  name={item.name}
-                  width={48}
-                  height={48}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span className="text-sm font-semibold text-muted-foreground">
-                  {item.name.slice(0, 2)}
-                </span>
-              )}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-foreground group-hover:text-[#0051d5]">
-                {item.name}
-              </span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {item.tagline}
-              </span>
-              <ProductCategoryPills
-                categories={item.categories}
-                linkCategories={false}
-                className="mt-1 gap-1"
-                pillClassName="rounded border-0 bg-muted/60 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.04em] text-muted-foreground"
-              />
-            </span>
-          </Link>
-        ))}
-      </div>
-    )
-  }
-
   return (
     <section className="space-y-4">
       <h2 className="text-lg font-semibold text-foreground">
@@ -165,53 +118,46 @@ export async function SimilarProductsServer({
 
 export async function DetailPromotionSlot({
   currentProductSlug,
+  weeklyLead,
 }: {
   currentProductSlug: string
+  weeklyLead?: Awaited<ReturnType<typeof getCurrentWeeklyLead>>
 }) {
-  const products = await getPartnerSpotlightProducts(12)
+  const lead = weeklyLead?.slug === currentProductSlug ? null : weeklyLead
   const product =
-    products.find((item) => item.slug !== currentProductSlug) ??
-    products[0] ??
-    null
-
-  if (!product) return null
-  const tagline = product.tagline?.trim()
-
+    lead ??
+    (await getPartnerSpotlightProducts(12)).find(
+      (item) => item.slug !== currentProductSlug,
+    )
   return (
-    <section className="relative overflow-hidden rounded-xl bg-[#061d31] p-6 text-white">
-      <div className="absolute right-2 top-2 rounded border border-white/20 bg-white/10 px-2 py-0.5 text-[9px] font-bold uppercase">
-        Partner Spotlight
-      </div>
-      <div className="relative z-10">
-        <div className="mb-3 flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-white/10 text-[#c0ff00]">
-          {product.logo ? (
+    <section
+      className="profile-sponsor"
+      aria-label={lead || !product ? "Weekly sponsor" : "Partner spotlight"}
+    >
+      <h2>{lead || !product ? "Weekly sponsor" : "Partner spotlight"}</h2>
+      {product ? (
+        <a
+          href={sponsoredProductRedirectPath(product.slug)}
+          target="_blank"
+          rel="sponsored noopener noreferrer"
+        >
+          <strong>
             <ProductLogoImage
               src={product.logo}
               name={product.name}
-              width={36}
-              height={36}
+              width={32}
+              height={32}
               loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover"
             />
-          ) : (
-            <Rocket className="h-5 w-5" aria-hidden fill="currentColor" />
-          )}
-        </div>
-        <h2 className="mb-2 text-lg font-semibold">{product.name}</h2>
-        {tagline ? (
-          <p className="mb-4 text-sm text-[#b3c8e3]">{tagline}</p>
-        ) : null}
-        <a
-          href={`/r/sponsored/${product.slug}`}
-          target="_blank"
-          rel="noopener noreferrer sponsored"
-          className="inline-flex w-full items-center justify-center rounded bg-white px-4 py-2 text-xs font-semibold uppercase text-[#061d31] transition hover:bg-[#c0ff00]"
-        >
-          Learn more
+            {product.name}
+          </strong>
+          {product.tagline && <p>{product.tagline}</p>}
         </a>
-      </div>
-      <div className="absolute -bottom-8 -right-8 h-24 w-24 rounded-full bg-[#346cef]/30 blur-3xl" />
+      ) : (
+        <Link href={`${PRICING_PATH}#weekly-sponsor`}>
+          <strong>Sponsor this spot</strong>
+        </Link>
+      )}
     </section>
   )
 }

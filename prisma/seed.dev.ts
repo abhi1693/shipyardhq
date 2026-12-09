@@ -15,6 +15,7 @@ import {
 } from "@/lib/vendor/prisma/client"
 import type { PrismaClient } from "@/lib/vendor/prisma/client"
 import { generateVerificationTxtFromWebsite } from "@/lib/products/verification"
+import { CLOUDFLARE_ANALYTICS_DATASET } from "@/lib/server/analytics/cloudflareAnalytics"
 import {
   capDailyLeaderboardTraffic,
   scoreLeaderboardMetrics,
@@ -1085,6 +1086,11 @@ async function seedIngestionCoverage(
     AnalyticsIngestionJob.site_traffic_daily,
     AnalyticsIngestionJob.site_traffic_breakdowns,
   ]
+  const stats = json({
+    seeded: true,
+    days: 60,
+    dataset: CLOUDFLARE_ANALYTICS_DATASET,
+  })
 
   for (const job of jobs) {
     await prisma.analyticsIngestionRun.upsert({
@@ -1104,12 +1110,12 @@ async function seedIngestionCoverage(
         windowEnd,
         startedAt: windowStart,
         finishedAt: new Date(),
-        stats: json({ seeded: true, days: 60 }),
+        stats,
       },
       update: {
         status: AnalyticsIngestionStatus.completed,
         finishedAt: new Date(),
-        stats: json({ seeded: true, days: 60 }),
+        stats,
         error: null,
       },
     })

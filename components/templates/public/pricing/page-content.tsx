@@ -5,7 +5,7 @@ import { ButtonSkeleton } from "@/components/atoms/button.skeleton"
 import { Skeleton } from "@/components/atoms/skeleton"
 
 import { getPublicPlans } from "@/actions/public/plans/actions"
-import { WEEKLY_SPONSOR_PLAN_SLUG } from "@/lib/constants"
+import { isStandalonePlacementPlan } from "@/lib/constants"
 import { PricingTable } from "@/components/organisms/PricingTable"
 
 export const PRICING_FAQS = [
@@ -46,7 +46,7 @@ export async function PricingPlansList({
   cardVariant?: "default" | "placement"
 } = {}) {
   const plans = (await getPublicPlans()).filter(
-    (plan) => plan.slug !== WEEKLY_SPONSOR_PLAN_SLUG,
+    (plan) => !isStandalonePlacementPlan(plan.slug),
   )
   return plans.length ? (
     <PricingTable

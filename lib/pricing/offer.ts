@@ -1,4 +1,7 @@
 import {
+  FEATURED_PARTNER_PLAN_SLUG,
+  HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
+  isStandalonePlacementPlan,
   HERO_WEEKLY_SPOT_FEATURE_KEY,
   WEEKLY_SPONSOR_PLAN_SLUG,
 } from "@/lib/constants"
@@ -56,6 +59,9 @@ const FEATURE_COPY: Record<string, string[]> = {
     "Partner Spotlight eligibility in the sitewide bar and product, leaderboard & directory sponsor panels",
   ],
   homepageLaunch: ["Launch of the Day homepage slot eligibility"],
+  [HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY]: [
+    "Featured partner placement in the homepage sidebar",
+  ],
   [HERO_WEEKLY_SPOT_FEATURE_KEY]: [
     "Sponsor card above the homepage launch feed",
   ],
@@ -101,6 +107,30 @@ export function getWeeklySponsorOffer<T extends OfferPlan>(plans: T[]) {
   }
 }
 
+export function getFeaturedPartnerOffer<T extends OfferPlan>(plans: T[]) {
+  const eligible = plans.filter((p) =>
+    p.features.some(
+      (f) => f.enabled && f.key === HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
+    ),
+  )
+  const standalone = eligible.find(
+    (p) =>
+      p.slug === FEATURED_PARTNER_PLAN_SLUG &&
+      p.type === "one_time_price" &&
+      p.price > 0,
+  )
+  const pro =
+    eligible.find((p) => isProOfferPlan(p) && p.type === "one_time_price") ??
+    eligible.find(isProOfferPlan)
+  return {
+    standalone,
+    pro,
+    price: standalone
+      ? formatPricingOfferPrice(getDiscountedPriceCents(standalone))
+      : null,
+  }
+}
+
 function compareMiddlePlans(a: OfferPlan, b: OfferPlan) {
   const aFeatured = FEATURED_PLAN_PATTERN.test(`${a.name} ${a.slug ?? ""}`)
   const bFeatured = FEATURED_PLAN_PATTERN.test(`${b.name} ${b.slug ?? ""}`)
@@ -133,7 +163,7 @@ function chooseMiddlePlan(plans: OfferPlan[]) {
       (plan) =>
         !isFreeOfferPlan(plan) &&
         !isProOfferPlan(plan) &&
-        plan.slug !== WEEKLY_SPONSOR_PLAN_SLUG,
+        !isStandalonePlacementPlan(plan.slug),
     )
     .sort(compareMiddlePlans)[0]
 }
@@ -274,6 +304,13 @@ export function getPricingOfferPresentation(
           label: "Included in Shipyard’s product sitemap",
         },
       ],
+    }
+  }
+
+  if (plan.slug === FEATURED_PARTNER_PLAN_SLUG) {
+    return {
+      intro: "Included with Featured partner",
+      items: featureItemsForPlan(plan),
     }
   }
 

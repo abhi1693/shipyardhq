@@ -5,7 +5,7 @@ import {
   getPreviousAnalyticsReportingWindow,
 } from "@/lib/analytics/reportingWindow"
 import { Prisma } from "@/lib/vendor/prisma/client"
-import { applyCache } from "@/lib/cache"
+import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import { getActiveUserByClerkId } from "@/lib/server/userStatus"
 import {
   HOMEPAGE_FEED_PAGE_SIZE,
@@ -1499,6 +1499,38 @@ export async function getLaunchEdition(week: string) {
       },
     ]
   })
+}
+
+export async function getPreviousEditionPreview(week: string) {
+  "use cache"
+  applyCache([TAGS.homepage, TAGS.products, TAGS.categories], DEFAULT_TTL.fast)
+  const end = new Date(week)
+  const start = addUtcDaysDate(end, -7)
+  const products = await prisma.$queryRaw<
+    {
+      slug: string
+      name: string
+      logo: string
+      category: string
+      total: number
+    }[]
+  >`
+    SELECT p.slug, p.name, p.logo, c.name AS category, (count(*) OVER ())::int AS total
+    FROM "Product" p
+    JOIN "Category" c ON c.id = p."categoryId"
+    WHERE p.status = 'published'
+      AND COALESCE(p."publishedAt", p."createdAt") >= ${start}
+      AND COALESCE(p."publishedAt", p."createdAt") < ${end}
+    ORDER BY COALESCE(p."publishedAt", p."createdAt") DESC, p.id ASC
+    LIMIT 3
+  `
+  return products.length
+    ? {
+        week: start.toISOString().slice(0, 10),
+        count: products[0].total,
+        products,
+      }
+    : null
 }
 
 export async function getLatestLaunchDate(before = new Date()) {

@@ -31,7 +31,7 @@ import {
   TrendingUp,
 } from "lucide-react"
 import { getPublicPlans } from "@/actions/public/plans/actions"
-import { WEEKLY_SPONSOR_PLAN_SLUG } from "@/lib/constants"
+import { isStandalonePlacementPlan } from "@/lib/constants"
 // startPlanCheckoutAction and setProductPlanAction are used inside choosePlanAction
 import { hasPlanFeature } from "@/lib/features"
 import { resolveProductAnalyticsAccess } from "@/lib/server/analytics/productAnalytics"
@@ -157,7 +157,7 @@ export default async function ViewUserProductPage({
         : "one_time_price"
   const typeFilteredPlans = sortedPlans.filter(
     (plan) =>
-      plan.type === targetPlanType && plan.slug !== WEEKLY_SPONSOR_PLAN_SLUG,
+      plan.type === targetPlanType && !isStandalonePlacementPlan(plan.slug),
   )
   const upgradeCandidates = (() => {
     if (!isFreePlan) {

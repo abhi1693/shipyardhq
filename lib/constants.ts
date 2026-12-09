@@ -86,6 +86,16 @@ export const BACKLINK_PLAN_FEATURE_KEY = "backlink"
 export const HERO_WEEKLY_SPOT_FEATURE_KEY = "heroWeeklySpot"
 export const WEEKLY_SPONSOR_PLAN_SLUG = "weekly-sponsor"
 
+export const HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY = "homepageFeaturedPartner"
+export const HOMEPAGE_FEATURED_PARTNER_SLOTS = 2
+export const FEATURED_PARTNER_PLAN_SLUG = "featured-partner"
+
+export function isStandalonePlacementPlan(slug?: string) {
+  return (
+    slug === WEEKLY_SPONSOR_PLAN_SLUG || slug === FEATURED_PARTNER_PLAN_SLUG
+  )
+}
+
 export const PLAN_FEATURE_KEYS = [
   "analytics.basic",
   BACKLINK_PLAN_FEATURE_KEY,
@@ -97,6 +107,7 @@ export const PLAN_FEATURE_KEYS = [
   "partnerSpotlight",
   "homepageLaunch",
   HERO_WEEKLY_SPOT_FEATURE_KEY,
+  HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
 ] as const
 
 export type PlanFeatureKey = (typeof PLAN_FEATURE_KEYS)[number]

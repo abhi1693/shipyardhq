@@ -25,7 +25,7 @@ import {
   selectPricingOfferPlans,
 } from "@/lib/pricing/offer"
 import { cn } from "@/lib/utils"
-import { WEEKLY_SPONSOR_PLAN_SLUG } from "@/lib/constants"
+import { isStandalonePlacementPlan } from "@/lib/constants"
 
 type PlanType = PublicPlan["type"]
 type ProductUpgradeProductStatus = "draft" | "published" | "archived"
@@ -160,10 +160,9 @@ function planMetrics(
   return {
     score,
     reach: formatCompactCount(estimatedReach),
-    label:
-      plan.slug === WEEKLY_SPONSOR_PLAN_SLUG
-        ? "Weekly sponsorship"
-        : "Featured Injection",
+    label: isStandalonePlacementPlan(plan.slug)
+      ? plan.name
+      : "Featured Injection",
     features: offerFeatures,
   }
 }
@@ -259,7 +258,7 @@ export function ProductUpgradeProvisioning({
   )
   const pinnedPlans = plans.filter(
     (plan) =>
-      (pinnedPlanIds.has(plan.id) || plan.slug === WEEKLY_SPONSOR_PLAN_SLUG) &&
+      (pinnedPlanIds.has(plan.id) || isStandalonePlacementPlan(plan.slug)) &&
       ((plan.price || 0) === 0 || plan.type === effectiveSelectedType),
   )
   const visiblePlans =

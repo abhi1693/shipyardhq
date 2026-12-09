@@ -75,6 +75,13 @@ const FEATURES = [
     description: "Eligibility for the sponsored homepage launch slot",
   },
   {
+    key: "homepageFeaturedPartner",
+    name: "Homepage featured partner",
+    displayName: "Featured partner in the homepage sidebar",
+    description:
+      "Features your product beside the homepage launch list while the placement is active.",
+  },
+  {
     key: "heroWeeklySpot",
     name: "Weekly homepage sponsor spot",
     displayName: "Weekly homepage sponsor card",
