@@ -892,7 +892,7 @@
 }
 .edition-sidebar-partner {
   display: grid;
-  gap: 12px;
+  gap: 24px;
 }
 .edition-sidebar-partner .edition-sidebar-card {
   border-color: #e4d5e7;
