@@ -9,12 +9,12 @@ WORKDIR /app
 # creating and extracting its standalone build artifacts.
 # Patch npm's bundled dependencies separately from the application lockfile.
 RUN apk upgrade --no-cache \
-  && apk add --no-cache ca-certificates openssl tar \
+  && apk add --no-cache ca-certificates "busybox>=1.37.0-r32" "openssl>=3.5.10-r0" tar \
   && npm install --global npm@11.19.1 \
   && npm install --prefix /tmp/npm-security-patches \
     --no-save --ignore-scripts --package-lock=false \
-    brace-expansion@5.0.12 undici@6.29.1 http-cache-semantics@4.3.0 \
-  && for package in brace-expansion undici balanced-match http-cache-semantics; do \
+    brace-expansion@5.0.12 undici@6.29.1 http-cache-semantics@4.3.0 tar@8.1.5 \
+  && for package in brace-expansion undici balanced-match http-cache-semantics tar; do \
     rm -rf "/usr/local/lib/node_modules/npm/node_modules/$package" && \
     cp -a "/tmp/npm-security-patches/node_modules/$package" \
       "/usr/local/lib/node_modules/npm/node_modules/$package" || exit 1; \
