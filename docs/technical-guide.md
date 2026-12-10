@@ -46,16 +46,10 @@ the header, footer, and page to render independently of placement lookup.
 Existing Valkey caches, tag invalidation, and the disabled per-process cache
 remain in place.
 
-Next.js 16.5 enables Turbopack garbage collection by default and runs plugins in
-child processes. Shipyard enables lazy client dynamic imports and security
-upgrade reminders.
-
-The experimental native Rust React Compiler is available with
-`NEXT_RUST_REACT_COMPILER=1 npm run dev` or
-`NEXT_RUST_REACT_COMPILER=1 npm run build`. Enable it consistently in build
-environments when adopting it; omit the variable to roll back to normal
-compilation. Agent feedback and additional dependency roots are not enabled.
-No database migration is required for this upgrade.
+Development uses Turbopack's default compiler and dynamic import settings.
+Production builds generate SHA-256 integrity hashes for scripts and limit
+database-backed prerendering to two workers with two pages in flight per worker.
+Next.js security upgrade reminders are enabled.
 
 ## Requirements
 
