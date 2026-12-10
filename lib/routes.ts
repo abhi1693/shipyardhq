@@ -129,7 +129,6 @@ export const usecasePlatformPath = (useCaseSlug: string, platform: string) =>
 export const tagPath = (slug: string) => `${TAGS_PATH}/${slug}`
 export const toolPath = (slug: string) => `${TOOLS_PATH}/${slug}`
 export const productPath = (slug: string) => `/products/${slug}`
-export const productWebsiteRedirectPath = (slug: string) => `/r/${slug}`
 export const userPath = (id: string) => `${USERS_PATH}/${id}`
 
 export const verifiedCategoryPath = (categorySlug: string) =>

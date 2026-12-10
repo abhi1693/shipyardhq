@@ -17,25 +17,7 @@ import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
 import {
   buildActivePlacementPlanFilter,
   getPartnerSpotlightPlanIds,
-  getSponsoredProductsPlanIds,
 } from "@/lib/products/priority-plans"
-
-type SponsoredProduct = Prisma.ProductGetPayload<{
-  select: {
-    id: true
-    slug: true
-    name: true
-    tagline: true
-    logo: true
-    bannerImage: true
-  }
-}>
-
-export type SponsoredProductPlacement = {
-  id: string
-  product: SponsoredProduct
-  origin: "plan"
-}
 
 async function withFeaturedProductScores<T extends { product: { id: string } }>(
   entries: T[],
@@ -195,7 +177,7 @@ export async function getFeaturedByCategorySlug(
 }
 
 // Get published products whose assigned plan includes Partner Spotlight.
-type PartnerSpotlightProductResult = {
+type PartnerSpotlightProduct = {
   sponsoredWebsiteUrl?: string | null
   id: string
   slug: string
@@ -204,11 +186,9 @@ type PartnerSpotlightProductResult = {
   tagline: string | null
 }
 
-export type PartnerSpotlightProduct = PartnerSpotlightProductResult
-
 export async function getPartnerSpotlightProducts(
   limit = 100,
-): Promise<PartnerSpotlightProductResult[]> {
+): Promise<PartnerSpotlightProduct[]> {
   "use cache"
   applyCache(
     [
@@ -288,61 +268,4 @@ export async function getPartnerSpotlightProduct(
     if (aRank !== bRank) return aRank - bRank
     return a.name.localeCompare(b.name)
   })[0]
-}
-
-// Get products that have the sponsored placement plan feature enabled
-export async function getSponsoredProducts(limit = 12) {
-  "use cache"
-  applyCache(
-    [
-      TAGS.products,
-      TAGS.placement("sponsoredProducts"),
-      TAGS.planFeature("sponsoredProducts"),
-      TAGS.plans,
-    ],
-    DEFAULT_TTL.fast,
-  )
-
-  const effectiveLimit = Math.max(1, limit)
-  const now = new Date()
-  const sponsoredPlanIds = await getSponsoredProductsPlanIds()
-  if (!sponsoredPlanIds.length) {
-    return []
-  }
-
-  const products = await prisma.product.findMany({
-    where: {
-      AND: [
-        buildPublicDiscoveryProductWhere(),
-        buildActivePlacementPlanFilter(sponsoredPlanIds, now),
-      ],
-    },
-    orderBy: [
-      { planAssignedAt: { sort: "desc", nulls: "last" } },
-      { createdAt: "desc" },
-      { id: "asc" },
-    ],
-    take: effectiveLimit,
-    select: {
-      id: true,
-      slug: true,
-      name: true,
-      tagline: true,
-      logo: true,
-      bannerImage: true,
-    },
-  })
-
-  const placements: SponsoredProductPlacement[] = []
-
-  for (const product of products as SponsoredProduct[]) {
-    placements.push({
-      id: `plan:${product.id}`,
-      product,
-      origin: "plan",
-    })
-    if (placements.length >= effectiveLimit) break
-  }
-
-  return placements
 }

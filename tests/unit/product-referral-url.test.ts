@@ -4,9 +4,8 @@ import {
   productProfileWebsiteLink,
   productReferralUrl,
 } from "@/lib/products/referral-url"
-import { productWebsiteRedirectPath } from "@/lib/routes"
 
-describe("product card routes", () => {
+describe("product referral links", () => {
   it("preserves sponsored referral attribution, existing parameters and fragments", () => {
     const href = productReferralUrl(
       {
@@ -48,10 +47,4 @@ describe("product card routes", () => {
       expect(link.rel.split(" ").includes("sponsored")).toBe(sponsored)
     },
   )
-
-  it("exposes the direct product website redirect path", () => {
-    expect(productWebsiteRedirectPath("example-product")).toBe(
-      "/r/example-product",
-    )
-  })
 })

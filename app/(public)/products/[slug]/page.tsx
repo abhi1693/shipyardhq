@@ -1365,7 +1365,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 <ProductWebsiteLink
                   href={websiteHref}
                   productSlug={product.slug}
-                  trackWithBeacon
                   rel={websiteRel}
                   className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-white px-6 text-sm font-semibold text-foreground transition hover:bg-muted/60 sm:flex-none"
                 >

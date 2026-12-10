@@ -5,7 +5,6 @@ import type { ComponentProps, MouseEvent } from "react"
 export function ProductWebsiteLink({
   href,
   productSlug,
-  trackWithBeacon,
   rel,
   className,
   children,
@@ -15,15 +14,12 @@ export function ProductWebsiteLink({
 }: ComponentProps<"a"> & {
   href: string
   productSlug: string
-  trackWithBeacon: boolean
   rel: string
 }) {
-  const endpoint = trackWithBeacon
-    ? `/api/products/${encodeURIComponent(productSlug)}/website-click`
-    : undefined
+  const endpoint = `/api/products/${encodeURIComponent(productSlug)}/website-click`
 
   function trackWebsiteClick(event: MouseEvent<HTMLAnchorElement>) {
-    if (!endpoint || event.defaultPrevented) return
+    if (event.defaultPrevented) return
 
     // This activation is measured by JS. Let the browser use ping for
     // navigations that do not dispatch a click to this component.

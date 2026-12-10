@@ -21,7 +21,6 @@ export function ProductPlacementLink({
         {...props}
         href={product.sponsoredWebsiteUrl}
         productSlug={product.slug}
-        trackWithBeacon
         rel="noopener noreferrer sponsored"
       >
         {children}

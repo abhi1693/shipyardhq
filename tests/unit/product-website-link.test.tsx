@@ -27,7 +27,6 @@ describe("ProductWebsiteLink", () => {
       <ProductWebsiteLink
         href="https://example.com/product"
         productSlug="a b"
-        trackWithBeacon
         rel="noopener sponsored"
       >
         Visit website
@@ -57,7 +56,6 @@ describe("ProductWebsiteLink", () => {
         <ProductWebsiteLink
           href="https://example.com/product"
           productSlug="example-product"
-          trackWithBeacon
           rel="noopener noreferrer"
         >
           Visit website
@@ -104,7 +102,6 @@ describe("ProductWebsiteLink", () => {
         <ProductWebsiteLink
           href="https://example.com/product"
           productSlug="example-product"
-          trackWithBeacon
           rel="noopener sponsored"
         >
           Visit website
@@ -128,40 +125,5 @@ describe("ProductWebsiteLink", () => {
       "/api/products/example-product/website-click",
       { method: "POST", keepalive: true },
     )
-  })
-
-  it("lets redirect-based links rely on server-side measurement", () => {
-    const sendBeacon = vi.fn(() => true)
-    vi.stubGlobal(
-      "navigator",
-      Object.create(navigator, {
-        sendBeacon: { value: sendBeacon },
-      }),
-    )
-    container = document.createElement("div")
-    document.body.appendChild(container)
-    root = createRoot(container)
-
-    act(() => {
-      root?.render(
-        <ProductWebsiteLink
-          href="/r/example-product"
-          productSlug="example-product"
-          trackWithBeacon={false}
-          rel="noopener noreferrer"
-        >
-          Visit website
-        </ProductWebsiteLink>,
-      )
-    })
-
-    act(() => {
-      container
-        ?.querySelector("a")
-        ?.dispatchEvent(new MouseEvent("click", { bubbles: true }))
-    })
-
-    expect(container?.querySelector("a")).not.toHaveAttribute("ping")
-    expect(sendBeacon).not.toHaveBeenCalled()
   })
 })
