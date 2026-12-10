@@ -21,6 +21,7 @@ const publishedProductWhere: Prisma.ProductWhereInput =
 const PROFILE_PRODUCTS_PAGE_SIZE = 60
 const USER_PRODUCTS_PAGE_SIZE = 20
 const USER_PRODUCTS_MAX_PAGE_SIZE = 50
+export const MAKERS_DIRECTORY_PAGE_SIZE = 18
 const USERS_PAGE_SIZE = 20
 
 type PublicUserListItem = {
@@ -150,7 +151,7 @@ async function getUserProductsWithPaging(
     prisma.product.findMany({
       where,
       select: productCardSelect,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       skip,
       take: safePageSize,
     }),
@@ -248,7 +249,7 @@ async function getPublicUsersPageCached(
           },
         },
       },
-      orderBy: { products: { _count: "desc" } },
+      orderBy: [{ products: { _count: "desc" } }, { id: "asc" }],
       skip,
       take: safePageSize,
     }),
@@ -484,26 +485,6 @@ export async function getPublicUsersWithCounts(limit = 48) {
     },
     orderBy: { products: { _count: "desc" } },
     take: limit,
-  })
-}
-
-export async function getPublicUserMeta(id: string) {
-  "use cache"
-  applyCache([TAGS.users, TAGS.user(String(id))], DEFAULT_TTL.medium)
-
-  return prisma.user.findUnique({
-    where: { id },
-    select: {
-      firstName: true,
-      lastName: true,
-      _count: {
-        select: {
-          products: {
-            where: publishedProductWhere,
-          },
-        },
-      },
-    },
   })
 }
 

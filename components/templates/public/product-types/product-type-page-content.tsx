@@ -1,3 +1,5 @@
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
+import { directoryPath } from "@/lib/directory-url"
 import { notFound } from "next/navigation"
 import { Boxes } from "lucide-react"
 
@@ -11,7 +13,11 @@ import {
   getProductTypeMeta,
   type ProductTypeSlug,
 } from "@/lib/product-types/models"
-import { PSEO_PRODUCT_SLICE_PAGE_SIZE } from "@/lib/pseo/product-slices"
+import {
+  parsePseoSearchParams,
+  type PseoSearchParams,
+  PSEO_PRODUCT_SLICE_PAGE_SIZE,
+} from "@/lib/pseo/product-slices"
 import { getProductTypePagePayload } from "@/lib/product-types/page-cache"
 import {
   BROWSE_PATH,
@@ -23,31 +29,29 @@ import {
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { pluralize } from "@/lib/pluralize"
 
-const DEFAULT_FILTERS = {
-  sort: "new" as const,
-  page: 1,
-  verified: false,
-}
-
 export async function ProductTypePageContent({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<PseoSearchParams>
   params: Promise<{ productType: ProductTypeSlug | string }>
 }) {
   const { productType } = await params
   const productTypeMeta = getProductTypeMeta(productType)
   if (!productTypeMeta) return notFound()
 
+  const parsed = parsePseoSearchParams(await searchParams)
   const [payload, taxonomySponsors] = await Promise.all([
-    getProductTypePagePayload(productTypeMeta.slug, DEFAULT_FILTERS),
+    getProductTypePagePayload(productTypeMeta.slug, parsed),
     getTaxonomySponsorProducts(),
   ])
-  if (!payload) return notFound()
+  if (!payload || (parsed.page > 1 && !payload.products.length))
+    return notFound()
 
   const baseUrl = (
     process.env.NEXT_PUBLIC_APP_URL || "https://shipyardhq.dev"
   ).replace(/\/$/, "")
-  const pagePath = productTypePath(productTypeMeta.slug)
+  const pagePath = directoryPath(productTypePath(productTypeMeta.slug), parsed)
   const resultCount = payload.total
   const referenceDateIso = resolveTaxonomyReferenceDateIso(payload.products)
 
@@ -93,17 +97,28 @@ export async function ProductTypePageContent({
         },
       ]}
       feed={
-        <TaxonomyProductGridFeed
-          products={payload.products}
-          hasMore={payload.hasMore}
-          initialPage={2}
-          pageSize={PSEO_PRODUCT_SLICE_PAGE_SIZE}
-          referenceDateIso={referenceDateIso}
-          searchParams={{
-            productType: productTypeMeta.slug,
-          }}
-          emptyTitle={`No ${productTypeMeta.label.toLowerCase()} launches yet`}
-        />
+        <>
+          <TaxonomyProductGridFeed
+            key={pagePath}
+            products={payload.products}
+            hasMore={payload.hasMore}
+            initialPage={parsed.page + 1}
+            pageSize={PSEO_PRODUCT_SLICE_PAGE_SIZE}
+            referenceDateIso={referenceDateIso}
+            searchParams={{
+              sort: parsed.sort,
+              q: parsed.query,
+              verified: parsed.verified,
+              productType: productTypeMeta.slug,
+            }}
+            emptyTitle={`No ${productTypeMeta.label.toLowerCase()} launches yet`}
+          />
+          <DirectoryPagination
+            path={pagePath}
+            page={parsed.page}
+            hasMore={payload.hasMore}
+          />
+        </>
       }
       feedTestId="product-type-feed-section"
       structuredData={

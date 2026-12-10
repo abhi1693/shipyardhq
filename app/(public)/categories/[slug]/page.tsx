@@ -1,15 +1,16 @@
+import { notFound } from "next/navigation"
+import { directoryPath, directoryPageNumber } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { JsonLdScript } from "next-seo"
 
 import { CategoryDetailPageContent } from "@/components/templates/public/categories/detail/page-content"
 import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
-import { getCategoryMeta } from "@/actions/public/categories/actions"
 import { buildMetaDescription, buildPageMetadata } from "@/lib/metadata"
 import {
-  pseoCanonicalForTotal,
-  pseoRobotsForTotal,
-} from "@/lib/pseo/product-slices"
+  canonicalForInventoryCount,
+  robotsForInventoryCount,
+} from "@/lib/seo/indexing"
 import {
   getCategoryDetailPayload,
   getCategoryStaticParams,
@@ -20,18 +21,18 @@ import { pluralize } from "@/lib/pluralize"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 
-export async function generateStaticParams() {
-  return getCategoryStaticParams()
-}
+export const generateStaticParams = getCategoryStaticParams
 
 export async function generateMetadata(
   props: Parameters<typeof CategoryDetailPageContent>[0],
 ): Promise<Metadata> {
   const { slug } = await props.params
-  const category = await getCategoryMeta(slug)
-  if (!category) return {}
-
-  const productCount = category._count.products
+  const page = directoryPageNumber((await props.searchParams).page)
+  const payload = await getCategoryDetailPayload(slug, page)
+  if (!payload || (page > 1 && !payload.productsPage.products.length))
+    notFound()
+  const { category } = payload
+  const productCount = payload.productsPage.total
   const fallbackDescription = `Explore ${productCount.toLocaleString("en-US")} ${pluralize(
     productCount,
     "product",
@@ -47,11 +48,11 @@ export async function generateMetadata(
         : fallbackDescription,
       fallbackDescription,
     ) ?? fallbackDescription
-  const canonical = pseoCanonicalForTotal(
-    categoryPath(slug),
-    CATEGORIES_PATH,
+  const canonical = canonicalForInventoryCount({
+    canonical: directoryPath(categoryPath(slug), { page }),
+    parent: CATEGORIES_PATH,
     productCount,
-  )
+  })
 
   const metadata = buildPageMetadata({
     title: category.name,
@@ -69,17 +70,16 @@ export async function generateMetadata(
 
   return {
     ...metadata,
-    robots: pseoRobotsForTotal(productCount),
+    robots: robotsForInventoryCount(productCount),
   }
 }
 
 export default function CategoryPage(
   props: Parameters<typeof CategoryDetailPageContent>[0],
 ) {
-  const paramsPromise = props.params
   return (
     <Suspense fallback={<TaxonomyDetailSkeleton />}>
-      <CategoryStructuredData params={paramsPromise} />
+      <CategoryStructuredData {...props} />
       <CategoryDetailPageContent {...props} />
     </Suspense>
   )
@@ -87,14 +87,14 @@ export default function CategoryPage(
 
 async function CategoryStructuredData({
   params,
-}: {
-  params: Promise<{ slug: string }>
-}) {
+  searchParams,
+}: Parameters<typeof CategoryDetailPageContent>[0]) {
   const { slug } = await params
-  const payload = await getCategoryDetailPayload(slug)
+  const page = directoryPageNumber((await searchParams).page)
+  const payload = await getCategoryDetailPayload(slug, page)
   if (!payload) return null
 
-  const path = categoryPath(slug)
+  const path = directoryPath(categoryPath(slug), { page })
   const siteUrl = resolveSiteUrl()
   const pageUrl = `${siteUrl}${path}`
   const categoryName = payload.category.name || "Category"
@@ -119,7 +119,7 @@ async function CategoryStructuredData({
       .map((product, index) =>
         buildProductListItem({
           product,
-          position: index + 1,
+          position: (page - 1) * payload.productsPage.pageSize + index + 1,
           siteUrl,
           categoryName,
         }),

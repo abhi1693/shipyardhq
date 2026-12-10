@@ -55,15 +55,21 @@ export function getSitemapShardEntries({
   const normalizedBase = base.replace(/\/+$/, "")
   const normalizedRoute = route.replace(/^\/+|\/+$/g, "")
 
-  return Array.from({ length: getSitemapShardCount(total) }, (_, index) => ({
-    loc: `${normalizedBase}/${normalizedRoute}/${index + 1}.xml`,
-    lastmod,
+  const count = getSitemapShardCount(total)
+  return Array.from({ length: count }, (_, index) => ({
+    loc: `${normalizedBase}/${normalizedRoute}-${index + 1}.xml`,
+    lastmod: count === 1 ? lastmod : undefined,
   }))
 }
 
 export function parseSitemapShardIndex(value: string) {
   const page = Number(value)
-  if (!Number.isInteger(page) || page < 1) return null
+  if (
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    (page - 1) * SITEMAP_CHUNK_SIZE > 2_147_483_647
+  )
+    return null
   return page
 }
 

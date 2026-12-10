@@ -1,3 +1,4 @@
+import { GET as getMainSitemap } from "@/app/(sitemaps)/sitemap-main.xml/route"
 import { describe, expect, it, vi } from "vitest"
 
 const sitemapDataMocks = vi.hoisted(() => ({
@@ -15,8 +16,24 @@ const sitemapDataMocks = vi.hoisted(() => ({
   }),
 }))
 
+vi.mock("@/lib/server/directory-sitemap", () => ({
+  getDirectorySitemapCount: vi.fn().mockResolvedValue(24),
+}))
+
+vi.mock("next/server", () => ({ connection: vi.fn() }))
+
+vi.mock("@/lib/prisma", () => ({ default: {} }))
+
 vi.mock("@/lib/server/sitemap-data", () => ({
   getProductSitemapStats: sitemapDataMocks.getProductSitemapStats,
+  getMainSitemapData: vi.fn().mockResolvedValue({
+    categories: [],
+    useCases: [],
+    platforms: ["ios"],
+    pricingModels: ["free"],
+    productTypes: ["saas"],
+  }),
+  getMakerSitemapCount: vi.fn().mockResolvedValue(25),
   getAlternativeSitemapStats: sitemapDataMocks.getAlternativeSitemapStats,
 }))
 
@@ -38,9 +55,19 @@ import {
   urlsetXml,
 } from "@/lib/sitemap"
 import { PUBLIC_CONTENT_CACHE_CONTROL } from "@/lib/public-cache"
-import { FREE_SEO_TOOLS, freeToolPath } from "@/lib/tools/catalog"
+import { FREE_SEO_TOOLS } from "@/lib/tools/catalog"
+import { toolPath } from "@/lib/routes"
 
 describe("sitemap utilities", () => {
+  it("lists populated public directories and omits member and sign-in URLs", async () => {
+    const xml = await (await getMainSitemap()).text()
+    expect(xml).toContain("/platforms/ios</loc>")
+    expect(xml).toContain("/pricing/free</loc>")
+    expect(xml).toContain("/product-types/saas</loc>")
+    expect(xml).not.toContain("/platforms/windows</loc>")
+    expect(xml).not.toContain("/pricing/custom</loc>")
+    expect(xml).not.toMatch(/<loc>[^<]*\/(?:member|login|register)(?:[/?<])/)
+  })
   it("escapes XML-sensitive values", () => {
     expect(escapeXml(`https://example.com/a?x=1&name="A < B"`)).toBe(
       "https://example.com/a?x=1&amp;name=&quot;A &lt; B&quot;",
@@ -64,12 +91,12 @@ describe("sitemap utilities", () => {
       }),
     ).toEqual([
       {
-        loc: "https://example.com/sitemap-products/1.xml",
-        lastmod: "2026-07-22T00:00:00.000Z",
+        loc: "https://example.com/sitemap-products-1.xml",
+        lastmod: undefined,
       },
       {
-        loc: "https://example.com/sitemap-products/2.xml",
-        lastmod: "2026-07-22T00:00:00.000Z",
+        loc: "https://example.com/sitemap-products-2.xml",
+        lastmod: undefined,
       },
     ])
   })
@@ -129,7 +156,7 @@ describe("sitemap utilities", () => {
     expect(toolsXml).toContain(`<loc>${base}/tools</loc>`)
 
     for (const tool of FREE_SEO_TOOLS) {
-      expect(toolsXml).toContain(`<loc>${base}${freeToolPath(tool.slug)}</loc>`)
+      expect(toolsXml).toContain(`<loc>${base}${toolPath(tool.slug)}</loc>`)
     }
   })
 
@@ -137,11 +164,13 @@ describe("sitemap utilities", () => {
     const indexXml = await (await getSitemapIndex()).text()
     const base = resolveSiteUrl()
 
-    expect(indexXml).toContain(`<loc>${base}/sitemap-products/1.xml</loc>`)
-    expect(indexXml).toContain(`<loc>${base}/sitemap-products/2.xml</loc>`)
-    expect(indexXml).toContain(`<loc>${base}/sitemap-alternatives/1.xml</loc>`)
-    expect(indexXml).toContain(`<loc>${base}/sitemap-tags/1.xml</loc>`)
-    expect(indexXml).toContain(`<loc>${base}/sitemap-tags/2.xml</loc>`)
+    expect(indexXml).toContain(`<loc>${base}/sitemap-directories-1.xml</loc>`)
+    expect(indexXml).toContain(`<loc>${base}/sitemap-makers-1.xml</loc>`)
+    expect(indexXml).toContain(`<loc>${base}/sitemap-products-1.xml</loc>`)
+    expect(indexXml).toContain(`<loc>${base}/sitemap-products-2.xml</loc>`)
+    expect(indexXml).toContain(`<loc>${base}/sitemap-alternatives-1.xml</loc>`)
+    expect(indexXml).toContain(`<loc>${base}/sitemap-tags-1.xml</loc>`)
+    expect(indexXml).toContain(`<loc>${base}/sitemap-tags-2.xml</loc>`)
 
     expect(indexXml).not.toContain(`<loc>${base}/sitemap-products.xml</loc>`)
     expect(indexXml).not.toContain(

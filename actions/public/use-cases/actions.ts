@@ -8,8 +8,8 @@ import {
   buildPublicDiscoverySqlFilter,
 } from "@/lib/products/public-discovery"
 import {
-  buildPriorityPlanFilter,
-  buildRegularPlanFilter,
+  buildActivePlacementPlanFilter,
+  buildRegularPlacementPlanFilter,
   getPriorityPlacementPlanIds,
 } from "@/lib/products/priority-plans"
 import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
@@ -54,6 +54,7 @@ export type UseCaseCategoriesWithCounts = {
   productCount: number
 }
 
+export const USE_CASE_DETAIL_INITIAL_PAGE_SIZE = 6
 export const USE_CASE_PRODUCTS_PAGE_SIZE = 12
 const USE_CASE_HIGHLIGHTS_DEFAULT_LIMIT = 6
 const USE_CASE_HIGHLIGHTS_MAX_LIMIT = 12
@@ -362,11 +363,11 @@ export async function getPublicUseCaseProductsPage(
   const priorityPlanIds = await getPriorityPlacementPlanIds()
 
   const priorityWhere: Prisma.ProductWhereInput = {
-    AND: [baseWhere, buildPriorityPlanFilter(priorityPlanIds, now)],
+    AND: [baseWhere, buildActivePlacementPlanFilter(priorityPlanIds, now)],
   }
 
   const regularWhere: Prisma.ProductWhereInput = {
-    AND: [baseWhere, buildRegularPlanFilter(priorityPlanIds, now)],
+    AND: [baseWhere, buildRegularPlacementPlanFilter(priorityPlanIds, now)],
   }
 
   const [totalPriority, totalRegular] = priorityPlanIds.length
@@ -397,7 +398,7 @@ export async function getPublicUseCaseProductsPage(
     priorityTake
       ? prisma.product.findMany({
           where: priorityWhere,
-          orderBy,
+          orderBy: [orderBy, { id: "asc" }],
           skip: prioritySkip,
           take: priorityTake,
           select: useCaseProductSelect,
@@ -406,7 +407,7 @@ export async function getPublicUseCaseProductsPage(
     regularTake
       ? prisma.product.findMany({
           where: regularWhere,
-          orderBy,
+          orderBy: [orderBy, { id: "asc" }],
           skip: regularSkip,
           take: regularTake,
           select: useCaseProductSelect,

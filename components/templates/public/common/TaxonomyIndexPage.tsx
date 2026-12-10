@@ -37,6 +37,7 @@ type TaxonomyIndexPageProps = {
   quickLinksTitle?: string
   emptyTitle?: string
   emptyDescription?: string
+  pagination?: ReactNode
   structuredData?: ReactNode
   carbonPathname: string
   directoryAccessory?: "sparkline" | "icon" | "none"
@@ -287,6 +288,7 @@ export function TaxonomyIndexPage({
   emptyTitle = "Nothing to show yet",
   emptyDescription = "Once matching products are published, this directory will populate automatically.",
   structuredData,
+  pagination,
   carbonPathname,
   directoryAccessory = "sparkline",
 }: TaxonomyIndexPageProps) {
@@ -376,6 +378,7 @@ export function TaxonomyIndexPage({
                   </p>
                 </div>
               )}
+              {pagination}
             </section>
           </div>
 

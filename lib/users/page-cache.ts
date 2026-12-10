@@ -43,6 +43,7 @@ const FOCUS_CATEGORY_LIMIT = 4
 
 export async function getUserProfilePayload(
   id: string,
+  page = 1,
 ): Promise<UserProfilePayload | null> {
   "use cache"
   applyCache(
@@ -106,7 +107,7 @@ export async function getUserProfilePayload(
           AND p."status" = 'published'
           ${buildPublicDiscoverySqlFilter("p")}
       `,
-    getUserProductsPage({ userId: profile.id }),
+    getUserProductsPage({ userId: profile.id, page }),
   ])
 
   const totalUpvotes = upvoteAggregate._sum.upvotes ?? 0

@@ -42,16 +42,6 @@ export async function resolveVoteState(
   }
 }
 
-export async function toggleVoteState({
-  productId,
-  userId,
-}: {
-  productId: string
-  userId: string
-}): Promise<VoteMutationResult> {
-  return mutateVote({ productId, userId })
-}
-
 function scheduleEvent<K extends keyof AppEvents>(
   event: K,
   payload: AppEvents[K],
@@ -63,7 +53,7 @@ function scheduleEvent<K extends keyof AppEvents>(
   })
 }
 
-async function mutateVote({
+export async function toggleVoteState({
   productId,
   userId,
 }: {

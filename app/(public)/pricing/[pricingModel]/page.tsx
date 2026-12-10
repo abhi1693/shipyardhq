@@ -1,3 +1,6 @@
+import { notFound } from "next/navigation"
+import { directoryPath } from "@/lib/directory-url"
+import { parsePseoSearchParams } from "@/lib/pseo/product-slices"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
@@ -9,47 +12,43 @@ import {
 import { getPricingModelMeta } from "@/lib/pricing/models"
 import { buildPageMetadata } from "@/lib/metadata"
 import {
-  pseoCanonicalForTotal,
-  pseoRobotsForTotal,
-} from "@/lib/pseo/product-slices"
+  canonicalForInventoryCount,
+  robotsForInventoryCount,
+} from "@/lib/seo/indexing"
 import { PRICING_PATH, pricingModelPath } from "@/lib/routes"
 import { pluralize } from "@/lib/pluralize"
 
-export function generateStaticParams() {
-  return getPricingModelStaticParams()
-}
+export const generateStaticParams = getPricingModelStaticParams
 
 export async function generateMetadata(
   props: Parameters<typeof PricingModelPageContent>[0],
 ): Promise<Metadata> {
   const { pricingModel } = await props.params
   const meta = getPricingModelMeta(pricingModel)
-  if (!meta) return {}
+  if (!meta) notFound()
 
-  const payload = await getPricingModelPagePayload(meta.slug, {
-    sort: "new",
-    page: 1,
-    verified: false,
-  })
+  const parsed = parsePseoSearchParams(await props.searchParams)
+  const payload = await getPricingModelPagePayload(meta.slug, parsed)
 
   const description = payload?.total
     ? `${payload.total} ${meta.label.toLowerCase()} ${pluralize(payload.total, "product")} to explore. ${meta.description}`
     : meta.description
 
+  if (parsed.page > 1 && !payload?.products.length) notFound()
   const metadata = buildPageMetadata({
     title: `${meta.label} pricing products`,
     description,
     section: "Pricing",
-    canonical: pseoCanonicalForTotal(
-      pricingModelPath(meta.slug),
-      PRICING_PATH,
-      payload?.total ?? 0,
-    ),
+    canonical: canonicalForInventoryCount({
+      canonical: directoryPath(pricingModelPath(meta.slug), parsed),
+      parent: PRICING_PATH,
+      productCount: payload?.total ?? 0,
+    }),
   })
 
   return {
     ...metadata,
-    robots: pseoRobotsForTotal(payload?.total ?? 0),
+    robots: robotsForInventoryCount(payload?.products.length ?? 0),
   }
 }
 

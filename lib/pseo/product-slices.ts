@@ -1,26 +1,15 @@
-import type { Metadata } from "next"
-
+import { notFound } from "next/navigation"
+import { directoryPageNumber } from "@/lib/directory-url"
 import { getBrowseProducts } from "@/actions/public/browse/actions"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
-import {
-  MIN_INDEXABLE_PRODUCTS,
-  NOINDEX_FOLLOW_ROBOTS,
-  canonicalForInventoryCount,
-  robotsForInventoryCount,
-} from "@/lib/seo/indexing"
 import type {
   Platform,
   PricingModel,
   ProductType,
 } from "@/lib/vendor/prisma/client"
-import { getPlatformMeta } from "@/lib/platforms/config"
-import { pricingModelValueFromSlug } from "@/lib/pricing/models"
-import { productTypeValueFromSlug } from "@/lib/product-types/models"
 import { buildFaqStructuredData, type FaqEntryInput } from "@/lib/seo/faq"
 
-export const PSEO_MIN_INDEXABLE_PRODUCTS = MIN_INDEXABLE_PRODUCTS
-export const PSEO_INTERSECTION_ROBOTS = NOINDEX_FOLLOW_ROBOTS
 export const PSEO_PRODUCT_SLICE_PAGE_SIZE = 12
 
 export type PseoSort = "new" | "trending" | "votes" | "az"
@@ -73,44 +62,15 @@ const isSort = (value?: string): PseoSort =>
 export const parsePseoSearchParams = (
   params: PseoSearchParams,
 ): ParsedPseoSearchParams => {
-  const page = Number.parseInt(resolveSingle(params.page) ?? "1", 10)
   const queryRaw = resolveSingle(params.q)
 
   return {
     sort: isSort(resolveSingle(params.sort)),
-    page: Number.isFinite(page) && page > 0 ? page : 1,
+    page: directoryPageNumber(params.page),
     verified: resolveSingle(params.verified) === "true",
     query: queryRaw?.trim() ? queryRaw.trim() : undefined,
   }
 }
-
-export const buildPseoSearchParams = (params: PseoSearchParams) => {
-  const search = new URLSearchParams()
-  for (const [key, value] of Object.entries(params)) {
-    if (Array.isArray(value)) {
-      value.forEach((entry) => {
-        if (entry) search.append(key, entry)
-      })
-    } else if (value) {
-      search.set(key, value)
-    }
-  }
-  return search
-}
-
-export const pseoRobotsForTotal = (total: number): Metadata["robots"] =>
-  robotsForInventoryCount(total)
-
-export const pseoCanonicalForTotal = (
-  canonical: string,
-  parent: string,
-  total: number,
-) =>
-  canonicalForInventoryCount({
-    canonical,
-    parent,
-    productCount: total,
-  })
 
 export async function getProductSlicePayload({
   filters,
@@ -148,38 +108,14 @@ export async function getProductSlicePayload({
     query: parsed.query,
   })
 
+  if (parsed.page > 1 && !result.products.length) notFound()
+
   return {
     products: result.products,
     hasMore: result.hasMore,
     total: result.total ?? result.products.length,
   }
 }
-
-export const getProductSliceTotal = async (filters: ProductSliceFilters) => {
-  const payload = await getProductSlicePayload({
-    filters,
-    parsed: {
-      sort: "new",
-      page: 1,
-      verified: Boolean(filters.verified),
-    },
-    pageSize: 1,
-  })
-
-  return payload.total
-}
-
-export const platformSlugFromMaybe = (value?: string | null) =>
-  getPlatformMeta(value)?.slug
-
-export const platformValueFromMaybe = (value?: string | null) =>
-  getPlatformMeta(value)?.value
-
-export const pricingValueFromMaybe = (value?: string | null) =>
-  pricingModelValueFromSlug(value)
-
-export const productTypeValueFromMaybe = (value?: string | null) =>
-  productTypeValueFromSlug(value)
 
 export function buildDirectoryFaq({
   title,

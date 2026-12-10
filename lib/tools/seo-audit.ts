@@ -103,10 +103,6 @@ function link(html: string, rel: string) {
   return ""
 }
 
-function addFinding(findings: AuditFinding[], finding: AuditFinding) {
-  findings.push(finding)
-}
-
 export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
   const { html } = input
   const title = firstContent(html, /<title\b[^>]*>([\s\S]*?)<\/title>/i)
@@ -181,14 +177,14 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
   const favicon = Boolean(link(html, "icon") || link(html, "shortcut"))
   const findings: AuditFinding[] = []
 
-  addFinding(findings, {
+  findings.push({
     id: "status",
     label: "Successful HTTP response",
     tone: input.status >= 200 && input.status < 300 ? "pass" : "error",
     evidence: `Server returned HTTP ${input.status}.`,
     recommendation: "Serve the canonical page with a successful 2xx response.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "https",
     label: "HTTPS",
     tone: baseUrl.protocol === "https:" ? "pass" : "error",
@@ -198,14 +194,14 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
         : "The final URL is not encrypted.",
     recommendation: "Redirect HTTP to the canonical HTTPS URL.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "title",
     label: "Page title",
     tone: title ? "pass" : "error",
     evidence: title || "No title element was found.",
     recommendation: "Add one descriptive title element.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "title-length",
     label: "Title length",
     tone: title.length >= 30 && title.length <= 60 ? "pass" : "warning",
@@ -213,7 +209,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
     recommendation:
       "Make the title concise and specific; search engines may still rewrite it.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "description",
     label: "Meta description",
     tone: description ? "pass" : "error",
@@ -221,7 +217,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
     recommendation:
       "Add a page-specific summary for search and sharing systems.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "description-length",
     label: "Description length",
     tone:
@@ -232,7 +228,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
     recommendation:
       "Communicate the page's purpose and outcome without filler.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "canonical",
     label: "Canonical URL",
     tone: canonical ? "pass" : "warning",
@@ -240,21 +236,21 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
     recommendation:
       "Declare the preferred absolute URL when duplicate variants may exist.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "indexing",
     label: "Indexing directive",
     tone: robots.includes("noindex") ? "error" : "pass",
     evidence: robots || "No restrictive meta robots directive found.",
     recommendation: "Remove noindex from pages intended for search.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "viewport",
     label: "Mobile viewport",
     tone: viewport ? "pass" : "error",
     evidence: viewport || "No viewport metadata found.",
     recommendation: "Add width=device-width and an initial scale.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "charset",
     label: "Character encoding",
     tone: charset ? "pass" : "warning",
@@ -263,7 +259,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
       : "No early charset declaration was detected.",
     recommendation: "Declare UTF-8 near the beginning of the document head.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "h1",
     label: "Primary heading",
     tone: h1.length === 1 ? "pass" : h1.length === 0 ? "error" : "warning",
@@ -272,7 +268,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
       : "No H1 was found.",
     recommendation: "Use one clear primary heading for the page's main topic.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "heading-order",
     label: "Heading hierarchy",
     tone: skippedHeading ? "warning" : "pass",
@@ -281,7 +277,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
       : `${headingLevels.length} headings follow a non-skipping sequence.`,
     recommendation: "Nest section headings in a logical outline.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "content",
     label: "Substantive visible text",
     tone: words >= 200 ? "pass" : "warning",
@@ -289,21 +285,21 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
     recommendation:
       "Answer the page's search intent completely; do not add words only to hit a target.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "links",
     label: "Crawlable links",
     tone: classifiedLinks.length ? "pass" : "warning",
     evidence: `${classifiedLinks.length} HTTP links: ${internal} internal and ${external} external.`,
     recommendation: "Connect the page to relevant crawlable destinations.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "internal-links",
     label: "Internal linking",
     tone: internal ? "pass" : "warning",
     evidence: `${internal} internal link${internal === 1 ? "" : "s"} found.`,
     recommendation: "Add useful links to related pages and next steps.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "image-alt",
     label: "Image alternatives",
     tone: missingAlt === 0 ? "pass" : "error",
@@ -311,7 +307,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
     recommendation:
       "Add meaningful alt text or an empty alt attribute for decorative images.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "lazy-images",
     label: "Image lazy loading",
     tone: imageTags.length <= 1 || lazyImages > 0 ? "pass" : "warning",
@@ -319,7 +315,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
     recommendation:
       "Lazy-load below-the-fold images, but keep the likely hero image eager.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "open-graph",
     label: "Open Graph basics",
     tone: ogTitle && ogDescription && ogImage ? "pass" : "warning",
@@ -327,7 +323,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
     recommendation:
       "Provide a specific title, description, and absolute image URL for shared links.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "twitter",
     label: "X card metadata",
     tone: twitterCard ? "pass" : "warning",
@@ -335,7 +331,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
     recommendation:
       "Declare a card type; Open Graph values can provide the remaining fallback fields.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "schema",
     label: "Structured data",
     tone: validSchema ? "pass" : schemaTags.length ? "error" : "warning",
@@ -343,14 +339,14 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
     recommendation:
       "Add truthful JSON-LD that matches visible page content and validate it after deployment.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "language",
     label: "Document language",
     tone: lang ? "pass" : "warning",
     evidence: lang || "The html element has no lang attribute.",
     recommendation: "Declare the page's primary language on the html element.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "hreflang",
     label: "Language alternates",
     tone: hreflang ? "pass" : "warning",
@@ -360,7 +356,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
     recommendation:
       "Only add reciprocal hreflang when localized alternatives exist.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "doctype",
     label: "HTML doctype",
     tone: /^\s*<!doctype html>/i.test(html) ? "pass" : "warning",
@@ -369,7 +365,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
       : "HTML5 doctype not detected.",
     recommendation: "Begin the response with <!doctype html>.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "favicon",
     label: "Site icon",
     tone: favicon ? "pass" : "warning",
@@ -379,7 +375,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
     recommendation:
       "Provide a recognizable site icon for browser and bookmark contexts.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "url-length",
     label: "Readable URL length",
     tone: input.finalUrl.length <= 100 ? "pass" : "warning",
@@ -387,7 +383,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
     recommendation:
       "Prefer concise, durable paths without unnecessary parameters.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "url-format",
     label: "URL formatting",
     tone: /[_\s]/.test(baseUrl.pathname) ? "warning" : "pass",
@@ -396,7 +392,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
       : "The path uses readable separators.",
     recommendation: "Use lowercase words separated by hyphens where practical.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "response-time",
     label: "Server response time",
     tone:
@@ -409,7 +405,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
     recommendation:
       "Measure server, cache, and network time separately and reduce the slowest layer.",
   })
-  addFinding(findings, {
+  findings.push({
     id: "html-size",
     label: "HTML response size",
     tone:
@@ -423,7 +419,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
       "Remove unused markup and oversized inline data while preserving meaningful server-rendered content.",
   })
   if (input.robotsTxt)
-    addFinding(findings, {
+    findings.push({
       id: "robots-txt",
       label: "robots.txt",
       tone: input.robotsTxt.found ? "pass" : "warning",
@@ -433,7 +429,7 @@ export function analyzeSeoHtml(input: AnalyzeInput): SeoAuditResult {
       recommendation: "Publish a clear robots.txt file at the host root.",
     })
   if (input.robotsTxt)
-    addFinding(findings, {
+    findings.push({
       id: "robots-sitemap",
       label: "Sitemap discovery",
       tone:

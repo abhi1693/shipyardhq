@@ -1,3 +1,10 @@
+import {
+  directoryPageNumber,
+  directoryPath,
+  type DirectoryPageSearch,
+} from "@/lib/directory-url"
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 import { getAlternativeSeoDescription } from "@/lib/seo/editorial-metadata"
 import type { Metadata } from "next"
 import { Suspense } from "react"
@@ -33,6 +40,7 @@ import { siteConfig } from "@/lib/siteConfig"
 
 interface AlternativeDetailPageProps {
   params: Promise<{ slug: string }>
+  searchParams: DirectoryPageSearch
 }
 
 export async function generateStaticParams() {
@@ -45,20 +53,23 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: AlternativeDetailPageProps): Promise<Metadata> {
   const { slug } = await params
+  const page = directoryPageNumber((await searchParams).page)
   const alternative = await getAlternativeDetail(slug)
 
   if (!alternative) {
-    return {}
+    notFound()
   }
 
   const productsSummary = await getAlternativeProductsPage({
     alternativeId: alternative.id,
-    page: 1,
-    pageSize: 1,
+    page,
+    pageSize: ALTERNATIVE_DETAIL_PAGE_SIZE,
   })
 
+  if (page > 1 && !productsSummary.items.length) notFound()
   const linkedCount = productsSummary.total
   const title =
     linkedCount > 0
@@ -70,7 +81,7 @@ export async function generateMetadata({
     name: alternative.name,
     count: linkedCount,
   })
-  const canonical = alternativePath(slug)
+  const canonical = directoryPath(alternativePath(slug), { page })
 
   const keywordPhrases = [
     `best ${alternative.name} alternatives`,
@@ -100,6 +111,7 @@ export async function generateMetadata({
   return {
     ...metadata,
     keywords: keywordPhrases,
+    robots: robotsForInventoryCount(productsSummary.items.length),
   }
 }
 
@@ -115,8 +127,10 @@ export default function AlternativeDetailPage(
 
 async function AlternativeDetailPageContent({
   params,
+  searchParams,
 }: AlternativeDetailPageProps) {
   const { slug } = await params
+  const page = directoryPageNumber((await searchParams).page)
 
   const alternative = await getAlternativeDetail(slug)
   if (!alternative) {
@@ -127,7 +141,7 @@ async function AlternativeDetailPageContent({
     await Promise.all([
       getAlternativeProductsPage({
         alternativeId: alternative.id,
-        page: 1,
+        page,
         pageSize: ALTERNATIVE_DETAIL_PAGE_SIZE,
       }),
       getFeaturedAlternatives({
@@ -137,6 +151,8 @@ async function AlternativeDetailPageContent({
       getTaxonomySponsorProducts(),
     ])
 
+  if (page > 1 && !productsPage.items.length) notFound()
+  const path = directoryPath(alternativePath(alternative.slug), { page })
   const referenceDateIso = resolveTaxonomyReferenceDateIso(productsPage.items)
   const curatedCount =
     productsPage.total > 0 ? Math.min(productsPage.total, 8) : 0
@@ -146,16 +162,13 @@ async function AlternativeDetailPageContent({
       ? `A curated collection of the ${curatedCount} best alternatives to ${alternative.name}.`
       : `We're curating the best alternatives to ${alternative.name}.`
 
-  const alternativeUrl = new URL(
-    alternativePath(alternative.slug),
-    siteConfig.url,
-  ).toString()
+  const alternativeUrl = new URL(path, siteConfig.url).toString()
   const websiteUrl = alternative.websiteUrl?.trim()
 
   const itemListElements = productsPage.items.map((product, index) =>
     buildProductListItem({
       product,
-      position: index + 1,
+      position: (page - 1) * ALTERNATIVE_DETAIL_PAGE_SIZE + index + 1,
       siteUrl: siteConfig.url,
     }),
   )
@@ -196,7 +209,7 @@ async function AlternativeDetailPageContent({
     },
   ]
   const faqStructuredData = buildFaqStructuredData(comparisonFaqs, {
-    pageUrl: alternativePath(alternative.slug),
+    pageUrl: path,
   })
   const itemListData = {
     "@context": "https://schema.org",
@@ -278,14 +291,23 @@ async function AlternativeDetailPageContent({
         { label: "Alternatives", value: curatedCount },
       ]}
       feed={
-        <AlternativeProductsClient
-          alternativeId={alternative.id}
-          initialItems={productsPage.items}
-          initialHasMore={productsPage.hasMore}
-          initialPage={productsPage.nextPage ?? 2}
-          pageSize={ALTERNATIVE_DETAIL_PAGE_SIZE}
-          referenceDateIso={referenceDateIso}
-        />
+        <>
+          {" "}
+          <AlternativeProductsClient
+            key={page}
+            alternativeId={alternative.id}
+            initialItems={productsPage.items}
+            initialHasMore={productsPage.hasMore}
+            initialPage={productsPage.nextPage ?? 2}
+            pageSize={ALTERNATIVE_DETAIL_PAGE_SIZE}
+            referenceDateIso={referenceDateIso}
+          />
+          <DirectoryPagination
+            path={path}
+            page={page}
+            hasMore={productsPage.hasMore}
+          />
+        </>
       }
       afterFeed={
         <section className="rounded-lg border border-[#e2e8f0] bg-white p-6">
@@ -310,7 +332,7 @@ async function AlternativeDetailPageContent({
           <CoreStructuredData
             scriptKeyPrefix={`alternative-${alternative.slug}`}
             webPage={{
-              path: alternativePath(alternative.slug),
+              path,
               name:
                 productsPage.total > 0
                   ? `Top ${productsPage.total} ${alternative.name} Alternatives & Competitors`
@@ -324,7 +346,7 @@ async function AlternativeDetailPageContent({
                 { name: "Alternatives", path: ALTERNATIVES_PATH },
                 {
                   name: `${alternative.name} Alternatives`,
-                  path: alternativePath(alternative.slug),
+                  path,
                 },
               ],
             }}

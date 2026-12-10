@@ -120,7 +120,7 @@ export async function generateMetadata(
   const { slug } = await props.params
   await connection()
   const product = await getPublicProductMetaBySlug(slug)
-  if (!product) return {}
+  if (!product) notFound()
 
   const canonicalPath = productPath(slug)
   const description = buildProductDetailMetaDescription(product)

@@ -1,3 +1,6 @@
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
+import { directoryPath } from "@/lib/directory-url"
+import { browsePathFromParams } from "@/lib/browse/seo"
 import Link from "next/link"
 import { Compass } from "lucide-react"
 
@@ -13,7 +16,6 @@ import { keywordToSlug } from "@/lib/tags"
 import {
   alternativeCategoryPath,
   alternativePath,
-  BROWSE_PATH,
   categoryPath,
   categoryPlatformPath,
   categoryPricingPath,
@@ -31,14 +33,11 @@ import { getPlatformMetaByValue } from "@/lib/platforms/config"
 import { pricingModelSlugFromValue } from "@/lib/pricing/models"
 import { resolveProductCategories } from "@/lib/products/categories"
 import { productTypeSlugFromValue } from "@/lib/product-types/models"
-import { buildQuery } from "@/lib/urlParams"
 import {
-  buildPseoSearchParams,
   buildDirectoryFaq,
   PSEO_PRODUCT_SLICE_PAGE_SIZE,
   pseoSortOptions,
   type ParsedPseoSearchParams,
-  type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
 
 type BreadcrumbItem = {
@@ -69,7 +68,6 @@ type ProductSlicePageProps = {
   total: number
   hasMore: boolean
   parsed: ParsedPseoSearchParams
-  rawSearchParams: PseoSearchParams
   searchParams: {
     useCase?: string
     category?: string
@@ -314,7 +312,6 @@ export function ProductSlicePage({
   total,
   hasMore,
   parsed,
-  rawSearchParams,
   searchParams,
   itemListName,
   itemListDescription,
@@ -323,17 +320,11 @@ export function ProductSlicePage({
   const baseUrl = (
     process.env.NEXT_PUBLIC_APP_URL || "https://shipyardhq.dev"
   ).replace(/\/$/, "")
-  const searchParamState = buildPseoSearchParams(rawSearchParams)
-  const buildPath = (overrides: Record<string, string | undefined | null>) =>
-    buildQuery(pagePath, searchParamState, {
-      ...overrides,
-      page: "1",
-    })
-
+  const canonical = directoryPath(pagePath, parsed)
   const itemList = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "@id": `${baseUrl}${pagePath}#itemlist`,
+    "@id": `${baseUrl}${canonical}#itemlist`,
     name: itemListName,
     description: itemListDescription,
     itemListOrder:
@@ -352,12 +343,12 @@ export function ProductSlicePage({
   const collectionPage = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    "@id": `${baseUrl}${pagePath}#collection`,
-    url: `${baseUrl}${pagePath}`,
+    "@id": `${baseUrl}${canonical}#collection`,
+    url: `${baseUrl}${canonical}`,
     name: title,
     description,
     mainEntity: {
-      "@id": `${baseUrl}${pagePath}#itemlist`,
+      "@id": `${baseUrl}${canonical}#itemlist`,
     },
   }
 
@@ -365,7 +356,7 @@ export function ProductSlicePage({
     title,
     count: total,
     qualifier: faqQualifier,
-    pageUrl: pagePath,
+    pageUrl: canonical,
   })
   const visibleFaq = faq.mainEntity.map((entry) => ({
     question: entry.name,
@@ -375,33 +366,43 @@ export function ProductSlicePage({
   const directoryLinks = buildRelatedLinks({ breadcrumbs, relatedLinks })
   const verifiedCount = products.filter((product) => product.isVerified).length
   const referenceDateIso = resolveTaxonomyReferenceDateIso(products)
-  const browseParams = new URLSearchParams()
-  if (searchParams.useCase) browseParams.set("useCase", searchParams.useCase)
-  if (searchParams.category) browseParams.set("category", searchParams.category)
-  if (searchParams.platform) browseParams.set("platform", searchParams.platform)
-  if (searchParams.pricingModel) {
-    browseParams.set("pricingModel", searchParams.pricingModel)
-  }
-  const browseHref = browseParams.toString()
-    ? `${BROWSE_PATH}?${browseParams.toString()}`
-    : BROWSE_PATH
+  const browseHref = browsePathFromParams({
+    ...searchParams,
+    verified: searchParams.verified || parsed.verified ? "true" : undefined,
+    q: parsed.query ?? searchParams.q,
+    sort: parsed.sort,
+  })
   const filterControls = (
     <DirectoryFilterControls
       options={pseoSortOptions.map((option) => ({
         ...option,
-        href: buildPath({ sort: option.value }),
+        href: directoryPath(pagePath, {
+          ...parsed,
+          sort: option.value,
+          page: 1,
+        }),
         active: option.value === parsed.sort,
       }))}
       secondary={
-        parsed.verified
-          ? {
-              href: buildPath({ verified: null }),
-              label: "Show all makers",
-            }
-          : {
-              href: buildPath({ verified: "true" }),
-              label: "Verified only",
-            }
+        searchParams.verified
+          ? undefined
+          : parsed.verified
+            ? {
+                href: directoryPath(pagePath, {
+                  ...parsed,
+                  verified: false,
+                  page: 1,
+                }),
+                label: "Show all makers",
+              }
+            : {
+                href: directoryPath(pagePath, {
+                  ...parsed,
+                  verified: true,
+                  page: 1,
+                }),
+                label: "Verified only",
+              }
       }
     />
   )
@@ -409,6 +410,7 @@ export function ProductSlicePage({
     <div className="space-y-6">
       {filterControls}
       <TaxonomyProductGridFeed
+        key={canonical}
         products={products}
         hasMore={hasMore}
         initialPage={parsed.page + 1}
@@ -422,13 +424,18 @@ export function ProductSlicePage({
         }}
         emptyTitle={`No ${title.toLowerCase()} yet`}
       />
+      <DirectoryPagination
+        path={canonical}
+        page={parsed.page}
+        hasMore={hasMore}
+      />
     </div>
   )
   const structuredData = (
     <>
       <CoreStructuredData
         scriptKeyPrefix={scriptKeyPrefix}
-        webPage={{ path: pagePath, name: title }}
+        webPage={{ path: canonical, name: title }}
         breadcrumbs={{ items: breadcrumbs }}
       />
       <script

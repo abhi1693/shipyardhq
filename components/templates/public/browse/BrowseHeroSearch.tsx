@@ -19,6 +19,7 @@ type BrowseHeroUseCase = {
 }
 
 interface BrowseHeroSearchProps {
+  title?: string
   query?: string
   categories: BrowseHeroCategory[]
   useCases: BrowseHeroUseCase[]
@@ -26,6 +27,7 @@ interface BrowseHeroSearchProps {
 }
 
 export function BrowseHeroSearch({
+  title,
   query,
   categories,
   useCases,
@@ -71,7 +73,7 @@ export function BrowseHeroSearch({
             </span>
           </div>
           <h1 className="max-w-2xl text-4xl font-black leading-tight text-white md:text-5xl">
-            What&apos;s the next big thing in tech?
+            {title ?? "What's the next big thing in tech?"}
           </h1>
           <form
             onSubmit={handleSubmit}

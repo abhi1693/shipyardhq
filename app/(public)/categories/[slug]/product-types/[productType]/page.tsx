@@ -1,3 +1,4 @@
+import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -21,10 +22,9 @@ import {
 import {
   getProductSlicePayload,
   parsePseoSearchParams,
-  productTypeValueFromMaybe,
-  PSEO_INTERSECTION_ROBOTS,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 import { buildCategoryProductTypeMatrixCopy } from "@/lib/pseo/matrix-copy"
 import { lowerCategoryNounPhrase } from "@/lib/seo/category-phrases"
 
@@ -46,29 +46,34 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<CategoryProductTypeParams>
+  searchParams: Promise<PseoSearchParams>
 }): Promise<Metadata> {
   const { slug, productType } = await params
   const category = await getCategoryMeta(slug)
   const productTypeMeta = getProductTypeMeta(productType)
-  if (!category || !productTypeMeta) return {}
+  if (!category || !productTypeMeta) notFound()
 
-  const total = await getProductSlicePayload({
+  const parsed = parsePseoSearchParams(await searchParams)
+  const { total, products } = await getProductSlicePayload({
     filters: {
       categorySlug: slug,
       productType: productTypeMeta.value,
     },
-    parsed: { sort: "new", page: 1, verified: false },
-    pageSize: 1,
-  }).then((payload) => payload.total)
+    parsed,
+  })
   const { title, description } = buildCategoryProductTypeMatrixCopy({
     category,
     productTypeLabel: productTypeMeta.label,
     productTypeDescription: productTypeMeta.description,
     total,
   })
-  const canonical = categoryProductTypePath(slug, productTypeMeta.slug)
+  const canonical = directoryPath(
+    categoryProductTypePath(slug, productTypeMeta.slug),
+    parsed,
+  )
 
   return {
     ...buildPageMetadata({
@@ -79,7 +84,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: PSEO_INTERSECTION_ROBOTS,
+    robots: robotsForInventoryCount(products.length),
     keywords: [
       `${category.name.toLowerCase()} ${productTypeMeta.label.toLowerCase()} products`,
       `${lowerCategoryNounPhrase(category.name, "tools")} ${productTypeMeta.label.toLowerCase()}`,
@@ -109,15 +114,14 @@ async function CategoryProductTypePageContent({
   const { slug, productType } = await params
   const category = await getCategoryMeta(slug)
   const productTypeMeta = getProductTypeMeta(productType)
-  const productTypeValue = productTypeValueFromMaybe(productType)
-  if (!category || !productTypeMeta || !productTypeValue) return notFound()
+  if (!category || !productTypeMeta) return notFound()
 
   const rawSearchParams = await searchParams
   const parsed = parsePseoSearchParams(rawSearchParams)
   const payload = await getProductSlicePayload({
     filters: {
       categorySlug: slug,
-      productType: productTypeValue,
+      productType: productTypeMeta.value,
     },
     parsed,
   })
@@ -165,7 +169,7 @@ async function CategoryProductTypePageContent({
       total={payload.total}
       hasMore={payload.hasMore}
       parsed={parsed}
-      rawSearchParams={rawSearchParams}
+
       searchParams={{
         category: slug,
         productType: productTypeMeta.slug,

@@ -1,3 +1,6 @@
+import { notFound } from "next/navigation"
+import { directoryPath } from "@/lib/directory-url"
+import { parsePseoSearchParams } from "@/lib/pseo/product-slices"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
@@ -9,29 +12,25 @@ import {
 } from "@/lib/platforms/page-cache"
 import { buildPageMetadata } from "@/lib/metadata"
 import {
-  pseoCanonicalForTotal,
-  pseoRobotsForTotal,
-} from "@/lib/pseo/product-slices"
+  canonicalForInventoryCount,
+  robotsForInventoryCount,
+} from "@/lib/seo/indexing"
 import { PLATFORMS_PATH, platformPath } from "@/lib/routes"
 import { BRAND_NAME } from "@/lib/brand"
 
-export function generateStaticParams() {
-  return getPlatformStaticParams()
-}
+export const generateStaticParams = getPlatformStaticParams
 
 export async function generateMetadata(
   props: Parameters<typeof PlatformPageContent>[0],
 ): Promise<Metadata> {
   const { platform } = await props.params
   const platformMeta = getPlatformMeta(platform)
-  if (!platformMeta) return {}
+  if (!platformMeta) notFound()
 
-  const payload = await getPlatformPagePayload(platformMeta.slug, {
-    sort: "new",
-    page: 1,
-    verified: false,
-  })
+  const parsed = parsePseoSearchParams(await props.searchParams)
+  const payload = await getPlatformPagePayload(platformMeta.slug, parsed)
 
+  if (parsed.page > 1 && !payload?.products.length) notFound()
   const metadata = buildPageMetadata({
     title: `${platformMeta.label} products and launches`,
     description:
@@ -39,16 +38,16 @@ export async function generateMetadata(
         ? `Discover ${payload.total} ${platformMeta.label} ${payload.total === 1 ? "product" : "products"} launching on ${BRAND_NAME}. ${platformMeta.description}`
         : `Discover ${platformMeta.label} product launches on ${BRAND_NAME}. ${platformMeta.description}`,
     section: "Platforms",
-    canonical: pseoCanonicalForTotal(
-      platformPath(platformMeta.slug),
-      PLATFORMS_PATH,
-      payload?.total ?? 0,
-    ),
+    canonical: canonicalForInventoryCount({
+      canonical: directoryPath(platformPath(platformMeta.slug), parsed),
+      parent: PLATFORMS_PATH,
+      productCount: payload?.total ?? 0,
+    }),
   })
 
   return {
     ...metadata,
-    robots: pseoRobotsForTotal(payload?.total ?? 0),
+    robots: robotsForInventoryCount(payload?.products.length ?? 0),
   }
 }
 

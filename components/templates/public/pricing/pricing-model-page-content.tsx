@@ -1,3 +1,5 @@
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
+import { directoryPath } from "@/lib/directory-url"
 import { notFound } from "next/navigation"
 import { BadgeDollarSign } from "lucide-react"
 
@@ -11,7 +13,11 @@ import {
   getPricingModelMeta,
   type PricingModelSlug,
 } from "@/lib/pricing/models"
-import { PSEO_PRODUCT_SLICE_PAGE_SIZE } from "@/lib/pseo/product-slices"
+import {
+  parsePseoSearchParams,
+  type PseoSearchParams,
+  PSEO_PRODUCT_SLICE_PAGE_SIZE,
+} from "@/lib/pseo/product-slices"
 import { getPricingModelPagePayload } from "@/lib/pricing/page-cache"
 import {
   BROWSE_PATH,
@@ -23,31 +29,32 @@ import {
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { pluralize } from "@/lib/pluralize"
 
-const DEFAULT_FILTERS = {
-  sort: "new" as const,
-  page: 1,
-  verified: false,
-}
-
 export async function PricingModelPageContent({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<PseoSearchParams>
   params: Promise<{ pricingModel: PricingModelSlug | string }>
 }) {
   const { pricingModel } = await params
   const pricingModelMeta = getPricingModelMeta(pricingModel)
   if (!pricingModelMeta) return notFound()
 
+  const parsed = parsePseoSearchParams(await searchParams)
   const [payload, taxonomySponsors] = await Promise.all([
-    getPricingModelPagePayload(pricingModelMeta.slug, DEFAULT_FILTERS),
+    getPricingModelPagePayload(pricingModelMeta.slug, parsed),
     getTaxonomySponsorProducts(),
   ])
-  if (!payload) return notFound()
+  if (!payload || (parsed.page > 1 && !payload.products.length))
+    return notFound()
 
   const baseUrl = (
     process.env.NEXT_PUBLIC_APP_URL || "https://shipyardhq.dev"
   ).replace(/\/$/, "")
-  const pagePath = pricingModelPath(pricingModelMeta.slug)
+  const pagePath = directoryPath(
+    pricingModelPath(pricingModelMeta.slug),
+    parsed,
+  )
   const resultCount = payload.total
   const referenceDateIso = resolveTaxonomyReferenceDateIso(payload.products)
 
@@ -95,17 +102,28 @@ export async function PricingModelPageContent({
         },
       ]}
       feed={
-        <TaxonomyProductGridFeed
-          products={payload.products}
-          hasMore={payload.hasMore}
-          initialPage={2}
-          pageSize={PSEO_PRODUCT_SLICE_PAGE_SIZE}
-          referenceDateIso={referenceDateIso}
-          searchParams={{
-            pricingModel: pricingModelMeta.slug,
-          }}
-          emptyTitle={`No ${pricingModelMeta.label.toLowerCase()} launches yet`}
-        />
+        <>
+          <TaxonomyProductGridFeed
+            key={pagePath}
+            products={payload.products}
+            hasMore={payload.hasMore}
+            initialPage={parsed.page + 1}
+            pageSize={PSEO_PRODUCT_SLICE_PAGE_SIZE}
+            referenceDateIso={referenceDateIso}
+            searchParams={{
+              sort: parsed.sort,
+              q: parsed.query,
+              verified: parsed.verified,
+              pricingModel: pricingModelMeta.slug,
+            }}
+            emptyTitle={`No ${pricingModelMeta.label.toLowerCase()} launches yet`}
+          />
+          <DirectoryPagination
+            path={pagePath}
+            page={parsed.page}
+            hasMore={payload.hasMore}
+          />
+        </>
       }
       feedTestId="pricing-model-feed-section"
       structuredData={

@@ -21,6 +21,8 @@ type TaxonomyRowsSearchParams = {
   platform?: string
   pricingModel?: string
   productType?: string
+  badge?: string
+  alternative?: string
 }
 
 interface TaxonomyProductRowsClientProps {
@@ -66,12 +68,16 @@ export function TaxonomyProductRowsClient({
       platform: searchParams.platform,
       pricingModel: searchParams.pricingModel,
       productType: searchParams.productType,
+      badge: searchParams.badge,
+      alternative: searchParams.alternative,
     }),
     [
       searchParams.category,
       searchParams.platform,
       searchParams.pricingModel,
       searchParams.productType,
+      searchParams.badge,
+      searchParams.alternative,
       searchParams.q,
       searchParams.sort,
       searchParams.useCase,

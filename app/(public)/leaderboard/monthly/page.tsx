@@ -1,3 +1,4 @@
+import { directoryPath } from "@/lib/directory-url"
 import { redirect } from "next/navigation"
 import { Suspense } from "react"
 
@@ -24,6 +25,9 @@ async function MonthlyLeaderboardRedirect({
   searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
   const sp = (await searchParams) ?? {}
+  const category = (
+    Array.isArray(sp.category) ? sp.category[0] : sp.category
+  )?.trim()
   const rawMonth = sp.month
   const monthParam = Array.isArray(rawMonth) ? rawMonth[0] : rawMonth
 
@@ -32,13 +36,14 @@ async function MonthlyLeaderboardRedirect({
     if (parsed) {
       const month = parsed.getUTCMonth() + 1
       const year = parsed.getUTCFullYear()
-      redirect(monthlyLeaderboardPath(year, month))
+      redirect(directoryPath(monthlyLeaderboardPath(year, month), { category }))
     }
   }
 
   const { periodStart } = getCurrentLeaderboardWindow()
 
   // Redirect to the new monthly path; keep old month key redirect for compatibility.
-  redirect(currentMonthlyLeaderboardPath(periodStart))
-  return null
+  return redirect(
+    directoryPath(currentMonthlyLeaderboardPath(periodStart), { category }),
+  )
 }

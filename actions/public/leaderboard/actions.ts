@@ -1,5 +1,10 @@
 import { io } from "next/cache"
 import prisma from "@/lib/prisma"
+import {
+  currentMonthlyLeaderboardPath,
+  dailyLeaderboardPath,
+  weeklyLeaderboardPath,
+} from "@/lib/routes"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import { cacheGetOrSet, cacheHit, cacheMiss } from "@/lib/server/cache"
 import {
@@ -782,12 +787,6 @@ function isClosedLeaderboardWindow(periodEnd: Date) {
   return periodEnd.getTime() <= Date.now()
 }
 
-function serializePeriodicLeaderboardPayload(
-  payload: PeriodicLeaderboardPayload,
-): string {
-  return JSON.stringify(payload)
-}
-
 function hydrateProductCardRecord(product: CachedProductCardRecord) {
   return {
     ...product,
@@ -971,7 +970,6 @@ async function getHistoricalPeriodicLeaderboard(
   return cacheGetOrSet({
     key,
     ttlSeconds: HISTORICAL_PERIODIC_LEADERBOARD_CACHE_TTL_SECONDS,
-    serialize: serializePeriodicLeaderboardPayload,
     deserialize: deserializePeriodicLeaderboardPayload,
     onError: (error) => {
       console.warn("[leaderboard.periodic.cache] read/write failed", error)
@@ -1085,6 +1083,51 @@ export async function getPeriodicLeaderboardByParams(args: {
     label: window.label,
     categorySlug: args.categorySlug,
   })
+}
+
+export async function getLeaderboardSitemapPaths() {
+  "use cache"
+  applyCache(
+    [TAGS.leaderboard, TAGS.monthlyLeaderboard, TAGS.products],
+    DEFAULT_TTL.slow,
+  )
+  const runs = await prisma.leaderboardRun.findMany({
+    where: {
+      periodStart: {
+        gte: ANALYTICS_MIN_LEADERBOARD_DATE,
+        lte: startOfUtcDay(new Date()),
+      },
+      scores: {
+        some: { score: { gt: 0 }, product: buildPublicDiscoveryProductWhere() },
+      },
+    },
+    select: { periodStart: true, periodEnd: true },
+    orderBy: [{ periodStart: "desc" }, { periodEnd: "desc" }],
+  })
+  const paths: string[] = []
+  for (const { periodStart, periodEnd } of runs) {
+    if (periodStart.getTime() !== startOfUtcDay(periodStart).getTime()) continue
+    const days = (periodEnd.getTime() - periodStart.getTime()) / DAY_MS
+    if (days === 1) {
+      paths.push(
+        dailyLeaderboardPath(
+          periodStart.getUTCFullYear(),
+          periodStart.getUTCMonth() + 1,
+          periodStart.getUTCDate(),
+        ),
+      )
+    } else if (days === 7 && periodStart.getUTCDay() === 1) {
+      const { year, week } = getIsoWeekYearAndNumber(periodStart)
+      paths.push(weeklyLeaderboardPath(year, week))
+    } else if (
+      periodStart.getUTCDate() === 1 &&
+      periodEnd.getTime() ===
+        Date.UTC(periodStart.getUTCFullYear(), periodStart.getUTCMonth() + 1, 1)
+    ) {
+      paths.push(currentMonthlyLeaderboardPath(periodStart))
+    }
+  }
+  return paths
 }
 
 export async function getMonthlyLeaderboardMonths() {

@@ -5,10 +5,9 @@ import {
   extractKeywordHash,
   keywordToSlug,
   legacyKeywordToSlug,
-  normalizeKeyword,
   stripLegacyKeywordHash,
 } from "@/lib/tags"
-import { TAG_MIN_INDEXABLE_PRODUCTS } from "@/lib/tags/indexing"
+import { MIN_INDEXABLE_PRODUCTS } from "@/lib/seo/indexing"
 import {
   mapProductCardRecordToBase,
   productCardSelect,
@@ -77,7 +76,7 @@ async function fetchKeywordTagSummaries(limit: number): Promise<RawTagRow[]> {
     FROM "ProductKeyword"
     WHERE "productStatus" = 'published'
     GROUP BY keyword, hash
-    HAVING COUNT(DISTINCT "productId") >= ${TAG_MIN_INDEXABLE_PRODUCTS}
+    HAVING COUNT(DISTINCT "productId") >= ${MIN_INDEXABLE_PRODUCTS}
     ORDER BY "productCount" DESC, canonical ASC
     LIMIT ${limit}
   `)
@@ -101,7 +100,7 @@ async function fetchKeywordTagSummariesPage(
     FROM "ProductKeyword"
     WHERE "productStatus" = 'published'
     GROUP BY keyword, hash
-    HAVING COUNT(DISTINCT "productId") >= ${TAG_MIN_INDEXABLE_PRODUCTS}
+    HAVING COUNT(DISTINCT "productId") >= ${MIN_INDEXABLE_PRODUCTS}
     ORDER BY "productCount" DESC, canonical ASC
     OFFSET ${safeOffset}
     LIMIT ${safeLimit}
@@ -210,6 +209,15 @@ export async function getKeywordTagBySlug(slug: string) {
     TAG_CACHE_TTL,
   )
 
+  // A canonical slug can itself end in six hexadecimal characters.
+  const rows = await fetchTagByCleanSlug(slug)
+  for (const row of rows) {
+    const summary = mapTagRow(row)
+    if (summary.slug === slug) {
+      return summary
+    }
+  }
+
   const hash = extractKeywordHash(slug)
   if (hash) {
     const rows = await fetchTagByHash(hash)
@@ -222,17 +230,8 @@ export async function getKeywordTagBySlug(slug: string) {
         return summary
       }
     }
-    return null
   }
 
-  const cleanSlug = stripLegacyKeywordHash(slug)
-  const rows = await fetchTagByCleanSlug(cleanSlug)
-  for (const row of rows) {
-    const summary = mapTagRow(row)
-    if (summary.slug === cleanSlug) {
-      return summary
-    }
-  }
   return null
 }
 
@@ -254,7 +253,7 @@ async function fetchProductIdsByKeyword(
     FROM "ProductKeyword"
     WHERE "productStatus" = 'published'
       AND keyword = ${normalizedKeyword}
-    ORDER BY "productUpdatedAt" DESC
+    ORDER BY "productUpdatedAt" DESC, "productId" ASC
     OFFSET ${offset}
     LIMIT ${limit}
   `)
@@ -272,14 +271,17 @@ export async function getKeywordTagProducts(slug: string, page: number = 1) {
     return null
   }
 
-  const normalized = normalizeKeyword(summary.keyword).toLowerCase()
+  const normalized = summary.keyword.trim().toLowerCase()
   const offset = (Math.max(page, 1) - 1) * TAG_PRODUCTS_PAGE_SIZE
 
-  const ids = await fetchProductIdsByKeyword(
-    normalized,
-    offset,
-    TAG_PRODUCTS_PAGE_SIZE,
-  )
+  const ids =
+    offset >= summary.productCount
+      ? []
+      : await fetchProductIdsByKeyword(
+          normalized,
+          offset,
+          TAG_PRODUCTS_PAGE_SIZE,
+        )
   const total = summary.productCount
 
   const productIds = ids.map((row: { id: string }) => row.id)
@@ -341,28 +343,6 @@ export async function getKeywordTagProducts(slug: string, page: number = 1) {
   }
 }
 
-async function fetchKeywordTagChunk(
-  offset: number,
-  limit: number,
-): Promise<RawTagRow[]> {
-  const rows = await prisma.$queryRaw<RawTagRow[]>(Prisma.sql`
-    SELECT
-      keyword,
-      MIN(canonical) AS canonical,
-      hash,
-      COUNT(DISTINCT "productId")::int AS "productCount",
-      MAX("productUpdatedAt") AS "lastUpdated"
-    FROM "ProductKeyword"
-    WHERE "productStatus" = 'published'
-    GROUP BY keyword, hash
-    HAVING COUNT(DISTINCT "productId") >= ${TAG_MIN_INDEXABLE_PRODUCTS}
-    ORDER BY canonical ASC
-    OFFSET ${offset}
-    LIMIT ${limit}
-  `)
-  return rows
-}
-
 async function fetchKeywordTagStats() {
   const result = await prisma.$queryRaw<
     { total: bigint; lastUpdated: Date | null }[]
@@ -375,7 +355,7 @@ async function fetchKeywordTagStats() {
       FROM "ProductKeyword"
       WHERE "productStatus" = 'published'
       GROUP BY keyword, hash
-      HAVING COUNT(DISTINCT "productId") >= ${TAG_MIN_INDEXABLE_PRODUCTS}
+      HAVING COUNT(DISTINCT "productId") >= ${MIN_INDEXABLE_PRODUCTS}
     )
     SELECT
       COUNT(*)::bigint AS total,
@@ -392,7 +372,13 @@ export async function getKeywordTagSitemapStats(): Promise<{
   "use cache"
   applyCache([TAGS.tagsPage, TAGS.keywords], TAG_CACHE_TTL)
 
-  const stats = await fetchKeywordTagStats()
+  const [stats] = await prisma.$queryRaw<
+    { total: bigint; lastUpdated: Date | null }[]
+  >(Prisma.sql`
+    SELECT COUNT(DISTINCT slug) AS total, MAX("productUpdatedAt") AS "lastUpdated"
+    FROM "ProductKeyword"
+    WHERE "productStatus" = 'published'
+  `)
   return {
     total: Number(stats.total ?? 0),
     lastUpdated: stats.lastUpdated ? new Date(stats.lastUpdated) : null,
@@ -405,6 +391,12 @@ export async function getKeywordTagSitemapChunk(offset: number, limit: number) {
 
   const safeOffset = Math.max(0, Math.trunc(offset))
   const safeLimit = Math.max(1, Math.trunc(limit))
-  const rows = await fetchKeywordTagChunk(safeOffset, safeLimit)
-  return rows.map(mapTagRow)
+  return prisma.$queryRaw<{ slug: string; lastUpdated: Date }[]>(Prisma.sql`
+    SELECT slug, MAX("productUpdatedAt") AS "lastUpdated"
+    FROM "ProductKeyword"
+    WHERE "productStatus" = 'published'
+    GROUP BY slug
+    ORDER BY slug
+    OFFSET ${safeOffset} LIMIT ${safeLimit}
+  `)
 }

@@ -9,7 +9,14 @@ const CLERK_HANDLED_PATH_PREFIXES = [
   "/trpc",
 ] as const
 
-const SEO_QUERY_NOINDEX_PARAMS = ["page", "q", "sort", "verified"] as const
+export function isDocumentRequest(request: Request) {
+  return (
+    (request.method === "GET" || request.method === "HEAD") &&
+    request.headers.get("rsc") !== "1" &&
+    request.headers.get("accept")?.split(";")[0].trim().toLowerCase() !==
+      "text/x-component"
+  )
+}
 
 function matchesPathPrefix(pathname: string, prefix: string) {
   return pathname === prefix || pathname.startsWith(`${prefix}/`)
@@ -35,28 +42,8 @@ export function shouldRunClerkMiddleware(pathname: string) {
 }
 
 export function resolveSitemapChunkRewritePath(pathname: string) {
-  const productMatch = pathname.match(/^\/sitemap-products\/(\d+)\.xml$/)
-  if (productMatch) {
-    return `/sitemap-products/${productMatch[1]}`
-  }
-
-  const alternativeMatch = pathname.match(
-    /^\/sitemap-alternatives\/(\d+)\.xml$/,
+  const shard = pathname.match(
+    /^\/(sitemap-(?:products|alternatives|tags|makers|directories))[-/](\d+)\.xml$/,
   )
-  if (alternativeMatch) {
-    return `/sitemap-alternatives/${alternativeMatch[1]}`
-  }
-
-  const tagMatch = pathname.match(/^\/sitemap-tags\/(\d+)\.xml$/)
-  if (tagMatch) {
-    return `/sitemap-tags/${tagMatch[1]}`
-  }
-
-  return null
-}
-
-export function hasSeoQueryNoindexParams(searchParams: URLSearchParams) {
-  return SEO_QUERY_NOINDEX_PARAMS.some((key) =>
-    searchParams.getAll(key).some((value) => value.trim().length > 0),
-  )
+  return shard ? `/${shard[1]}/${shard[2]}` : null
 }

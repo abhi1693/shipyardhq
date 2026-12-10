@@ -1,3 +1,11 @@
+import {
+  directoryPageNumber,
+  directoryPath,
+  type DirectoryPageSearch,
+} from "@/lib/directory-url"
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
+import { notFound } from "next/navigation"
+import { Suspense } from "react"
 import { Hash } from "lucide-react"
 import { JsonLdScript } from "next-seo"
 
@@ -16,14 +24,31 @@ import { BRAND_NAME } from "@/lib/brand"
 const PAGE_TITLE = "Browse Tags"
 const DIRECTORY_ITEM_LIST_LIMIT = 20
 
-export const metadata = buildPageMetadata({
-  title: PAGE_TITLE,
-  description: `Explore ${BRAND_NAME} products by keyword, technology, and niche to find apps, SaaS tools, APIs, and startup launches faster.`,
-  canonical: TAGS_PATH,
-})
+type Props = { searchParams: DirectoryPageSearch }
+export async function generateMetadata({ searchParams }: Props) {
+  const page = directoryPageNumber((await searchParams).page)
+  if (page > 1 && !(await getTagsIndexPayload(page)).initialItems.length)
+    notFound()
+  return buildPageMetadata({
+    title: PAGE_TITLE,
+    description: `Explore ${BRAND_NAME} products by keyword, technology, and niche to find apps, SaaS tools, APIs, and startup launches faster.`,
+    canonical: directoryPath(TAGS_PATH, { page }),
+  })
+}
 
-export default async function TagsIndexPage() {
-  const { initialItems, totalTags } = await getTagsIndexPayload()
+export default function TagsIndexPage(props: Props) {
+  return (
+    <Suspense fallback={null}>
+      <TagsDirectory {...props} />
+    </Suspense>
+  )
+}
+async function TagsDirectory({ searchParams }: Props) {
+  const page = directoryPageNumber((await searchParams).page)
+  const path = directoryPath(TAGS_PATH, { page })
+  const { initialItems, totalTags, pageSize, hasMore } =
+    await getTagsIndexPayload(page)
+  if (page > 1 && !initialItems.length) notFound()
   const items: TaxonomyIndexItem[] = initialItems.map((tag, index) => {
     const title = formatTagLabel(tag.canonical || tag.keyword)
 
@@ -39,7 +64,7 @@ export default async function TagsIndexPage() {
     }
   })
   const siteUrl = resolveSiteUrl()
-  const pageUrl = `${siteUrl}${TAGS_PATH}`
+  const pageUrl = `${siteUrl}${path}`
   const itemListId = `${pageUrl}#itemlist`
   const collectionPage = {
     "@context": "https://schema.org",
@@ -72,7 +97,7 @@ export default async function TagsIndexPage() {
 
         return {
           "@type": "ListItem",
-          position: index + 1,
+          position: (page - 1) * pageSize + index + 1,
           url: itemUrl,
           item: {
             "@type": "CollectionPage",
@@ -87,6 +112,9 @@ export default async function TagsIndexPage() {
 
   return (
     <TaxonomyIndexPage
+      pagination={
+        <DirectoryPagination path={path} page={page} hasMore={hasMore} />
+      }
       carbonPathname="/tags"
       title="Discover every keyword powering launches"
       description="Track the trends, technologies, and niches defining the next generation of high-performance products."
@@ -109,11 +137,11 @@ export default async function TagsIndexPage() {
         <>
           <CoreStructuredData
             scriptKeyPrefix="tags"
-            webPage={{ path: TAGS_PATH, name: PAGE_TITLE }}
+            webPage={{ path, name: PAGE_TITLE }}
             breadcrumbs={{
               items: [
                 { name: "Home", path: HOME_PATH },
-                { name: PAGE_TITLE, path: TAGS_PATH },
+                { name: PAGE_TITLE, path },
               ],
             }}
           />

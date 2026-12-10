@@ -1,7 +1,11 @@
 import { getPublicUseCasesWithCounts } from "@/actions/public/use-cases/actions"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import prisma from "@/lib/prisma"
-import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
+import type { Platform } from "@/lib/vendor/prisma/client"
+import {
+  buildPublicDiscoverySqlFilter,
+  buildPublicDiscoveryProductWhere,
+} from "@/lib/products/public-discovery"
 
 const SITEMAP_DATA_TTL = DEFAULT_TTL.slowest
 
@@ -26,12 +30,47 @@ export async function getMainSitemapCategories() {
 }
 
 export async function getMainSitemapData() {
-  const [categories, useCases] = await Promise.all([
-    getMainSitemapCategories(),
-    getPublicUseCasesWithCounts(),
-  ])
+  "use cache"
+  applyCache([TAGS.categories, TAGS.products, TAGS.useCases], SITEMAP_DATA_TTL)
+  const where = buildPublicDiscoveryProductWhere()
+  const [categories, useCases, platformRows, pricingRows, typeRows] =
+    await Promise.all([
+      getMainSitemapCategories(),
+      getPublicUseCasesWithCounts(),
+      prisma.$queryRaw<
+        { platform: Platform }[]
+      >`SELECT DISTINCT unnest(p.platforms) AS platform FROM "Product" p WHERE p.status='published' ${buildPublicDiscoverySqlFilter("p")}`,
+      prisma.product.groupBy({ by: ["pricingModel"], where }),
+      prisma.product.groupBy({ by: ["type"], where }),
+    ])
 
-  return { categories, useCases }
+  return {
+    categories,
+    useCases,
+    platforms: platformRows.map((row) => row.platform),
+    pricingModels: pricingRows.map((row) => row.pricingModel),
+    productTypes: typeRows.map((row) => row.type),
+  }
+}
+
+export async function getMakerSitemapCount() {
+  "use cache"
+  applyCache([TAGS.users, TAGS.products], SITEMAP_DATA_TTL)
+  return prisma.user.count({
+    where: { products: { some: buildPublicDiscoveryProductWhere() } },
+  })
+}
+
+export async function getMakerSitemapChunk(skip: number, take: number) {
+  "use cache"
+  applyCache([TAGS.users, TAGS.products], SITEMAP_DATA_TTL)
+  return prisma.user.findMany({
+    where: { products: { some: buildPublicDiscoveryProductWhere() } },
+    select: { id: true },
+    orderBy: { id: "asc" },
+    skip,
+    take,
+  })
 }
 
 export async function getProductSitemapStats() {
@@ -64,7 +103,7 @@ export async function getProductSitemapChunk(offset: number, limit: number) {
   return prisma.product.findMany({
     where: buildPublicDiscoveryProductWhere(),
     select: { id: true, slug: true, updatedAt: true, publishedAt: true },
-    orderBy: { updatedAt: "desc" },
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
     skip: safeOffset,
     take: safeLimit,
   })
@@ -72,11 +111,13 @@ export async function getProductSitemapChunk(offset: number, limit: number) {
 
 export async function getAlternativeSitemapStats() {
   "use cache"
-  applyCache([TAGS.alternativeProducts], SITEMAP_DATA_TTL)
+  applyCache([TAGS.alternativeProducts, TAGS.products], SITEMAP_DATA_TTL)
+  const where = { products: { some: buildPublicDiscoveryProductWhere() } }
 
   const [total, latest] = await Promise.all([
-    prisma.alternativeProduct.count(),
+    prisma.alternativeProduct.count({ where }),
     prisma.alternativeProduct.findFirst({
+      where,
       orderBy: { updatedAt: "desc" },
       select: { updatedAt: true },
     }),
@@ -93,13 +134,15 @@ export async function getAlternativeSitemapChunk(
   limit: number,
 ) {
   "use cache"
-  applyCache([TAGS.alternativeProducts], SITEMAP_DATA_TTL)
+  applyCache([TAGS.alternativeProducts, TAGS.products], SITEMAP_DATA_TTL)
+  const where = { products: { some: buildPublicDiscoveryProductWhere() } }
 
   const safeOffset = Math.max(0, Math.trunc(offset))
   const safeLimit = Math.max(1, Math.trunc(limit))
 
   return prisma.alternativeProduct.findMany({
-    orderBy: { updatedAt: "desc" },
+    where,
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
     select: { slug: true, updatedAt: true, createdAt: true },
     skip: safeOffset,
     take: safeLimit,

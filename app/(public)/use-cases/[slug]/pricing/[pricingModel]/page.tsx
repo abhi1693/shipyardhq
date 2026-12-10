@@ -1,3 +1,4 @@
+import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -20,10 +21,9 @@ import { getPricingModelMeta, PRICING_MODEL_SLUGS } from "@/lib/pricing/models"
 import {
   getProductSlicePayload,
   parsePseoSearchParams,
-  pricingValueFromMaybe,
-  PSEO_INTERSECTION_ROBOTS,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 import { buildUseCasePricingMatrixCopy } from "@/lib/pseo/matrix-copy"
 
 type UseCasePricingParams = {
@@ -46,28 +46,33 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<UseCasePricingParams>
+  searchParams: Promise<PseoSearchParams>
 }): Promise<Metadata> {
   const { slug, pricingModel } = await params
   const useCase = await getPublicUseCaseMeta(slug)
   const pricing = getPricingModelMeta(pricingModel)
-  if (!useCase || !pricing) return {}
+  if (!useCase || !pricing) notFound()
 
-  const total = await getProductSlicePayload({
+  const parsed = parsePseoSearchParams(await searchParams)
+  const { total, products } = await getProductSlicePayload({
     filters: {
       useCaseSlug: slug,
       pricingModel: pricing.value,
     },
-    parsed: { sort: "new", page: 1, verified: false },
-    pageSize: 1,
-  }).then((payload) => payload.total)
+    parsed,
+  })
   const { title, description } = buildUseCasePricingMatrixCopy({
     useCaseLabel: useCase.label,
     pricingLabel: pricing.label,
     total,
   })
-  const canonical = usecasePricingPath(slug, pricing.slug)
+  const canonical = directoryPath(
+    usecasePricingPath(slug, pricing.slug),
+    parsed,
+  )
 
   return {
     ...buildPageMetadata({
@@ -78,7 +83,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: PSEO_INTERSECTION_ROBOTS,
+    robots: robotsForInventoryCount(products.length),
   }
 }
 
@@ -103,15 +108,14 @@ async function UseCasePricingPageContent({
   const { slug, pricingModel } = await params
   const useCase = await getPublicUseCaseMeta(slug)
   const pricing = getPricingModelMeta(pricingModel)
-  const pricingValue = pricingValueFromMaybe(pricingModel)
-  if (!useCase || !pricing || !pricingValue) return notFound()
+  if (!useCase || !pricing) return notFound()
 
   const rawSearchParams = await searchParams
   const parsed = parsePseoSearchParams(rawSearchParams)
   const payload = await getProductSlicePayload({
     filters: {
       useCaseSlug: slug,
-      pricingModel: pricingValue,
+      pricingModel: pricing.value,
     },
     parsed,
   })
@@ -158,7 +162,7 @@ async function UseCasePricingPageContent({
       total={payload.total}
       hasMore={payload.hasMore}
       parsed={parsed}
-      rawSearchParams={rawSearchParams}
+
       searchParams={{
         useCase: slug,
         pricingModel: pricing.slug,

@@ -9,7 +9,7 @@ import { getFeaturedByCategorySlug } from "@/actions/public/products/featured"
 import type { FeaturedProduct } from "@/types"
 import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
 import {
-  buildPriorityPlanFilter,
+  buildActivePlacementPlanFilter,
   getPriorityPlacementPlanIds,
 } from "@/lib/products/priority-plans"
 
@@ -90,7 +90,7 @@ const buildCategoryMetrics = async (
       where: {
         AND: [
           productCategoryWhere,
-          buildPriorityPlanFilter(priorityPlanIds, now),
+          buildActivePlacementPlanFilter(priorityPlanIds, now),
         ],
       },
     }),
@@ -119,6 +119,7 @@ const buildCategoryMetrics = async (
 
 export async function getCategoryDetailPayload(
   slug: string,
+  page = 1,
 ): Promise<CategoryDetailPayload | null> {
   "use cache"
   applyCache(
@@ -134,7 +135,7 @@ export async function getCategoryDetailPayload(
   )
 
   const [categoryData, featured] = await Promise.all([
-    getCategoryWithProducts(slug, 1, CATEGORY_DETAIL_INITIAL_PAGE_SIZE),
+    getCategoryWithProducts(slug, page, CATEGORY_DETAIL_INITIAL_PAGE_SIZE),
     getFeaturedByCategorySlug(slug, 7),
   ])
 

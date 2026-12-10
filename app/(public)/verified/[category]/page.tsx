@@ -1,3 +1,4 @@
+import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -16,10 +17,12 @@ import {
 import {
   getProductSlicePayload,
   parsePseoSearchParams,
-  pseoCanonicalForTotal,
-  pseoRobotsForTotal,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
+import {
+  canonicalForInventoryCount,
+  robotsForInventoryCount,
+} from "@/lib/seo/indexing"
 import { buildVerifiedCategoryMatrixCopy } from "@/lib/pseo/matrix-copy"
 
 type VerifiedCategoryParams = {
@@ -33,30 +36,32 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<VerifiedCategoryParams>
+  searchParams: Promise<PseoSearchParams>
 }): Promise<Metadata> {
   const { category: categorySlug } = await params
   const category = await getCategoryMeta(categorySlug)
-  if (!category) return {}
+  if (!category) notFound()
 
-  const total = await getProductSlicePayload({
+  const parsed = parsePseoSearchParams(await searchParams)
+  const { total, products } = await getProductSlicePayload({
     filters: {
       categorySlug,
       verified: true,
     },
-    parsed: { sort: "new", page: 1, verified: true },
-    pageSize: 1,
-  }).then((payload) => payload.total)
+    parsed,
+  })
   const { title, description } = buildVerifiedCategoryMatrixCopy({
     categoryName: category.name,
     total,
   })
-  const canonical = pseoCanonicalForTotal(
-    verifiedCategoryPath(categorySlug),
-    categoryPath(categorySlug),
-    total,
-  )
+  const canonical = canonicalForInventoryCount({
+    canonical: directoryPath(verifiedCategoryPath(categorySlug), parsed),
+    parent: categoryPath(categorySlug),
+    productCount: total,
+  })
 
   return {
     ...buildPageMetadata({
@@ -67,7 +72,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: pseoRobotsForTotal(total),
+    robots: robotsForInventoryCount(products.length),
   }
 }
 
@@ -100,7 +105,7 @@ async function VerifiedCategoryPageContent({
       categorySlug,
       verified: true,
     },
-    parsed: { ...parsed, verified: true },
+    parsed,
   })
 
   const pagePath = verifiedCategoryPath(categorySlug)
@@ -138,7 +143,7 @@ async function VerifiedCategoryPageContent({
       total={payload.total}
       hasMore={payload.hasMore}
       parsed={{ ...parsed, verified: true }}
-      rawSearchParams={rawSearchParams}
+
       searchParams={{
         category: categorySlug,
         verified: true,

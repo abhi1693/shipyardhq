@@ -1,3 +1,9 @@
+import {
+  directoryPath,
+  directoryPageNumber,
+  type DirectoryPageSearch,
+} from "@/lib/directory-url"
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
 import { notFound } from "next/navigation"
 
 import { CategoryIcon } from "@/components/molecules/CategoryIcons"
@@ -24,30 +30,37 @@ import { buildProductListItem } from "@/lib/seo/product-list"
 import { BRAND_NAME } from "@/lib/brand"
 import { getUseCasePagePayload } from "@/lib/useCases/page-cache"
 import { resolveSiteUrl } from "@/lib/siteConfig"
-import { getPublicUseCaseProductsPage } from "@/actions/public/use-cases/actions"
+import {
+  USE_CASE_DETAIL_INITIAL_PAGE_SIZE,
+  getPublicUseCaseProductsPage,
+} from "@/actions/public/use-cases/actions"
 import { mapProductCardRecordToBase } from "@/lib/products/selects"
 import { getPriorityPlacementPlanIds } from "@/lib/products/priority-plans"
 
-const USE_CASE_DETAIL_INITIAL_PAGE_SIZE = 6
-
 interface UseCasePageProps {
   params: Promise<{ slug: string }>
+  searchParams: DirectoryPageSearch
 }
 
-export async function UseCasePageContent({ params }: UseCasePageProps) {
+export async function UseCasePageContent({
+  params,
+  searchParams,
+}: UseCasePageProps) {
   const { slug } = await params
+  const page = directoryPageNumber((await searchParams).page)
   const [data, taxonomySponsors, productsPage, priorityPlanIds] =
     await Promise.all([
       getUseCasePagePayload(slug),
       getTaxonomySponsorProducts(),
       getPublicUseCaseProductsPage({
         slug,
+        page,
         pageSize: USE_CASE_DETAIL_INITIAL_PAGE_SIZE,
       }),
       getPriorityPlacementPlanIds(),
     ])
 
-  if (!data) notFound()
+  if (!data || (page > 1 && !productsPage.products.length)) notFound()
 
   const { useCase, categories, productCount } = data
   const referenceDateIso = resolveTaxonomyReferenceDateIso(
@@ -69,7 +82,7 @@ export async function UseCasePageContent({ params }: UseCasePageProps) {
   )
 
   const baseUrl = resolveSiteUrl()
-  const path = usecasePath(useCase.slug)
+  const path = directoryPath(usecasePath(useCase.slug), { page })
   const pageUrl = `${baseUrl}${path}`
   const breadcrumbs = [
     { name: "Home", path: HOME_PATH },
@@ -83,7 +96,7 @@ export async function UseCasePageContent({ params }: UseCasePageProps) {
   const productList = useCaseFeedItems.slice(0, 20).map((product, index) =>
     buildProductListItem({
       product,
-      position: index + 1,
+      position: (page - 1) * USE_CASE_DETAIL_INITIAL_PAGE_SIZE + index + 1,
       siteUrl: baseUrl,
       categoryName: product.category,
     }),
@@ -150,7 +163,16 @@ export async function UseCasePageContent({ params }: UseCasePageProps) {
         { label: "Categories", value: categories.length },
         { label: "Launches", value: useCaseFeedItems.length },
       ]}
-      feed={<TaxonomyProductSections sections={feedSections} />}
+      feed={
+        <>
+          <TaxonomyProductSections sections={feedSections} />
+          <DirectoryPagination
+            path={path}
+            page={page}
+            hasMore={productsPage.hasMore}
+          />
+        </>
+      }
       feedTestId="use-case-feed-section"
       structuredData={
         <>

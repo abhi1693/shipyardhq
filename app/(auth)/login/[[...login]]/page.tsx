@@ -12,10 +12,14 @@ import {
 import { buildPageMetadata } from "@/lib/metadata"
 import { MEMBER_BASE_PATH } from "@/lib/routes"
 
-export const metadata = buildPageMetadata({
-  title: "Sign in",
-  description: "Sign in to list, discover, and explore micro-SaaS tools.",
-})
+export const metadata = {
+  ...buildPageMetadata({
+    canonical: "/login",
+    title: "Sign in",
+    description: "Sign in to list, discover, and explore micro-SaaS tools.",
+  }),
+  robots: { index: false, follow: true },
+}
 
 export default function LoginViewPage({
   searchParams,

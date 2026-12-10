@@ -14,7 +14,7 @@ type TagsIndexPayload = {
   pageSize: number
 }
 
-export async function getTagsIndexPayload(): Promise<TagsIndexPayload> {
+export async function getTagsIndexPayload(page = 1): Promise<TagsIndexPayload> {
   "use cache"
   applyCache(
     ["tags:index:payload", TAGS.tagsPage, TAGS.keywords],
@@ -22,7 +22,7 @@ export async function getTagsIndexPayload(): Promise<TagsIndexPayload> {
   )
 
   const result = await getKeywordTagDirectoryPage({
-    page: 1,
+    page,
     pageSize: TAG_DIRECTORY_DEFAULT_PAGE_SIZE,
     includeTotal: true,
   })

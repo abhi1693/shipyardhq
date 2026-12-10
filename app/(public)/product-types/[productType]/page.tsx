@@ -1,3 +1,6 @@
+import { notFound } from "next/navigation"
+import { directoryPath } from "@/lib/directory-url"
+import { parsePseoSearchParams } from "@/lib/pseo/product-slices"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
@@ -10,47 +13,43 @@ import { getProductTypeMeta } from "@/lib/product-types/models"
 import { buildPageMetadata } from "@/lib/metadata"
 import { PRODUCT_TYPES_PATH, productTypePath } from "@/lib/routes"
 import {
-  pseoCanonicalForTotal,
-  pseoRobotsForTotal,
-} from "@/lib/pseo/product-slices"
+  canonicalForInventoryCount,
+  robotsForInventoryCount,
+} from "@/lib/seo/indexing"
 import { pluralize } from "@/lib/pluralize"
 import { BRAND_NAME } from "@/lib/brand"
 
-export function generateStaticParams() {
-  return getProductTypeStaticParams()
-}
+export const generateStaticParams = getProductTypeStaticParams
 
 export async function generateMetadata(
   props: Parameters<typeof ProductTypePageContent>[0],
 ): Promise<Metadata> {
   const { productType } = await props.params
   const meta = getProductTypeMeta(productType)
-  if (!meta) return {}
+  if (!meta) notFound()
 
-  const payload = await getProductTypePagePayload(meta.slug, {
-    sort: "new",
-    page: 1,
-    verified: false,
-  })
+  const parsed = parsePseoSearchParams(await props.searchParams)
+  const payload = await getProductTypePagePayload(meta.slug, parsed)
 
   const description = payload?.total
     ? `Explore ${payload.total} ${meta.label.toLowerCase()} ${pluralize(payload.total, "product")} launching on ${BRAND_NAME}. ${meta.description}`
     : `Explore ${meta.label.toLowerCase()} product launches on ${BRAND_NAME}. ${meta.description}`
 
+  if (parsed.page > 1 && !payload?.products.length) notFound()
   const metadata = buildPageMetadata({
     title: `${meta.label} products and launches`,
     description,
     section: "Products",
-    canonical: pseoCanonicalForTotal(
-      productTypePath(meta.slug),
-      PRODUCT_TYPES_PATH,
-      payload?.total ?? 0,
-    ),
+    canonical: canonicalForInventoryCount({
+      canonical: directoryPath(productTypePath(meta.slug), parsed),
+      parent: PRODUCT_TYPES_PATH,
+      productCount: payload?.total ?? 0,
+    }),
   })
 
   return {
     ...metadata,
-    robots: pseoRobotsForTotal(payload?.total ?? 0),
+    robots: robotsForInventoryCount(payload?.products.length ?? 0),
   }
 }
 
