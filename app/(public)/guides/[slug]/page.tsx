@@ -20,7 +20,7 @@ export async function generateMetadata({
 }: GuidePageProps): Promise<Metadata> {
   const { slug } = await params
   const guide = getGuide(slug)
-  if (!guide) return {}
+  if (!guide) notFound()
 
   return buildPageMetadata({
     title: guide.title,

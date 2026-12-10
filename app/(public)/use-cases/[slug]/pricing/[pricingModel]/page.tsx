@@ -1,3 +1,4 @@
+import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -45,28 +46,33 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<UseCasePricingParams>
+  searchParams: Promise<PseoSearchParams>
 }): Promise<Metadata> {
   const { slug, pricingModel } = await params
   const useCase = await getPublicUseCaseMeta(slug)
   const pricing = getPricingModelMeta(pricingModel)
-  if (!useCase || !pricing) return {}
+  if (!useCase || !pricing) notFound()
 
-  const total = await getProductSlicePayload({
+  const parsed = parsePseoSearchParams(await searchParams)
+  const { total, products } = await getProductSlicePayload({
     filters: {
       useCaseSlug: slug,
       pricingModel: pricing.value,
     },
-    parsed: { sort: "new", page: 1, verified: false },
-    pageSize: 1,
-  }).then((payload) => payload.total)
+    parsed,
+  })
   const { title, description } = buildUseCasePricingMatrixCopy({
     useCaseLabel: useCase.label,
     pricingLabel: pricing.label,
     total,
   })
-  const canonical = usecasePricingPath(slug, pricing.slug)
+  const canonical = directoryPath(
+    usecasePricingPath(slug, pricing.slug),
+    parsed,
+  )
 
   return {
     ...buildPageMetadata({
@@ -77,7 +83,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: robotsForInventoryCount(total),
+    robots: robotsForInventoryCount(products.length),
   }
 }
 
@@ -156,7 +162,7 @@ async function UseCasePricingPageContent({
       total={payload.total}
       hasMore={payload.hasMore}
       parsed={parsed}
-      rawSearchParams={rawSearchParams}
+
       searchParams={{
         useCase: slug,
         pricingModel: pricing.slug,

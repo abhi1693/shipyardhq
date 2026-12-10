@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { JsonLdScript } from "next-seo"
@@ -25,7 +26,7 @@ export async function generateMetadata({
 }: ToolPageProps): Promise<Metadata> {
   const { slug } = await params
   const tool = getFreeTool(slug)
-  if (!tool) return {}
+  if (!tool) notFound()
 
   return buildPageMetadata({
     title: tool.seoTitle ?? tool.name,
@@ -35,7 +36,15 @@ export async function generateMetadata({
   })
 }
 
-export default async function ToolPage({ params }: ToolPageProps) {
+export default function ToolPage(props: ToolPageProps) {
+  return (
+    <Suspense fallback={null}>
+      <ToolContent {...props} />
+    </Suspense>
+  )
+}
+
+async function ToolContent({ params }: ToolPageProps) {
   const { slug } = await params
   const tool = getFreeTool(slug)
   if (!tool) notFound()

@@ -77,7 +77,7 @@ export async function generateMetadata(
     select: { name: true, description: true, slug: true },
   })
 
-  if (!category) return {}
+  if (!category) notFound()
 
   const canonical = `/trends/categories/${category.slug}`
   const title = `Trending tools in ${category.name}`

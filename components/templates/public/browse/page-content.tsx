@@ -1,3 +1,4 @@
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
 import { PublicAdLayout } from "@/components/templates/public/common/PublicAdLayout"
 import Link from "next/link"
 import { ListFilter } from "lucide-react"
@@ -5,11 +6,7 @@ import { ListFilter } from "lucide-react"
 import { EmptyState } from "@/components/molecules/empty-state"
 import { BROWSE_PATH, HOME_PATH } from "@/lib/routes"
 import { BROWSE_INITIAL_PAGE_SIZE, getBrowseResult } from "@/lib/browse/cache"
-import {
-  updateBrowsePath,
-  browsePathFromParams,
-  type BrowseSearchParams,
-} from "@/lib/browse/seo"
+import { browsePathFromParams, type BrowseSearchParams } from "@/lib/browse/seo"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { BrowseHeroSearch } from "@/components/templates/public/browse/BrowseHeroSearch"
 import { BrowseRisingStars } from "@/components/templates/public/browse/BrowseRisingStars"
@@ -146,33 +143,11 @@ export async function BrowsePageContent({
                   />
                 </div>
               )}
-              {(page > 1 || hasMore) && (
-                <nav
-                  aria-label="Directory pages"
-                  className="flex justify-between gap-4 text-sm font-bold text-[#0051d5]"
-                >
-                  {page > 1 && (
-                    <Link
-                      prefetch={false}
-                      href={updateBrowsePath(canonical, {
-                        page: String(page - 1),
-                      })}
-                    >
-                      Previous page
-                    </Link>
-                  )}
-                  {hasMore && (
-                    <Link
-                      prefetch={false}
-                      href={updateBrowsePath(canonical, {
-                        page: String(page + 1),
-                      })}
-                    >
-                      Next page
-                    </Link>
-                  )}
-                </nav>
-              )}
+              <DirectoryPagination
+                page={page}
+                path={canonical}
+                hasMore={hasMore}
+              />
             </section>
           </div>
 

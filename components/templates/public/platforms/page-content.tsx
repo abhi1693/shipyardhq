@@ -1,3 +1,5 @@
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
+import { directoryPath } from "@/lib/directory-url"
 import { notFound } from "next/navigation"
 import { Globe2 } from "lucide-react"
 
@@ -9,7 +11,11 @@ import { TaxonomyProductGridFeed } from "@/components/templates/public/common/Ta
 import { resolveTaxonomyReferenceDateIso } from "@/components/templates/public/common/TaxonomyProductRows"
 import { getPlatformMeta } from "@/lib/platforms/config"
 import { getPlatformPagePayload } from "@/lib/platforms/page-cache"
-import { PSEO_PRODUCT_SLICE_PAGE_SIZE } from "@/lib/pseo/product-slices"
+import {
+  parsePseoSearchParams,
+  type PseoSearchParams,
+  PSEO_PRODUCT_SLICE_PAGE_SIZE,
+} from "@/lib/pseo/product-slices"
 import {
   BROWSE_PATH,
   HOME_PATH,
@@ -20,31 +26,29 @@ import {
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { pluralize } from "@/lib/pluralize"
 
-const DEFAULT_FILTERS = {
-  sort: "new" as const,
-  page: 1,
-  verified: false,
-}
-
 export async function PlatformPageContent({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<PseoSearchParams>
   params: Promise<{ platform: string }>
 }) {
   const { platform } = await params
   const platformMeta = getPlatformMeta(platform)
   if (!platformMeta) return notFound()
 
+  const parsed = parsePseoSearchParams(await searchParams)
   const [payload, taxonomySponsors] = await Promise.all([
-    getPlatformPagePayload(platformMeta.slug, DEFAULT_FILTERS),
+    getPlatformPagePayload(platformMeta.slug, parsed),
     getTaxonomySponsorProducts(),
   ])
-  if (!payload) return notFound()
+  if (!payload || (parsed.page > 1 && !payload.products.length))
+    return notFound()
 
   const baseUrl = (
     process.env.NEXT_PUBLIC_APP_URL || "https://shipyardhq.dev"
   ).replace(/\/$/, "")
-  const pagePath = platformPath(platformMeta.slug)
+  const pagePath = directoryPath(platformPath(platformMeta.slug), parsed)
   const resultCount = payload.total
   const referenceDateIso = resolveTaxonomyReferenceDateIso(payload.products)
 
@@ -90,17 +94,28 @@ export async function PlatformPageContent({
         },
       ]}
       feed={
-        <TaxonomyProductGridFeed
-          products={payload.products}
-          hasMore={payload.hasMore}
-          initialPage={2}
-          pageSize={PSEO_PRODUCT_SLICE_PAGE_SIZE}
-          referenceDateIso={referenceDateIso}
-          searchParams={{
-            platform: platformMeta.slug,
-          }}
-          emptyTitle={`No ${platformMeta.label} launches yet`}
-        />
+        <>
+          <TaxonomyProductGridFeed
+            key={pagePath}
+            products={payload.products}
+            hasMore={payload.hasMore}
+            initialPage={parsed.page + 1}
+            pageSize={PSEO_PRODUCT_SLICE_PAGE_SIZE}
+            referenceDateIso={referenceDateIso}
+            searchParams={{
+              sort: parsed.sort,
+              q: parsed.query,
+              verified: parsed.verified,
+              platform: platformMeta.slug,
+            }}
+            emptyTitle={`No ${platformMeta.label} launches yet`}
+          />
+          <DirectoryPagination
+            path={pagePath}
+            page={parsed.page}
+            hasMore={payload.hasMore}
+          />
+        </>
       }
       feedTestId="platform-feed-section"
       structuredData={

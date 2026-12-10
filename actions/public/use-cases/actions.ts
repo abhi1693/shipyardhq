@@ -54,6 +54,7 @@ export type UseCaseCategoriesWithCounts = {
   productCount: number
 }
 
+export const USE_CASE_DETAIL_INITIAL_PAGE_SIZE = 6
 export const USE_CASE_PRODUCTS_PAGE_SIZE = 12
 const USE_CASE_HIGHLIGHTS_DEFAULT_LIMIT = 6
 const USE_CASE_HIGHLIGHTS_MAX_LIMIT = 12
@@ -397,7 +398,7 @@ export async function getPublicUseCaseProductsPage(
     priorityTake
       ? prisma.product.findMany({
           where: priorityWhere,
-          orderBy,
+          orderBy: [orderBy, { id: "asc" }],
           skip: prioritySkip,
           take: priorityTake,
           select: useCaseProductSelect,
@@ -406,7 +407,7 @@ export async function getPublicUseCaseProductsPage(
     regularTake
       ? prisma.product.findMany({
           where: regularWhere,
-          orderBy,
+          orderBy: [orderBy, { id: "asc" }],
           skip: regularSkip,
           take: regularTake,
           select: useCaseProductSelect,

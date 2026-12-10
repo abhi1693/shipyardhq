@@ -1,3 +1,4 @@
+import { GET as getMainSitemap } from "@/app/(sitemaps)/sitemap-main.xml/route"
 import { describe, expect, it, vi } from "vitest"
 
 const sitemapDataMocks = vi.hoisted(() => ({
@@ -15,8 +16,17 @@ const sitemapDataMocks = vi.hoisted(() => ({
   }),
 }))
 
+vi.mock("@/lib/prisma", () => ({ default: {} }))
+
 vi.mock("@/lib/server/sitemap-data", () => ({
   getProductSitemapStats: sitemapDataMocks.getProductSitemapStats,
+  getMainSitemapData: vi.fn().mockResolvedValue({
+    categories: [],
+    useCases: [],
+    platforms: ["ios"],
+    pricingModels: ["free"],
+    productTypes: ["saas"],
+  }),
   getMakerSitemapCount: vi.fn().mockResolvedValue(25),
   getAlternativeSitemapStats: sitemapDataMocks.getAlternativeSitemapStats,
 }))
@@ -43,6 +53,15 @@ import { FREE_SEO_TOOLS } from "@/lib/tools/catalog"
 import { toolPath } from "@/lib/routes"
 
 describe("sitemap utilities", () => {
+  it("lists populated public directories and omits member and sign-in URLs", async () => {
+    const xml = await (await getMainSitemap()).text()
+    expect(xml).toContain("/platforms/ios</loc>")
+    expect(xml).toContain("/pricing/free</loc>")
+    expect(xml).toContain("/product-types/saas</loc>")
+    expect(xml).not.toContain("/platforms/windows</loc>")
+    expect(xml).not.toContain("/pricing/custom</loc>")
+    expect(xml).not.toMatch(/<loc>[^<]*\/(?:member|login|register)(?:[/?<])/)
+  })
   it("escapes XML-sensitive values", () => {
     expect(escapeXml(`https://example.com/a?x=1&name="A < B"`)).toBe(
       "https://example.com/a?x=1&amp;name=&quot;A &lt; B&quot;",

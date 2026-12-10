@@ -1,3 +1,4 @@
+import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -42,20 +43,21 @@ export async function generateStaticParams() {
 
 export async function generateMetadata(props: {
   params: Promise<CategoryPlatformParams>
+  searchParams: Promise<PseoSearchParams>
 }): Promise<Metadata> {
   const { slug, platform } = await props.params
   const category = await getCategoryMeta(slug)
   const platformMeta = getPlatformMeta(platform)
-  if (!category || !platformMeta) return {}
+  if (!category || !platformMeta) notFound()
 
-  const total = await getProductSlicePayload({
+  const parsed = parsePseoSearchParams(await props.searchParams)
+  const { total, products } = await getProductSlicePayload({
     filters: {
       categorySlug: slug,
       platform: platformMeta.value,
     },
-    parsed: { sort: "new", page: 1, verified: false },
-    pageSize: 1,
-  }).then((payload) => payload.total)
+    parsed,
+  })
   const lowerCategoryTools = lowerCategoryNounPhrase(category.name, "tools")
   const { title, description } = buildCategoryPlatformMatrixCopy({
     category,
@@ -68,14 +70,17 @@ export async function generateMetadata(props: {
     title,
     description,
     section: "Categories",
-    canonical: categoryPlatformPath(slug, platformMeta.slug),
+    canonical: directoryPath(
+      categoryPlatformPath(slug, platformMeta.slug),
+      parsed,
+    ),
     openGraph: { title, description },
     twitter: { title, description },
   })
 
   return {
     ...metadata,
-    robots: robotsForInventoryCount(total),
+    robots: robotsForInventoryCount(products.length),
     keywords: [
       `${lowerCategoryTools} for ${platformMeta.label.toLowerCase()}`,
       `${category.name.toLowerCase()} ${platformMeta.label.toLowerCase()} apps`,
@@ -164,7 +169,7 @@ async function CategoryPlatformPageContent({
       total={resultCount}
       hasMore={payload.hasMore}
       parsed={parsed}
-      rawSearchParams={resolvedSearchParams}
+
       searchParams={{
         category: slug,
         platform: platformMeta.slug,

@@ -1,3 +1,6 @@
+import { notFound } from "next/navigation"
+import { directoryPath } from "@/lib/directory-url"
+import { parsePseoSearchParams } from "@/lib/pseo/product-slices"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
@@ -23,24 +26,22 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { productType } = await props.params
   const meta = getProductTypeMeta(productType)
-  if (!meta) return {}
+  if (!meta) notFound()
 
-  const payload = await getProductTypePagePayload(meta.slug, {
-    sort: "new",
-    page: 1,
-    verified: false,
-  })
+  const parsed = parsePseoSearchParams(await props.searchParams)
+  const payload = await getProductTypePagePayload(meta.slug, parsed)
 
   const description = payload?.total
     ? `Explore ${payload.total} ${meta.label.toLowerCase()} ${pluralize(payload.total, "product")} launching on ${BRAND_NAME}. ${meta.description}`
     : `Explore ${meta.label.toLowerCase()} product launches on ${BRAND_NAME}. ${meta.description}`
 
+  if (parsed.page > 1 && !payload?.products.length) notFound()
   const metadata = buildPageMetadata({
     title: `${meta.label} products and launches`,
     description,
     section: "Products",
     canonical: canonicalForInventoryCount({
-      canonical: productTypePath(meta.slug),
+      canonical: directoryPath(productTypePath(meta.slug), parsed),
       parent: PRODUCT_TYPES_PATH,
       productCount: payload?.total ?? 0,
     }),
@@ -48,7 +49,7 @@ export async function generateMetadata(
 
   return {
     ...metadata,
-    robots: robotsForInventoryCount(payload?.total ?? 0),
+    robots: robotsForInventoryCount(payload?.products.length ?? 0),
   }
 }
 

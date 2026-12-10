@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { directoryPageNumber, directoryPath } from "@/lib/directory-url"
 import robots from "@/app/robots"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { toAbsoluteUrlFromSite } from "@/lib/seo/base"
@@ -387,9 +388,42 @@ describe("crawler directives", () => {
     expect(csp).toContain("https://clerk.shipyardhq.dev")
   })
 
+  it("blocks crawling and indexing throughout the member area", async () => {
+    const { rules } = robots()
+    expect(rules).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          userAgent: "*",
+          disallow: expect.arrayContaining(["/member"]),
+        }),
+      ]),
+    )
+    expect(await nextConfig.headers?.()).toContainEqual({
+      source: "/member/:path*",
+      headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+    })
+  })
+  it("canonicalizes directory filters and preserves distinct result pages", () => {
+    const path = "/use-cases/writing/categories/tools"
+    expect(directoryPath(path, { sort: "new", page: 1 })).toBe(path)
+    expect(
+      directoryPath(path, {
+        sort: "az",
+        page: 2,
+        verified: true,
+        query: "api & db",
+      }),
+    ).toBe(path + "?page=2&q=api+%26+db&sort=az&verified=true")
+    expect(directoryPath("/verified/tools", { verified: true })).toBe(
+      "/verified/tools",
+    )
+    expect(directoryPageNumber(["2", "4"])).toBe(2)
+    expect(() => directoryPageNumber("9007199254740991")).toThrow()
+  })
   it("keeps Lighthouse on the cacheable metadata path", () => {
     expect(nextConfig.htmlLimitedBots).toBeInstanceOf(RegExp)
     expect(nextConfig.htmlLimitedBots?.test("Chrome-Lighthouse")).toBe(false)
+    expect(nextConfig.htmlLimitedBots?.test("Googlebot/2.1")).toBe(true)
     expect(nextConfig.htmlLimitedBots?.test("Twitterbot")).toBe(true)
     expect(nextConfig.htmlLimitedBots?.test("facebookexternalhit")).toBe(true)
   })

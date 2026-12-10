@@ -1,3 +1,4 @@
+import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -37,27 +38,29 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<EditorPickCategoryParams>
+  searchParams: Promise<PseoSearchParams>
 }): Promise<Metadata> {
   const { category: categorySlug } = await params
   const category = await getCategoryMeta(categorySlug)
-  if (!category) return {}
+  if (!category) notFound()
 
-  const total = await getProductSlicePayload({
+  const parsed = parsePseoSearchParams(await searchParams)
+  const { total, products } = await getProductSlicePayload({
     filters: {
       categorySlug,
       badge: EDITOR_PICK_BADGE,
     },
-    parsed: { sort: "new", page: 1, verified: false },
-    pageSize: 1,
-  }).then((payload) => payload.total)
+    parsed,
+  })
   const { title, description } = buildEditorPickCategoryMatrixCopy({
     categoryName: category.name,
     total,
   })
   const canonical = canonicalForInventoryCount({
-    canonical: editorPickCategoryPath(categorySlug),
+    canonical: directoryPath(editorPickCategoryPath(categorySlug), parsed),
     parent: categoryPath(categorySlug),
     productCount: total,
   })
@@ -71,7 +74,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: robotsForInventoryCount(total),
+    robots: robotsForInventoryCount(products.length),
   }
 }
 
@@ -142,7 +145,7 @@ async function EditorPickCategoryPageContent({
       total={payload.total}
       hasMore={payload.hasMore}
       parsed={parsed}
-      rawSearchParams={rawSearchParams}
+
       searchParams={{
         category: categorySlug,
         badge: EDITOR_PICK_BADGE,

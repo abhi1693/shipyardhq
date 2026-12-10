@@ -209,6 +209,15 @@ export async function getKeywordTagBySlug(slug: string) {
     TAG_CACHE_TTL,
   )
 
+  // A canonical slug can itself end in six hexadecimal characters.
+  const rows = await fetchTagByCleanSlug(slug)
+  for (const row of rows) {
+    const summary = mapTagRow(row)
+    if (summary.slug === slug) {
+      return summary
+    }
+  }
+
   const hash = extractKeywordHash(slug)
   if (hash) {
     const rows = await fetchTagByHash(hash)
@@ -223,14 +232,6 @@ export async function getKeywordTagBySlug(slug: string) {
     }
   }
 
-  // A canonical slug can itself end in six hexadecimal characters.
-  const rows = await fetchTagByCleanSlug(slug)
-  for (const row of rows) {
-    const summary = mapTagRow(row)
-    if (summary.slug === slug) {
-      return summary
-    }
-  }
   return null
 }
 
@@ -252,7 +253,7 @@ async function fetchProductIdsByKeyword(
     FROM "ProductKeyword"
     WHERE "productStatus" = 'published'
       AND keyword = ${normalizedKeyword}
-    ORDER BY "productUpdatedAt" DESC
+    ORDER BY "productUpdatedAt" DESC, "productId" ASC
     OFFSET ${offset}
     LIMIT ${limit}
   `)
@@ -273,11 +274,14 @@ export async function getKeywordTagProducts(slug: string, page: number = 1) {
   const normalized = summary.keyword.trim().toLowerCase()
   const offset = (Math.max(page, 1) - 1) * TAG_PRODUCTS_PAGE_SIZE
 
-  const ids = await fetchProductIdsByKeyword(
-    normalized,
-    offset,
-    TAG_PRODUCTS_PAGE_SIZE,
-  )
+  const ids =
+    offset >= summary.productCount
+      ? []
+      : await fetchProductIdsByKeyword(
+          normalized,
+          offset,
+          TAG_PRODUCTS_PAGE_SIZE,
+        )
   const total = summary.productCount
 
   const productIds = ids.map((row: { id: string }) => row.id)

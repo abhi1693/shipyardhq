@@ -113,7 +113,7 @@ function buildContentSecurityPolicy() {
 
 const contentSecurityPolicy = buildContentSecurityPolicy()
 const htmlLimitedBots =
-  /[\w-]+-Google|Google-[\w-]+|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i
+  /Googlebot|[\w-]+-Google|Google-[\w-]+|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i
 
 const nextConfig: NextConfig = {
   env: {
@@ -228,6 +228,19 @@ const nextConfig: NextConfig = {
             value: "noindex",
           },
         ],
+      },
+      ...[
+        "/login/:path*",
+        "/register/:path*",
+        "/auth/:path*",
+        "/sso-callback/:path*",
+      ].map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+      })),
+      {
+        source: "/member/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
       {
         source: "/r/:path*",

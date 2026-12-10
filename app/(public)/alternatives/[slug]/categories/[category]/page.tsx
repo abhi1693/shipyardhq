@@ -1,3 +1,4 @@
+import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { connection } from "next/server"
 import { notFound } from "next/navigation"
@@ -54,24 +55,26 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<AlternativeCategoryParams>
+  searchParams: Promise<PseoSearchParams>
 }): Promise<Metadata> {
   const { slug, category: categorySlug } = await params
   const [alternative, category] = await Promise.all([
     getAlternativeDetail(slug),
     getCategoryMeta(categorySlug),
   ])
-  if (!alternative || !category) return {}
+  if (!alternative || !category) notFound()
 
-  const total = await getProductSlicePayload({
+  const parsed = parsePseoSearchParams(await searchParams)
+  const { total, products } = await getProductSlicePayload({
     filters: {
       alternativeSlug: slug,
       categorySlug,
     },
-    parsed: { sort: "new", page: 1, verified: false },
-    pageSize: 1,
-  }).then((payload) => payload.total)
+    parsed,
+  })
   await connection()
   const currentYear = new Date().getFullYear()
   const { title, description } = buildAlternativeCategoryMatrixCopy({
@@ -80,7 +83,10 @@ export async function generateMetadata({
     total,
     currentYear,
   })
-  const canonical = alternativeCategoryPath(slug, categorySlug)
+  const canonical = directoryPath(
+    alternativeCategoryPath(slug, categorySlug),
+    parsed,
+  )
 
   return {
     ...buildPageMetadata({
@@ -91,7 +97,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: robotsForInventoryCount(total),
+    robots: robotsForInventoryCount(products.length),
     keywords: [
       `${alternative.name} alternatives for ${category.name.toLowerCase()}`,
       `${lowerCategoryNounPhrase(category.name, "tools")} like ${alternative.name}`,
@@ -177,7 +183,7 @@ async function AlternativeCategoryPageContent({
       total={payload.total}
       hasMore={payload.hasMore}
       parsed={parsed}
-      rawSearchParams={rawSearchParams}
+
       searchParams={{
         alternative: slug,
         category: categorySlug,

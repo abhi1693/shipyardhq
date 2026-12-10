@@ -215,6 +215,7 @@ export async function getAlternativeProductsPage({
     { analytics: { upvotes: "desc" } },
     { createdAt: "desc" },
     { name: "asc" },
+    { id: "asc" },
   ]
 
   const [totalPriority, totalRegular] = priorityPlanIds.length

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  hasSeoQueryNoindexParams,
   isDocumentRequest,
   resolveSitemapChunkRewritePath,
   shouldRunClerkMiddleware,
@@ -60,47 +59,5 @@ describe("proxy routing", () => {
       "/sitemap-tags/4",
     )
     expect(resolveSitemapChunkRewritePath("/sitemap.xml")).toBeNull()
-  })
-
-  it("allows browse sorting, search, verification and pagination to be indexed", () => {
-    expect(
-      hasSeoQueryNoindexParams(
-        "/browse",
-        new URLSearchParams("q=crm&page=2&sort=votes&verified=true"),
-      ),
-    ).toBe(false)
-  })
-
-  it("identifies SEO query variants that should stay crawlable but noindex", () => {
-    expect(
-      hasSeoQueryNoindexParams(
-        "/products/example",
-        new URLSearchParams("page=1&sort=az"),
-      ),
-    ).toBe(true)
-    expect(
-      hasSeoQueryNoindexParams(
-        "/products/example",
-        new URLSearchParams("q=crm"),
-      ),
-    ).toBe(true)
-    expect(
-      hasSeoQueryNoindexParams(
-        "/products/example",
-        new URLSearchParams("verified=true"),
-      ),
-    ).toBe(true)
-    expect(
-      hasSeoQueryNoindexParams(
-        "/products/example",
-        new URLSearchParams("utm_source=x"),
-      ),
-    ).toBe(false)
-    expect(
-      hasSeoQueryNoindexParams(
-        "/products/example",
-        new URLSearchParams("sort="),
-      ),
-    ).toBe(false)
   })
 })

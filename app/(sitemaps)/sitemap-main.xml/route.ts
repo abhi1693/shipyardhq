@@ -23,9 +23,15 @@ import {
   productTypePath,
   usecasePath,
 } from "@/lib/routes"
-import { PLATFORM_SLUGS } from "@/lib/platforms/config"
-import { PRICING_MODEL_SLUGS } from "@/lib/pricing/models"
-import { PRODUCT_TYPE_SLUGS } from "@/lib/product-types/models"
+import { PLATFORM_SLUGS, platformValueFromSlug } from "@/lib/platforms/config"
+import {
+  PRICING_MODEL_SLUGS,
+  pricingModelValueFromSlug,
+} from "@/lib/pricing/models"
+import {
+  PRODUCT_TYPE_SLUGS,
+  productTypeValueFromSlug,
+} from "@/lib/product-types/models"
 import { MIN_INDEXABLE_PRODUCTS } from "@/lib/seo/indexing"
 import { getMainSitemapData } from "@/lib/server/sitemap-data"
 import { resolveSiteUrl } from "@/lib/siteConfig"
@@ -70,7 +76,8 @@ export async function GET() {
   const base = resolveSiteUrl()
   const now = new Date()
 
-  const { categories, useCases } = await getMainSitemapData()
+  const { categories, useCases, platforms, pricingModels, productTypes } =
+    await getMainSitemapData()
 
   const entries: SitemapUrlEntry[] = [
     ...STATIC_ENTRIES.map(({ path, changefreq, priority }) => ({
@@ -83,17 +90,23 @@ export async function GET() {
       changefreq: "monthly" as const,
       priority: "0.65",
     })),
-    ...PLATFORM_SLUGS.map((slug) => ({
+    ...PLATFORM_SLUGS.filter((slug) =>
+      platforms.includes(platformValueFromSlug(slug)),
+    ).map((slug) => ({
       loc: `${base}${platformPath(slug)}`,
       changefreq: "weekly" as const,
       priority: "0.55",
     })),
-    ...PRICING_MODEL_SLUGS.map((slug) => ({
+    ...PRICING_MODEL_SLUGS.filter((slug) =>
+      pricingModels.some((value) => value === pricingModelValueFromSlug(slug)),
+    ).map((slug) => ({
       loc: `${base}${pricingModelPath(slug)}`,
       changefreq: "weekly" as const,
       priority: "0.55",
     })),
-    ...PRODUCT_TYPE_SLUGS.map((slug) => ({
+    ...PRODUCT_TYPE_SLUGS.filter((slug) =>
+      productTypes.some((value) => value === productTypeValueFromSlug(slug)),
+    ).map((slug) => ({
       loc: `${base}${productTypePath(slug)}`,
       changefreq: "weekly" as const,
       priority: "0.55",

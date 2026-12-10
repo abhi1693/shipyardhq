@@ -1,13 +1,12 @@
+import { notFound } from "next/navigation"
+import { directoryPageNumber, directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { JsonLdScript } from "next-seo"
 
 import { UserProfilePageContent } from "@/components/templates/public/users/detail/page-content"
 import { UserProfileSkeleton } from "@/components/templates/public/users/detail/skeleton"
-import {
-  getPublicUserMeta,
-  getPublicUsersWithCounts,
-} from "@/actions/public/users/actions"
+import { getPublicUsersWithCounts } from "@/actions/public/users/actions"
 import { getUserProfilePayload } from "@/lib/users/page-cache"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { buildProfilePageJsonLd } from "@/lib/seo/profile-page"
@@ -27,13 +26,14 @@ export async function generateMetadata(
   props: Parameters<typeof UserProfilePageContent>[0],
 ): Promise<Metadata> {
   const { id } = await props.params
-  const user = await getPublicUserMeta(id)
-  if (!user) return {}
+  const page = directoryPageNumber((await props.searchParams).page)
+  const payload = await getUserProfilePayload(id, page)
+  if (!payload || (page > 1 && !payload.productsPage.items.length)) notFound()
+  const { profile: user, totalProducts } = payload
 
   const fullName =
     `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || "Shipyard maker"
-  const relativeUrl = userPath(id)
-  const totalProducts = user._count.products
+  const relativeUrl = directoryPath(userPath(id), { page })
   const productLabel =
     totalProducts === 1
       ? "1 published product"
@@ -68,10 +68,9 @@ export async function generateMetadata(
 export default function MakerProfilePage(
   props: Parameters<typeof UserProfilePageContent>[0],
 ) {
-  const paramsPromise = props.params
   return (
     <Suspense fallback={<UserProfileSkeleton />}>
-      <ProfileStructuredData params={paramsPromise} />
+      <ProfileStructuredData {...props} />
       <UserProfilePageContent {...props} />
     </Suspense>
   )
@@ -79,18 +78,18 @@ export default function MakerProfilePage(
 
 async function ProfileStructuredData({
   params,
-}: {
-  params: Promise<{ id: string }>
-}) {
+  searchParams,
+}: Parameters<typeof UserProfilePageContent>[0]) {
   const { id } = await params
-  const payload = await getUserProfilePayload(id)
+  const page = directoryPageNumber((await searchParams).page)
+  const payload = await getUserProfilePayload(id, page)
   if (!payload) return null
 
   const fullName =
     `${payload.profile.firstName ?? ""} ${payload.profile.lastName ?? ""}`.trim() ||
     "Shipyard maker"
 
-  const profilePath = userPath(id)
+  const profilePath = directoryPath(userPath(id), { page })
   const baseBreadcrumbs = [
     { name: "Home", path: HOME_PATH },
     { name: "Makers", path: USERS_PATH },

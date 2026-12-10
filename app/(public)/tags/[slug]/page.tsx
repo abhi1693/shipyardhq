@@ -1,5 +1,11 @@
+import {
+  directoryPath,
+  directoryPageNumber,
+  type DirectoryPageSearch,
+} from "@/lib/directory-url"
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
 import type { Metadata } from "next"
-import { redirect } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import { Suspense } from "react"
 import { Hash } from "lucide-react"
 import { JsonLdScript } from "next-seo"
@@ -7,7 +13,7 @@ import { JsonLdScript } from "next-seo"
 import { formatTagLabel } from "@/app/(public)/tags/_utils"
 import {
   getKeywordTagBySlug,
-  getKeywordTagProducts,
+  TAG_PRODUCTS_PAGE_SIZE,
   getKeywordTagSummaries,
 } from "@/actions/public/tags/actions"
 import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
@@ -30,11 +36,7 @@ import {
 import { buildPageMetadata } from "@/lib/metadata"
 import { getTagDetailPayload } from "@/lib/tags/page-cache"
 import { toProductCardItem, toProductFeedItem } from "@/lib/products/card-item"
-import { stripLegacyKeywordHash } from "@/lib/tags"
-import {
-  canonicalForInventoryCount,
-  robotsForInventoryCount,
-} from "@/lib/seo/indexing"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 import { stableUnitInterval } from "@/lib/stable-random"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { resolveSiteUrl } from "@/lib/siteConfig"
@@ -53,16 +55,17 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
-}: {
-  params: Promise<{ slug: string }>
-}): Promise<Metadata> {
+  searchParams,
+}: TagPageProps): Promise<Metadata> {
   const { slug } = await params
-  const canonicalSlug = stripLegacyKeywordHash(slug) || slug
+  const page = directoryPageNumber((await searchParams).page)
   const summary = await getKeywordTagBySlug(slug)
-  const label = formatTagLabel(
-    summary?.canonical || summary?.keyword || canonicalSlug,
-  )
-  const productCount = summary?.productCount ?? 0
+  if (!summary || (page - 1) * TAG_PRODUCTS_PAGE_SIZE >= summary.productCount)
+    notFound()
+  const canonical = directoryPath(tagPath(summary.slug), { page })
+  if (summary.slug !== slug) permanentRedirect(canonical)
+  const label = formatTagLabel(summary.canonical || summary.keyword)
+  const productCount = summary.productCount
   const metadata = buildPageMetadata({
     title: `${label} products and launches`,
     description:
@@ -70,11 +73,7 @@ export async function generateMetadata({
         ? `Explore ${productCount} Shipyard product ${productCount === 1 ? "launch" : "launches"} tagged with ${label}, including apps, SaaS tools, APIs, and startup projects.`
         : `Explore Shipyard product launches tagged with ${label}, including apps, SaaS tools, APIs, and startup projects.`,
     section: "Tags",
-    canonical: canonicalForInventoryCount({
-      canonical: tagPath(summary?.slug || canonicalSlug),
-      parent: TAGS_PATH,
-      productCount,
-    }),
+    canonical,
   })
 
   return {
@@ -85,9 +84,8 @@ export async function generateMetadata({
 
 interface TagPageProps {
   params: Promise<{ slug: string }>
+  searchParams: DirectoryPageSearch
 }
-
-const MAX_TAG_PAGES = 50
 
 function resolveReferenceDateIso(
   items: HomepageFeedItem[],
@@ -111,45 +109,30 @@ export default function TagDetailPage(props: TagPageProps) {
   )
 }
 
-async function TagDetailPageContent({ params }: TagPageProps) {
+async function TagDetailPageContent({ params, searchParams }: TagPageProps) {
   const { slug } = await params
 
+  const page = directoryPageNumber((await searchParams).page)
   const [payload, taxonomySponsors] = await Promise.all([
-    getTagDetailPayload(slug, 1),
+    getTagDetailPayload(slug, page),
     getTaxonomySponsorProducts(),
   ])
   if (!payload) {
-    redirect("/tags")
+    notFound()
   }
 
   const { summary, products } = payload
   if (summary.slug !== slug) {
-    redirect(tagPath(summary.slug))
+    permanentRedirect(directoryPath(tagPath(summary.slug), { page }))
   }
 
   const tagLabel = formatTagLabel(summary.canonical || summary.keyword)
   const totalTaggedProducts = summary.productCount
-  const pagePath = tagPath(summary.slug)
+  const pagePath = directoryPath(tagPath(summary.slug), { page })
   const pageDescription = `Explore ${totalTaggedProducts} Shipyard product ${totalTaggedProducts === 1 ? "launch" : "launches"} using the ${tagLabel} keyword. Browse related apps, SaaS tools, APIs, and startup projects.`
 
-  const collectedProducts = [...products.products]
-  let hasMore = products.hasMore
-  let page = 2
-
-  while (hasMore && page <= MAX_TAG_PAGES) {
-    const nextPage = await getKeywordTagProducts(summary.slug, page)
-    if (!nextPage) {
-      break
-    }
-
-    collectedProducts.push(...nextPage.products)
-
-    const expectedTotal = nextPage.total ?? totalTaggedProducts
-    hasMore = nextPage.hasMore && collectedProducts.length < expectedTotal
-    page += 1
-  }
-
-  const tagProductItems = collectedProducts.map((product) =>
+  if (page > 1 && !products.products.length) notFound()
+  const tagProductItems = products.products.map((product) =>
     toProductCardItem(product),
   )
   const tagProductIdSet = new Set(tagProductItems.map((item) => item.id))
@@ -216,7 +199,7 @@ async function TagDetailPageContent({ params }: TagPageProps) {
     itemListElement: tagProductItems.slice(0, 20).map((product, index) =>
       buildProductListItem({
         product,
-        position: index + 1,
+        position: (page - 1) * TAG_PRODUCTS_PAGE_SIZE + index + 1,
         siteUrl,
       }),
     ),
@@ -255,6 +238,11 @@ async function TagDetailPageContent({ params }: TagPageProps) {
               No launches use this keyword yet. Check back soon.
             </div>
           )}
+          <DirectoryPagination
+            path={pagePath}
+            page={page}
+            hasMore={products.hasMore}
+          />
           {taggedCount > 0 ? (
             <p className="text-center text-xs uppercase tracking-[0.2em] text-muted-foreground/80">
               Showing {new Intl.NumberFormat().format(taggedCount)} tagged

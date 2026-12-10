@@ -1,3 +1,4 @@
+import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -45,29 +46,34 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<CategoryProductTypeParams>
+  searchParams: Promise<PseoSearchParams>
 }): Promise<Metadata> {
   const { slug, productType } = await params
   const category = await getCategoryMeta(slug)
   const productTypeMeta = getProductTypeMeta(productType)
-  if (!category || !productTypeMeta) return {}
+  if (!category || !productTypeMeta) notFound()
 
-  const total = await getProductSlicePayload({
+  const parsed = parsePseoSearchParams(await searchParams)
+  const { total, products } = await getProductSlicePayload({
     filters: {
       categorySlug: slug,
       productType: productTypeMeta.value,
     },
-    parsed: { sort: "new", page: 1, verified: false },
-    pageSize: 1,
-  }).then((payload) => payload.total)
+    parsed,
+  })
   const { title, description } = buildCategoryProductTypeMatrixCopy({
     category,
     productTypeLabel: productTypeMeta.label,
     productTypeDescription: productTypeMeta.description,
     total,
   })
-  const canonical = categoryProductTypePath(slug, productTypeMeta.slug)
+  const canonical = directoryPath(
+    categoryProductTypePath(slug, productTypeMeta.slug),
+    parsed,
+  )
 
   return {
     ...buildPageMetadata({
@@ -78,7 +84,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: robotsForInventoryCount(total),
+    robots: robotsForInventoryCount(products.length),
     keywords: [
       `${category.name.toLowerCase()} ${productTypeMeta.label.toLowerCase()} products`,
       `${lowerCategoryNounPhrase(category.name, "tools")} ${productTypeMeta.label.toLowerCase()}`,
@@ -163,7 +169,7 @@ async function CategoryProductTypePageContent({
       total={payload.total}
       hasMore={payload.hasMore}
       parsed={parsed}
-      rawSearchParams={rawSearchParams}
+
       searchParams={{
         category: slug,
         productType: productTypeMeta.slug,

@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation"
+import { directoryPageNumber } from "@/lib/directory-url"
 import { getBrowseProducts } from "@/actions/public/browse/actions"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
@@ -60,29 +62,14 @@ const isSort = (value?: string): PseoSort =>
 export const parsePseoSearchParams = (
   params: PseoSearchParams,
 ): ParsedPseoSearchParams => {
-  const page = Number.parseInt(resolveSingle(params.page) ?? "1", 10)
   const queryRaw = resolveSingle(params.q)
 
   return {
     sort: isSort(resolveSingle(params.sort)),
-    page: Number.isFinite(page) && page > 0 ? page : 1,
+    page: directoryPageNumber(params.page),
     verified: resolveSingle(params.verified) === "true",
     query: queryRaw?.trim() ? queryRaw.trim() : undefined,
   }
-}
-
-export const buildPseoSearchParams = (params: PseoSearchParams) => {
-  const search = new URLSearchParams()
-  for (const [key, value] of Object.entries(params)) {
-    if (Array.isArray(value)) {
-      value.forEach((entry) => {
-        if (entry) search.append(key, entry)
-      })
-    } else if (value) {
-      search.set(key, value)
-    }
-  }
-  return search
 }
 
 export async function getProductSlicePayload({
@@ -121,25 +108,13 @@ export async function getProductSlicePayload({
     query: parsed.query,
   })
 
+  if (parsed.page > 1 && !result.products.length) notFound()
+
   return {
     products: result.products,
     hasMore: result.hasMore,
     total: result.total ?? result.products.length,
   }
-}
-
-export const getProductSliceTotal = async (filters: ProductSliceFilters) => {
-  const payload = await getProductSlicePayload({
-    filters,
-    parsed: {
-      sort: "new",
-      page: 1,
-      verified: Boolean(filters.verified),
-    },
-    pageSize: 1,
-  })
-
-  return payload.total
 }
 
 export function buildDirectoryFaq({

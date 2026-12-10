@@ -1,3 +1,4 @@
+import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -45,28 +46,33 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<UseCasePlatformParams>
+  searchParams: Promise<PseoSearchParams>
 }): Promise<Metadata> {
   const { slug, platform } = await params
   const useCase = await getPublicUseCaseMeta(slug)
   const platformMeta = getPlatformMeta(platform)
-  if (!useCase || !platformMeta) return {}
+  if (!useCase || !platformMeta) notFound()
 
-  const total = await getProductSlicePayload({
+  const parsed = parsePseoSearchParams(await searchParams)
+  const { total, products } = await getProductSlicePayload({
     filters: {
       useCaseSlug: slug,
       platform: platformMeta.value,
     },
-    parsed: { sort: "new", page: 1, verified: false },
-    pageSize: 1,
-  }).then((payload) => payload.total)
+    parsed,
+  })
   const { title, description } = buildUseCasePlatformMatrixCopy({
     useCaseLabel: useCase.label,
     platformLabel: platformMeta.label,
     total,
   })
-  const canonical = usecasePlatformPath(slug, platformMeta.slug)
+  const canonical = directoryPath(
+    usecasePlatformPath(slug, platformMeta.slug),
+    parsed,
+  )
 
   return {
     ...buildPageMetadata({
@@ -77,7 +83,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: robotsForInventoryCount(total),
+    robots: robotsForInventoryCount(products.length),
   }
 }
 
@@ -156,7 +162,7 @@ async function UseCasePlatformPageContent({
       total={payload.total}
       hasMore={payload.hasMore}
       parsed={parsed}
-      rawSearchParams={rawSearchParams}
+
       searchParams={{
         useCase: slug,
         platform: platformMeta.slug,

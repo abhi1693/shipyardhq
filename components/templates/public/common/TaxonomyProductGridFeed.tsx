@@ -13,6 +13,8 @@ type ProductGridSearchParams = {
   platform?: string
   pricingModel?: string
   productType?: string
+  badge?: string
+  alternative?: string
 }
 
 interface TaxonomyProductGridFeedProps {

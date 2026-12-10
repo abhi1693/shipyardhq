@@ -1,3 +1,4 @@
+import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -42,20 +43,21 @@ export async function generateStaticParams() {
 
 export async function generateMetadata(props: {
   params: Promise<CategoryPricingParams>
+  searchParams: Promise<PseoSearchParams>
 }): Promise<Metadata> {
   const { slug, pricingModel } = await props.params
   const category = await getCategoryMeta(slug)
   const pricingModelMeta = getPricingModelMeta(pricingModel)
-  if (!category || !pricingModelMeta) return {}
+  if (!category || !pricingModelMeta) notFound()
 
-  const total = await getProductSlicePayload({
+  const parsed = parsePseoSearchParams(await props.searchParams)
+  const { total, products } = await getProductSlicePayload({
     filters: {
       categorySlug: slug,
       pricingModel: pricingModelMeta.value,
     },
-    parsed: { sort: "new", page: 1, verified: false },
-    pageSize: 1,
-  }).then((payload) => payload.total)
+    parsed,
+  })
   const lowerCategoryTools = lowerCategoryNounPhrase(category.name, "tools")
   const { title, description } = buildCategoryPricingMatrixCopy({
     category,
@@ -68,14 +70,17 @@ export async function generateMetadata(props: {
     title,
     description,
     section: "Categories",
-    canonical: categoryPricingPath(slug, pricingModelMeta.slug),
+    canonical: directoryPath(
+      categoryPricingPath(slug, pricingModelMeta.slug),
+      parsed,
+    ),
     openGraph: { title, description },
     twitter: { title, description },
   })
 
   return {
     ...metadata,
-    robots: robotsForInventoryCount(total),
+    robots: robotsForInventoryCount(products.length),
     keywords: [
       `${pricingModelMeta.label.toLowerCase()} ${lowerCategoryTools}`,
       `${pricingModelMeta.label.toLowerCase()} ${category.name.toLowerCase()} software`,
@@ -166,7 +171,7 @@ async function CategoryPricingPageContent({
       total={resultCount}
       hasMore={payload.hasMore}
       parsed={parsed}
-      rawSearchParams={resolvedSearchParams}
+
       searchParams={{
         category: slug,
         pricingModel: pricingModelMeta.slug,

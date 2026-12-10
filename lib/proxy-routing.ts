@@ -1,4 +1,4 @@
-import { BROWSE_PATH, MEMBER_BASE_PATH } from "@/lib/routes"
+import { MEMBER_BASE_PATH } from "@/lib/routes"
 
 const CLERK_HANDLED_PATH_PREFIXES = [
   "/api",
@@ -8,8 +8,6 @@ const CLERK_HANDLED_PATH_PREFIXES = [
   "/sso-callback",
   "/trpc",
 ] as const
-
-const SEO_QUERY_NOINDEX_PARAMS = ["page", "q", "sort", "verified"] as const
 
 export function isDocumentRequest(request: Request) {
   return (
@@ -48,14 +46,4 @@ export function resolveSitemapChunkRewritePath(pathname: string) {
     /^\/(sitemap-(?:products|alternatives|tags|makers))\/(\d+)\.xml$/,
   )
   return shard ? `/${shard[1]}/${shard[2]}` : null
-}
-
-export function hasSeoQueryNoindexParams(
-  pathname: string,
-  searchParams: URLSearchParams,
-) {
-  if (pathname === BROWSE_PATH || pathname === BROWSE_PATH + "/") return false
-  return SEO_QUERY_NOINDEX_PARAMS.some((key) =>
-    searchParams.getAll(key).some((value) => value.trim().length > 0),
-  )
 }
