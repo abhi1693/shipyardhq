@@ -1,19 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import prisma from "@/lib/prisma"
-import { addUtmParams } from "@/lib/marketing/utm"
+import {
+  productReferralSelect,
+  productReferralUrl,
+} from "@/lib/products/referral-url"
 import { productPath } from "@/lib/routes"
 import { recordProductWebsiteClick } from "@/lib/server/analytics/productWebsiteClicks"
-import { ensureUrlHasSchema } from "@/lib/utils"
-
-const isSafeHttpUrl = (rawUrl: string): rawUrl is string => {
-  try {
-    const url = new URL(rawUrl)
-    return url.protocol === "http:" || url.protocol === "https:"
-  } catch {
-    return false
-  }
-}
 
 const buildNoIndexRedirect = (destination: string | URL, status?: number) => {
   const response = NextResponse.redirect(destination, status)
@@ -29,19 +22,14 @@ export async function redirectToProductWebsite(
     utmContent,
   }: {
     slug: string
-    utmContent: string
+    utmContent: "product-redirect" | "sponsored-card"
   },
 ) {
   const product = await prisma.product.findFirst({
     where: { slug, status: "published" },
     select: {
       id: true,
-      websiteUrl: true,
-      metadata: {
-        select: {
-          utmCampaign: true,
-        },
-      },
+      ...productReferralSelect,
     },
   })
 
@@ -51,14 +39,8 @@ export async function redirectToProductWebsite(
     return buildNoIndexRedirect(fallback)
   }
 
-  const destination = addUtmParams(ensureUrlHasSchema(product.websiteUrl), {
-    source: "shipyard",
-    medium: "referral",
-    campaign: product.metadata?.utmCampaign ?? undefined,
-    content: utmContent,
-  })
-
-  if (!isSafeHttpUrl(destination)) {
+  const destination = productReferralUrl(product, utmContent)
+  if (!destination) {
     return buildNoIndexRedirect(fallback)
   }
 

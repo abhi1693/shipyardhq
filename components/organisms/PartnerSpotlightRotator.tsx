@@ -1,5 +1,6 @@
 "use client"
 
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { useEffect, useState } from "react"
 
 import { ArrowUpRight, Handshake } from "lucide-react"
@@ -12,6 +13,7 @@ import { cn } from "@/lib/utils"
 const ROTATION_INTERVAL_MS = 15000
 
 type PartnerSpotlightPlacementProduct = {
+  sponsoredWebsiteUrl?: string | null
   id: string
   slug: string
   name: string
@@ -60,10 +62,9 @@ export function PartnerSpotlightRotator({
         className="animate-fade-in motion-reduce:animate-none"
       >
         <div className="w-full overflow-hidden rounded-lg border border-[#D8E2EF] bg-white shadow-[0_18px_46px_-34px_rgba(11,28,48,0.32)] transition-shadow duration-150 hover:shadow-[0_26px_60px_-38px_rgba(11,28,48,0.42)]">
-          <a
-            href={`/r/sponsored/${product.slug}`}
-            target="_blank"
-            rel="noopener noreferrer"
+          <ProductPlacementLink
+            product={product}
+            sponsored
             className="grid w-full gap-4 px-5 py-4 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]/30 focus-visible:ring-offset-2 focus-visible:ring-offset-white sm:grid-cols-[auto_1fr_auto] sm:items-center"
           >
             <span className="flex min-w-0 items-center gap-3">
@@ -105,7 +106,7 @@ export function PartnerSpotlightRotator({
               View partner
               <ArrowUpRight className="size-4" aria-hidden />
             </span>
-          </a>
+          </ProductPlacementLink>
         </div>
       </div>
 

@@ -1,3 +1,4 @@
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { Suspense, type ReactNode } from "react"
 import Link from "next/link"
 import Image from "next/image"
@@ -451,15 +452,14 @@ async function PartnerSpotlightPanel() {
         {tagline ? (
           <p className="mt-2 text-sm leading-6 text-white/75">{tagline}</p>
         ) : null}
-        <a
-          href={`/r/sponsored/${product.slug}`}
-          target="_blank"
-          rel="noopener noreferrer sponsored"
+        <ProductPlacementLink
+          product={product}
+          sponsored
           className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-lime-300 transition-all group-hover:gap-2"
         >
           View partner
           <ExternalLink className="h-4 w-4" aria-hidden />
-        </a>
+        </ProductPlacementLink>
       </div>
     </section>
   )

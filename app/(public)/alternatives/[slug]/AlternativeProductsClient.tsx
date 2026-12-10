@@ -34,6 +34,7 @@ function toFeedItem(product: AlternativeDetailProduct): HomepageFeedItem {
   return {
     id: product.id,
     slug: product.slug,
+    sponsoredWebsiteUrl: product.sponsoredWebsiteUrl,
     name: product.name,
     logo: product.logo,
     tagline: product.tagline || FALLBACK_TAGLINE,

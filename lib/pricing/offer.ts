@@ -31,14 +31,13 @@ const PRO_PLAN_PATTERN = /\bpro\b|enterprise|max/i
 const FEATURED_PLAN_PATTERN = /featured/i
 const SPOTLIGHT_PLAN_PATTERN = /spotlight/i
 
-const OMITTED_FEATURE_KEYS = new Set(["featured"])
+const OMITTED_FEATURE_KEYS = new Set(["featured", "backlink"])
 
 const FEATURE_COPY: Record<string, string[]> = {
   "analytics.basic": [
     "Views, visits, traffic trends & upvotes in your dashboard",
   ],
   "analytics.advanced": ["AI crawler, device, browser & location insights"],
-  backlink: ["Direct website link with aggregate click tracking"],
   "product.sitemap": ["Included in Shipyard’s product sitemap"],
   "product.aiSearchReady": [
     "AI-search ready badge + dedicated Markdown profile",
@@ -57,6 +56,10 @@ const FREE_PLACEMENT_ITEMS: PricingOfferItem[] = [
   {
     id: "free-product-page",
     label: "Public Shipyard product page",
+  },
+  {
+    id: "free-website-link",
+    label: "Direct website link with aggregate click tracking",
   },
   {
     id: "free-homepage-feed",

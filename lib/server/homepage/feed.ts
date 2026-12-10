@@ -1,4 +1,8 @@
 // Internal queries shared by routes and the worker; never expose as Server Actions.
+import {
+  productReferralSelect,
+  productReferralUrl,
+} from "@/lib/products/referral-url"
 import prisma from "@/lib/prisma"
 import {
   getAnalyticsReportingWindow,
@@ -52,12 +56,13 @@ const HOMEPAGE_SPONSORED_LIMIT = 12
 const HOMEPAGE_SPONSORED_INTERVAL = 8
 const HOMEPAGE_FEED_POOL_LIMIT = 200
 const HOMEPAGE_ROTATION_SEED = "homepage-organic-rotation"
-const HOMEPAGE_FEED_CACHE_VERSION = "v4"
-const HOMEPAGE_FEED_POOL_CACHE_VERSION = "v5"
+const HOMEPAGE_FEED_CACHE_VERSION = "v5"
+const HOMEPAGE_FEED_POOL_CACHE_VERSION = "v6"
 const HOMEPAGE_FEED_CACHE_PREFIX = buildCacheKey("homepage", "feed")
 const HOMEPAGE_FEED_CACHE_TTL_SECONDS = resolveCacheTtl("slow")
 
 const homepageFeedSelect = {
+  ...productReferralSelect,
   id: true,
   slug: true,
   name: true,
@@ -124,6 +129,7 @@ type HomepageFeedProduct = Prisma.ProductGetPayload<{
 }>
 
 export interface HomepageFeedItem {
+  sponsoredWebsiteUrl?: string | null
   id: string
   slug: string
   name: string
@@ -389,6 +395,9 @@ function mapProductToFeedItem(
   return {
     id: product.id,
     slug: product.slug,
+    sponsoredWebsiteUrl: isSponsoredPlan
+      ? productReferralUrl(product, "sponsored-card")
+      : null,
     name: product.name,
     logo: product.logo,
     tagline: product.tagline ?? "",
@@ -1360,6 +1369,8 @@ async function getLaunchOfDayImpl(): Promise<HomepageLaunchOfDay | null> {
 
   return {
     ...item,
+    sponsoredWebsiteUrl:
+      item.sponsoredWebsiteUrl ?? productReferralUrl(product, "sponsored-card"),
     isSponsored: true,
     variant: "sponsored",
     rank: selectedScore?.rank ?? null,

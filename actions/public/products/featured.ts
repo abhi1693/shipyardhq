@@ -1,3 +1,7 @@
+import {
+  productReferralSelect,
+  productReferralUrl,
+} from "@/lib/products/referral-url"
 import prisma from "@/lib/prisma"
 import { Prisma } from "@/lib/vendor/prisma/client"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
@@ -192,6 +196,7 @@ export async function getFeaturedByCategorySlug(
 
 // Get published products whose assigned plan includes Partner Spotlight.
 type PartnerSpotlightProductResult = {
+  sponsoredWebsiteUrl?: string | null
   id: string
   slug: string
   name: string
@@ -236,6 +241,7 @@ export async function getPartnerSpotlightProducts(
     ],
     take: effectiveLimit,
     select: {
+      ...productReferralSelect,
       id: true,
       slug: true,
       name: true,
@@ -247,6 +253,7 @@ export async function getPartnerSpotlightProducts(
   return products.map((product) => ({
     id: product.id,
     slug: product.slug,
+    sponsoredWebsiteUrl: productReferralUrl(product, "sponsored-card"),
     name: product.name,
     logo: product.logo,
     tagline: product.tagline ?? null,

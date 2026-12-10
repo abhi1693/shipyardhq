@@ -1,30 +1,53 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  productCardPath,
-  productPath,
-  productWebsiteRedirectPath,
-  sponsoredProductRedirectPath,
-} from "@/lib/routes"
+  productProfileWebsiteLink,
+  productReferralUrl,
+} from "@/lib/products/referral-url"
+import { productWebsiteRedirectPath } from "@/lib/routes"
 
 describe("product card routes", () => {
-  it("keeps regular product cards on the product detail page", () => {
-    expect(productCardPath("example-product")).toBe(
-      productPath("example-product"),
+  it("preserves sponsored referral attribution, existing parameters and fragments", () => {
+    const href = productReferralUrl(
+      {
+        websiteUrl: "maker.example/start?plan=pro&utm_source=custom#plans",
+        metadata: { utmCampaign: "launch" },
+      },
+      "sponsored-card",
     )
-    expect(productCardPath("example-product", { sponsored: false })).toBe(
-      "/products/example-product",
+    expect(href).toBe(
+      "https://maker.example/start?plan=pro&utm_source=custom&utm_medium=referral&utm_campaign=launch&utm_content=sponsored-card#plans",
     )
   })
 
-  it("routes sponsored product cards through the sponsored redirect endpoint", () => {
-    expect(productCardPath("example-product", { sponsored: true })).toBe(
-      sponsoredProductRedirectPath("example-product"),
-    )
-    expect(productCardPath("example-product", { sponsored: true })).toBe(
-      "/r/sponsored/example-product",
-    )
-  })
+  it.each(["", "https://", "https://invalid host"])(
+    "handles an unusable destination %s",
+    (websiteUrl) => {
+      expect(productReferralUrl({ websiteUrl }, "sponsored-card")).toBeNull()
+    },
+  )
+
+  it.each([
+    { isPaid: true, hasBacklink: false, tagged: true, sponsored: true },
+    { isPaid: false, hasBacklink: false, tagged: true, sponsored: false },
+    { isPaid: true, hasBacklink: true, tagged: false, sponsored: true },
+  ])(
+    "selects referral parameters independently of sponsorship for %o",
+    ({ isPaid, hasBacklink, tagged, sponsored }) => {
+      const websiteUrl = "https://maker.example/start"
+      const link = productProfileWebsiteLink(
+        { websiteUrl, metadata: { utmCampaign: "launch" } },
+        { isPaid, hasBacklink },
+      )
+      expect(link.href).toBe(
+        tagged
+          ? websiteUrl +
+              "?utm_source=shipyard&utm_medium=referral&utm_campaign=launch&utm_content=product-redirect"
+          : websiteUrl,
+      )
+      expect(link.rel.split(" ").includes("sponsored")).toBe(sponsored)
+    },
+  )
 
   it("exposes the direct product website redirect path", () => {
     expect(productWebsiteRedirectPath("example-product")).toBe(

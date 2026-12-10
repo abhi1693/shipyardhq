@@ -1,3 +1,4 @@
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { getPublicPlans } from "@/actions/public/plans/actions"
 import {
   formatPricingOfferPrice,
@@ -40,7 +41,6 @@ import {
   MEMBER_PRODUCTS_ADD_PATH,
   PRICING_PATH,
   guidePath,
-  productCardPath,
 } from "@/lib/routes"
 import { BRAND_NAME } from "@/lib/brand"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
@@ -67,6 +67,7 @@ export const metadata = buildPageMetadata({
 })
 
 type DisplayDrop = {
+  sponsoredWebsiteUrl?: string | null
   id?: string
   slug?: string
   name: string
@@ -143,6 +144,7 @@ function toDisplayDrop(
   return {
     id: item.id,
     slug: item.slug,
+    sponsoredWebsiteUrl: item.sponsoredWebsiteUrl,
     name: item.name,
     tagline: item.tagline,
     logo: item.logo,
@@ -354,10 +356,6 @@ async function HomepageDataSections() {
     ? formatPercent(launchGrowth)
     : null
   const launchIsSponsored = Boolean(launch?.isSponsored)
-  const launchHref = launch?.slug
-    ? productCardPath(launch.slug, { sponsored: launchIsSponsored })
-    : BROWSE_PATH
-  const launchRedirectsToWebsite = Boolean(launch?.slug && launchIsSponsored)
   const trafficWindowDays = Math.max(
     1,
     homepageStats.analyticsWindowDays ?? ANALYTICS_REPORTING_WINDOW_DAYS,
@@ -454,24 +452,14 @@ async function HomepageDataSections() {
                         </div>
 
                         <h3 className="text-[23px] font-semibold leading-[1.18] tracking-[-0.025em] text-black sm:text-[27px] sm:leading-[1.16]">
-                          <Link
-                            href={launchHref}
-                            prefetch={
-                              launchRedirectsToWebsite ? false : undefined
-                            }
-                            target={
-                              launchRedirectsToWebsite ? "_blank" : undefined
-                            }
-                            rel={
-                              launchRedirectsToWebsite
-                                ? "noopener noreferrer sponsored"
-                                : undefined
-                            }
+                          <ProductPlacementLink
+                            product={launch}
+                            sponsored={launchIsSponsored}
                             className="hover:text-[#0051d5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0051d5]"
                           >
                             <span className="sr-only">{launch.name}: </span>
                             {launch.tagline || launch.name}
-                          </Link>
+                          </ProductPlacementLink>
                         </h3>
 
                         <div className="mt-6 flex items-center gap-3">
@@ -485,15 +473,9 @@ async function HomepageDataSections() {
                         </div>
                       </div>
 
-                      <Link
-                        href={launchHref}
-                        prefetch={launchRedirectsToWebsite ? false : undefined}
-                        target={launchRedirectsToWebsite ? "_blank" : undefined}
-                        rel={
-                          launchRedirectsToWebsite
-                            ? "noopener noreferrer sponsored"
-                            : undefined
-                        }
+                      <ProductPlacementLink
+                        product={launch}
+                        sponsored={launchIsSponsored}
                         aria-label={`View ${launch.name}`}
                         className="shrink-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0051d5]"
                       >
@@ -501,7 +483,7 @@ async function HomepageDataSections() {
                           product={launch}
                           className="size-20 rounded-2xl shadow-[0_12px_30px_rgba(15,23,42,0.16)] sm:size-24"
                         />
-                      </Link>
+                      </ProductPlacementLink>
                     </div>
                   </>
                 ) : (

@@ -1,5 +1,6 @@
 "use client"
 
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import {
   createContext,
   Fragment,
@@ -11,7 +12,6 @@ import {
   useRef,
   useState,
 } from "react"
-import Link from "next/link"
 import { BadgeCheck, ChevronUp } from "lucide-react"
 
 import { Card, CardContent } from "@/components/atoms/card"
@@ -24,7 +24,6 @@ import type {
 import { ProductCategoryPills } from "@/components/molecules/ProductCategoryPills"
 import type { ProductCategorySummary } from "@/lib/products/categories"
 import type { HomepageLaunchPeriod } from "@/lib/homepage/launch-periods"
-import { BROWSE_PATH, productCardPath } from "@/lib/routes"
 import { cn } from "@/lib/utils"
 
 const formatter = new Intl.NumberFormat("en-US")
@@ -287,6 +286,7 @@ export function HomepageUpvoteButton({
 }
 
 export type HomepageDropListItem = {
+  sponsoredWebsiteUrl?: string | null
   id?: string
   slug?: string
   name: string
@@ -321,6 +321,7 @@ function toDropListItem(item: HomepageFeedItem): HomepageDropListItem {
   return {
     id: item.id,
     slug: item.slug,
+    sponsoredWebsiteUrl: item.sponsoredWebsiteUrl,
     name: item.name,
     tagline: item.tagline,
     logo: item.logo,
@@ -582,10 +583,6 @@ function DropProductLogo({
 function HomepageDropRow({ product }: { product: HomepageDropListItem }) {
   const sponsored = Boolean(product.isSponsored)
   const editorPick = !sponsored && product.variant === "promoted"
-  const href = product.slug
-    ? productCardPath(product.slug, { sponsored })
-    : BROWSE_PATH
-  const redirectsToWebsite = Boolean(product.slug && sponsored)
 
   return (
     <Card
@@ -620,17 +617,13 @@ function HomepageDropRow({ product }: { product: HomepageDropListItem }) {
         <DropProductLogo product={product} sponsored={sponsored} />
         <div className="min-w-0 flex-[1_1_calc(100%-60px)] sm:flex-1">
           <div className="mb-1 flex min-w-0 items-center gap-2">
-            <Link
-              href={href}
-              prefetch={redirectsToWebsite ? false : undefined}
-              target={redirectsToWebsite ? "_blank" : undefined}
-              rel={
-                redirectsToWebsite ? "noopener noreferrer sponsored" : undefined
-              }
+            <ProductPlacementLink
+              product={product}
+              sponsored={sponsored}
               className="truncate text-lg font-semibold leading-6 hover:underline"
             >
               {product.name}
-            </Link>
+            </ProductPlacementLink>
           </div>
           <p
             className={cn(

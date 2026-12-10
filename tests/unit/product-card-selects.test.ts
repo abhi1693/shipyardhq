@@ -6,6 +6,8 @@ import type { ProductCardRecord } from "@/lib/products/selects"
 const baseProduct = {
   id: "product-1",
   slug: "product-one",
+  websiteUrl: "https://example.com",
+  metadata: null,
   name: "Product One",
   logo: "https://example.com/logo.png",
   tagline: "A useful product",

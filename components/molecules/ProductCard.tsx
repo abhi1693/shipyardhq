@@ -12,6 +12,7 @@ import { stableUnitInterval } from "@/lib/stable-random"
 export type { ProductCardVariant } from "@/types/product-card"
 
 export type ProductCardBase = {
+  sponsoredWebsiteUrl?: string | null
   id: string
   slug: string
   name: string
@@ -73,6 +74,7 @@ function toFeedItem(product: ProductCardItem): HomepageFeedItem {
   return {
     id: product.id,
     slug: product.slug,
+    sponsoredWebsiteUrl: product.sponsoredWebsiteUrl,
     name: product.name,
     logo: product.logo,
     tagline: product.tagline || FALLBACK_TAGLINE,

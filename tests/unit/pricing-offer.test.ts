@@ -193,12 +193,19 @@ describe("pricing offer packaging", () => {
     const featuredOffer = getPricingOfferPresentation(featured, displayed)
     const proOffer = getPricingOfferPresentation(pro, displayed)
 
+    const trackedLink = "Direct website link with aggregate click tracking"
+    expect(
+      getPricingOfferPresentation(free, displayed).items.map(
+        (item) => item.label,
+      ),
+    ).toContain(trackedLink)
+    for (const offer of [featuredOffer, proOffer]) {
+      expect(offer.items.map((item) => item.label)).not.toContain(trackedLink)
+    }
+
     expect(featuredOffer.intro).toBe("Everything in Free, plus…")
     expect(featuredOffer.items.map((item) => item.label)).toEqual(
-      expect.arrayContaining([
-        "Sponsored card in the homepage launch feed",
-        "Direct website link with aggregate click tracking",
-      ]),
+      expect.arrayContaining(["Sponsored card in the homepage launch feed"]),
     )
     expect(featuredOffer.items.map((item) => item.label).join(" ")).not.toMatch(
       /featured badge/i,

@@ -1,3 +1,4 @@
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import Link from "next/link"
 import { io } from "next/cache"
 import { PublicAdLayout } from "@/components/templates/public/common/PublicAdLayout"
@@ -30,7 +31,6 @@ import {
   LEADERBOARD_GUIDE_PATH,
   MEMBER_PRODUCTS_PATH,
   currentMonthlyLeaderboardPath,
-  productCardPath,
 } from "@/lib/routes"
 import { getProductInterestSignalsMap } from "@/lib/server/analytics/productInterest"
 import { buildProductListItem } from "@/lib/seo/product-list"
@@ -133,8 +133,6 @@ function LeaderboardProductCard({ item }: { item: LeaderboardListItem }) {
   })
   const badgeLabels = item.badges?.slice(0, 2) ?? []
   const isTopRank = item.rank === 1
-  const href = productCardPath(item.slug, { sponsored: item.sponsored })
-  const redirectsToWebsite = Boolean(item.sponsored)
 
   return (
     <Card
@@ -150,11 +148,9 @@ function LeaderboardProductCard({ item }: { item: LeaderboardListItem }) {
         />
       ) : null}
       <CardContent className="flex gap-6 p-6">
-        <Link
-          href={href}
-          prefetch={redirectsToWebsite ? false : undefined}
-          target={redirectsToWebsite ? "_blank" : undefined}
-          rel={redirectsToWebsite ? "noopener noreferrer sponsored" : undefined}
+        <ProductPlacementLink
+          product={item}
+          sponsored={item.sponsored}
           className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]"
         >
           <ProductLogoImage
@@ -165,24 +161,18 @@ function LeaderboardProductCard({ item }: { item: LeaderboardListItem }) {
             sizes="48px"
             className="size-12 object-contain"
           />
-        </Link>
+        </ProductPlacementLink>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <h3 className="flex flex-wrap items-center gap-2 text-[18px] font-semibold leading-6 text-black">
-                <Link
-                  href={href}
-                  prefetch={redirectsToWebsite ? false : undefined}
-                  target={redirectsToWebsite ? "_blank" : undefined}
-                  rel={
-                    redirectsToWebsite
-                      ? "noopener noreferrer sponsored"
-                      : undefined
-                  }
+                <ProductPlacementLink
+                  product={item}
+                  sponsored={item.sponsored}
                   className="min-w-0 truncate underline-offset-4 hover:underline"
                 >
                   {item.name}
-                </Link>
+                </ProductPlacementLink>
                 {item.sponsored ? (
                   <span className="rounded bg-[#F97316]/10 px-1.5 py-0.5 text-[9px] font-extrabold uppercase leading-[10px] tracking-wider text-[#b45309]">
                     Sponsored

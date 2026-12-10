@@ -1,3 +1,4 @@
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { Handshake } from "lucide-react"
 
 import { getPartnerSpotlightProducts } from "@/actions/public/products/featured"
@@ -23,10 +24,9 @@ export async function PartnerSpotlightStaticPlacement({
   return (
     <div className={cn("w-full", className)}>
       <div className="w-full overflow-hidden rounded-lg border border-[#d8e2ef] bg-white shadow-[0_18px_46px_-34px_rgba(11,28,48,0.32)]">
-        <a
-          href={`/r/sponsored/${product.slug}`}
-          target="_blank"
-          rel="noopener noreferrer sponsored"
+        <ProductPlacementLink
+          product={product}
+          sponsored
           className="grid w-full gap-4 px-5 py-4 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051d5]/30 focus-visible:ring-offset-2 focus-visible:ring-offset-white sm:grid-cols-[auto_1fr_auto] sm:items-center"
         >
           <span className="flex min-w-0 items-center gap-3">
@@ -68,7 +68,7 @@ export async function PartnerSpotlightStaticPlacement({
           <span className="inline-flex h-9 w-fit items-center rounded-lg bg-black px-4 text-sm font-semibold text-white">
             View partner
           </span>
-        </a>
+        </ProductPlacementLink>
       </div>
 
       <SponsorPromo className="mt-3" />

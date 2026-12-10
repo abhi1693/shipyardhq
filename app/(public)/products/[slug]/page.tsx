@@ -71,6 +71,7 @@ import {
   userPath,
 } from "@/lib/routes"
 import { siteConfig } from "@/lib/siteConfig"
+import { productProfileWebsiteLink } from "@/lib/products/referral-url"
 import { cn, ensureUrlHasSchema } from "@/lib/utils"
 import {
   AI_SEARCH_READY_PLAN_FEATURE_KEY,
@@ -478,13 +479,14 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     currencyCode: sidebarProduct.currencyCode,
   })
   const platformValues = (sidebarProduct.platforms ?? []) as string[]
-  const normalizedWebsiteUrl = product.websiteUrl?.trim()
-    ? ensureUrlHasSchema(product.websiteUrl.trim())
-    : null
-  const hasDirectWebsiteLink = Boolean(
-    normalizedWebsiteUrl &&
-    hasPlanFeature(sidebarProduct.plan, BACKLINK_PLAN_FEATURE_KEY),
-  )
+  const {
+    websiteUrl: normalizedWebsiteUrl,
+    href: websiteHref,
+    rel: websiteRel,
+  } = productProfileWebsiteLink(product, {
+    hasBacklink: hasPlanFeature(sidebarProduct.plan, BACKLINK_PLAN_FEATURE_KEY),
+    isPaid: (sidebarProduct.plan?.price ?? 0) > 0,
+  })
   const hasWebPlatform = platformValues.includes("web")
   const mobilePlatforms = platformValues.filter((platform: string) =>
     ["ios", "android"].includes(platform),
@@ -640,7 +642,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             name: "Verified status",
             value: isVerified ? "Verified" : "Not verified",
           },
-          ...(hasDirectWebsiteLink
+          ...(normalizedWebsiteUrl
             ? [{ name: "Direct website link", value: "Enabled" }]
             : []),
           ...(hasAiSearchReadyProfile
@@ -747,14 +749,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const normalizedVideoUrl = product.metadata?.videoUrl?.trim()
     ? ensureUrlHasSchema(product.metadata.videoUrl.trim())
     : null
-  const websiteHref = normalizedWebsiteUrl
-    ? hasDirectWebsiteLink
-      ? normalizedWebsiteUrl
-      : `/r/${product.slug}`
-    : null
-  const websiteRel = hasDirectWebsiteLink
-    ? "noopener sponsored"
-    : "noopener noreferrer"
   const videoHref = normalizedVideoUrl
   const leaderboardPoints =
     typeof leaderboardScore?.score === "number" ? leaderboardScore.score : 0
@@ -1371,7 +1365,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 <ProductWebsiteLink
                   href={websiteHref}
                   productSlug={product.slug}
-                  trackWithBeacon={hasDirectWebsiteLink}
+                  trackWithBeacon
                   rel={websiteRel}
                   className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-white px-6 text-sm font-semibold text-foreground transition hover:bg-muted/60 sm:flex-none"
                 >
