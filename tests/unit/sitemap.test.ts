@@ -16,6 +16,12 @@ const sitemapDataMocks = vi.hoisted(() => ({
   }),
 }))
 
+vi.mock("@/lib/server/directory-sitemap", () => ({
+  getDirectorySitemapCount: vi.fn().mockResolvedValue(24),
+}))
+
+vi.mock("next/server", () => ({ connection: vi.fn() }))
+
 vi.mock("@/lib/prisma", () => ({ default: {} }))
 
 vi.mock("@/lib/server/sitemap-data", () => ({
@@ -85,12 +91,12 @@ describe("sitemap utilities", () => {
       }),
     ).toEqual([
       {
-        loc: "https://example.com/sitemap-products/1.xml",
-        lastmod: "2026-07-22T00:00:00.000Z",
+        loc: "https://example.com/sitemap-products-1.xml",
+        lastmod: undefined,
       },
       {
-        loc: "https://example.com/sitemap-products/2.xml",
-        lastmod: "2026-07-22T00:00:00.000Z",
+        loc: "https://example.com/sitemap-products-2.xml",
+        lastmod: undefined,
       },
     ])
   })
@@ -158,12 +164,13 @@ describe("sitemap utilities", () => {
     const indexXml = await (await getSitemapIndex()).text()
     const base = resolveSiteUrl()
 
-    expect(indexXml).toContain(`<loc>${base}/sitemap-makers/1.xml</loc>`)
-    expect(indexXml).toContain(`<loc>${base}/sitemap-products/1.xml</loc>`)
-    expect(indexXml).toContain(`<loc>${base}/sitemap-products/2.xml</loc>`)
-    expect(indexXml).toContain(`<loc>${base}/sitemap-alternatives/1.xml</loc>`)
-    expect(indexXml).toContain(`<loc>${base}/sitemap-tags/1.xml</loc>`)
-    expect(indexXml).toContain(`<loc>${base}/sitemap-tags/2.xml</loc>`)
+    expect(indexXml).toContain(`<loc>${base}/sitemap-directories-1.xml</loc>`)
+    expect(indexXml).toContain(`<loc>${base}/sitemap-makers-1.xml</loc>`)
+    expect(indexXml).toContain(`<loc>${base}/sitemap-products-1.xml</loc>`)
+    expect(indexXml).toContain(`<loc>${base}/sitemap-products-2.xml</loc>`)
+    expect(indexXml).toContain(`<loc>${base}/sitemap-alternatives-1.xml</loc>`)
+    expect(indexXml).toContain(`<loc>${base}/sitemap-tags-1.xml</loc>`)
+    expect(indexXml).toContain(`<loc>${base}/sitemap-tags-2.xml</loc>`)
 
     expect(indexXml).not.toContain(`<loc>${base}/sitemap-products.xml</loc>`)
     expect(indexXml).not.toContain(

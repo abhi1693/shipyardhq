@@ -1,3 +1,5 @@
+import { connection } from "next/server"
+import { getDirectorySitemapCount } from "@/lib/server/directory-sitemap"
 import { getKeywordTagSitemapStats } from "@/actions/public/tags/actions"
 import {
   getAlternativeSitemapStats,
@@ -12,13 +14,17 @@ import {
 } from "@/lib/sitemap"
 
 export async function GET() {
+  await connection()
   const base = resolveSiteUrl()
-  const [products, alternatives, tags, makers] = await Promise.all([
-    getProductSitemapStats(),
-    getAlternativeSitemapStats(),
-    getKeywordTagSitemapStats(),
-    getMakerSitemapCount(),
-  ])
+  const [products, alternatives, tags, makers, directories] = await Promise.all(
+    [
+      getProductSitemapStats(),
+      getAlternativeSitemapStats(),
+      getKeywordTagSitemapStats(),
+      getMakerSitemapCount(),
+      getDirectorySitemapCount(),
+    ],
+  )
 
   return sitemapResponse(
     sitemapIndexXml([
@@ -46,6 +52,11 @@ export async function GET() {
         base,
         route: "sitemap-makers",
         total: makers,
+      }),
+      ...getSitemapShardEntries({
+        base,
+        route: "sitemap-directories",
+        total: directories,
       }),
       { loc: `${base}/sitemap-tools.xml` },
     ]),

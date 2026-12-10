@@ -64,17 +64,6 @@ async function redirectMediaImageOptimizationRequest(req: NextRequest) {
   return NextResponse.rewrite(cacheUrl)
 }
 
-function rewriteSitemapChunkRequest(req: NextRequest) {
-  const url = new URL(req.url)
-  const rewritePath = resolveSitemapChunkRewritePath(url.pathname)
-  if (!rewritePath) {
-    return null
-  }
-
-  url.pathname = rewritePath
-  return NextResponse.rewrite(url)
-}
-
 function getProductPageSlug(req: NextRequest) {
   if (!isDocumentRequest(req)) {
     return null
@@ -201,9 +190,21 @@ export default async function proxy(req: NextRequest, event: NextFetchEvent) {
     return mediaImageRedirect
   }
 
-  const sitemapRewrite = rewriteSitemapChunkRequest(req)
-  if (sitemapRewrite) {
-    return sitemapRewrite
+  const url = new URL(req.url)
+  const shardPath = resolveSitemapChunkRewritePath(url.pathname)
+  if (shardPath) {
+    url.pathname = shardPath
+    return NextResponse.rewrite(url)
+  }
+  // Crawler control files use their own MIME types and never negotiate Markdown.
+  if (
+    url.pathname === "/robots.txt" ||
+    /^\/sitemap(?:-[a-z]+)?\.xml$/.test(url.pathname) ||
+    /^\/sitemap-(?:products|alternatives|tags|makers|directories)\/\d+$/.test(
+      url.pathname,
+    )
+  ) {
+    return NextResponse.next()
   }
 
   const missingProductRewrite = await rewriteMissingProductRequest(req)
@@ -211,7 +212,6 @@ export default async function proxy(req: NextRequest, event: NextFetchEvent) {
     return missingProductRewrite
   }
 
-  const url = new URL(req.url)
   const dualmarkResponse = isDocumentRequest(req)
     ? await handleDualmarkMiddleware(req)
     : NextResponse.next()

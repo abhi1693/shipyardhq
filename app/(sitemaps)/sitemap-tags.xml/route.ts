@@ -1,3 +1,4 @@
+import { connection } from "next/server"
 import { getKeywordTagSitemapStats } from "@/actions/public/tags/actions"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 import {
@@ -13,6 +14,7 @@ function coerceDate(value: Date | string | null | undefined): Date | null {
 }
 
 export async function GET() {
+  await connection()
   const base = resolveSiteUrl()
 
   const { total, lastUpdated } = await getKeywordTagSitemapStats()

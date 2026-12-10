@@ -262,22 +262,6 @@ const nextConfig: NextConfig = {
       },
     ]
   },
-  async rewrites() {
-    return [
-      {
-        source: "/sitemap-products-:index(\\d+).xml",
-        destination: "/sitemap-products/:index",
-      },
-      {
-        source: "/sitemap-alternatives-:index(\\d+).xml",
-        destination: "/sitemap-alternatives/:index",
-      },
-      {
-        source: "/sitemap-tags-:index(\\d+).xml",
-        destination: "/sitemap-tags/:index",
-      },
-    ]
-  },
   allowedDevOrigins: ["localhost", "192.168.1.101"],
   images: {
     loader: "custom",
