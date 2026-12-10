@@ -38,6 +38,7 @@ describe("product referral links", () => {
         { websiteUrl, metadata: { utmCampaign: "launch" } },
         { isPaid, hasBacklink },
       )
+      expect(link.websiteUrl).toBe(websiteUrl)
       expect(link.href).toBe(
         tagged
           ? websiteUrl +

@@ -6,7 +6,7 @@ import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { ProductCategoryPills } from "@/components/molecules/ProductCategoryPills"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
-import { toProductCardItem } from "@/lib/products/card-item"
+import { toProductCardItem, toProductFeedItem } from "@/lib/products/card-item"
 
 export type TaxonomyProductSection = {
   key: string
@@ -62,42 +62,7 @@ function utcDay(date: Date) {
 export function mapProductCardBaseToTaxonomyFeedItem(
   product: ProductCardBase,
 ): HomepageFeedItem {
-  const item = toProductCardItem(product)
-  const categoryName =
-    typeof item.categoryName !== "undefined"
-      ? (item.categoryName ?? null)
-      : (item.category?.name ?? null)
-  const categorySlug =
-    typeof item.categorySlug !== "undefined"
-      ? (item.categorySlug ?? null)
-      : (item.category?.slug ?? null)
-  const isSponsored = Boolean(item.sponsored ?? item.isSponsored)
-
-  return {
-    id: item.id,
-    slug: item.slug,
-    sponsoredWebsiteUrl: item.sponsoredWebsiteUrl,
-    name: item.name,
-    logo: item.logo,
-    tagline:
-      item.tagline ||
-      "Discover launch-ready tools from indie makers worldwide.",
-    createdAt: item.createdAt ?? "",
-    updatedAt: item.updatedAt ?? "",
-    badges: item.badges ?? [],
-    category: categoryName,
-    categorySlug,
-    categories: item.categories ?? [],
-    upvoteCount: item.analytics?.upvotes ?? 0,
-    scoreCount: item.scoreCount,
-    updatesCount: item.updatesCount,
-    isSponsored,
-    isVoted: Boolean(item.isVoted),
-    isVerified: Boolean(item.isVerified),
-    variant: item.variant ?? (isSponsored ? "sponsored" : "default"),
-    interest: item.interest ?? null,
-    shuffleRank: 0,
-  }
+  return toProductFeedItem(toProductCardItem(product), 0)
 }
 
 export function buildTaxonomyProductSections(
@@ -183,7 +148,6 @@ export function TaxonomyProductRow({ product }: { product: HomepageFeedItem }) {
     <article className="group flex items-center gap-4 rounded-lg border border-[#e2e8f0] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-lg">
       <ProductPlacementLink
         product={product}
-        sponsored={product.isSponsored}
         className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#eff4ff]"
       >
         <ProductLogo product={product} />
@@ -191,7 +155,6 @@ export function TaxonomyProductRow({ product }: { product: HomepageFeedItem }) {
       <div className="min-w-0 flex-1">
         <ProductPlacementLink
           product={product}
-          sponsored={product.isSponsored}
           className="block truncate text-lg font-semibold text-black transition group-hover:text-[#0051d5]"
         >
           {product.name}
@@ -220,7 +183,6 @@ export function TaxonomyProductRow({ product }: { product: HomepageFeedItem }) {
       </div>
       <ProductPlacementLink
         product={product}
-        sponsored={product.isSponsored}
         className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#eff6ff] text-[#0051d5] transition hover:bg-[#0051d5] hover:text-white active:scale-95"
         aria-label={`View ${product.name}`}
       >

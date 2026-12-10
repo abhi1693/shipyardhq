@@ -7,6 +7,7 @@ import type { AlternativeDetailProduct } from "@/actions/public/alternatives/act
 import { getProductFeedPage } from "@/actions/public/products/feedPage"
 import {
   buildTaxonomyProductSections,
+  mapProductCardBaseToTaxonomyFeedItem,
   resolveTaxonomyReferenceDateIso,
   TaxonomyProductSections,
 } from "@/components/templates/public/common/TaxonomyProductRows"
@@ -18,41 +19,6 @@ interface AlternativeProductsClientProps {
   initialPage: number
   pageSize?: number
   referenceDateIso?: string | null
-}
-
-const FALLBACK_TAGLINE =
-  "Discover launch-ready tools from indie makers worldwide."
-
-const coerceDateString = (value?: string | Date | null) => {
-  if (!value) return ""
-  return value instanceof Date ? value.toISOString() : String(value)
-}
-
-function toFeedItem(product: AlternativeDetailProduct): HomepageFeedItem {
-  const isSponsored = Boolean(product.sponsored)
-
-  return {
-    id: product.id,
-    slug: product.slug,
-    sponsoredWebsiteUrl: product.sponsoredWebsiteUrl,
-    name: product.name,
-    logo: product.logo,
-    tagline: product.tagline || FALLBACK_TAGLINE,
-    createdAt: coerceDateString(product.createdAt),
-    updatedAt: coerceDateString(product.updatedAt),
-    badges: product.badges ?? [],
-    category: product.category?.name ?? null,
-    categorySlug: product.category?.slug ?? null,
-    categories: product.categories ?? [],
-    upvoteCount: product.analytics?.upvotes ?? 0,
-    scoreCount: product.scoreCount,
-    isSponsored,
-    isVoted: false,
-    isVerified: Boolean(product.isVerified),
-    variant: isSponsored ? "sponsored" : "default",
-    interest: product.interest ?? null,
-    shuffleRank: Math.random(),
-  }
 }
 
 function AlternativeProductsClient({
@@ -71,7 +37,7 @@ function AlternativeProductsClient({
       : undefined
 
   const [products, setProducts] = useState<HomepageFeedItem[]>(
-    initialItems.map((item) => toFeedItem(item)),
+    initialItems.map(mapProductCardBaseToTaxonomyFeedItem),
   )
   const [page, setPage] = useState<number>(normalizedInitialPage)
   const [hasMore, setHasMore] = useState<boolean>(initialHasMore)
@@ -98,7 +64,7 @@ function AlternativeProductsClient({
   }, [products, referenceDateIso])
 
   useEffect(() => {
-    setProducts(initialItems.map((item) => toFeedItem(item)))
+    setProducts(initialItems.map(mapProductCardBaseToTaxonomyFeedItem))
     setPage(normalizedInitialPage)
     setHasMore(initialHasMore)
   }, [initialHasMore, initialItems, normalizedInitialPage, resetKey])
@@ -118,7 +84,7 @@ function AlternativeProductsClient({
       setProducts((previous) => {
         const existingIds = new Set(previous.map((item) => item.id))
         const nextItems = result.items
-          .map((item) => toFeedItem(item))
+          .map(mapProductCardBaseToTaxonomyFeedItem)
           .filter((product) => !existingIds.has(product.id))
 
         if (!nextItems.length) return previous

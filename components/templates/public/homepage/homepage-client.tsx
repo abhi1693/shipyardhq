@@ -317,26 +317,6 @@ const HOMEPAGE_LAUNCH_PERIOD_TITLES: Record<HomepageLaunchPeriod, string> = {
   thisYear: "This Year",
 }
 
-function toDropListItem(item: HomepageFeedItem): HomepageDropListItem {
-  return {
-    id: item.id,
-    slug: item.slug,
-    sponsoredWebsiteUrl: item.sponsoredWebsiteUrl,
-    name: item.name,
-    tagline: item.tagline,
-    logo: item.logo,
-    category: item.category,
-    categorySlug: item.categorySlug,
-    categories: item.categories,
-    scoreCount: item.scoreCount,
-    isSponsored: item.isSponsored,
-    variant: item.variant,
-    isVoted: item.isVoted,
-    publishedAt: item.publishedAt,
-    createdAt: item.createdAt,
-  }
-}
-
 function dropKey(product: HomepageDropListItem) {
   return product.id ?? product.slug ?? product.name
 }
@@ -619,7 +599,6 @@ function HomepageDropRow({ product }: { product: HomepageDropListItem }) {
           <div className="mb-1 flex min-w-0 items-center gap-2">
             <ProductPlacementLink
               product={product}
-              sponsored={sponsored}
               className="truncate text-lg font-semibold leading-6 hover:underline"
             >
               {product.name}
@@ -740,7 +719,6 @@ export function HomepageDropsInfiniteList({
       const payload = (await response.json()) as HomepageFeedPageResult
       const nextItems = payload.items
         .filter((item) => !excludedSlug || item.slug !== excludedSlug)
-        .map(toDropListItem)
         .filter((item) => {
           const key = dropKey(item)
           if (seenKeysRef.current.has(key)) return false

@@ -37,7 +37,6 @@ function ProductCard({ item }: { item: HomepageFeedItem }) {
     <article className="group overflow-hidden rounded-lg border border-[#e2e8f0] bg-white transition hover:shadow-xl">
       <ProductPlacementLink
         product={item}
-        sponsored={item.isSponsored}
         className="relative block h-48 overflow-hidden bg-[#e5eeff]"
       >
         <ProductImage item={item} />
@@ -51,7 +50,6 @@ function ProductCard({ item }: { item: HomepageFeedItem }) {
         <div className="mb-2 flex items-start justify-between gap-4">
           <ProductPlacementLink
             product={item}
-            sponsored={item.isSponsored}
             className="min-w-0 text-2xl font-semibold tracking-tight text-black transition group-hover:text-[#0051d5]"
           >
             {item.name}
@@ -79,7 +77,6 @@ function ProductCard({ item }: { item: HomepageFeedItem }) {
           </div>
           <ProductPlacementLink
             product={item}
-            sponsored={item.isSponsored}
             className="inline-flex items-center gap-1 text-sm font-semibold text-[#0051d5] hover:underline"
           >
             View Project

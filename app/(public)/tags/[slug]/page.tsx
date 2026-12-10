@@ -29,12 +29,10 @@ import {
 } from "@/lib/routes"
 import { buildPageMetadata } from "@/lib/metadata"
 import { getTagDetailPayload } from "@/lib/tags/page-cache"
-import { toProductCardItem } from "@/lib/products/card-item"
-import { hasEditorPickBadge } from "@/lib/products/badges"
+import { toProductCardItem, toProductFeedItem } from "@/lib/products/card-item"
 import { stripLegacyKeywordHash } from "@/lib/tags"
 import { tagRobotsForProductCount } from "@/lib/tags/indexing"
 import { canonicalForInventoryCount } from "@/lib/seo/indexing"
-import type { ProductCardItem } from "@/components/molecules/ProductCard"
 import { stableUnitInterval } from "@/lib/stable-random"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { resolveSiteUrl } from "@/lib/siteConfig"
@@ -85,66 +83,6 @@ export async function generateMetadata({
 
 interface TagPageProps {
   params: Promise<{ slug: string }>
-}
-
-const FALLBACK_TAGLINE =
-  "Discover launch-ready tools from indie makers worldwide."
-
-function mapProductCardItemToFeedItem(
-  product: ProductCardItem,
-): HomepageFeedItem {
-  const resolveCategoryName = () => {
-    if (typeof product.categoryName !== "undefined") {
-      return product.categoryName ?? null
-    }
-    return product.category?.name ?? null
-  }
-
-  const resolveCategorySlug = () => {
-    if (typeof product.categorySlug !== "undefined") {
-      return product.categorySlug ?? null
-    }
-    return product.category?.slug ?? null
-  }
-
-  const isPriorityPlacement =
-    typeof product.isSponsored !== "undefined"
-      ? product.isSponsored
-      : Boolean(product.sponsored)
-  const isEditorPick = hasEditorPickBadge(product.badges ?? [])
-
-  const variant =
-    typeof product.variant !== "undefined"
-      ? product.variant
-      : isPriorityPlacement
-        ? "sponsored"
-        : isEditorPick
-          ? "promoted"
-          : "default"
-
-  return {
-    id: product.id,
-    slug: product.slug,
-    sponsoredWebsiteUrl: product.sponsoredWebsiteUrl,
-    name: product.name,
-    logo: product.logo,
-    tagline: product.tagline || FALLBACK_TAGLINE,
-    createdAt: product.createdAt ?? "",
-    updatedAt: product.updatedAt ?? "",
-    badges: product.badges ?? [],
-    category: resolveCategoryName(),
-    categorySlug: resolveCategorySlug(),
-    categories: product.categories ?? [],
-    upvoteCount: product.analytics?.upvotes ?? 0,
-    scoreCount:
-      typeof product.scoreCount === "number" ? product.scoreCount : undefined,
-    updatesCount: product.updatesCount,
-    isSponsored: isPriorityPlacement,
-    isVoted: Boolean(product.isVoted),
-    isVerified: Boolean(product.isVerified),
-    variant,
-    shuffleRank: stableUnitInterval(`tag-feed:${product.id}:${product.slug}`),
-  }
 }
 
 const MAX_TAG_PAGES = 50
@@ -215,7 +153,12 @@ async function TagDetailPageContent({ params }: TagPageProps) {
   const tagProductIdSet = new Set(tagProductItems.map((item) => item.id))
 
   const combinedFeedItems = tagProductItems
-    .map((item) => mapProductCardItemToFeedItem(item))
+    .map((item) =>
+      toProductFeedItem(
+        item,
+        stableUnitInterval(`tag-feed:${item.id}:${item.slug}`),
+      ),
+    )
     .sort((a, b) => {
       const aTime = new Date(a.createdAt ?? "").getTime()
       const bTime = new Date(b.createdAt ?? "").getTime()

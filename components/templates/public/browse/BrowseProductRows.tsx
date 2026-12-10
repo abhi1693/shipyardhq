@@ -42,7 +42,6 @@ export function BrowseProductRow({ product }: { product: ProductCardItem }) {
     <article className="group flex items-center gap-4 rounded-lg border border-[#e2e8f0] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#10b981] hover:shadow-lg">
       <ProductPlacementLink
         product={product}
-        sponsored={isSponsored}
         className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#eff4ff]"
       >
         <ProductLogo product={product} />
@@ -51,7 +50,6 @@ export function BrowseProductRow({ product }: { product: ProductCardItem }) {
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <ProductPlacementLink
             product={product}
-            sponsored={isSponsored}
             className="truncate text-lg font-semibold text-[#061d31] transition group-hover:text-[#0051d5]"
           >
             {product.name}
@@ -88,7 +86,6 @@ export function BrowseProductRow({ product }: { product: ProductCardItem }) {
       </div>
       <ProductPlacementLink
         product={product}
-        sponsored={isSponsored}
         className="flex shrink-0 cursor-pointer flex-col items-center gap-1 rounded-lg bg-[#f8fafc] px-4 py-2 text-[#43474c] transition group-hover:bg-[#eff6ff] group-hover:text-[#0051d5] active:scale-95"
         aria-label={
           score !== null

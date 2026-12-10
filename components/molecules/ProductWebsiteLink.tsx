@@ -3,11 +3,7 @@
 import type { ComponentProps, MouseEvent } from "react"
 
 export function ProductWebsiteLink({
-  href,
   productSlug,
-  rel,
-  className,
-  children,
   onClick,
   onAuxClick,
   ...props
@@ -28,12 +24,7 @@ export function ProductWebsiteLink({
     window.setTimeout(() => {
       if (anchor.isConnected) anchor.setAttribute("ping", endpoint)
     }, 0)
-    if (
-      typeof navigator.sendBeacon === "function" &&
-      navigator.sendBeacon(endpoint)
-    ) {
-      return
-    }
+    if (navigator.sendBeacon?.(endpoint)) return
 
     void fetch(endpoint, { method: "POST", keepalive: true }).catch(() => {})
   }
@@ -42,11 +33,8 @@ export function ProductWebsiteLink({
     <a
       {...props}
       key={endpoint}
-      href={href}
       ping={endpoint}
       target="_blank"
-      rel={rel}
-      className={className}
       onClick={(event) => {
         onClick?.(event)
         trackWebsiteClick(event)
@@ -55,8 +43,6 @@ export function ProductWebsiteLink({
         onAuxClick?.(event)
         if (event.button === 1) trackWebsiteClick(event)
       }}
-    >
-      {children}
-    </a>
+    />
   )
 }

@@ -276,11 +276,7 @@ function FeaturedArchiveCard({
           </div>
         ) : null}
         <div className="flex items-start gap-4 md:gap-5">
-          <ProductPlacementLink
-            product={item}
-            sponsored={item.sponsored}
-            className="shrink-0"
-          >
+          <ProductPlacementLink product={item} className="shrink-0">
             <ArchiveLogo item={item} />
           </ProductPlacementLink>
           <div className="min-w-0 flex-1 pr-0 md:pr-4">
@@ -288,7 +284,6 @@ function FeaturedArchiveCard({
               <h3 className="text-[18px] font-semibold leading-6 text-black">
                 <ProductPlacementLink
                   product={item}
-                  sponsored={item.sponsored}
                   className="hover:underline"
                 >
                   {item.name}
@@ -330,20 +325,12 @@ function CompactArchiveRow({
           <span className="w-7 shrink-0 text-[12px] font-semibold leading-4 text-[#43474c]">
             #{rank}
           </span>
-          <ProductPlacementLink
-            product={item}
-            sponsored={item.sponsored}
-            className="shrink-0"
-          >
+          <ProductPlacementLink product={item} className="shrink-0">
             <ArchiveLogo item={item} size="small" />
           </ProductPlacementLink>
           <div className="min-w-0">
             <h3 className="truncate text-[18px] font-semibold leading-6 text-black">
-              <ProductPlacementLink
-                product={item}
-                sponsored={item.sponsored}
-                className="hover:underline"
-              >
+              <ProductPlacementLink product={item} className="hover:underline">
                 {item.name}
               </ProductPlacementLink>
             </h3>
@@ -823,11 +810,7 @@ function WeeklyLeaderboardCard({
       )}
     >
       <div className="flex gap-4 md:gap-6">
-        <ProductPlacementLink
-          product={item}
-          sponsored={item.sponsored}
-          className="shrink-0"
-        >
+        <ProductPlacementLink product={item} className="shrink-0">
           <ArchiveLogo item={item} />
         </ProductPlacementLink>
         <div className="min-w-0 flex-1 space-y-1">
@@ -837,7 +820,6 @@ function WeeklyLeaderboardCard({
                 <h3 className="text-[18px] font-semibold leading-6 text-black">
                   <ProductPlacementLink
                     product={item}
-                    sponsored={item.sponsored}
                     className="hover:underline"
                   >
                     {item.name}
@@ -893,21 +875,13 @@ function WeeklyCompactRow({
       )}
     >
       <div className="flex min-w-0 items-center gap-4">
-        <ProductPlacementLink
-          product={item}
-          sponsored={item.sponsored}
-          className="shrink-0"
-        >
+        <ProductPlacementLink product={item} className="shrink-0">
           <ArchiveLogo item={item} size="small" />
         </ProductPlacementLink>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h3 className="truncate text-[12px] font-semibold leading-4 text-black md:text-[14px] md:leading-5">
-              <ProductPlacementLink
-                product={item}
-                sponsored={item.sponsored}
-                className="hover:underline"
-              >
+              <ProductPlacementLink product={item} className="hover:underline">
                 {item.name}
               </ProductPlacementLink>
             </h3>
@@ -1071,21 +1045,13 @@ function DailyProductCard({
 
   return (
     <article className="flex items-start gap-6 rounded-xl border border-[#E2E8F0] bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)]">
-      <ProductPlacementLink
-        product={item}
-        sponsored={item.sponsored}
-        className="shrink-0"
-      >
+      <ProductPlacementLink product={item} className="shrink-0">
         <ArchiveLogo item={item} />
       </ProductPlacementLink>
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex items-center gap-2">
           <h3 className="truncate text-[18px] font-semibold leading-6 text-black">
-            <ProductPlacementLink
-              product={item}
-              sponsored={item.sponsored}
-              className="hover:underline"
-            >
+            <ProductPlacementLink product={item} className="hover:underline">
               {item.name}
             </ProductPlacementLink>
           </h3>

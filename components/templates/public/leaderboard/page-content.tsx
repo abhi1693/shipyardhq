@@ -150,7 +150,6 @@ function LeaderboardProductCard({ item }: { item: LeaderboardListItem }) {
       <CardContent className="flex gap-6 p-6">
         <ProductPlacementLink
           product={item}
-          sponsored={item.sponsored}
           className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]"
         >
           <ProductLogoImage
@@ -168,7 +167,6 @@ function LeaderboardProductCard({ item }: { item: LeaderboardListItem }) {
               <h3 className="flex flex-wrap items-center gap-2 text-[18px] font-semibold leading-6 text-black">
                 <ProductPlacementLink
                   product={item}
-                  sponsored={item.sponsored}
                   className="min-w-0 truncate underline-offset-4 hover:underline"
                 >
                   {item.name}

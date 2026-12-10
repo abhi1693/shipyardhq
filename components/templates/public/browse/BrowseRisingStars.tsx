@@ -73,11 +73,9 @@ export function BrowseRisingStars({ products }: BrowseRisingStarsProps) {
           : null}
         {risingProducts.map((product) => {
           const score = Number(product.scoreCount)
-          const isSponsored = Boolean(product.sponsored)
           return (
             <ProductPlacementLink
               product={product}
-              sponsored={isSponsored}
               key={product.id}
               className="group min-w-0 rounded-lg border border-[#e2e8f0] bg-white p-5 transition hover:-translate-y-0.5 hover:border-[#10b981] hover:shadow-lg"
             >

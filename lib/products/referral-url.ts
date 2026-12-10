@@ -1,4 +1,3 @@
-import { addUtmParams } from "@/lib/marketing/utm"
 import { ensureUrlHasSchema } from "@/lib/utils"
 
 export const productReferralSelect = {
@@ -11,33 +10,45 @@ type ReferralProduct = {
   metadata?: { utmCampaign?: string | null } | null
 }
 
-export function productProfileWebsiteLink(
+export type ProductReferralContent = "sponsored-card" | "product-redirect"
+
+function productWebsiteLinks(
   product: ReferralProduct,
-  { hasBacklink, isPaid }: { hasBacklink: boolean; isPaid: boolean },
+  content?: ProductReferralContent,
 ) {
-  const url = ensureUrlHasSchema(product.websiteUrl ?? "")
-  const websiteUrl = URL.canParse(url) ? url : null
-  return {
-    websiteUrl,
-    href: hasBacklink
-      ? websiteUrl
-      : productReferralUrl(product, "product-redirect"),
-    rel: isPaid || hasBacklink ? "noopener sponsored" : "noopener noreferrer",
+  const websiteUrl = ensureUrlHasSchema(product.websiteUrl ?? "")
+  const url = URL.parse(websiteUrl)
+  if (!url) return { websiteUrl: null, href: null }
+  if (!content) return { websiteUrl, href: websiteUrl }
+
+  const params = {
+    utm_source: "shipyard",
+    utm_medium: "referral",
+    utm_campaign: product.metadata?.utmCampaign,
+    utm_content: content,
   }
+  for (const [key, value] of Object.entries(params)) {
+    if (value && !url.searchParams.has(key)) url.searchParams.set(key, value)
+  }
+  return { websiteUrl, href: url.href }
 }
 
 export function productReferralUrl(
   product: ReferralProduct,
-  content: "sponsored-card" | "product-redirect",
+  content: ProductReferralContent,
 ) {
-  if (!product.websiteUrl?.trim()) return null
-  const url = URL.parse(ensureUrlHasSchema(product.websiteUrl))
-  if (!url || !["https:", "http:"].includes(url.protocol)) return null
+  return productWebsiteLinks(product, content).href
+}
 
-  return addUtmParams(url.href, {
-    source: "shipyard",
-    medium: "referral",
-    campaign: product.metadata?.utmCampaign ?? undefined,
-    content,
-  })
+export function productProfileWebsiteLink(
+  product: ReferralProduct,
+  { hasBacklink, isPaid }: { hasBacklink: boolean; isPaid: boolean },
+) {
+  return {
+    ...productWebsiteLinks(
+      product,
+      hasBacklink ? undefined : "product-redirect",
+    ),
+    rel: isPaid || hasBacklink ? "noopener sponsored" : "noopener noreferrer",
+  }
 }

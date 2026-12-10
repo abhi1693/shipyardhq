@@ -2,7 +2,6 @@ import prisma from "@/lib/prisma"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import { Prisma } from "@/lib/vendor/prisma/client"
 import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
-import type { ProductInterestSignals } from "@/types/product-interest"
 import {
   mapProductCardRecordToBase,
   productCardSelect,
@@ -15,7 +14,7 @@ import {
   buildCatalogQueryCacheKey,
   cacheCatalogQuery,
 } from "@/lib/server/catalog-query-cache"
-import { hasEditorPickBadge } from "@/lib/products/badges"
+import { toDiscoveryFeedItem } from "@/lib/products/card-item"
 import {
   buildPublicDiscoveryProductWhere,
   buildPublicDiscoverySqlFilter,
@@ -47,9 +46,6 @@ type CategoryProductsPage = {
   products: HomepageFeedItem[]
 } & CategoryProductsPageResult
 
-const FALLBACK_TAGLINE =
-  "Discover launch-ready tools from indie makers worldwide."
-
 const CATEGORY_HIGHLIGHTS_DEFAULT_LIMIT = 6
 const CATEGORY_HIGHLIGHTS_MAX_LIMIT = 12
 
@@ -76,51 +72,6 @@ const normalizePageSize = (value: unknown, fallback: number) => {
   if (!Number.isFinite(parsed) || parsed <= 0) return fallback
   const clamped = Math.min(Math.floor(parsed), MAX_CATEGORY_PRODUCTS_PAGE_SIZE)
   return Math.max(1, clamped)
-}
-
-const coerceDateString = (value?: string | Date | null) => {
-  if (!value) return ""
-  return value instanceof Date ? value.toISOString() : String(value)
-}
-
-const mapProductToFeedItem = (
-  product: ReturnType<typeof mapProductCardRecordToBase>,
-  interestByProductId?: Map<string, ProductInterestSignals>,
-): HomepageFeedItem => {
-  const badges = product.badges ?? []
-  const categoryName = product.category?.name ?? null
-  const categorySlug = product.category?.slug ?? null
-  const isEditorPick = hasEditorPickBadge(badges)
-  const isPriorityPlacement = Boolean(product.sponsored)
-  const variant = isPriorityPlacement
-    ? "sponsored"
-    : isEditorPick
-      ? "promoted"
-      : "default"
-
-  return {
-    id: product.id,
-    slug: product.slug,
-    sponsoredWebsiteUrl: product.sponsoredWebsiteUrl,
-    name: product.name,
-    logo: product.logo,
-    tagline: product.tagline || FALLBACK_TAGLINE,
-    createdAt: coerceDateString(product.createdAt),
-    updatedAt: coerceDateString(product.updatedAt),
-    badges,
-    category: categoryName,
-    categorySlug,
-    categories: product.categories ?? [],
-    upvoteCount: product.analytics?.upvotes ?? 0,
-    scoreCount:
-      typeof product.scoreCount === "number" ? product.scoreCount : undefined,
-    isSponsored: isPriorityPlacement,
-    isVoted: false,
-    isVerified: Boolean(product.isVerified),
-    variant,
-    interest: interestByProductId?.get(product.id) ?? null,
-    shuffleRank: Math.random(),
-  }
 }
 
 export async function getCategoriesWithCounts() {
@@ -312,7 +263,7 @@ export async function getCategoryWithProducts(
   })
 
   const feedItems = baseProducts.map((product) =>
-    mapProductToFeedItem(product, interestMap),
+    toDiscoveryFeedItem(product, interestMap.get(product.id)),
   )
 
   const hasMore = skip + feedItems.length < total

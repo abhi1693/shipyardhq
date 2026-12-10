@@ -22,6 +22,29 @@ describe("ProductWebsiteLink", () => {
     vi.unstubAllGlobals()
   })
 
+  function mountLink(beaconQueued: boolean) {
+    const sendBeacon = vi.fn(() => beaconQueued)
+    vi.stubGlobal(
+      "navigator",
+      Object.create(navigator, { sendBeacon: { value: sendBeacon } }),
+    )
+    container = document.createElement("div")
+    document.body.appendChild(container)
+    root = createRoot(container)
+    act(() => {
+      root?.render(
+        <ProductWebsiteLink
+          href="https://example.com/product"
+          productSlug="example-product"
+          rel="noopener noreferrer"
+        >
+          Visit website
+        </ProductWebsiteLink>,
+      )
+    })
+    return { sendBeacon, link: container.querySelector("a")! }
+  }
+
   it("includes the native click endpoint in the HTML before JavaScript runs", () => {
     const html = renderToStaticMarkup(
       <ProductWebsiteLink
@@ -40,35 +63,12 @@ describe("ProductWebsiteLink", () => {
   })
 
   it("tracks a direct website click without replacing the direct href", async () => {
-    const sendBeacon = vi.fn(() => true)
-    vi.stubGlobal(
-      "navigator",
-      Object.create(navigator, {
-        sendBeacon: { value: sendBeacon },
-      }),
-    )
-    container = document.createElement("div")
-    document.body.appendChild(container)
-    root = createRoot(container)
-
-    act(() => {
-      root?.render(
-        <ProductWebsiteLink
-          href="https://example.com/product"
-          productSlug="example-product"
-          rel="noopener noreferrer"
-        >
-          Visit website
-        </ProductWebsiteLink>,
-      )
-    })
-
-    const link = container.querySelector("a")
+    const { sendBeacon, link } = mountLink(true)
     expect(link).toHaveAttribute("href", "https://example.com/product")
     expect(link).toHaveAttribute("rel", "noopener noreferrer")
 
     act(() => {
-      link?.dispatchEvent(new MouseEvent("click", { bubbles: true }))
+      link.dispatchEvent(new MouseEvent("click", { bubbles: true }))
     })
 
     expect(link).not.toHaveAttribute("ping")
@@ -84,39 +84,15 @@ describe("ProductWebsiteLink", () => {
   })
 
   it("falls back to a keepalive POST if a middle-click beacon is not queued", () => {
-    const sendBeacon = vi.fn(() => false)
-    vi.stubGlobal(
-      "navigator",
-      Object.create(navigator, {
-        sendBeacon: { value: sendBeacon },
-      }),
-    )
+    const { sendBeacon, link } = mountLink(false)
     const fetchClick = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal("fetch", fetchClick)
-    container = document.createElement("div")
-    document.body.appendChild(container)
-    root = createRoot(container)
-
     act(() => {
-      root?.render(
-        <ProductWebsiteLink
-          href="https://example.com/product"
-          productSlug="example-product"
-          rel="noopener sponsored"
-        >
-          Visit website
-        </ProductWebsiteLink>,
-      )
-    })
-
-    const link = container.querySelector("a")
-    expect(link).toHaveAttribute("rel", "noopener sponsored")
-    act(() => {
-      link?.dispatchEvent(
+      link.dispatchEvent(
         new MouseEvent("auxclick", { bubbles: true, button: 2 }),
       )
       expect(sendBeacon).not.toHaveBeenCalled()
-      link?.dispatchEvent(
+      link.dispatchEvent(
         new MouseEvent("auxclick", { bubbles: true, button: 1 }),
       )
     })
