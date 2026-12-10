@@ -44,10 +44,9 @@ docker run --rm --platform "$platform" --network none --entrypoint /bin/sh \
         assert.equal(webp.subarray(0, 4).toString(), "RIFF");
         assert.equal(webp.subarray(8, 12).toString(), "WEBP");
         assert.equal(typeof require("react-is").isFragment, "function");
-        require("@datadog/pprof");
         require("@tailwindcss/oxide");
         await require("next/dist/build/swc").loadBindings();
-        console.log("Native image, profiler, CSS, and SWC modules loaded");
+        console.log("Native image, CSS, and SWC modules loaded");
       })().catch(error => { console.error(error); process.exitCode = 1; });
     '\''
     npm run prisma:generate

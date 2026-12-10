@@ -355,7 +355,7 @@ The image generates Prisma's client and fetches its checksum-verified native CLI
 engine during Docker build using an unused synthetic database URL. Runtime
 generation and migration therefore need no external engine download.
 The same native ARM64 image gate runs on every PR and release. It verifies Prisma
-generation, Sharp, the profiler, Next.js SWC, Tailwind, cache retention, and GNU tar
+generation, Sharp, Next.js SWC, Tailwind, cache retention, and GNU tar
 artifact round-tripping. It then applies migrations to a disposable PostgreSQL 17
 container, inserts synthetic fixtures, and builds and serves the real application.
 HTTP checks cover the homepage, every referenced JS/CSS asset, authenticated

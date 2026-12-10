@@ -161,8 +161,6 @@ const nextConfig: NextConfig = {
     "@opentelemetry/sdk-metrics",
     "@opentelemetry/sdk-node",
     "@opentelemetry/semantic-conventions",
-    "@datadog/pprof",
-    "@pyroscope/nodejs",
     "redis",
   ],
   async redirects() {
