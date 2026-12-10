@@ -1453,3 +1453,182 @@ describe("Dodo subscription grant synchronization", () => {
     })
   })
 })
+
+describe("Dodo renewal recovery", () => {
+  const cycle = "2026-06-13T00:00:00.000Z"
+  const paidThrough = "2026-07-13T00:00:00.000Z"
+  const deadline = "2026-07-16T00:00:00.000Z"
+  const paid = {
+    id: "grant1",
+    planId: "featured",
+    productId: PRODUCT_ID,
+    source: "dodo_subscription",
+    status: "expired",
+    startsAt: new Date(cycle),
+    expiresAt: new Date(paidThrough),
+    metadata: { providerStatus: "active" },
+  }
+  const due = {
+    subscription_id: "sub1",
+    status: "past_due",
+    product_id: "unpaid_plan_change",
+    previous_billing_date: cycle,
+    next_billing_date: paidThrough,
+    payment_method_id: "pm1",
+    metadata: { productId: PRODUCT_ID, userId: ownerProduct.userId },
+  }
+  const event = {
+    type: "subscription.past_due",
+    timestamp: NOW.toISOString(),
+    data: { ...due, past_due_ends_at: deadline },
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    prismaMock.$transaction.mockImplementation(async (operation) =>
+      operation(txMock),
+    )
+    txMock.productPlanGrant.findUnique.mockResolvedValue(paid)
+    txMock.plan.findUnique.mockResolvedValue({
+      id: paid.planId,
+      type: "recurring_price",
+      isDefault: false,
+    })
+    txMock.product.findUnique.mockResolvedValue(ownerProduct)
+    txMock.productPlanGrant.findMany.mockResolvedValue([])
+    txMock.plan.findFirst.mockResolvedValue({ id: "free" })
+    txMock.productPlanGrant.upsert.mockResolvedValue({ id: paid.id })
+  })
+
+  it("restores only the previously paid plan through the signed deadline, including retries and reconciliation", async () => {
+    await syncDodoSubscriptionGrant(due, { now: NOW, subscriptionEvent: event })
+    const first = txMock.productPlanGrant.upsert.mock.lastCall![0].update
+    expect(first).toMatchObject({
+      planId: paid.planId,
+      status: "active",
+      startsAt: paid.startsAt,
+      expiresAt: new Date(deadline),
+      metadata: { graceEndsAt: deadline },
+    })
+    expect(txMock.userPlanPurchase.upsert).not.toHaveBeenCalled()
+    txMock.productPlanGrant.findUnique.mockResolvedValue({ ...paid, ...first })
+    await syncDodoSubscriptionGrant(due, {
+      now: new Date(NOW.getTime() + 1000),
+    })
+    expect(
+      txMock.productPlanGrant.upsert.mock.lastCall![0].update.expiresAt,
+    ).toEqual(new Date(deadline))
+    await syncDodoSubscriptionGrant(due, { now: new Date(deadline) })
+    expect(txMock.productPlanGrant.upsert.mock.lastCall![0].update.status).toBe(
+      "expired",
+    )
+  })
+
+  it("does not reuse a stored grace extension after the provider changes the billing window", async () => {
+    await syncDodoSubscriptionGrant(due, { now: NOW, subscriptionEvent: event })
+    const write = txMock.productPlanGrant.upsert.mock.lastCall![0].update
+    txMock.productPlanGrant.findUnique.mockResolvedValue({ ...paid, ...write })
+    await syncDodoSubscriptionGrant(
+      { ...due, next_billing_date: "2026-07-14T00:00:00Z" },
+      { now: new Date(NOW.getTime() + 1000) },
+    )
+    expect(
+      txMock.productPlanGrant.upsert.mock.lastCall![0].update,
+    ).toMatchObject({
+      expiresAt: paid.expiresAt,
+      status: "expired",
+    })
+  })
+
+  it("cannot extend access from an older billing cycle or without a signed deadline", async () => {
+    await syncDodoSubscriptionGrant(due, {
+      now: NOW,
+      subscriptionEvent: {
+        ...event,
+        data: { ...event.data, previous_billing_date: "2026-05-13T00:00:00Z" },
+      },
+    })
+    expect(
+      txMock.productPlanGrant.upsert.mock.lastCall![0].update,
+    ).toMatchObject({ status: "expired", expiresAt: paid.expiresAt })
+    expect(
+      txMock.productPlanGrant.upsert.mock.lastCall![0].update.metadata,
+    ).not.toHaveProperty("graceEndsAt")
+  })
+
+  it.each([
+    null,
+    { ...paid, status: "revoked" },
+    { ...paid, status: "expired", metadata: { providerStatus: "cancelled" } },
+  ])(
+    "cannot use grace to create or reinstate an unverified entitlement",
+    async (grant) => {
+      txMock.productPlanGrant.findUnique.mockResolvedValueOnce(grant)
+      const result = await syncDodoSubscriptionGrant(due, {
+        now: NOW,
+        subscriptionEvent: event,
+      })
+      expect(result.reason).toBe("no_verified_subscription_for_grace")
+      expect(txMock.productPlanGrant.upsert).not.toHaveBeenCalled()
+    },
+  )
+
+  it("ignores a late grace event after renewal and uses the new paid billing window", async () => {
+    const renewed = {
+      ...due,
+      status: "active",
+      previous_billing_date: paidThrough,
+      next_billing_date: "2026-08-13T00:00:00Z",
+    }
+    await syncDodoSubscriptionGrant(renewed, {
+      now: NOW,
+      subscriptionEvent: event,
+    })
+    const write = txMock.productPlanGrant.upsert.mock.lastCall![0].update
+    expect(write).toMatchObject({
+      status: "active",
+      expiresAt: new Date(renewed.next_billing_date),
+      metadata: { providerStatus: "active" },
+    })
+    expect(write.metadata).not.toHaveProperty("graceEndsAt")
+  })
+
+  it("retains an inactive-method warning through polling and clears it after replacement", async () => {
+    const active = { ...due, status: "active" }
+    await syncDodoSubscriptionGrant(active, {
+      now: NOW,
+      subscriptionEvent: {
+        type: "subscription.payment_method_inactive",
+        timestamp: NOW.toISOString(),
+        data: active,
+      },
+    })
+    const write = txMock.productPlanGrant.upsert.mock.lastCall![0].update
+    expect(write).toMatchObject({
+      status: "active",
+      metadata: { paymentMethodInactive: true },
+    })
+    txMock.productPlanGrant.findUnique.mockResolvedValue({ ...paid, ...write })
+    await syncDodoSubscriptionGrant(active, {
+      now: new Date(NOW.getTime() + 1000),
+    })
+    expect(
+      txMock.productPlanGrant.upsert.mock.lastCall![0].update.metadata
+        .paymentMethodInactive,
+    ).toBe(true)
+    await syncDodoSubscriptionGrant(
+      { ...active, payment_method_id: "pm2" },
+      {
+        now: new Date(NOW.getTime() + 2000),
+        subscriptionEvent: {
+          type: "subscription.payment_method_inactive",
+          timestamp: NOW.toISOString(),
+          data: active,
+        },
+      },
+    )
+    expect(
+      txMock.productPlanGrant.upsert.mock.lastCall![0].update.metadata,
+    ).not.toHaveProperty("paymentMethodInactive")
+  })
+})

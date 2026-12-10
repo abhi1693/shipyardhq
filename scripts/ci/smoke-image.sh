@@ -32,7 +32,7 @@ docker run --rm --platform "$platform" --network none --entrypoint /bin/sh \
       const assert = require("node:assert/strict");
       (async () => {
         const sharp = require("sharp");
-        assert.equal(process.versions.node, "26.12.1");
+        assert.equal(process.versions.node, "26.15.0");
         assert.equal(require("next/package.json").version, process.env.EXPECTED_NEXT_VERSION);
         for (const packageName of ["eslint-config-next", "@next/eslint-plugin-next", "fast-glob", "micromatch", "braces"]) {
           assert.throws(() => require.resolve(`${packageName}/package.json`), { code: "MODULE_NOT_FOUND" });
@@ -44,10 +44,9 @@ docker run --rm --platform "$platform" --network none --entrypoint /bin/sh \
         assert.equal(webp.subarray(0, 4).toString(), "RIFF");
         assert.equal(webp.subarray(8, 12).toString(), "WEBP");
         assert.equal(typeof require("react-is").isFragment, "function");
-        require("@datadog/pprof");
         require("@tailwindcss/oxide");
         await require("next/dist/build/swc").loadBindings();
-        console.log("Native image, profiler, CSS, and SWC modules loaded");
+        console.log("Native image, CSS, and SWC modules loaded");
       })().catch(error => { console.error(error); process.exitCode = 1; });
     '\''
     npm run prisma:generate
@@ -125,4 +124,4 @@ application=$(docker run -d --network "$network" \
 address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$application")
 [[ "$address" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Missing private smoke network address' >&2; exit 1; }
 python3 "$repo/scripts/ci/assert-runtime-http.py" "http://$address:3000" "$application"
-echo "Native Shipyard runtime smoke passed: app=$version Node=26.12.1 Next=$next_version platform=$platform uid=1001"
+echo "Native Shipyard runtime smoke passed: app=$version Node=26.15.0 Next=$next_version platform=$platform uid=1001"

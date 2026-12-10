@@ -187,6 +187,7 @@ function formatDateLabel(value?: string | null) {
 }
 
 export function ProductUpgradeProvisioning({
+  checkoutAttemptId,
   plans,
   productId,
   redirectPath,
@@ -206,6 +207,7 @@ export function ProductUpgradeProvisioning({
   performanceSnapshot = EMPTY_PERFORMANCE_SNAPSHOT,
 }: {
   plans: PublicPlan[]
+  checkoutAttemptId: string
   productId: string
   redirectPath: string
   errorRedirectPath?: string
@@ -765,7 +767,12 @@ export function ProductUpgradeProvisioning({
                 </div>
               ) : (
                 <PlanCheckoutForm
-                  context={{ productId, redirectPath, errorRedirectPath }}
+                  context={{
+                    attemptId: checkoutAttemptId,
+                    productId,
+                    redirectPath,
+                    errorRedirectPath,
+                  }}
                 >
                   <input type="hidden" name="planId" value={selectedPlan.id} />
                   <Button

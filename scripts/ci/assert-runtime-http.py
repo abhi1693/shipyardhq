@@ -106,4 +106,27 @@ assert status == 200 and headers.get("Content-Type", "").startswith("image/png")
 assert body[:8] == b"\x89PNG\r\n\x1a\n" and len(body) > 24
 assert int.from_bytes(body[16:20], "big") == 32
 assert int.from_bytes(body[20:24], "big") == 32
-print(json.dumps({"checks": ["homepage", "compiled-js-css", "products-auth", "products-db-pagination", "plan-isolation", "private-field-boundary", "local-image-http"], "assetCount": len(assets.paths), "authorizationVary": "authorization" in vary, "database": "isolated synthetic PostgreSQL"}))
+
+# /categories combines the proxy discovery links with a prerendered preconnect.
+# Wait through its 60-second cache lifetime and read the regenerated entry.
+deadline = time.monotonic() + 120
+saw_stale = False
+while time.monotonic() < deadline:
+    status, headers, _ = get("/categories", accept="text/html")
+    assert status == 200, f"/categories returned {status}"
+    cache_state = headers.get("x-nextjs-cache")
+    links = ", ".join(headers.get_all("Link", []))
+    for link in (
+        '</.well-known/api-catalog>; rel="api-catalog"',
+        '</llms.txt>; rel="service-doc"',
+    ):
+        assert links.count(link) == 1, f"Expected one {link} on {cache_state}: {links}"
+    if saw_stale and cache_state == "HIT":
+        break
+    if cache_state == "STALE":
+        saw_stale = True
+    time.sleep(1)
+else:
+    raise AssertionError(f"/categories never went from STALE to HIT (last state: {cache_state})")
+
+print(json.dumps({"checks": ["homepage", "compiled-js-css", "products-auth", "products-db-pagination", "plan-isolation", "private-field-boundary", "local-image-http", "discovery-links-after-revalidation"], "assetCount": len(assets.paths), "authorizationVary": "authorization" in vary, "database": "isolated synthetic PostgreSQL"}))

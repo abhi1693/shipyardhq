@@ -1,0 +1,89 @@
+import { beforeEach, expect, it, vi } from "vitest"
+
+const { create, cache } = vi.hoisted(() => ({
+  create: vi.fn(),
+  cache: new Map<string, string>(),
+}))
+vi.mock("@/lib/dodo", () => ({ dodoClient: { checkoutSessions: { create } } }))
+vi.mock("@/lib/server/redis", () => ({
+  getRedisClient: async () => ({
+    get: async (key: string) => cache.get(key) ?? null,
+    set: async (key: string, value: string) => cache.set(key, value),
+  }),
+}))
+
+import {
+  checkoutAttemptId,
+  createPlanCheckout,
+} from "@/lib/server/dodoCheckout"
+
+const options = {
+  attemptId: "60fbf56f-a829-4a24-bbed-695285b7048c",
+  plan: { externalId: "pdt_featured", type: "one_time_price" },
+  productSlug: "example",
+  customer: { email: "owner@example.com" },
+  metadata: { userId: "user1", productId: "product1", planId: "featured" },
+  returnUrl:
+    "https://shipyard.example/api/billing/dodo/return?productId=product1",
+}
+
+beforeEach(() => {
+  cache.clear()
+  create.mockReset()
+})
+
+it("returns one session for concurrent submissions and a later retry", async () => {
+  create.mockResolvedValue({ checkout_url: "https://checkout.example/one" })
+  const urls = await Promise.all([
+    createPlanCheckout(options),
+    createPlanCheckout(options),
+  ])
+  expect(urls[0]).toEqual(urls[1])
+  expect(await createPlanCheckout(options)).toEqual(urls[0])
+  expect(create).toHaveBeenCalledTimes(1)
+  expect(create.mock.calls[0][0]).toMatchObject({
+    cancel_url:
+      "https://shipyard.example/member/products/example/upgrade?planId=featured",
+    return_url: options.returnUrl,
+    product_cart: [{ product_id: "pdt_featured", quantity: 1 }],
+  })
+})
+
+it("replays the same provider key after a lost response and scopes new purchases separately", async () => {
+  const sessions = new Map<string, string>()
+  let loseResponse = true
+  create.mockImplementation(
+    async (_request, { idempotencyKey }: { idempotencyKey: string }) => {
+      const url =
+        sessions.get(idempotencyKey) ??
+        `https://checkout.example/${sessions.size + 1}`
+      sessions.set(idempotencyKey, url)
+      if (loseResponse) {
+        loseResponse = false
+        throw new Error("Response timed out")
+      }
+      return { checkout_url: url }
+    },
+  )
+  await expect(createPlanCheckout(options)).rejects.toThrow("timed out")
+  expect(
+    await createPlanCheckout({
+      ...options,
+      attemptId: checkoutAttemptId(options.attemptId),
+    }),
+  ).toEqual({ url: "https://checkout.example/1" })
+  expect(
+    await createPlanCheckout({
+      ...options,
+      attemptId: checkoutAttemptId(undefined),
+    }),
+  ).toEqual({ url: "https://checkout.example/2" })
+  for (const field of ["userId", "productId", "planId"] as const) {
+    const result = await createPlanCheckout({
+      ...options,
+      metadata: { ...options.metadata, [field]: "another" },
+    })
+    expect(result.url).not.toBe("https://checkout.example/1")
+  }
+  expect(sessions.size).toBe(5)
+})
