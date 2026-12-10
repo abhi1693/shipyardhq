@@ -3,7 +3,10 @@
 import { auth } from "@clerk/nextjs/server"
 import prisma from "@/lib/prisma"
 import { dodoClient } from "@/lib/dodo"
-import { createPlanCheckout } from "@/lib/server/dodoCheckout"
+import {
+  checkoutAttemptId,
+  createPlanCheckout,
+} from "@/lib/server/dodoCheckout"
 import { Prisma, ProductStatus } from "@/lib/vendor/prisma/client"
 import { getDefaultPlanWithFeatures } from "@/lib/server/planDefaults"
 import {
@@ -17,6 +20,7 @@ import { revalidateProduct } from "@/lib/cache/revalidate"
 import { refreshHomepageFeedCache } from "@/lib/server/homepage/feed"
 import { invalidateProductAnalyticsRecordCache } from "@/lib/server/analytics/productAnalytics"
 import { PAID_PLACEMENT_GRANT_SOURCES } from "@/lib/products/placement-grants"
+import { memberProductUpgradePath } from "@/lib/routes"
 import { getAppBaseUrl } from "@/lib/app-url"
 import { resolveEffectivePlanGrant } from "@/lib/products/effective-plan-grants"
 import { projectEffectiveProductPlanGrant } from "@/lib/server/productPlanGrants"
@@ -26,7 +30,7 @@ import { redirect } from "next/navigation"
 
 type ListParams = Record<string, string | string[] | undefined>
 
-const ACTIVE_SUBSCRIPTION_STATUSES = new Set(["active"])
+const MANAGED_SUBSCRIPTION_STATUSES = new Set(["active", "past_due", "on_hold"])
 
 async function refreshHomepageFeedCacheAfterMemberProductChange(
   reason: string,
@@ -103,7 +107,7 @@ function parseIsoDate(value: string | null | undefined): Date | null {
   return Number.isFinite(parsed.getTime()) ? parsed : null
 }
 
-async function findActiveSubscriptionForProduct(args: {
+async function findManagedSubscriptionForProduct(args: {
   email: string
   productId: string
 }) {
@@ -118,7 +122,7 @@ async function findActiveSubscriptionForProduct(args: {
     page_size: 100,
   } as any)) {
     const status = (subscription?.status || "").toString().toLowerCase()
-    if (!ACTIVE_SUBSCRIPTION_STATUSES.has(status)) continue
+    if (!MANAGED_SUBSCRIPTION_STATUSES.has(status)) continue
 
     const metadata =
       typeof subscription?.metadata === "object" && subscription.metadata
@@ -329,7 +333,11 @@ async function setProductPlanAction(
 }
 
 // Start checkout on DodoPayments when plan has externalId
-async function startPlanCheckoutAction(productId: string, planId: string) {
+async function startPlanCheckoutAction(
+  productId: string,
+  planId: string,
+  attemptId: string,
+) {
   const { userId } = await auth()
   if (!userId) return { error: "Unauthenticated" }
 
@@ -376,6 +384,8 @@ async function startPlanCheckoutAction(productId: string, planId: string) {
 
   try {
     const checkout = await createPlanCheckout({
+      attemptId,
+      productSlug: product.slug,
       plan: { externalId: plan.externalId!, type: plan.type },
       customer: {
         email: user.email,
@@ -402,6 +412,7 @@ export async function choosePlanAction(
 }
 
 type PlanCheckoutContext = {
+  attemptId: string
   productId: string
   redirectPath: string
   errorRedirectPath?: string
@@ -464,7 +475,7 @@ export async function choosePlanForCheckout(
   }
 
   if ((plan.price || 0) > 0 && plan.type === "recurring_price") {
-    const existingSubscription = await findActiveSubscriptionForProduct({
+    const existingSubscription = await findManagedSubscriptionForProduct({
       email: ownership.user.email,
       productId: ctx.productId,
     })
@@ -481,11 +492,18 @@ export async function choosePlanForCheckout(
   }
 
   // Start hosted checkout for paid plans
-  const session = await startPlanCheckoutAction(ctx.productId, planId)
+  const attemptId = checkoutAttemptId(ctx.attemptId)
+  const session = await startPlanCheckoutAction(
+    ctx.productId,
+    planId,
+    attemptId,
+  )
   if (session.redirectUrl) return { checkoutUrl: session.redirectUrl }
 
   // If checkout couldn't be created, do NOT grant the plan
-  redirect(errorRedirect("checkout_init_failed"))
+  redirect(
+    `${memberProductUpgradePath(ownership.product.slug)}?${new URLSearchParams({ error: "checkout_init_failed", planId, attempt: attemptId })}`,
+  )
 }
 
 async function requireOwnedProduct(productId: string) {

@@ -136,6 +136,14 @@ Payments:
 - `DODO_WEBHOOK_SECRET`
 - `MONTHLY_WINNER_PLAN_SLUG`
 
+The Dodo webhook endpoint is `/api/webhooks/dodo`. For renewal recovery, include
+`subscription.past_due`, `subscription.payment_method_inactive`, and
+`subscription.update_payment_method` alongside the existing subscription
+lifecycle events. Shipyard follows the merchant's grace-period setting. The
+signed webhook supplies the deadline for the current billing cycle, which
+Shipyard stores in the existing grant metadata. If that delivery is missed,
+replay it in Dodo. Subscription lookups alone cannot recover the deadline.
+
 Redis and jobs:
 
 - `REDIS_URL` or `REDIS_TLS_URL`

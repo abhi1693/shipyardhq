@@ -20,7 +20,7 @@ const MS_PER_SECOND = 1000
 const MS_PER_MINUTE = 60 * MS_PER_SECOND
 const MS_PER_HOUR = 60 * MS_PER_MINUTE
 const MS_PER_DAY = 24 * MS_PER_HOUR
-const ACTIVE_SUBSCRIPTION_STATUSES = new Set(["active"])
+const ACTIVE_SUBSCRIPTION_STATUSES = new Set(["active", "past_due"])
 const INACTIVE_SUBSCRIPTION_STATUSES = new Set([
   "pending",
   "cancelled",
@@ -303,16 +303,26 @@ async function expireInactiveRecurringPlans(args: { now: Date }) {
     { productId: string; status: string; subscriptionId: string }
   >()
   let reconciliationFailures = 0
-  const activeSubscriptionGrants = await prisma.productPlanGrant.findMany({
+  const trackedSubscriptionGrants = await prisma.productPlanGrant.findMany({
     where: {
       source: ProductPlanGrantSource.dodo_subscription,
-      status: ProductPlanGrantStatus.active,
+      OR: [
+        { status: ProductPlanGrantStatus.active },
+        {
+          status: ProductPlanGrantStatus.revoked,
+          metadata: { path: ["providerStatus"], equals: "on_hold" },
+        },
+        {
+          status: ProductPlanGrantStatus.expired,
+          metadata: { path: ["providerStatus"], equals: "past_due" },
+        },
+      ],
       externalSubscriptionId: { not: null },
     },
     select: { externalSubscriptionId: true },
   })
-  const activeSubscriptionIds = new Set(
-    activeSubscriptionGrants.flatMap((grant) =>
+  const trackedSubscriptionIds = new Set(
+    trackedSubscriptionGrants.flatMap((grant) =>
       grant.externalSubscriptionId ? [grant.externalSubscriptionId] : [],
     ),
   )
@@ -334,7 +344,7 @@ async function expireInactiveRecurringPlans(args: { now: Date }) {
         readMetadataString(metadata, "planId", "plan_id"),
       )
       if (
-        !activeSubscriptionIds.has(listedSubscription.subscription_id) &&
+        !trackedSubscriptionIds.has(listedSubscription.subscription_id) &&
         !(listedAsActive && hasProductPlanMetadata)
       ) {
         continue
