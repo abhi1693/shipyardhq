@@ -2,11 +2,29 @@ import { describe, expect, it } from "vitest"
 
 import {
   hasSeoQueryNoindexParams,
+  isDocumentRequest,
   resolveSitemapChunkRewritePath,
   shouldRunClerkMiddleware,
 } from "@/lib/proxy-routing"
 
 describe("proxy routing", () => {
+  it.each([
+    ["GET", { accept: "text/html" }, true],
+    ["HEAD", { accept: "text/markdown" }, true],
+    ["GET", { accept: "*/*", rsc: "1" }, false],
+    ["GET", { accept: "text/x-component" }, false],
+    ["POST", { accept: "text/x-component" }, false],
+  ] as const)(
+    "handles document negotiation for %s %j",
+    (method, headers, expected) => {
+      const request = new Request("https://shipyard.example/browse", {
+        method,
+        headers,
+      })
+      expect(isDocumentRequest(request)).toBe(expected)
+    },
+  )
+
   it("does not run Clerk middleware for public SEO pages", () => {
     expect(shouldRunClerkMiddleware("/")).toBe(false)
     expect(shouldRunClerkMiddleware("/products/savefbs")).toBe(false)

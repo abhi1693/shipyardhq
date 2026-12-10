@@ -10,6 +10,7 @@ import { parseManagedMediaImageUrl } from "@/lib/images/managed-media"
 import { MEMBER_BASE_PATH } from "@/lib/routes"
 import {
   hasSeoQueryNoindexParams,
+  isDocumentRequest,
   isMemberPath,
   resolveSitemapChunkRewritePath,
   shouldRunClerkMiddleware,
@@ -76,11 +77,7 @@ function rewriteSitemapChunkRequest(req: NextRequest) {
 }
 
 function getProductPageSlug(req: NextRequest) {
-  if (req.method !== "GET" && req.method !== "HEAD") {
-    return null
-  }
-
-  if (req.headers.get("rsc")) {
+  if (!isDocumentRequest(req)) {
     return null
   }
 
@@ -141,7 +138,7 @@ async function rewriteMissingProductRequest(req: NextRequest) {
 }
 
 function isPublicDocumentRequest(req: NextRequest) {
-  if (req.method !== "GET" && req.method !== "HEAD") {
+  if (!isDocumentRequest(req)) {
     return false
   }
 
@@ -221,7 +218,9 @@ export default async function proxy(req: NextRequest, event: NextFetchEvent) {
   }
 
   const url = new URL(req.url)
-  const dualmarkResponse = await handleDualmarkMiddleware(req)
+  const dualmarkResponse = isDocumentRequest(req)
+    ? await handleDualmarkMiddleware(req)
+    : NextResponse.next()
   if (
     dualmarkResponse.status !== 200 ||
     dualmarkResponse.headers.has("x-middleware-rewrite")

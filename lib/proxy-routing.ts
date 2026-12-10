@@ -11,6 +11,15 @@ const CLERK_HANDLED_PATH_PREFIXES = [
 
 const SEO_QUERY_NOINDEX_PARAMS = ["page", "q", "sort", "verified"] as const
 
+export function isDocumentRequest(request: Request) {
+  return (
+    (request.method === "GET" || request.method === "HEAD") &&
+    request.headers.get("rsc") !== "1" &&
+    request.headers.get("accept")?.split(";")[0].trim().toLowerCase() !==
+      "text/x-component"
+  )
+}
+
 function matchesPathPrefix(pathname: string, prefix: string) {
   return pathname === prefix || pathname.startsWith(`${prefix}/`)
 }
