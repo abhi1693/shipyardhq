@@ -139,9 +139,7 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: "security",
     turbopackRustReactCompiler: process.env.NEXT_RUST_REACT_COMPILER === "1",
-    turbopackGc: true,
     turbopackLazyDynamicImports: true,
-    turbopackPluginRuntimeStrategy: "workerThreads",
     // Static generation imports Prisma in each worker. Keep build concurrency
     // below the shared pooler's client ceiling instead of bypassing PgBouncer.
     cpus: 2,

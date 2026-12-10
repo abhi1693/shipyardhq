@@ -36,7 +36,7 @@ animation utilities live in `app/tailwind-animations.css`, imported through
 there so state variants are generated. `app/globals.css` contains browser CSS
 and shared keyframes; it does not compile route utilities.
 
-## Next.js 16.4 features
+## Next.js build and prefetch settings
 
 Partial Prefetching shares route shells across links. The public layout exports
 `ensureStatic = "prefetch"` so both shells and explicit link prefetches use static
@@ -46,10 +46,9 @@ the header, footer, and page to render independently of placement lookup.
 Existing Valkey caches, tag invalidation, and the disabled per-process cache
 remain in place.
 
-Turbopack garbage collection, lazy client dynamic imports, and worker threads are
-enabled. Next.js falls back to child processes on Node versions affected by the
-upstream worker-thread issue. Security upgrade reminders are enabled. The existing
-`npm run analyze` command uses the improved Turbopack bundle analyzer.
+Next.js 16.5 enables Turbopack garbage collection by default and runs plugins in
+child processes. Shipyard enables lazy client dynamic imports and security
+upgrade reminders.
 
 The experimental native Rust React Compiler is available with
 `NEXT_RUST_REACT_COMPILER=1 npm run dev` or
@@ -198,6 +197,7 @@ Development seed overrides:
 
 - `npm run dev` - start the Next.js dev server.
 - `npm run build` - build the production app and package standalone static assets.
+- `npm run analyze` - build and package the same standalone app, writing its bundle report to `.next/diagnostics/analyze` in the same compilation.
 - `npm run build:ci` - build and run the main Prisma seed.
 - `npm start` - serve a built app.
 - `npm run worker` - start the Shipyard background worker.
@@ -371,8 +371,9 @@ Run it locally against a built image with
 
 Production deployments should provide database, Clerk, Dodo, Redis, analytics, storage, and cron secrets through the hosting environment. The image no longer builds the Next.js bundle during the GitHub container workflow. Instead, the container entrypoint runs `npm run prisma:generate` and `npm run build` at pod startup, then launches `.next/standalone/server.js`. This lets `NEXT_PUBLIC_*` values and server secrets come from the cluster only.
 
-Next.js is locked to 16.4.6, including the upstream fix for `use cache` prerender
-signal retention ([Next.js #98448](https://github.com/vercel/next.js/pull/98448)).
+Next.js is locked to 16.5.1, which includes the earlier fix for `use cache`
+prerender signal retention. The image smoke test checks that the proxy's discovery
+links appear once on a regenerated public page. [Signal retention fix](https://github.com/vercel/next.js/pull/98448) · [Header revalidation fix](https://github.com/vercel/next.js/pull/100960)
 The previous 16.3.4 runtime exhausted its 3 GiB JavaScript heap even with
 `cacheMaxMemorySize: 0`. Keep that cache setting and the existing heap/container
 limits; verify the bundled Next.js version, fresh restart counts, and memory trend
