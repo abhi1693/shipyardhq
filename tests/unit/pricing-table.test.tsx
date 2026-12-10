@@ -202,10 +202,37 @@ describe("PricingTable", () => {
     )
     expect(container).toHaveTextContent("Recommended")
     expect(container).not.toHaveTextContent(/Most Popular/i)
-    expect(container).toHaveTextContent("Everything in Featured, plus…")
+    function expectCompleteCards() {
+      const cards = container!.querySelectorAll('[data-slot="card"]')
+      expect(cards).toHaveLength(3)
+      expect(container).not.toHaveTextContent(/everything in .+, plus/i)
+      for (const card of cards) {
+        expect(card).toHaveTextContent("Public Shipyard product page")
+        expect(card).toHaveTextContent(
+          "Direct website link with aggregate click tracking",
+        )
+        expect(card).toHaveTextContent(
+          "Views, visits, traffic trends & upvotes in your dashboard",
+        )
+        expect(card).toHaveTextContent("Included in Shipyard’s product sitemap")
+      }
+      expect(cards[0]).toHaveTextContent(
+        "Standard card in the homepage launch feed",
+      )
+      for (const card of [cards[1], cards[2]]) {
+        expect(card).toHaveTextContent(
+          "Sponsored card in the homepage launch feed",
+        )
+        expect(card).toHaveTextContent("Priority position in Browse")
+      }
+      expect(cards[1]).not.toHaveTextContent("Partner Spotlight eligibility")
+      expect(cards[2]).toHaveTextContent("Partner Spotlight eligibility")
+    }
+    expectCompleteCards()
 
     act(() => recurringTab?.click())
 
+    expectCompleteCards()
     expect(recurringTab).toHaveAttribute("aria-selected", "true")
     expect(container).toHaveTextContent("Launch free")
     expect(container).toHaveTextContent("Boost my launch for 14 days — $8.99")

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest"
 
 import {
   getDiscountedPriceCents,
-  getPricingOfferPresentation,
+  getPricingPlanBenefits,
+  getPricingUpgradeHighlights,
   getPricingPlanCtaLabel,
   resolveInitialPricingPlanType,
   resolveRecommendedPlanId,
@@ -59,7 +60,7 @@ const spotlight = buildPlan({
   type: "one_time_price",
   price: 499,
   boostForDays: 7,
-  featureKeys: ["analytics.basic", "product.sitemap", "priorityPlacement"],
+  featureKeys: ["analytics.basic", "product.sitemap", "sponsoredProducts"],
 })
 const featured = buildPlan({
   name: "Featured",
@@ -188,36 +189,97 @@ describe("pricing offer packaging", () => {
     )
   })
 
-  it("states incremental, implemented surfaces without a featured-badge claim", () => {
-    const displayed = [free, featured, pro]
-    const featuredOffer = getPricingOfferPresentation(featured, displayed)
-    const proOffer = getPricingOfferPresentation(pro, displayed)
-
-    const trackedLink = "Direct website link with aggregate click tracking"
-    expect(
-      getPricingOfferPresentation(free, displayed).items.map(
-        (item) => item.label,
-      ),
-    ).toContain(trackedLink)
-    for (const offer of [featuredOffer, proOffer]) {
-      expect(offer.items.map((item) => item.label)).not.toContain(trackedLink)
+  it("lists each plan’s benefits once, with the applicable placement on each surface", () => {
+    const labels = (plan: OfferPlan) =>
+      getPricingPlanBenefits(plan).map((item) => item.label)
+    const shared = [
+      "Public Shipyard product page",
+      "Direct website link with aggregate click tracking",
+      "Included in Shipyard’s product sitemap",
+      "Views, visits, traffic trends & upvotes in your dashboard",
+    ]
+    const standardHomepage = "Standard card in the homepage launch feed"
+    const standardDirectory =
+      "Standard listing in Browse and matching directory results"
+    const sponsored = "Sponsored card in the homepage launch feed"
+    const priority =
+      "Priority position in Browse, alternatives, use-case, platform, pricing-model & product-type results"
+    const advanced = [
+      "AI crawler, device, browser & location insights",
+      "AI-search ready badge + dedicated Markdown profile",
+      "Launch of the Day homepage slot eligibility",
+      "Partner Spotlight eligibility in the sitewide bar and product, leaderboard & directory sponsor panels",
+    ]
+    expect(labels(free).sort()).toEqual(
+      [...shared, standardHomepage, standardDirectory].sort(),
+    )
+    expect(labels(spotlight).sort()).toEqual(
+      [...shared, sponsored, standardDirectory].sort(),
+    )
+    for (const plan of [featured, featuredRecurring]) {
+      expect(labels(plan).sort()).toEqual(
+        [...shared, sponsored, priority].sort(),
+      )
     }
+    for (const plan of [pro, proRecurring]) {
+      expect(labels(plan).sort()).toEqual(
+        [...shared, sponsored, priority, ...advanced].sort(),
+      )
+    }
+  })
 
-    expect(featuredOffer.intro).toBe("Everything in Free, plus…")
-    expect(featuredOffer.items.map((item) => item.label)).toEqual(
-      expect.arrayContaining(["Sponsored card in the homepage launch feed"]),
+  it("includes basic analytics and homepage sponsorship when the higher entitlement supplies them", () => {
+    const plan = buildPlan({
+      name: "Launch",
+      type: "one_time_price",
+      price: 1800,
+      boostForDays: 14,
+      featureKeys: ["analytics.advanced", "priorityPlacement"],
+    })
+    const labels = getPricingPlanBenefits(plan).map((item) => item.label)
+    expect(labels).toContain(
+      "Views, visits, traffic trends & upvotes in your dashboard",
     )
-    expect(featuredOffer.items.map((item) => item.label).join(" ")).not.toMatch(
-      /featured badge/i,
-    )
+    expect(labels).toContain("Sponsored card in the homepage launch feed")
+    expect(labels).not.toContain("Standard card in the homepage launch feed")
+  })
 
-    expect(proOffer.intro).toBe("Everything in Featured, plus…")
-    expect(proOffer.items.map((item) => item.label)).toEqual(
-      expect.arrayContaining([
-        "AI crawler, device, browser & location insights",
-        "AI-search ready badge + dedicated Markdown profile",
-        "Launch of the Day homepage slot eligibility",
-      ]),
+  it("uses the selected plan’s enabled assignments, including custom benefits", () => {
+    const plan = {
+      ...proRecurring,
+      features: [
+        ...proRecurring.features.map((feature) => ({
+          ...feature,
+          enabled: feature.key !== "product.aiSearchReady",
+        })),
+        {
+          id: "custom",
+          key: "custom",
+          name: "custom",
+          displayName: "Maker workshop",
+          enabled: true,
+        },
+      ],
+    }
+    const labels = getPricingPlanBenefits(plan).map((item) => item.label)
+    expect(labels).toContain("Maker workshop")
+    expect(labels).not.toContain(
+      "AI-search ready badge + dedicated Markdown profile",
     )
+  })
+
+  it("keeps the member upgrade highlights focused on the additional benefits", () => {
+    const plans = [free, featured, pro]
+    expect(
+      getPricingUpgradeHighlights(featured, plans).map((item) => item.id),
+    ).toEqual(["priorityPlacement", "sponsoredProducts"])
+    expect(
+      getPricingUpgradeHighlights(pro, plans).map((item) => item.id),
+    ).toEqual([
+      "analytics.advanced",
+      "product.aiSearchReady",
+      "partnerSpotlight",
+      "homepageLaunch",
+    ])
   })
 })

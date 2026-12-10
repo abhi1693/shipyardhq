@@ -33,42 +33,29 @@ const SPOTLIGHT_PLAN_PATTERN = /spotlight/i
 
 const OMITTED_FEATURE_KEYS = new Set(["featured", "backlink"])
 
-const FEATURE_COPY: Record<string, string[]> = {
-  "analytics.basic": [
+const FEATURE_COPY: Record<string, string> = {
+  "analytics.basic":
     "Views, visits, traffic trends & upvotes in your dashboard",
-  ],
-  "analytics.advanced": ["AI crawler, device, browser & location insights"],
-  "product.sitemap": ["Included in Shipyard’s product sitemap"],
-  "product.aiSearchReady": [
-    "AI-search ready badge + dedicated Markdown profile",
-  ],
-  priorityPlacement: [
+  "analytics.advanced": "AI crawler, device, browser & location insights",
+  "product.sitemap": "Included in Shipyard’s product sitemap",
+  "product.aiSearchReady": "AI-search ready badge + dedicated Markdown profile",
+  priorityPlacement:
     "Priority position in Browse, alternatives, use-case, platform, pricing-model & product-type results",
-  ],
-  sponsoredProducts: ["Sponsored card in the homepage launch feed"],
-  partnerSpotlight: [
+  sponsoredProducts: "Sponsored card in the homepage launch feed",
+  partnerSpotlight:
     "Partner Spotlight eligibility in the sitewide bar and product, leaderboard & directory sponsor panels",
-  ],
-  homepageLaunch: ["Launch of the Day homepage slot eligibility"],
+  homepageLaunch: "Launch of the Day homepage slot eligibility",
 }
 
-const FREE_PLACEMENT_ITEMS: PricingOfferItem[] = [
-  {
-    id: "free-product-page",
-    label: "Public Shipyard product page",
-  },
-  {
-    id: "free-website-link",
-    label: "Direct website link with aggregate click tracking",
-  },
-  {
-    id: "free-homepage-feed",
-    label: "Standard card in the homepage launch feed",
-  },
-  {
-    id: "free-directory-results",
-    label: "Standard listing in Browse and matching directory results",
-  },
+const STANDARD_LISTING_BENEFITS: [string, string][] = [
+  ["product-page", "Public Shipyard product page"],
+  ["website-link", "Direct website link with aggregate click tracking"],
+  ["sponsoredProducts", "Standard card in the homepage launch feed"],
+  [
+    "priorityPlacement",
+    "Standard listing in Browse and matching directory results",
+  ],
+  ["product.sitemap", FEATURE_COPY["product.sitemap"]],
 ]
 
 export function isFreeOfferPlan(plan: OfferPlan) {
@@ -197,70 +184,41 @@ export function getPricingPlanDescription(plan: OfferPlan) {
   return `${duration} days of focused visibility across Shipyard discovery.`
 }
 
-function getEnabledFeatureKeys(plan?: OfferPlan) {
-  return new Set(
-    plan?.features
-      .filter((feature) => feature.enabled)
-      .map((feature) => feature.key) ?? [],
-  )
-}
-
-function featureItemsForPlan(plan: OfferPlan, baseline?: OfferPlan) {
-  const baselineKeys = getEnabledFeatureKeys(baseline)
-
+function enabledFeatureItems(plan: OfferPlan): PricingOfferItem[] {
   return plan.features
     .filter(
-      (feature) =>
-        feature.enabled &&
-        !baselineKeys.has(feature.key) &&
-        !OMITTED_FEATURE_KEYS.has(feature.key),
+      (feature) => feature.enabled && !OMITTED_FEATURE_KEYS.has(feature.key),
     )
-    .flatMap((feature) => {
-      const labels = FEATURE_COPY[feature.key] ?? [
-        feature.displayName || feature.name,
-      ]
-
-      return labels.map((label, index) => ({
-        id: `${feature.id}-${index}`,
-        label,
-      }))
-    })
+    .map((feature) => ({
+      id: feature.key,
+      label: FEATURE_COPY[feature.key] ?? (feature.displayName || feature.name),
+    }))
 }
 
-export function getPricingOfferPresentation(
+export function getPricingPlanBenefits(plan: OfferPlan): PricingOfferItem[] {
+  const benefits = new Map(STANDARD_LISTING_BENEFITS)
+  for (const { id, label } of enabledFeatureItems(plan)) {
+    if (id === "analytics.advanced") {
+      benefits.set("analytics.basic", FEATURE_COPY["analytics.basic"])
+    }
+    if (id === "priorityPlacement") {
+      benefits.set("sponsoredProducts", FEATURE_COPY.sponsoredProducts)
+    }
+    benefits.set(id, label)
+  }
+  return Array.from(benefits, ([id, label]) => ({ id, label }))
+}
+
+export function getPricingUpgradeHighlights(
   plan: OfferPlan,
   displayedPlans: OfferPlan[],
-): {
-  intro: string
-  items: PricingOfferItem[]
-} {
-  if (isFreeOfferPlan(plan)) {
-    return {
-      intro: "Included with every launch",
-      items: [
-        ...FREE_PLACEMENT_ITEMS,
-        ...featureItemsForPlan(plan).filter(
-          (item) => !item.label.includes("product sitemap"),
-        ),
-        {
-          id: "free-sitemap",
-          label: "Included in Shipyard’s product sitemap",
-        },
-      ],
-    }
-  }
-
-  if (isProOfferPlan(plan)) {
-    const featuredPlan = chooseMiddlePlan(displayedPlans)
-    return {
-      intro: "Everything in Featured, plus…",
-      items: featureItemsForPlan(plan, featuredPlan),
-    }
-  }
-
-  const freePlan = chooseFreePlan(displayedPlans)
-  return {
-    intro: "Everything in Free, plus…",
-    items: featureItemsForPlan(plan, freePlan),
-  }
+) {
+  if (isFreeOfferPlan(plan)) return getPricingPlanBenefits(plan)
+  const baseline = isProOfferPlan(plan)
+    ? chooseMiddlePlan(displayedPlans)
+    : chooseFreePlan(displayedPlans)
+  const baselineKeys = new Set(
+    baseline && enabledFeatureItems(baseline).map((item) => item.id),
+  )
+  return enabledFeatureItems(plan).filter((item) => !baselineKeys.has(item.id))
 }
