@@ -70,7 +70,7 @@ const HISTORICAL_PERIODIC_LEADERBOARD_CACHE_PREFIX = [
   "leaderboard",
   "periodic",
   "historical",
-  "v2",
+  "v3",
 ] as const
 const HISTORICAL_PERIODIC_LEADERBOARD_WARM_DAYS = 14
 // Version invalidation leaves older generations unreachable. Bound their

@@ -19,7 +19,7 @@ import { PlanCheckoutForm } from "@/components/molecules/PlanCheckoutForm"
 import { Button } from "@/components/atoms/button"
 import ProductBadgeCelebrationDialog from "@/components/molecules/ProductBadgeCelebrationDialog"
 import {
-  getPricingOfferPresentation,
+  getPricingUpgradeHighlights,
   resolveInitialPricingPlanType,
   resolveRecommendedPlanId,
   selectPricingOfferPlans,
@@ -136,8 +136,8 @@ function planMetrics(
     : rank > 0
       ? 15
       : 0
-  const offerFeatures = getPricingOfferPresentation(plan, comparisonPlans)
-    .items.map((item) => item.label)
+  const offerFeatures = getPricingUpgradeHighlights(plan, comparisonPlans)
+    .map((item) => item.label)
     .slice(0, 4)
 
   if (rank === 0) {

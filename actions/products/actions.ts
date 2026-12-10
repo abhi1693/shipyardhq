@@ -13,6 +13,7 @@ import {
   revalidateCategory,
   revalidateCategories,
   revalidateLeaderboard,
+  revalidateMonthlyLeaderboard,
   revalidateProduct,
   revalidateProducts,
   revalidateAlternativeProduct,
@@ -25,6 +26,7 @@ import {
 } from "@/lib/server/userStatus"
 import { getRootDomain } from "@/lib/domain"
 import { productForEditWizardSelect } from "@/types/product-wizard"
+import { invalidateHistoricalPeriodicLeaderboardCache } from "@/actions/public/leaderboard/actions"
 import { refreshHomepageFeedCache } from "@/lib/server/homepage/feed"
 import { invalidateSearchSuggestionsCache } from "@/lib/server/search/suggestions-cache"
 import { invalidateProductAnalyticsRecordCache } from "@/lib/server/analytics/productAnalytics"
@@ -507,6 +509,7 @@ export async function updateProductAction(
     where: { id },
     include: {
       verification: true,
+      metadata: { select: { utmCampaign: true } },
       alternatives: { select: { id: true } },
       categories: { select: { categoryId: true } },
     },
@@ -575,6 +578,21 @@ export async function updateProductAction(
     ).slice(0, 3)
     const primaryCategoryId = nextCategoryIds[0] ?? categoryId
 
+    const campaign =
+      data.utmCampaign === undefined
+        ? undefined
+        : data.utmCampaign?.trim() || null
+    const campaignChanged =
+      campaign !== undefined &&
+      campaign !== (current.metadata?.utmCampaign ?? null)
+    const metadata = {
+      githubUrl: githubUrl?.trim() || null,
+      twitterUrl: twitterUrl?.trim() || null,
+      videoUrl: videoUrl?.trim() || null,
+      contactEmail: contactEmail?.trim() || null,
+      utmCampaign: campaignChanged ? campaign : undefined,
+    }
+
     const updated = await prisma.product.update({
       where: { id },
       data: {
@@ -585,15 +603,7 @@ export async function updateProductAction(
         logo: logo?.trim(),
         type,
         pricingModel,
-        metadata: {
-          update: {
-            githubUrl: githubUrl?.trim() || null,
-            twitterUrl: twitterUrl?.trim() || null,
-            videoUrl: videoUrl?.trim() || null,
-            contactEmail: contactEmail?.trim() || null,
-            utmCampaign: (data.utmCampaign || undefined) ?? undefined,
-          },
-        },
+        metadata: { upsert: { create: metadata, update: metadata } },
         startingPriceCents: data.startingPriceCents ?? undefined,
         currencyCode: data.currencyCode ?? undefined,
         bannerImage: data.bannerImage ?? undefined,
@@ -613,6 +623,14 @@ export async function updateProductAction(
         },
       },
     })
+
+    // Expire the Redis snapshot before any Next.js page can refill from it.
+    if (campaignChanged) {
+      await invalidateHistoricalPeriodicLeaderboardCache(
+        "product.referral-updated",
+      )
+      revalidateMonthlyLeaderboard()
+    }
 
     // Fire update event (available for future listeners)
     dispatchEventAsync(

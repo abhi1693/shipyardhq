@@ -162,11 +162,10 @@ export default function EditorialPolicyPage() {
           <h2 className="text-2xl font-bold text-black">Link and SEO policy</h2>
           <div className="mt-5 space-y-4 text-base leading-8 text-[#43474c]">
             <p>
-              An ordinary link is sometimes called a do-follow link. Paid or
-              commercially influenced links should be disclosed to search
-              engines, so Shipyard marks paid direct website links as sponsored.
-              The link can still create useful referral traffic and a simple
-              path from discovery to the product.
+              Free product listings link directly to the product website. This
+              ordinary link is sometimes called a do-follow link. Shipyard marks
+              paid website links as sponsored. Both types of link can send
+              referral traffic, and Shipyard tracks website clicks.
             </p>
             <p>
               Shipyard does not guarantee rankings, indexing, backlinks, Domain

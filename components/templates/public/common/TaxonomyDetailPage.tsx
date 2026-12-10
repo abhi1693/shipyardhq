@@ -17,6 +17,7 @@ export interface TaxonomyDetailCta {
 }
 
 export interface TaxonomySponsorProduct {
+  sponsoredWebsiteUrl?: string | null
   slug: string
   name: string
   tagline?: string | null

@@ -1,14 +1,10 @@
-import Link from "next/link"
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { Rocket, Sparkles } from "lucide-react"
 
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import type { TaxonomySponsorProduct } from "@/components/templates/public/common/TaxonomyDetailPage"
 
 const SPONSOR_DISPLAY_LIMIT = 4
-
-function sponsoredRedirectPath(slug: string) {
-  return `/r/sponsored/${encodeURIComponent(slug)}`
-}
 
 function hashString(value: string) {
   let hash = 0
@@ -52,11 +48,10 @@ export function TaxonomySponsorsSidebar({
       </div>
       <div className="space-y-4">
         {visibleProducts.map((product) => (
-          <Link
+          <ProductPlacementLink
+            product={product}
+            sponsored
             key={product.slug}
-            href={sponsoredRedirectPath(product.slug)}
-            target="_blank"
-            rel="noopener noreferrer sponsored"
             className="flex items-center gap-3 border-b border-[#e2e8f0] pb-4 last:border-b-0 last:pb-0"
           >
             <SponsorLogo product={product} />
@@ -70,7 +65,7 @@ export function TaxonomySponsorsSidebar({
                 </p>
               ) : null}
             </div>
-          </Link>
+          </ProductPlacementLink>
         ))}
       </div>
     </section>

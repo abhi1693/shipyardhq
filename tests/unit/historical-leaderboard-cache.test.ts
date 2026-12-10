@@ -104,7 +104,7 @@ describe("historical leaderboard cache retention", () => {
       key.endsWith(":historical:version"),
     )!
     const newKey = [...mocks.entries.keys()].find((key) =>
-      key.includes(`:historical:v2:${version}:`),
+      key.includes(`:historical:v3:${version}:`),
     )!
 
     vi.setSystemTime(startedAt + day + 1)

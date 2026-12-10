@@ -1,3 +1,4 @@
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import Link from "next/link"
 import { Rocket } from "lucide-react"
 
@@ -203,14 +204,13 @@ export async function DetailPromotionSlot({
         {tagline ? (
           <p className="mb-4 text-sm text-[#b3c8e3]">{tagline}</p>
         ) : null}
-        <a
-          href={`/r/sponsored/${product.slug}`}
-          target="_blank"
-          rel="noopener noreferrer sponsored"
+        <ProductPlacementLink
+          product={product}
+          sponsored
           className="inline-flex w-full items-center justify-center rounded bg-white px-4 py-2 text-xs font-semibold uppercase text-[#061d31] transition hover:bg-[#c0ff00]"
         >
           Learn more
-        </a>
+        </ProductPlacementLink>
       </div>
       <div className="absolute -bottom-8 -right-8 h-24 w-24 rounded-full bg-[#346cef]/30 blur-3xl" />
     </section>

@@ -1,3 +1,4 @@
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { getPublicPlans } from "@/actions/public/plans/actions"
 import {
   formatPricingOfferPrice,
@@ -26,6 +27,7 @@ import { Button } from "@/components/atoms/button"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { HomepageDiscoveryLayout } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
 import {
+  type HomepageDropListItem,
   HomepageDropsInfiniteList,
   HomepageVoteStateProvider,
 } from "@/components/templates/public/homepage/homepage-client"
@@ -40,14 +42,12 @@ import {
   MEMBER_PRODUCTS_ADD_PATH,
   PRICING_PATH,
   guidePath,
-  productCardPath,
 } from "@/lib/routes"
 import { BRAND_NAME } from "@/lib/brand"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import { siteConfig } from "@/lib/siteConfig"
 import { cn } from "@/lib/utils"
 import { HOMEPAGE_INITIAL_FEED_PAGE_SIZE } from "@/lib/homepage/feed-constants"
-import type { ProductCategorySummary } from "@/lib/products/categories"
 import {
   ANALYTICS_REPORTING_WINDOW_DAYS,
   formatAnalyticsReportingWindowLabel,
@@ -65,26 +65,6 @@ export const metadata = buildPageMetadata({
   description: `Put your product in front of people looking for what to try next. ${BRAND_NAME} combines launch discovery, rankings, founder tools, and analytics from product-page visit to website click.`,
   canonical: HOME_PATH,
 })
-
-type DisplayDrop = {
-  id?: string
-  slug?: string
-  name: string
-  tagline: string
-  logo?: string | null
-  category?: string | null
-  categorySlug?: string | null
-  categories: ProductCategorySummary[]
-  score?: number | null
-  scoreCount?: number | null
-  rank?: number | null
-  upvoteGrowthPercent?: number | null
-  isSponsored?: boolean
-  variant?: HomepageFeedItem["variant"]
-  isVoted?: boolean
-  publishedAt?: string | null
-  createdAt?: string
-}
 
 const HOMEPAGE_VALUE_POINTS = [
   {
@@ -137,19 +117,17 @@ function formatPlatformMetric(value?: number | null) {
   return compactNumberFormatter.format(Math.max(0, value))
 }
 
-function toDisplayDrop(
-  item: Awaited<ReturnType<typeof getHomepageFeedPage>>["items"][number],
-): DisplayDrop {
+function toDropListItem(item: HomepageFeedItem): HomepageDropListItem {
   return {
     id: item.id,
     slug: item.slug,
+    sponsoredWebsiteUrl: item.sponsoredWebsiteUrl,
     name: item.name,
     tagline: item.tagline,
     logo: item.logo,
     category: item.category,
     categorySlug: item.categorySlug,
     categories: item.categories,
-    score: item.scoreCount,
     scoreCount: item.scoreCount,
     isSponsored: item.isSponsored,
     variant: item.variant,
@@ -167,7 +145,7 @@ function ProductLogo({
   product,
   className,
 }: {
-  product: DisplayDrop
+  product: Pick<HomepageFeedItem, "name" | "logo">
   className?: string
 }) {
   const logo = product.logo?.trim()
@@ -324,22 +302,16 @@ async function getCachedHomepageDataSections() {
 }
 
 async function HomepageDataSections() {
-  const { feedPage, launchOfDay, homepageStats, referenceDateIso } =
-    await getCachedHomepageDataSections()
+  const {
+    feedPage,
+    launchOfDay: launch,
+    homepageStats,
+    referenceDateIso,
+  } = await getCachedHomepageDataSections()
 
-  const feedProducts = feedPage.items.map(toDisplayDrop)
-  const launch: DisplayDrop | null = launchOfDay
-    ? {
-        ...toDisplayDrop(launchOfDay),
-        rank: launchOfDay.rank,
-        score: launchOfDay.score,
-        upvoteGrowthPercent: launchOfDay.upvoteGrowthPercent,
-      }
-    : null
-  const feedDrops = feedProducts.filter(
-    (product) => !launch?.slug || product.slug !== launch.slug,
-  )
-  const drops = feedDrops
+  const drops = feedPage.items
+    .filter((product) => !launch?.slug || product.slug !== launch.slug)
+    .map(toDropListItem)
   const homepageVoteProductIds = Array.from(
     new Set(
       [launch?.id, ...drops.map((drop) => drop.id)].filter((id): id is string =>
@@ -354,10 +326,6 @@ async function HomepageDataSections() {
     ? formatPercent(launchGrowth)
     : null
   const launchIsSponsored = Boolean(launch?.isSponsored)
-  const launchHref = launch?.slug
-    ? productCardPath(launch.slug, { sponsored: launchIsSponsored })
-    : BROWSE_PATH
-  const launchRedirectsToWebsite = Boolean(launch?.slug && launchIsSponsored)
   const trafficWindowDays = Math.max(
     1,
     homepageStats.analyticsWindowDays ?? ANALYTICS_REPORTING_WINDOW_DAYS,
@@ -454,24 +422,13 @@ async function HomepageDataSections() {
                         </div>
 
                         <h3 className="text-[23px] font-semibold leading-[1.18] tracking-[-0.025em] text-black sm:text-[27px] sm:leading-[1.16]">
-                          <Link
-                            href={launchHref}
-                            prefetch={
-                              launchRedirectsToWebsite ? false : undefined
-                            }
-                            target={
-                              launchRedirectsToWebsite ? "_blank" : undefined
-                            }
-                            rel={
-                              launchRedirectsToWebsite
-                                ? "noopener noreferrer sponsored"
-                                : undefined
-                            }
+                          <ProductPlacementLink
+                            product={launch}
                             className="hover:text-[#0051d5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0051d5]"
                           >
                             <span className="sr-only">{launch.name}: </span>
                             {launch.tagline || launch.name}
-                          </Link>
+                          </ProductPlacementLink>
                         </h3>
 
                         <div className="mt-6 flex items-center gap-3">
@@ -485,15 +442,8 @@ async function HomepageDataSections() {
                         </div>
                       </div>
 
-                      <Link
-                        href={launchHref}
-                        prefetch={launchRedirectsToWebsite ? false : undefined}
-                        target={launchRedirectsToWebsite ? "_blank" : undefined}
-                        rel={
-                          launchRedirectsToWebsite
-                            ? "noopener noreferrer sponsored"
-                            : undefined
-                        }
+                      <ProductPlacementLink
+                        product={launch}
                         aria-label={`View ${launch.name}`}
                         className="shrink-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0051d5]"
                       >
@@ -501,7 +451,7 @@ async function HomepageDataSections() {
                           product={launch}
                           className="size-20 rounded-2xl shadow-[0_12px_30px_rgba(15,23,42,0.16)] sm:size-24"
                         />
-                      </Link>
+                      </ProductPlacementLink>
                     </div>
                   </>
                 ) : (

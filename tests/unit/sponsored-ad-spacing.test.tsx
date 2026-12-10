@@ -40,6 +40,7 @@ const product = (id: string, sponsored = false) =>
   ({
     id,
     slug: id,
+    sponsoredWebsiteUrl: sponsored ? "https://paid.example/launch" : null,
     name: id,
     tagline: "A useful product",
     logo: "",
@@ -192,7 +193,7 @@ describe("Single Carbon placement with sponsored products", () => {
     )
     expect(container.querySelectorAll("script")).toHaveLength(1)
     expect(
-      container.querySelector('a[href="/r/sponsored/paid"]'),
+      container.querySelector('a[href="https://paid.example/launch"]'),
     ).not.toBeNull()
     expect(
       container.querySelector(
@@ -236,7 +237,7 @@ describe("Single Carbon placement with sponsored products", () => {
       expect(script).not.toBeNull()
       await loadNextPage()
       expect(
-        container.querySelector('a[href="/r/sponsored/paid"]'),
+        container.querySelector('a[href="https://paid.example/launch"]'),
       ).not.toBeNull()
       expect(
         container.querySelectorAll("[data-carbon-placement]"),
@@ -257,7 +258,7 @@ describe("Single Carbon placement with sponsored products", () => {
         <CarbonAd pathname="/" />
         <HomepageDropsInfiniteList
           initialItems={[
-            { ...product("paid"), isSponsored: true, categories: [] },
+            { ...product("paid", true), isSponsored: true, categories: [] },
             ...Array.from({ length: 6 }, (_, i) => ({
               ...product(`today-${i}`),
               categories: [],
@@ -289,7 +290,7 @@ describe("Single Carbon placement with sponsored products", () => {
       ),
     ).toBeNull()
     expect(
-      container.querySelector('a[href="/r/sponsored/paid"]'),
+      container.querySelector('a[href="https://paid.example/launch"]'),
     ).not.toBeNull()
   })
 
@@ -309,7 +310,7 @@ describe("Single Carbon placement with sponsored products", () => {
         </PublicAdLayout>,
       )
       const spotlight = container
-        .querySelector('a[href="/r/sponsored/paid"]')
+        .querySelector('a[href="https://paid.example/launch"]')
         ?.closest("section")
       expect(Boolean(spotlight)).toBe(sponsored)
       expect(
@@ -348,7 +349,7 @@ describe("Single Carbon placement with sponsored products", () => {
         />,
       )
       const sponsors = container
-        .querySelector('aside a[href="/r/sponsored/paid"]')
+        .querySelector('aside a[href="https://paid.example/launch"]')
         ?.closest("section")
       expect(Boolean(sponsors)).toBe(sponsored)
       expect(

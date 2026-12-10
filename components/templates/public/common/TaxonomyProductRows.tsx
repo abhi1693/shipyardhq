@@ -1,13 +1,12 @@
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { Fragment, type ReactNode } from "react"
-import Link from "next/link"
 import { ArrowUp, ImageIcon, Sparkles, TrendingUp } from "lucide-react"
 
 import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { ProductCategoryPills } from "@/components/molecules/ProductCategoryPills"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
-import { productCardPath } from "@/lib/routes"
-import { toProductCardItem } from "@/lib/products/card-item"
+import { toProductCardItem, toProductFeedItem } from "@/lib/products/card-item"
 
 export type TaxonomyProductSection = {
   key: string
@@ -63,41 +62,7 @@ function utcDay(date: Date) {
 export function mapProductCardBaseToTaxonomyFeedItem(
   product: ProductCardBase,
 ): HomepageFeedItem {
-  const item = toProductCardItem(product)
-  const categoryName =
-    typeof item.categoryName !== "undefined"
-      ? (item.categoryName ?? null)
-      : (item.category?.name ?? null)
-  const categorySlug =
-    typeof item.categorySlug !== "undefined"
-      ? (item.categorySlug ?? null)
-      : (item.category?.slug ?? null)
-  const isSponsored = Boolean(item.sponsored ?? item.isSponsored)
-
-  return {
-    id: item.id,
-    slug: item.slug,
-    name: item.name,
-    logo: item.logo,
-    tagline:
-      item.tagline ||
-      "Discover launch-ready tools from indie makers worldwide.",
-    createdAt: item.createdAt ?? "",
-    updatedAt: item.updatedAt ?? "",
-    badges: item.badges ?? [],
-    category: categoryName,
-    categorySlug,
-    categories: item.categories ?? [],
-    upvoteCount: item.analytics?.upvotes ?? 0,
-    scoreCount: item.scoreCount,
-    updatesCount: item.updatesCount,
-    isSponsored,
-    isVoted: Boolean(item.isVoted),
-    isVerified: Boolean(item.isVerified),
-    variant: item.variant ?? (isSponsored ? "sponsored" : "default"),
-    interest: item.interest ?? null,
-    shuffleRank: 0,
-  }
+  return toProductFeedItem(toProductCardItem(product), 0)
 }
 
 export function buildTaxonomyProductSections(
@@ -175,33 +140,25 @@ function ProductLogo({ product }: { product: HomepageFeedItem }) {
 }
 
 export function TaxonomyProductRow({ product }: { product: HomepageFeedItem }) {
-  const href = productCardPath(product.slug, { sponsored: product.isSponsored })
-  const redirectsToWebsite = product.isSponsored
   const momentum = product.scoreCount
     ? Math.max(1, Math.round(product.scoreCount / 10))
     : null
 
   return (
     <article className="group flex items-center gap-4 rounded-lg border border-[#e2e8f0] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-lg">
-      <Link
-        href={href}
-        prefetch={redirectsToWebsite ? false : undefined}
-        target={redirectsToWebsite ? "_blank" : undefined}
-        rel={redirectsToWebsite ? "noopener noreferrer sponsored" : undefined}
+      <ProductPlacementLink
+        product={product}
         className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#eff4ff]"
       >
         <ProductLogo product={product} />
-      </Link>
+      </ProductPlacementLink>
       <div className="min-w-0 flex-1">
-        <Link
-          href={href}
-          prefetch={redirectsToWebsite ? false : undefined}
-          target={redirectsToWebsite ? "_blank" : undefined}
-          rel={redirectsToWebsite ? "noopener noreferrer sponsored" : undefined}
+        <ProductPlacementLink
+          product={product}
           className="block truncate text-lg font-semibold text-black transition group-hover:text-[#0051d5]"
         >
           {product.name}
-        </Link>
+        </ProductPlacementLink>
         <p className="line-clamp-1 text-sm text-[#43474c]">{product.tagline}</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <ProductCategoryPills
@@ -224,16 +181,13 @@ export function TaxonomyProductRow({ product }: { product: HomepageFeedItem }) {
           ) : null}
         </div>
       </div>
-      <Link
-        href={href}
-        prefetch={redirectsToWebsite ? false : undefined}
-        target={redirectsToWebsite ? "_blank" : undefined}
-        rel={redirectsToWebsite ? "noopener noreferrer sponsored" : undefined}
+      <ProductPlacementLink
+        product={product}
         className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#eff6ff] text-[#0051d5] transition hover:bg-[#0051d5] hover:text-white active:scale-95"
         aria-label={`View ${product.name}`}
       >
         <ArrowUp className="h-5 w-5" aria-hidden />
-      </Link>
+      </ProductPlacementLink>
     </article>
   )
 }

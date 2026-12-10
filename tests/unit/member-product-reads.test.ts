@@ -1,15 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
+  auth: vi.fn(),
   protect: vi.fn(),
+  update: vi.fn(),
+  invalidateArchive: vi.fn(),
   activeUser: vi.fn(),
   findUnique: vi.fn(),
   defaultPlan: vi.fn(),
 }))
 
-vi.mock("@clerk/nextjs/server", () => ({ auth: { protect: mocks.protect } }))
+vi.mock("@clerk/nextjs/server", () => ({
+  auth: Object.assign(mocks.auth, { protect: mocks.protect }),
+}))
 vi.mock("@/lib/prisma", () => ({
-  default: { product: { findUnique: mocks.findUnique } },
+  default: { product: { findUnique: mocks.findUnique, update: mocks.update } },
 }))
 vi.mock("@/lib/server/userStatus", () => ({
   getActiveUserByClerkId: mocks.activeUser,
@@ -26,7 +31,15 @@ vi.mock("@/lib/blob", () => ({
   deleteBlobPrefix: vi.fn(),
   isManagedBlobUrl: vi.fn(),
 }))
-vi.mock("@/lib/cache/revalidate", () => ({}))
+vi.mock("@/actions/public/leaderboard/actions", () => ({
+  invalidateHistoricalPeriodicLeaderboardCache: mocks.invalidateArchive,
+}))
+vi.mock("@/lib/cache/revalidate", () => ({
+  revalidateProduct: vi.fn(),
+  revalidateCategory: vi.fn(),
+  revalidateLeaderboard: vi.fn(),
+  revalidateMonthlyLeaderboard: vi.fn(),
+}))
 vi.mock("@/lib/server/homepage/feed", () => ({
   refreshHomepageFeedCache: vi.fn(),
 }))
@@ -41,6 +54,7 @@ vi.mock("@/lib/server/dns", () => ({ resolveTxtRecords: vi.fn() }))
 import {
   getProductById,
   getProductForEditWizard,
+  updateProductAction,
 } from "@/actions/products/actions"
 
 const ownerProduct = { id: "owned-product", userId: "owner", planGrants: [] }
@@ -99,3 +113,48 @@ describe.each([getProductById, getProductForEditWizard])(
     })
   },
 )
+
+describe("member referral campaign edits", () => {
+  it.each([
+    ["new-campaign", "new-campaign", true],
+    ["", null, true],
+    [null, null, true],
+    [undefined, undefined, false],
+    ["old-campaign", undefined, false],
+  ] as const)(
+    "writes %s and expires archived links only for a changed campaign",
+    async (utmCampaign, expectedWrite, invalidates) => {
+      vi.clearAllMocks()
+      mocks.auth.mockResolvedValue({ userId: "clerk-owner" })
+      mocks.activeUser.mockResolvedValue({ id: "owner" })
+      const current = {
+        ...ownerProduct,
+        categoryId: "category",
+        websiteUrl: "https://example.com",
+        metadata: { utmCampaign: "old-campaign" },
+      }
+      mocks.findUnique.mockResolvedValue(current)
+      mocks.update.mockResolvedValue(current)
+      const result = await updateProductAction(current.id, {
+        name: "Example",
+        categoryId: current.categoryId,
+        tagline: "Example",
+        description: "Example",
+        websiteUrl: current.websiteUrl,
+        logo: "",
+        type: "saas",
+        pricingModel: "free",
+        utmCampaign,
+      })
+      expect(result).toEqual(current)
+      expect(
+        mocks.update.mock.calls[0][0].data.metadata.upsert.update.utmCampaign,
+      ).toBe(expectedWrite)
+      expect(mocks.invalidateArchive).toHaveBeenCalledTimes(invalidates ? 1 : 0)
+      if (invalidates)
+        expect(mocks.update.mock.invocationCallOrder[0]).toBeLessThan(
+          mocks.invalidateArchive.mock.invocationCallOrder[0],
+        )
+    },
+  )
+})

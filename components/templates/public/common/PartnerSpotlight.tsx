@@ -1,3 +1,4 @@
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { Handshake } from "lucide-react"
 
 import { Button } from "@/components/atoms/button"
@@ -5,6 +6,7 @@ import { SquareImage } from "@/components/molecules/SquareImage"
 import { isOptimizedImageSrc } from "@/lib/images/sources"
 
 export type PartnerSpotlightProduct = {
+  sponsoredWebsiteUrl?: string | null
   slug: string
   name: string
   logo: string
@@ -19,7 +21,6 @@ export function PartnerSpotlight({
   if (!product) return null
 
   const tagline = product.tagline?.trim()
-  const href = `/r/sponsored/${product.slug}`
   const logoSrc = isOptimizedImageSrc(product.logo) ? product.logo : null
   const logoFallback = product.name.slice(0, 1).toUpperCase()
 
@@ -52,10 +53,9 @@ export function PartnerSpotlight({
               </span>
             )}
           </span>
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
+          <ProductPlacementLink
+            product={product}
+            sponsored
             className="min-w-0 truncate text-sm font-semibold text-white/90 hover:text-white hover:underline"
           >
             <span>{product.name}</span>
@@ -65,16 +65,16 @@ export function PartnerSpotlight({
                 {tagline}
               </span>
             ) : null}
-          </a>
+          </ProductPlacementLink>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <Button
             asChild
             className="h-9 rounded-full border-0 bg-[#C0FF00] px-4 text-xs font-bold uppercase tracking-[0.05em] text-black hover:bg-[#C0FF00]/90 sm:px-6"
           >
-            <a href={href} target="_blank" rel="noopener noreferrer">
+            <ProductPlacementLink product={product} sponsored>
               View Partner
-            </a>
+            </ProductPlacementLink>
           </Button>
         </div>
       </div>

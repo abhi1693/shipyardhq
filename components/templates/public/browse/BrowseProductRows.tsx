@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { ArrowUp, BadgeCheck, ImageIcon, Sparkles } from "lucide-react"
 
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
@@ -8,7 +8,6 @@ import type {
   ProductCardItem,
 } from "@/components/molecules/ProductCard"
 import { toProductCardItem } from "@/lib/products/card-item"
-import { productCardPath } from "@/lib/routes"
 
 function ProductLogo({ product }: { product: ProductCardItem }) {
   if (!product.logo) {
@@ -32,8 +31,6 @@ function ProductLogo({ product }: { product: ProductCardItem }) {
 
 export function BrowseProductRow({ product }: { product: ProductCardItem }) {
   const isSponsored = Boolean(product.sponsored ?? product.isSponsored)
-  const href = productCardPath(product.slug, { sponsored: isSponsored })
-  const redirectsToWebsite = isSponsored
   const score =
     typeof product.scoreCount === "number" &&
     Number.isFinite(product.scoreCount)
@@ -43,28 +40,20 @@ export function BrowseProductRow({ product }: { product: ProductCardItem }) {
 
   return (
     <article className="group flex items-center gap-4 rounded-lg border border-[#e2e8f0] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#10b981] hover:shadow-lg">
-      <Link
-        href={href}
-        prefetch={redirectsToWebsite ? false : undefined}
-        target={redirectsToWebsite ? "_blank" : undefined}
-        rel={redirectsToWebsite ? "noopener noreferrer sponsored" : undefined}
+      <ProductPlacementLink
+        product={product}
         className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#eff4ff]"
       >
         <ProductLogo product={product} />
-      </Link>
+      </ProductPlacementLink>
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Link
-            href={href}
-            prefetch={redirectsToWebsite ? false : undefined}
-            target={redirectsToWebsite ? "_blank" : undefined}
-            rel={
-              redirectsToWebsite ? "noopener noreferrer sponsored" : undefined
-            }
+          <ProductPlacementLink
+            product={product}
             className="truncate text-lg font-semibold text-[#061d31] transition group-hover:text-[#0051d5]"
           >
             {product.name}
-          </Link>
+          </ProductPlacementLink>
           {product.isVerified ? (
             <span className="inline-flex items-center gap-1 rounded bg-[#eff6ff] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#0051d5]">
               <BadgeCheck className="h-3 w-3" aria-hidden />
@@ -95,11 +84,8 @@ export function BrowseProductRow({ product }: { product: ProductCardItem }) {
           />
         </div>
       </div>
-      <Link
-        href={href}
-        prefetch={redirectsToWebsite ? false : undefined}
-        target={redirectsToWebsite ? "_blank" : undefined}
-        rel={redirectsToWebsite ? "noopener noreferrer sponsored" : undefined}
+      <ProductPlacementLink
+        product={product}
         className="flex shrink-0 cursor-pointer flex-col items-center gap-1 rounded-lg bg-[#f8fafc] px-4 py-2 text-[#43474c] transition group-hover:bg-[#eff6ff] group-hover:text-[#0051d5] active:scale-95"
         aria-label={
           score !== null
@@ -113,7 +99,7 @@ export function BrowseProductRow({ product }: { product: ProductCardItem }) {
             {score.toLocaleString("en-US")}
           </span>
         ) : null}
-      </Link>
+      </ProductPlacementLink>
     </article>
   )
 }

@@ -1,10 +1,9 @@
-import Link from "next/link"
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { ExternalLink, ImageIcon } from "lucide-react"
 
 import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { ProductCategoryPills } from "@/components/molecules/ProductCategoryPills"
-import { productCardPath } from "@/lib/routes"
 import { cn } from "@/lib/utils"
 
 function ProductImage({ item }: { item: HomepageFeedItem }) {
@@ -28,8 +27,6 @@ function ProductImage({ item }: { item: HomepageFeedItem }) {
 }
 
 function ProductCard({ item }: { item: HomepageFeedItem }) {
-  const href = productCardPath(item.slug, { sponsored: item.isSponsored })
-  const redirectsToWebsite = item.isSponsored
   const pricingLabel = item.pricingModel
     ? item.pricingModel
         .replace(/_/g, " ")
@@ -38,11 +35,8 @@ function ProductCard({ item }: { item: HomepageFeedItem }) {
 
   return (
     <article className="group overflow-hidden rounded-lg border border-[#e2e8f0] bg-white transition hover:shadow-xl">
-      <Link
-        href={href}
-        prefetch={redirectsToWebsite ? false : undefined}
-        target={redirectsToWebsite ? "_blank" : undefined}
-        rel={redirectsToWebsite ? "noopener noreferrer sponsored" : undefined}
+      <ProductPlacementLink
+        product={item}
         className="relative block h-48 overflow-hidden bg-[#e5eeff]"
       >
         <ProductImage item={item} />
@@ -51,20 +45,15 @@ function ProductCard({ item }: { item: HomepageFeedItem }) {
             {item.isSponsored ? "Sponsored" : "Featured Launch"}
           </span>
         )}
-      </Link>
+      </ProductPlacementLink>
       <div className="p-6">
         <div className="mb-2 flex items-start justify-between gap-4">
-          <Link
-            href={href}
-            prefetch={redirectsToWebsite ? false : undefined}
-            target={redirectsToWebsite ? "_blank" : undefined}
-            rel={
-              redirectsToWebsite ? "noopener noreferrer sponsored" : undefined
-            }
+          <ProductPlacementLink
+            product={item}
             className="min-w-0 text-2xl font-semibold tracking-tight text-black transition group-hover:text-[#0051d5]"
           >
             {item.name}
-          </Link>
+          </ProductPlacementLink>
         </div>
         <p className="mb-5 text-base leading-7 text-[#43474c]">
           {item.tagline}
@@ -86,18 +75,13 @@ function ProductCard({ item }: { item: HomepageFeedItem }) {
               </span>
             ) : null}
           </div>
-          <Link
-            href={href}
-            prefetch={redirectsToWebsite ? false : undefined}
-            target={redirectsToWebsite ? "_blank" : undefined}
-            rel={
-              redirectsToWebsite ? "noopener noreferrer sponsored" : undefined
-            }
+          <ProductPlacementLink
+            product={item}
             className="inline-flex items-center gap-1 text-sm font-semibold text-[#0051d5] hover:underline"
           >
             View Project
             <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-          </Link>
+          </ProductPlacementLink>
         </div>
       </div>
     </article>

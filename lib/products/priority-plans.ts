@@ -65,20 +65,6 @@ export async function getSponsoredPlacementPlanIds() {
   return getEnabledPlanIdsForFeatureKeys(SPONSORED_PLACEMENT_FEATURE_KEYS)
 }
 
-export async function getSponsoredProductsPlanIds() {
-  "use cache"
-  applyCache(
-    [
-      "products:sponsored-products-plan-ids",
-      TAGS.plans,
-      TAGS.planFeature(SPONSORED_PRODUCTS_FEATURE_KEY),
-    ],
-    DEFAULT_TTL.slow,
-  )
-
-  return getEnabledPlanIdsForFeatureKeys([SPONSORED_PRODUCTS_FEATURE_KEY])
-}
-
 export async function getPartnerSpotlightPlanIds() {
   "use cache"
   applyCache(
