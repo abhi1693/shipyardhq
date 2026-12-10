@@ -39,7 +39,8 @@ import {
   urlsetXml,
 } from "@/lib/sitemap"
 import { PUBLIC_CONTENT_CACHE_CONTROL } from "@/lib/public-cache"
-import { FREE_SEO_TOOLS, freeToolPath } from "@/lib/tools/catalog"
+import { FREE_SEO_TOOLS } from "@/lib/tools/catalog"
+import { toolPath } from "@/lib/routes"
 
 describe("sitemap utilities", () => {
   it("escapes XML-sensitive values", () => {
@@ -130,7 +131,7 @@ describe("sitemap utilities", () => {
     expect(toolsXml).toContain(`<loc>${base}/tools</loc>`)
 
     for (const tool of FREE_SEO_TOOLS) {
-      expect(toolsXml).toContain(`<loc>${base}${freeToolPath(tool.slug)}</loc>`)
+      expect(toolsXml).toContain(`<loc>${base}${toolPath(tool.slug)}</loc>`)
     }
   })
 

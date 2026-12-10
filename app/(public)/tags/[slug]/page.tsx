@@ -31,8 +31,10 @@ import { buildPageMetadata } from "@/lib/metadata"
 import { getTagDetailPayload } from "@/lib/tags/page-cache"
 import { toProductCardItem, toProductFeedItem } from "@/lib/products/card-item"
 import { stripLegacyKeywordHash } from "@/lib/tags"
-import { tagRobotsForProductCount } from "@/lib/tags/indexing"
-import { canonicalForInventoryCount } from "@/lib/seo/indexing"
+import {
+  canonicalForInventoryCount,
+  robotsForInventoryCount,
+} from "@/lib/seo/indexing"
 import { stableUnitInterval } from "@/lib/stable-random"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { resolveSiteUrl } from "@/lib/siteConfig"
@@ -77,7 +79,7 @@ export async function generateMetadata({
 
   return {
     ...metadata,
-    robots: tagRobotsForProductCount(productCount),
+    robots: robotsForInventoryCount(productCount),
   }
 }
 

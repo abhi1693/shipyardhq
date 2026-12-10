@@ -18,7 +18,7 @@ import {
 } from "lucide-react"
 
 import {
-  getHomepageFeedPage,
+  getHomepageFeedView,
   getHomepageLaunchOfDay,
   type HomepageFeedItem,
 } from "@/lib/server/homepage/feed"
@@ -279,7 +279,7 @@ async function getCachedHomepageDataSections() {
     })),
   ])
 
-  const feedPage = await getHomepageFeedPage({
+  const feedPage = await getHomepageFeedView({
     page: 1,
     pageSize: HOMEPAGE_INITIAL_FEED_PAGE_SIZE,
     excludeProductIds: launchOfDay ? [launchOfDay.id] : [],

@@ -20,10 +20,9 @@ import { PLATFORM_SLUGS, getPlatformMeta } from "@/lib/platforms/config"
 import {
   getProductSlicePayload,
   parsePseoSearchParams,
-  platformValueFromMaybe,
-  pseoRobotsForTotal,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 import { buildUseCasePlatformMatrixCopy } from "@/lib/pseo/matrix-copy"
 
 type UseCasePlatformParams = {
@@ -78,7 +77,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: pseoRobotsForTotal(total),
+    robots: robotsForInventoryCount(total),
   }
 }
 
@@ -103,15 +102,14 @@ async function UseCasePlatformPageContent({
   const { slug, platform } = await params
   const useCase = await getPublicUseCaseMeta(slug)
   const platformMeta = getPlatformMeta(platform)
-  const platformValue = platformValueFromMaybe(platform)
-  if (!useCase || !platformMeta || !platformValue) return notFound()
+  if (!useCase || !platformMeta) return notFound()
 
   const rawSearchParams = await searchParams
   const parsed = parsePseoSearchParams(rawSearchParams)
   const payload = await getProductSlicePayload({
     filters: {
       useCaseSlug: slug,
-      platform: platformValue,
+      platform: platformMeta.value,
     },
     parsed,
   })

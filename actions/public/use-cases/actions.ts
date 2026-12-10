@@ -8,8 +8,8 @@ import {
   buildPublicDiscoverySqlFilter,
 } from "@/lib/products/public-discovery"
 import {
-  buildPriorityPlanFilter,
-  buildRegularPlanFilter,
+  buildActivePlacementPlanFilter,
+  buildRegularPlacementPlanFilter,
   getPriorityPlacementPlanIds,
 } from "@/lib/products/priority-plans"
 import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
@@ -362,11 +362,11 @@ export async function getPublicUseCaseProductsPage(
   const priorityPlanIds = await getPriorityPlacementPlanIds()
 
   const priorityWhere: Prisma.ProductWhereInput = {
-    AND: [baseWhere, buildPriorityPlanFilter(priorityPlanIds, now)],
+    AND: [baseWhere, buildActivePlacementPlanFilter(priorityPlanIds, now)],
   }
 
   const regularWhere: Prisma.ProductWhereInput = {
-    AND: [baseWhere, buildRegularPlanFilter(priorityPlanIds, now)],
+    AND: [baseWhere, buildRegularPlacementPlanFilter(priorityPlanIds, now)],
   }
 
   const [totalPriority, totalRegular] = priorityPlanIds.length

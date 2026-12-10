@@ -10,15 +10,13 @@ import { getProductTypeMeta } from "@/lib/product-types/models"
 import { buildPageMetadata } from "@/lib/metadata"
 import { PRODUCT_TYPES_PATH, productTypePath } from "@/lib/routes"
 import {
-  pseoCanonicalForTotal,
-  pseoRobotsForTotal,
-} from "@/lib/pseo/product-slices"
+  canonicalForInventoryCount,
+  robotsForInventoryCount,
+} from "@/lib/seo/indexing"
 import { pluralize } from "@/lib/pluralize"
 import { BRAND_NAME } from "@/lib/brand"
 
-export function generateStaticParams() {
-  return getProductTypeStaticParams()
-}
+export const generateStaticParams = getProductTypeStaticParams
 
 export async function generateMetadata(
   props: Parameters<typeof ProductTypePageContent>[0],
@@ -41,16 +39,16 @@ export async function generateMetadata(
     title: `${meta.label} products and launches`,
     description,
     section: "Products",
-    canonical: pseoCanonicalForTotal(
-      productTypePath(meta.slug),
-      PRODUCT_TYPES_PATH,
-      payload?.total ?? 0,
-    ),
+    canonical: canonicalForInventoryCount({
+      canonical: productTypePath(meta.slug),
+      parent: PRODUCT_TYPES_PATH,
+      productCount: payload?.total ?? 0,
+    }),
   })
 
   return {
     ...metadata,
-    robots: pseoRobotsForTotal(payload?.total ?? 0),
+    robots: robotsForInventoryCount(payload?.total ?? 0),
   }
 }
 

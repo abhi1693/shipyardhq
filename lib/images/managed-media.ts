@@ -130,7 +130,3 @@ export function buildRemoteImageOptimizerUrl({
 
   return `/_next/image?${searchParams.toString()}`
 }
-
-export function managedMediaImageLoader(params: ManagedMediaImageLoaderParams) {
-  return buildManagedMediaImageOptimizerUrl(params)
-}

@@ -21,10 +21,6 @@ const statFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 })
 
-function formatStat(value: number) {
-  return statFormatter.format(value)
-}
-
 export async function UserProfilePageContent({ params }: PageProps) {
   const { id } = await params
   const payload = await getUserProfilePayload(id)
@@ -145,7 +141,7 @@ export async function UserProfilePageContent({ params }: PageProps) {
                     {label}
                   </p>
                   <p className="mt-2 text-2xl font-semibold text-black">
-                    {formatStat(Number(value))}
+                    {statFormatter.format(Number(value))}
                   </p>
                 </div>
               ))}
@@ -196,7 +192,7 @@ export async function UserProfilePageContent({ params }: PageProps) {
                     Launch activity
                   </span>
                   <span className="text-sm font-semibold text-black">
-                    {formatStat(totalProducts)}
+                    {statFormatter.format(totalProducts)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">

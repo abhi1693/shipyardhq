@@ -20,9 +20,9 @@ import {
 import {
   getProductSlicePayload,
   parsePseoSearchParams,
-  pseoRobotsForTotal,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 import { buildUseCaseCategoryMatrixCopy } from "@/lib/pseo/matrix-copy"
 
 type UseCaseCategoryParams = {
@@ -84,7 +84,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: pseoRobotsForTotal(total),
+    robots: robotsForInventoryCount(total),
   }
 }
 

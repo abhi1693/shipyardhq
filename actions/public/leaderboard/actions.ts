@@ -782,12 +782,6 @@ function isClosedLeaderboardWindow(periodEnd: Date) {
   return periodEnd.getTime() <= Date.now()
 }
 
-function serializePeriodicLeaderboardPayload(
-  payload: PeriodicLeaderboardPayload,
-): string {
-  return JSON.stringify(payload)
-}
-
 function hydrateProductCardRecord(product: CachedProductCardRecord) {
   return {
     ...product,
@@ -971,7 +965,6 @@ async function getHistoricalPeriodicLeaderboard(
   return cacheGetOrSet({
     key,
     ttlSeconds: HISTORICAL_PERIODIC_LEADERBOARD_CACHE_TTL_SECONDS,
-    serialize: serializePeriodicLeaderboardPayload,
     deserialize: deserializePeriodicLeaderboardPayload,
     onError: (error) => {
       console.warn("[leaderboard.periodic.cache] read/write failed", error)

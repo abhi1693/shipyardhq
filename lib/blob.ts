@@ -69,7 +69,7 @@ function getS3Client() {
   return client
 }
 
-function toPublicUrl(key: string) {
+export function getBlobPublicUrl(key: string) {
   const config = getR2Config()
   return `${config.publicBaseUrl}/${trimSlashes(key)}`
 }
@@ -132,7 +132,7 @@ export async function putBlob(
   )
 
   return {
-    url: toPublicUrl(normalizedKey),
+    url: getBlobPublicUrl(normalizedKey),
     pathname: normalizedKey,
     size: body.byteLength,
     contentType: opts.contentType,
@@ -159,10 +159,6 @@ export async function blobExists(key: string) {
 
     throw error
   }
-}
-
-export function getBlobPublicUrl(key: string) {
-  return toPublicUrl(key)
 }
 
 export async function deleteBlob(pathname: string) {

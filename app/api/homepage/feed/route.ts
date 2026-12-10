@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 
 import {
-  getHomepageFeedPage,
+  getHomepageFeedView,
   getHomepageViewerUpvotedProductIds,
   type HomepageFeedPageResult,
 } from "@/lib/server/homepage/feed"
@@ -60,7 +60,7 @@ export async function GET(request: Request) {
     .filter(Boolean)
 
   try {
-    const result = await getHomepageFeedPage({
+    const result = await getHomepageFeedView({
       page,
       pageSize,
       excludeProductIds,

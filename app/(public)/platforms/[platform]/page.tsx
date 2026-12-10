@@ -9,15 +9,13 @@ import {
 } from "@/lib/platforms/page-cache"
 import { buildPageMetadata } from "@/lib/metadata"
 import {
-  pseoCanonicalForTotal,
-  pseoRobotsForTotal,
-} from "@/lib/pseo/product-slices"
+  canonicalForInventoryCount,
+  robotsForInventoryCount,
+} from "@/lib/seo/indexing"
 import { PLATFORMS_PATH, platformPath } from "@/lib/routes"
 import { BRAND_NAME } from "@/lib/brand"
 
-export function generateStaticParams() {
-  return getPlatformStaticParams()
-}
+export const generateStaticParams = getPlatformStaticParams
 
 export async function generateMetadata(
   props: Parameters<typeof PlatformPageContent>[0],
@@ -39,16 +37,16 @@ export async function generateMetadata(
         ? `Discover ${payload.total} ${platformMeta.label} ${payload.total === 1 ? "product" : "products"} launching on ${BRAND_NAME}. ${platformMeta.description}`
         : `Discover ${platformMeta.label} product launches on ${BRAND_NAME}. ${platformMeta.description}`,
     section: "Platforms",
-    canonical: pseoCanonicalForTotal(
-      platformPath(platformMeta.slug),
-      PLATFORMS_PATH,
-      payload?.total ?? 0,
-    ),
+    canonical: canonicalForInventoryCount({
+      canonical: platformPath(platformMeta.slug),
+      parent: PLATFORMS_PATH,
+      productCount: payload?.total ?? 0,
+    }),
   })
 
   return {
     ...metadata,
-    robots: pseoRobotsForTotal(payload?.total ?? 0),
+    robots: robotsForInventoryCount(payload?.total ?? 0),
   }
 }
 

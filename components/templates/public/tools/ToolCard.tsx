@@ -2,7 +2,7 @@ import Link from "next/link"
 import { ArrowRight, Check } from "lucide-react"
 
 import { ToolIcon } from "@/components/templates/public/tools/ToolIcon"
-import { freeToolPath } from "@/lib/tools/catalog"
+import { toolPath } from "@/lib/routes"
 import type { FreeToolDefinition } from "@/lib/tools/types"
 
 export function ToolCard({
@@ -14,7 +14,7 @@ export function ToolCard({
 }) {
   return (
     <Link
-      href={freeToolPath(tool.slug)}
+      href={toolPath(tool.slug)}
       className="group flex h-full flex-col rounded-xl border border-[#e2e8f0] bg-white p-5 hover:border-[#0051d5]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051d5] focus-visible:ring-offset-2"
     >
       <div className="flex items-start">

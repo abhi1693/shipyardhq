@@ -7,9 +7,9 @@ import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/Tax
 import { getCategoryMeta } from "@/actions/public/categories/actions"
 import { buildMetaDescription, buildPageMetadata } from "@/lib/metadata"
 import {
-  pseoCanonicalForTotal,
-  pseoRobotsForTotal,
-} from "@/lib/pseo/product-slices"
+  canonicalForInventoryCount,
+  robotsForInventoryCount,
+} from "@/lib/seo/indexing"
 import {
   getCategoryDetailPayload,
   getCategoryStaticParams,
@@ -20,9 +20,7 @@ import { pluralize } from "@/lib/pluralize"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 
-export async function generateStaticParams() {
-  return getCategoryStaticParams()
-}
+export const generateStaticParams = getCategoryStaticParams
 
 export async function generateMetadata(
   props: Parameters<typeof CategoryDetailPageContent>[0],
@@ -47,11 +45,11 @@ export async function generateMetadata(
         : fallbackDescription,
       fallbackDescription,
     ) ?? fallbackDescription
-  const canonical = pseoCanonicalForTotal(
-    categoryPath(slug),
-    CATEGORIES_PATH,
+  const canonical = canonicalForInventoryCount({
+    canonical: categoryPath(slug),
+    parent: CATEGORIES_PATH,
     productCount,
-  )
+  })
 
   const metadata = buildPageMetadata({
     title: category.name,
@@ -69,7 +67,7 @@ export async function generateMetadata(
 
   return {
     ...metadata,
-    robots: pseoRobotsForTotal(productCount),
+    robots: robotsForInventoryCount(productCount),
   }
 }
 

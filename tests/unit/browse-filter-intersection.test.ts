@@ -21,8 +21,8 @@ vi.mock("@/lib/cache", () => ({
 }))
 vi.mock("@/lib/products/priority-plans", () => ({
   getPriorityPlacementPlanIds: async () => [],
-  buildPriorityPlanFilter: () => ({}),
-  buildRegularPlanFilter: () => ({}),
+  buildActivePlacementPlanFilter: () => ({}),
+  buildRegularPlacementPlanFilter: () => ({}),
 }))
 vi.mock("@/lib/products/leaderboard-scores", () => ({
   getCurrentScoreMap: async () => new Map(),

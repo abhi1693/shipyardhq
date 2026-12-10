@@ -9,9 +9,7 @@ import { pluralize } from "@/lib/pluralize"
 import { getUseCaseStaticParams } from "@/lib/useCases/page-cache"
 import { usecasePath } from "@/lib/routes"
 
-export async function generateStaticParams() {
-  return getUseCaseStaticParams()
-}
+export const generateStaticParams = getUseCaseStaticParams
 
 export async function generateMetadata(
   props: Parameters<typeof UseCasePageContent>[0],

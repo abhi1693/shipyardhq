@@ -21,10 +21,9 @@ import {
 import {
   getProductSlicePayload,
   parsePseoSearchParams,
-  productTypeValueFromMaybe,
-  pseoRobotsForTotal,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 import { buildCategoryProductTypeMatrixCopy } from "@/lib/pseo/matrix-copy"
 import { lowerCategoryNounPhrase } from "@/lib/seo/category-phrases"
 
@@ -79,7 +78,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: pseoRobotsForTotal(total),
+    robots: robotsForInventoryCount(total),
     keywords: [
       `${category.name.toLowerCase()} ${productTypeMeta.label.toLowerCase()} products`,
       `${lowerCategoryNounPhrase(category.name, "tools")} ${productTypeMeta.label.toLowerCase()}`,
@@ -109,15 +108,14 @@ async function CategoryProductTypePageContent({
   const { slug, productType } = await params
   const category = await getCategoryMeta(slug)
   const productTypeMeta = getProductTypeMeta(productType)
-  const productTypeValue = productTypeValueFromMaybe(productType)
-  if (!category || !productTypeMeta || !productTypeValue) return notFound()
+  if (!category || !productTypeMeta) return notFound()
 
   const rawSearchParams = await searchParams
   const parsed = parsePseoSearchParams(rawSearchParams)
   const payload = await getProductSlicePayload({
     filters: {
       categorySlug: slug,
-      productType: productTypeValue,
+      productType: productTypeMeta.value,
     },
     parsed,
   })

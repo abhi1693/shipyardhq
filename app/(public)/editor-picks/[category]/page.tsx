@@ -15,10 +15,12 @@ import {
 import {
   getProductSlicePayload,
   parsePseoSearchParams,
-  pseoCanonicalForTotal,
-  pseoRobotsForTotal,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
+import {
+  canonicalForInventoryCount,
+  robotsForInventoryCount,
+} from "@/lib/seo/indexing"
 import { buildEditorPickCategoryMatrixCopy } from "@/lib/pseo/matrix-copy"
 import { lowerCategoryNounPhrase } from "@/lib/seo/category-phrases"
 
@@ -54,11 +56,11 @@ export async function generateMetadata({
     categoryName: category.name,
     total,
   })
-  const canonical = pseoCanonicalForTotal(
-    editorPickCategoryPath(categorySlug),
-    categoryPath(categorySlug),
-    total,
-  )
+  const canonical = canonicalForInventoryCount({
+    canonical: editorPickCategoryPath(categorySlug),
+    parent: categoryPath(categorySlug),
+    productCount: total,
+  })
 
   return {
     ...buildPageMetadata({
@@ -69,7 +71,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: pseoRobotsForTotal(total),
+    robots: robotsForInventoryCount(total),
   }
 }
 

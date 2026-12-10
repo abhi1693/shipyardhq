@@ -1,13 +1,8 @@
 import prisma from "@/lib/prisma"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
-import { Prisma } from "@/lib/vendor/prisma/client"
-import {
-  buildActivePlacementPlanFilter,
-  buildRegularPlacementPlanFilter,
-} from "@/lib/products/placement-grants"
-
 export {
   buildActivePlacementPlanFilter,
+  buildRegularPlacementPlanFilter,
   hasActivePlacementGrant,
 } from "@/lib/products/placement-grants"
 export type {
@@ -91,18 +86,4 @@ export async function getHomepageLaunchPlanIds() {
   )
 
   return getEnabledPlanIdsForFeatureKeys([HOMEPAGE_LAUNCH_FEATURE_KEY])
-}
-
-export function buildPriorityPlanFilter(
-  priorityPlanIds: string[],
-  now: Date,
-): Prisma.ProductWhereInput {
-  return buildActivePlacementPlanFilter(priorityPlanIds, now)
-}
-
-export function buildRegularPlanFilter(
-  priorityPlanIds: string[],
-  now: Date,
-): Prisma.ProductWhereInput {
-  return buildRegularPlacementPlanFilter(priorityPlanIds, now)
 }

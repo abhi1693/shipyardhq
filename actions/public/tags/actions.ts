@@ -5,10 +5,9 @@ import {
   extractKeywordHash,
   keywordToSlug,
   legacyKeywordToSlug,
-  normalizeKeyword,
   stripLegacyKeywordHash,
 } from "@/lib/tags"
-import { TAG_MIN_INDEXABLE_PRODUCTS } from "@/lib/tags/indexing"
+import { MIN_INDEXABLE_PRODUCTS } from "@/lib/seo/indexing"
 import {
   mapProductCardRecordToBase,
   productCardSelect,
@@ -77,7 +76,7 @@ async function fetchKeywordTagSummaries(limit: number): Promise<RawTagRow[]> {
     FROM "ProductKeyword"
     WHERE "productStatus" = 'published'
     GROUP BY keyword, hash
-    HAVING COUNT(DISTINCT "productId") >= ${TAG_MIN_INDEXABLE_PRODUCTS}
+    HAVING COUNT(DISTINCT "productId") >= ${MIN_INDEXABLE_PRODUCTS}
     ORDER BY "productCount" DESC, canonical ASC
     LIMIT ${limit}
   `)
@@ -101,7 +100,7 @@ async function fetchKeywordTagSummariesPage(
     FROM "ProductKeyword"
     WHERE "productStatus" = 'published'
     GROUP BY keyword, hash
-    HAVING COUNT(DISTINCT "productId") >= ${TAG_MIN_INDEXABLE_PRODUCTS}
+    HAVING COUNT(DISTINCT "productId") >= ${MIN_INDEXABLE_PRODUCTS}
     ORDER BY "productCount" DESC, canonical ASC
     OFFSET ${safeOffset}
     LIMIT ${safeLimit}
@@ -271,7 +270,7 @@ export async function getKeywordTagProducts(slug: string, page: number = 1) {
     return null
   }
 
-  const normalized = normalizeKeyword(summary.keyword).toLowerCase()
+  const normalized = summary.keyword.trim().toLowerCase()
   const offset = (Math.max(page, 1) - 1) * TAG_PRODUCTS_PAGE_SIZE
 
   const ids = await fetchProductIdsByKeyword(
@@ -352,7 +351,7 @@ async function fetchKeywordTagStats() {
       FROM "ProductKeyword"
       WHERE "productStatus" = 'published'
       GROUP BY keyword, hash
-      HAVING COUNT(DISTINCT "productId") >= ${TAG_MIN_INDEXABLE_PRODUCTS}
+      HAVING COUNT(DISTINCT "productId") >= ${MIN_INDEXABLE_PRODUCTS}
     )
     SELECT
       COUNT(*)::bigint AS total,

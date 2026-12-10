@@ -20,10 +20,9 @@ import { buildCategoryPricingMatrixCopy } from "@/lib/pseo/matrix-copy"
 import {
   getProductSlicePayload,
   parsePseoSearchParams,
-  pricingValueFromMaybe,
-  pseoRobotsForTotal,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 
 type CategoryPricingParams = {
   slug: string
@@ -76,7 +75,7 @@ export async function generateMetadata(props: {
 
   return {
     ...metadata,
-    robots: pseoRobotsForTotal(total),
+    robots: robotsForInventoryCount(total),
     keywords: [
       `${pricingModelMeta.label.toLowerCase()} ${lowerCategoryTools}`,
       `${pricingModelMeta.label.toLowerCase()} ${category.name.toLowerCase()} software`,
@@ -105,8 +104,7 @@ async function CategoryPricingPageContent({
 }) {
   const { slug, pricingModel } = await params
   const pricingModelMeta = getPricingModelMeta(pricingModel)
-  const pricingValue = pricingValueFromMaybe(pricingModel)
-  if (!pricingModelMeta || !pricingValue) return notFound()
+  if (!pricingModelMeta) return notFound()
 
   const category = await getCategoryMeta(slug)
   if (!category) return notFound()
@@ -117,7 +115,7 @@ async function CategoryPricingPageContent({
   const payload = await getProductSlicePayload({
     filters: {
       categorySlug: slug,
-      pricingModel: pricingValue,
+      pricingModel: pricingModelMeta.value,
     },
     parsed,
   })

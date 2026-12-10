@@ -9,15 +9,13 @@ import {
 import { getPricingModelMeta } from "@/lib/pricing/models"
 import { buildPageMetadata } from "@/lib/metadata"
 import {
-  pseoCanonicalForTotal,
-  pseoRobotsForTotal,
-} from "@/lib/pseo/product-slices"
+  canonicalForInventoryCount,
+  robotsForInventoryCount,
+} from "@/lib/seo/indexing"
 import { PRICING_PATH, pricingModelPath } from "@/lib/routes"
 import { pluralize } from "@/lib/pluralize"
 
-export function generateStaticParams() {
-  return getPricingModelStaticParams()
-}
+export const generateStaticParams = getPricingModelStaticParams
 
 export async function generateMetadata(
   props: Parameters<typeof PricingModelPageContent>[0],
@@ -40,16 +38,16 @@ export async function generateMetadata(
     title: `${meta.label} pricing products`,
     description,
     section: "Pricing",
-    canonical: pseoCanonicalForTotal(
-      pricingModelPath(meta.slug),
-      PRICING_PATH,
-      payload?.total ?? 0,
-    ),
+    canonical: canonicalForInventoryCount({
+      canonical: pricingModelPath(meta.slug),
+      parent: PRICING_PATH,
+      productCount: payload?.total ?? 0,
+    }),
   })
 
   return {
     ...metadata,
-    robots: pseoRobotsForTotal(payload?.total ?? 0),
+    robots: robotsForInventoryCount(payload?.total ?? 0),
   }
 }
 

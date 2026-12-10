@@ -44,9 +44,10 @@ import {
   weeklyLeaderboardPath,
   WHY_SHIPYARD_PATH,
   guidePath,
+  toolPath,
 } from "@/lib/routes"
 import { resolveSiteUrl, siteConfig } from "@/lib/siteConfig"
-import { FREE_SEO_TOOLS, freeToolPath } from "@/lib/tools/catalog"
+import { FREE_SEO_TOOLS } from "@/lib/tools/catalog"
 import type { FreeToolDefinition } from "@/lib/tools/types"
 
 export const DUALMARK_INTERNAL_NAMESPACE = "md"
@@ -111,7 +112,7 @@ function parameterizedPage(pattern: string, description: string) {
 }
 
 function freeToolMarkdownPage(tool: FreeToolDefinition) {
-  const path = freeToolPath(tool.slug)
+  const path = toolPath(tool.slug)
 
   return {
     pattern: path,
@@ -304,7 +305,7 @@ export const llmsTxtSections: LlmsTxtSection[] = [
       },
       ...FREE_SEO_TOOLS.map((tool) => ({
         title: tool.name,
-        href: absoluteUrl(freeToolPath(tool.slug)),
+        href: absoluteUrl(toolPath(tool.slug)),
         description: tool.description,
       })),
     ],

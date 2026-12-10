@@ -26,12 +26,6 @@ import {
   NOINDEX_FOLLOW_ROBOTS,
   robotsForInventoryCount,
 } from "@/lib/seo/indexing"
-import {
-  TAG_MIN_INDEXABLE_PRODUCTS,
-  isTagIndexable,
-  tagRobotsForProductCount,
-} from "@/lib/tags/indexing"
-
 describe("toAbsoluteUrlFromSite", () => {
   it("returns undefined for empty input", () => {
     expect(
@@ -419,7 +413,6 @@ describe("crawler directives", () => {
 
   it("makes even one matching product eligible and excludes empty directories", () => {
     expect(MIN_INDEXABLE_PRODUCTS).toBe(1)
-    expect(TAG_MIN_INDEXABLE_PRODUCTS).toBe(1)
     expect(robotsForInventoryCount(0)).toEqual(NOINDEX_FOLLOW_ROBOTS)
     expect(robotsForInventoryCount(1)).toBeUndefined()
     expect(
@@ -429,9 +422,6 @@ describe("crawler directives", () => {
         productCount: 1,
       }),
     ).toBe("/categories/a")
-    expect(isTagIndexable(1)).toBe(true)
-    expect(tagRobotsForProductCount(0)).toEqual(NOINDEX_FOLLOW_ROBOTS)
-    expect(tagRobotsForProductCount(1)).toBeUndefined()
     expect(NOINDEX_FOLLOW_ROBOTS).toMatchObject({
       index: false,
       follow: true,

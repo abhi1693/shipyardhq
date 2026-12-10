@@ -229,10 +229,6 @@ function normalizePageSize(value: unknown, fallback: number) {
   return clamped > 0 ? clamped : fallback
 }
 
-function buildBaseWhere(): Prisma.ProductWhereInput {
-  return buildPublicDiscoveryProductWhere()
-}
-
 function startOfUtcDayDate(date: Date) {
   return new Date(
     Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
@@ -665,7 +661,7 @@ async function getHomepageWeekFeedPoolsImpl(
     sponsoredPlanIds,
   )
   const organicBaseWhere: Prisma.ProductWhereInput = {
-    AND: [buildBaseWhere(), { NOT: sponsoredPlacementWhere }],
+    AND: [buildPublicDiscoveryProductWhere(), { NOT: sponsoredPlacementWhere }],
   }
   const orderBy = getHomepageFeedOrderBy()
   const findOrganicProductsForWindow = (window: { gte: Date; lt: Date }) => {
@@ -702,7 +698,7 @@ async function getHomepageWeekFeedPoolsImpl(
     findOrganicProductsForWindow(launchPeriods.thisYear),
     prisma.product.findMany({
       where: {
-        AND: [buildBaseWhere(), sponsoredPlacementWhere],
+        AND: [buildPublicDiscoveryProductWhere(), sponsoredPlacementWhere],
       },
       orderBy,
       take: HOMEPAGE_SPONSORED_LIMIT,
@@ -918,7 +914,7 @@ async function getOrderedHomepageFeedPage({
   const safePage = normalizePage(page, 1)
   const safePageSize = normalizePageSize(pageSize, HOMEPAGE_FEED_PAGE_SIZE)
 
-  const baseWhere = buildBaseWhere()
+  const baseWhere = buildPublicDiscoveryProductWhere()
   const excludeWhere: Prisma.ProductWhereInput | null = excludeProductIds.length
     ? { id: { notIn: excludeProductIds.filter(Boolean) } }
     : null
@@ -1069,7 +1065,7 @@ export async function getHomepageNewFeedPage(
 
   const sponsoredProducts = await prisma.product.findMany({
     where: {
-      AND: [buildBaseWhere(), sponsoredPlacementWhere],
+      AND: [buildPublicDiscoveryProductWhere(), sponsoredPlacementWhere],
     },
     orderBy,
     take: HOMEPAGE_SPONSORED_LIMIT,
@@ -1092,12 +1088,6 @@ export async function getHomepageNewFeedPage(
       organicStartIndex,
     ),
   }
-}
-
-async function getHomepageFeedViewImpl(
-  params: GetHomepageFeedViewParams = {},
-): Promise<HomepageFeedPageResult> {
-  return getHomepageNewFeedPage(params)
 }
 
 function buildHomepageFeedCacheKey(params: GetHomepageFeedViewParams = {}) {
@@ -1133,7 +1123,7 @@ export async function getHomepageFeedView(
   return cacheGetOrSet({
     key: cacheKey,
     ttlSeconds: HOMEPAGE_FEED_CACHE_TTL_SECONDS,
-    loader: () => getHomepageFeedViewImpl(params),
+    loader: () => getHomepageNewFeedPage(params),
     onError: (error) => {
       console.error("[homepage] failed to use Redis feed cache", {
         cacheKey,
@@ -1219,12 +1209,6 @@ export async function refreshHomepageFeedCache(
   }
 }
 
-export async function getHomepageFeedPage(
-  params: GetHomepageFeedViewParams = {},
-): Promise<HomepageFeedPageResult> {
-  return getHomepageFeedView(params)
-}
-
 async function getLaunchOfDayImpl(): Promise<HomepageLaunchOfDay | null> {
   const now = new Date()
   const homepageLaunchPlanIds = await getHomepageLaunchPlanIds()
@@ -1232,7 +1216,7 @@ async function getLaunchOfDayImpl(): Promise<HomepageLaunchOfDay | null> {
 
   const eligibleHomepageLaunchWhere: Prisma.ProductWhereInput = {
     AND: [
-      buildBaseWhere(),
+      buildPublicDiscoveryProductWhere(),
       buildActivePlacementPlanFilter(homepageLaunchPlanIds, now),
     ],
   }

@@ -50,9 +50,7 @@ interface CategoryTrendsPageProps {
   searchParams?: Promise<Record<string, string | undefined>>
 }
 
-export async function generateStaticParams() {
-  return getCategoryStaticParams()
-}
+export const generateStaticParams = getCategoryStaticParams
 
 const buildTrendingCategoryDescription = (
   categoryName: string,

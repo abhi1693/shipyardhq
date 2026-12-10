@@ -20,10 +20,9 @@ import { getPricingModelMeta, PRICING_MODEL_SLUGS } from "@/lib/pricing/models"
 import {
   getProductSlicePayload,
   parsePseoSearchParams,
-  pricingValueFromMaybe,
-  pseoRobotsForTotal,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 import { buildUseCasePricingMatrixCopy } from "@/lib/pseo/matrix-copy"
 
 type UseCasePricingParams = {
@@ -78,7 +77,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: pseoRobotsForTotal(total),
+    robots: robotsForInventoryCount(total),
   }
 }
 
@@ -103,15 +102,14 @@ async function UseCasePricingPageContent({
   const { slug, pricingModel } = await params
   const useCase = await getPublicUseCaseMeta(slug)
   const pricing = getPricingModelMeta(pricingModel)
-  const pricingValue = pricingValueFromMaybe(pricingModel)
-  if (!useCase || !pricing || !pricingValue) return notFound()
+  if (!useCase || !pricing) return notFound()
 
   const rawSearchParams = await searchParams
   const parsed = parsePseoSearchParams(rawSearchParams)
   const payload = await getProductSlicePayload({
     filters: {
       useCaseSlug: slug,
-      pricingModel: pricingValue,
+      pricingModel: pricing.value,
     },
     parsed,
   })

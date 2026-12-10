@@ -16,8 +16,8 @@ import {
 import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
 import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
 import {
-  buildPriorityPlanFilter,
-  buildRegularPlanFilter,
+  buildActivePlacementPlanFilter,
+  buildRegularPlacementPlanFilter,
   getPriorityPlacementPlanIds,
 } from "@/lib/products/priority-plans"
 
@@ -238,11 +238,11 @@ export async function getBrowseProducts({
   const priorityPlanIds = await getPriorityPlacementPlanIds()
 
   const priorityWhere: Prisma.ProductWhereInput = {
-    AND: [baseWhere, buildPriorityPlanFilter(priorityPlanIds, now)],
+    AND: [baseWhere, buildActivePlacementPlanFilter(priorityPlanIds, now)],
   }
 
   const regularWhere: Prisma.ProductWhereInput = {
-    AND: [baseWhere, buildRegularPlanFilter(priorityPlanIds, now)],
+    AND: [baseWhere, buildRegularPlacementPlanFilter(priorityPlanIds, now)],
   }
 
   // Compute counts to perform correct merged pagination

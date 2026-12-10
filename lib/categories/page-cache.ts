@@ -9,7 +9,7 @@ import { getFeaturedByCategorySlug } from "@/actions/public/products/featured"
 import type { FeaturedProduct } from "@/types"
 import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
 import {
-  buildPriorityPlanFilter,
+  buildActivePlacementPlanFilter,
   getPriorityPlacementPlanIds,
 } from "@/lib/products/priority-plans"
 
@@ -90,7 +90,7 @@ const buildCategoryMetrics = async (
       where: {
         AND: [
           productCategoryWhere,
-          buildPriorityPlanFilter(priorityPlanIds, now),
+          buildActivePlacementPlanFilter(priorityPlanIds, now),
         ],
       },
     }),

@@ -20,10 +20,9 @@ import { buildCategoryPlatformMatrixCopy } from "@/lib/pseo/matrix-copy"
 import {
   getProductSlicePayload,
   parsePseoSearchParams,
-  platformValueFromMaybe,
-  pseoRobotsForTotal,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 
 type CategoryPlatformParams = {
   slug: string
@@ -76,7 +75,7 @@ export async function generateMetadata(props: {
 
   return {
     ...metadata,
-    robots: pseoRobotsForTotal(total),
+    robots: robotsForInventoryCount(total),
     keywords: [
       `${lowerCategoryTools} for ${platformMeta.label.toLowerCase()}`,
       `${category.name.toLowerCase()} ${platformMeta.label.toLowerCase()} apps`,
@@ -106,8 +105,7 @@ async function CategoryPlatformPageContent({
   const { slug, platform } = await params
   const category = await getCategoryMeta(slug)
   const platformMeta = getPlatformMeta(platform)
-  const platformValue = platformValueFromMaybe(platform)
-  if (!category || !platformMeta || !platformValue) return notFound()
+  if (!category || !platformMeta) return notFound()
 
   const resolvedSearchParams = await searchParams
   const parsed = parsePseoSearchParams(resolvedSearchParams)
@@ -115,7 +113,7 @@ async function CategoryPlatformPageContent({
   const payload = await getProductSlicePayload({
     filters: {
       categorySlug: slug,
-      platform: platformValue,
+      platform: platformMeta.value,
     },
     parsed,
   })

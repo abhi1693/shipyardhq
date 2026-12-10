@@ -6,10 +6,6 @@ export const KEYWORD_SLUG_HASH_LENGTH = 6
 
 const HASH_HEX_REGEX = /^[a-f0-9]+$/i
 
-export function normalizeKeyword(keyword: string): string {
-  return keyword.trim()
-}
-
 function keywordHash(normalizedKeyword: string): string {
   return createHash("md5")
     .update(normalizedKeyword)
@@ -18,14 +14,14 @@ function keywordHash(normalizedKeyword: string): string {
 }
 
 export function legacyKeywordToSlug(keyword: string): string {
-  const normalized = normalizeKeyword(keyword).toLowerCase()
+  const normalized = keyword.trim().toLowerCase()
   const base = slugify(normalized)
   const hash = keywordHash(normalized)
   return base ? `${base}-${hash}` : hash
 }
 
 export function keywordToSlug(keyword: string): string {
-  const normalized = normalizeKeyword(keyword).toLowerCase()
+  const normalized = keyword.trim().toLowerCase()
   // Match the slug stored by the ProductKeyword database trigger.
   const base = normalized.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
   return base || keywordHash(normalized)

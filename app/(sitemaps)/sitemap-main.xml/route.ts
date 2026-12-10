@@ -26,7 +26,7 @@ import {
 import { PLATFORM_SLUGS } from "@/lib/platforms/config"
 import { PRICING_MODEL_SLUGS } from "@/lib/pricing/models"
 import { PRODUCT_TYPE_SLUGS } from "@/lib/product-types/models"
-import { PSEO_MIN_INDEXABLE_PRODUCTS } from "@/lib/pseo/product-slices"
+import { MIN_INDEXABLE_PRODUCTS } from "@/lib/seo/indexing"
 import { getMainSitemapData } from "@/lib/server/sitemap-data"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 import {
@@ -101,7 +101,7 @@ export async function GET() {
     ...categories
       .filter(
         (category) =>
-          category._count.productAssignments >= PSEO_MIN_INDEXABLE_PRODUCTS,
+          category._count.productAssignments >= MIN_INDEXABLE_PRODUCTS,
       )
       .flatMap((category): SitemapUrlEntry[] => {
         const age = daysSince(category.updatedAt, now)
@@ -121,7 +121,7 @@ export async function GET() {
         ]
       }),
     ...useCases
-      .filter((useCase) => useCase.productCount >= PSEO_MIN_INDEXABLE_PRODUCTS)
+      .filter((useCase) => useCase.productCount >= MIN_INDEXABLE_PRODUCTS)
       .map((useCase): SitemapUrlEntry => {
         const updatedAt = new Date(useCase.updatedAt)
         const age = daysSince(updatedAt, now)

@@ -7,10 +7,10 @@ import { ToolPageShell } from "@/components/templates/public/tools"
 import { ToolWorkspace } from "@/components/templates/public/tools/ToolWorkspace"
 import { BRAND_NAME } from "@/lib/brand"
 import { buildPageMetadata } from "@/lib/metadata"
-import { HOME_PATH, TOOLS_PATH } from "@/lib/routes"
+import { HOME_PATH, TOOLS_PATH, toolPath } from "@/lib/routes"
 import { buildFaqStructuredData } from "@/lib/seo/faq"
 import { buildWebApplicationStructuredData } from "@/lib/seo/web-application"
-import { FREE_SEO_TOOLS, freeToolPath, getFreeTool } from "@/lib/tools/catalog"
+import { FREE_SEO_TOOLS, getFreeTool } from "@/lib/tools/catalog"
 
 type ToolPageProps = {
   params: Promise<{ slug: string }>
@@ -31,7 +31,7 @@ export async function generateMetadata({
     title: tool.seoTitle ?? tool.name,
     section: "Free SEO Tools",
     description: tool.metaDescription,
-    canonical: freeToolPath(tool.slug),
+    canonical: toolPath(tool.slug),
   })
 }
 
@@ -40,7 +40,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
   const tool = getFreeTool(slug)
   if (!tool) notFound()
 
-  const path = freeToolPath(tool.slug)
+  const path = toolPath(tool.slug)
   const webApplication = buildWebApplicationStructuredData({
     path,
     name: tool.name,

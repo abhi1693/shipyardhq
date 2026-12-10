@@ -267,7 +267,7 @@ export async function getPublicProductBySlug(slug: string) {
   }
 }
 
-async function getCachedPublicProductMetaBySlug(slug: string) {
+export async function getPublicProductMetaBySlug(slug: string) {
   "use cache"
   applyCache([TAGS.products, TAGS.product(String(slug))], 600)
 
@@ -277,10 +277,6 @@ async function getCachedPublicProductMetaBySlug(slug: string) {
   })
 
   return product?.status === "published" ? product : null
-}
-
-export async function getPublicProductMetaBySlug(slug: string) {
-  return getCachedPublicProductMetaBySlug(slug)
 }
 
 const MAX_PRODUCT_STATIC_PARAMS_LIMIT = 1000
