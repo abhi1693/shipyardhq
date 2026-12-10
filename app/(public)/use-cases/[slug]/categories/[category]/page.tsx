@@ -20,7 +20,7 @@ import {
 import {
   getProductSlicePayload,
   parsePseoSearchParams,
-  PSEO_INTERSECTION_ROBOTS,
+  pseoRobotsForTotal,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
 import { buildUseCaseCategoryMatrixCopy } from "@/lib/pseo/matrix-copy"
@@ -84,7 +84,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: PSEO_INTERSECTION_ROBOTS,
+    robots: pseoRobotsForTotal(total),
   }
 }
 

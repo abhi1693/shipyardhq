@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const db = vi.hoisted(() => ({
+  resolveTag: vi.fn(),
   useCase: { findUnique: vi.fn() },
   category: { findUnique: vi.fn() },
   product: { count: vi.fn(), findMany: vi.fn() },
+}))
+vi.mock("@/actions/public/tags/actions", () => ({
+  getKeywordTagBySlug: db.resolveTag,
 }))
 vi.mock("@/lib/prisma", () => ({ default: db }))
 vi.mock("@/lib/cache", () => ({
@@ -117,6 +121,56 @@ describe("browse use-case and category intersection", () => {
       expect(db.product.findMany).not.toHaveBeenCalled()
     },
   )
+
+  it("applies the resolved legacy tag and both verification flags to the product query", async () => {
+    db.resolveTag.mockResolvedValue({ keyword: "automation" })
+    await getBrowseProducts({
+      tagSlug: "automation-123456",
+      backlinkVerified: true,
+      verified: true,
+    })
+    expect(db.resolveTag).toHaveBeenCalledWith("automation-123456")
+    expect(db.product.count).toHaveBeenCalledWith({
+      where: {
+        AND: [
+          { status: "published" },
+          {
+            keywordIndex: {
+              some: { keyword: "automation", productStatus: "published" },
+            },
+            verification: {
+              is: { isVerified: true, backlinkIsVerified: true },
+            },
+          },
+        ],
+      },
+    })
+  })
+
+  it("does not show the general directory when a tag is missing", async () => {
+    db.resolveTag.mockResolvedValue(null)
+    expect(await getBrowseProducts({ tagSlug: "missing" })).toEqual({
+      products: [],
+      total: 0,
+      hasMore: false,
+    })
+    expect(db.product.findMany).not.toHaveBeenCalled()
+  })
+
+  it("returns consecutive non-overlapping pages for a filter", async () => {
+    const page = { categorySlug: "a", pageSize: 1 }
+    expect(
+      (await getBrowseProducts({ ...page, page: 1 })).products.map((p) => p.id),
+    ).toEqual(["primary-a"])
+    expect(
+      (await getBrowseProducts({ ...page, page: 2 })).products.map((p) => p.id),
+    ).toEqual(["secondary-a"])
+    expect(await getBrowseProducts({ ...page, page: 3 })).toEqual({
+      products: [],
+      total: 2,
+      hasMore: false,
+    })
+  })
 
   it("keeps category-only filtering", async () => {
     expect(

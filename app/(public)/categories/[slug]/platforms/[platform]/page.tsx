@@ -21,7 +21,7 @@ import {
   getProductSlicePayload,
   parsePseoSearchParams,
   platformValueFromMaybe,
-  PSEO_INTERSECTION_ROBOTS,
+  pseoRobotsForTotal,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
 
@@ -76,7 +76,7 @@ export async function generateMetadata(props: {
 
   return {
     ...metadata,
-    robots: PSEO_INTERSECTION_ROBOTS,
+    robots: pseoRobotsForTotal(total),
     keywords: [
       `${lowerCategoryTools} for ${platformMeta.label.toLowerCase()}`,
       `${category.name.toLowerCase()} ${platformMeta.label.toLowerCase()} apps`,

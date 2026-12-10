@@ -3,17 +3,14 @@ import Link from "next/link"
 import { ListFilter } from "lucide-react"
 
 import { EmptyState } from "@/components/molecules/empty-state"
-import { BROWSE_PATH } from "@/lib/routes"
+import { BROWSE_PATH, HOME_PATH } from "@/lib/routes"
+import { BROWSE_INITIAL_PAGE_SIZE, getBrowseResult } from "@/lib/browse/cache"
 import {
-  BROWSE_INITIAL_PAGE_SIZE,
-  getBrowsePagePayload,
-  type BrowseSort,
-  type BrowsePageFilters,
-} from "@/lib/browse/cache"
-import { getPlatformMeta } from "@/lib/platforms/config"
-import { getPricingModelMeta } from "@/lib/pricing/models"
-import { getProductTypeMeta } from "@/lib/product-types/models"
-import { BADGE_OPTIONS } from "@/lib/constants"
+  updateBrowsePath,
+  browsePathFromParams,
+  type BrowseSearchParams,
+} from "@/lib/browse/seo"
+import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { BrowseHeroSearch } from "@/components/templates/public/browse/BrowseHeroSearch"
 import { BrowseRisingStars } from "@/components/templates/public/browse/BrowseRisingStars"
 import { BrowseDiscoveryFilters } from "@/components/templates/public/browse/BrowseDiscoveryFilters"
@@ -21,71 +18,12 @@ import { BrowseProductRowsClient } from "@/components/templates/public/browse/Br
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 
-type StrOrArr = string | string[] | undefined
-
-interface BrowseSearchParams {
-  useCase?: StrOrArr
-  category?: StrOrArr
-  sort?: StrOrArr
-  q?: StrOrArr
-  platform?: StrOrArr
-  pricingModel?: StrOrArr
-  productType?: StrOrArr
-  minPrice?: StrOrArr
-  maxPrice?: StrOrArr
-  badge?: StrOrArr
-}
-
-const resolveSingle = (value: StrOrArr) =>
-  Array.isArray(value) ? value[0] : value
-
-const isBrowseSort = (value: string | undefined): value is BrowseSort =>
-  value === "new" || value === "trending" || value === "votes" || value === "az"
-
-const parsePriceBound = (value: string | undefined) => {
-  if (!value) return undefined
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed)) return undefined
-  return Math.max(0, Math.min(500, Math.round(parsed)))
-}
-
-const parseSearchParams = (params: BrowseSearchParams): BrowsePageFilters => {
-  const useCaseRaw = resolveSingle(params.useCase)
-  const categoryRaw = resolveSingle(params.category)
-  const sortRaw = resolveSingle(params.sort)
-  const queryRaw = resolveSingle(params.q)?.trim()
-  const platformRaw = resolveSingle(params.platform)
-  const pricingModelRaw = resolveSingle(params.pricingModel)
-  const productTypeRaw = resolveSingle(params.productType)
-  const badgeRaw = resolveSingle(params.badge)
-
-  return {
-    useCase:
-      useCaseRaw && useCaseRaw !== "__all__" ? useCaseRaw.trim() : undefined,
-    category:
-      categoryRaw && categoryRaw !== "__all__" ? categoryRaw.trim() : undefined,
-    sort: isBrowseSort(sortRaw) ? sortRaw : "new",
-    page: 1,
-    query: queryRaw && queryRaw.length ? queryRaw : undefined,
-    platform: getPlatformMeta(platformRaw)?.slug,
-    pricingModel: getPricingModelMeta(pricingModelRaw)?.slug,
-    productType: getProductTypeMeta(productTypeRaw)?.slug,
-    minPrice: parsePriceBound(resolveSingle(params.minPrice)),
-    maxPrice: parsePriceBound(resolveSingle(params.maxPrice)),
-    badge: BADGE_OPTIONS.some((option) => option.value === badgeRaw)
-      ? badgeRaw
-      : undefined,
-  }
-}
-
 export async function BrowsePageContent({
   searchParams,
 }: {
   searchParams: Promise<BrowseSearchParams>
 }) {
-  const params = await searchParams
-  const parsedFilters = parseSearchParams(params)
-
+  const canonical = browsePathFromParams(await searchParams)
   const {
     filters: normalizedFilters,
     products,
@@ -95,7 +33,10 @@ export async function BrowsePageContent({
     categories,
     filterSummary,
     hasActiveFilters,
-  } = await getBrowsePagePayload(parsedFilters)
+    feedFilters,
+    pageTitle,
+  } = await getBrowseResult(canonical)
+  const page = normalizedFilters.page
 
   const launchedCount = categories.reduce(
     (total, category) => total + (category._count?.products ?? 0),
@@ -105,7 +46,7 @@ export async function BrowsePageContent({
   const itemList = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "@id": `${siteUrl}${BROWSE_PATH}#itemlist`,
+    "@id": `${siteUrl}${canonical}#itemlist`,
     name: hasActiveFilters
       ? `Shipyard products matching ${filterSummary.join(", ")}`
       : "Shipyard product launches",
@@ -119,7 +60,7 @@ export async function BrowsePageContent({
     itemListElement: products.slice(0, 20).map((product, index) =>
       buildProductListItem({
         product,
-        position: index + 1,
+        position: (page - 1) * BROWSE_INITIAL_PAGE_SIZE + index + 1,
         siteUrl,
       }),
     ),
@@ -127,12 +68,26 @@ export async function BrowsePageContent({
 
   return (
     <main className="min-h-screen bg-[#f8fafc] text-[#0b1c30]">
+      <CoreStructuredData
+        scriptKeyPrefix="browse"
+        webPage={{ path: canonical, name: pageTitle }}
+        breadcrumbs={{
+          items: [
+            { name: "Home", path: HOME_PATH },
+            { name: "App Directory", path: BROWSE_PATH },
+          ],
+        }}
+      />
       <script
         type="application/ld+json"
         suppressHydrationWarning
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(itemList).replace(/</g, "\\u003c"),
+        }}
       />
       <BrowseHeroSearch
+        key={normalizedFilters.query}
+        title={hasActiveFilters || page > 1 ? pageTitle : undefined}
         query={normalizedFilters.query}
         categories={categories}
         useCases={useCases}
@@ -182,32 +137,51 @@ export async function BrowsePageContent({
               ) : (
                 <div className="space-y-6">
                   <BrowseProductRowsClient
+                    key={canonical}
                     initialProducts={products}
                     initialHasMore={hasMore}
-                    initialPage={2}
+                    initialPage={page + 1}
                     pageSize={BROWSE_INITIAL_PAGE_SIZE}
-                    searchParams={{
-                      useCase: normalizedFilters.useCase,
-                      category: normalizedFilters.category,
-                      sort: normalizedFilters.sort,
-                      q: normalizedFilters.query,
-                      platform: normalizedFilters.platform,
-                      pricingModel: normalizedFilters.pricingModel,
-                      productType: normalizedFilters.productType,
-                      minPrice: normalizedFilters.minPrice,
-                      maxPrice: normalizedFilters.maxPrice,
-                      badge: normalizedFilters.badge,
-                    }}
+                    searchParams={feedFilters}
                   />
                 </div>
+              )}
+              {(page > 1 || hasMore) && (
+                <nav
+                  aria-label="Directory pages"
+                  className="flex justify-between gap-4 text-sm font-bold text-[#0051d5]"
+                >
+                  {page > 1 && (
+                    <Link
+                      prefetch={false}
+                      href={updateBrowsePath(canonical, {
+                        page: String(page - 1),
+                      })}
+                    >
+                      Previous page
+                    </Link>
+                  )}
+                  {hasMore && (
+                    <Link
+                      prefetch={false}
+                      href={updateBrowsePath(canonical, {
+                        page: String(page + 1),
+                      })}
+                    >
+                      Next page
+                    </Link>
+                  )}
+                </nav>
               )}
             </section>
           </div>
 
           <BrowseDiscoveryFilters
+            path={canonical}
             categories={categories}
             useCases={useCases}
             current={{
+              tag: normalizedFilters.tag,
               useCase: normalizedFilters.useCase,
               category: normalizedFilters.category,
               sort: normalizedFilters.sort,

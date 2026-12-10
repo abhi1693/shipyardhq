@@ -17,6 +17,7 @@ const sitemapDataMocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/server/sitemap-data", () => ({
   getProductSitemapStats: sitemapDataMocks.getProductSitemapStats,
+  getMakerSitemapCount: vi.fn().mockResolvedValue(25),
   getAlternativeSitemapStats: sitemapDataMocks.getAlternativeSitemapStats,
 }))
 
@@ -137,6 +138,7 @@ describe("sitemap utilities", () => {
     const indexXml = await (await getSitemapIndex()).text()
     const base = resolveSiteUrl()
 
+    expect(indexXml).toContain(`<loc>${base}/sitemap-makers/1.xml</loc>`)
     expect(indexXml).toContain(`<loc>${base}/sitemap-products/1.xml</loc>`)
     expect(indexXml).toContain(`<loc>${base}/sitemap-products/2.xml</loc>`)
     expect(indexXml).toContain(`<loc>${base}/sitemap-alternatives/1.xml</loc>`)

@@ -13,7 +13,7 @@ import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { buildProfilePageJsonLd } from "@/lib/seo/profile-page"
 import { buildMetaDescription, buildPageMetadata } from "@/lib/metadata"
 import { HOME_PATH, USERS_PATH, userPath } from "@/lib/routes"
-import { NOINDEX_FOLLOW_ROBOTS } from "@/lib/seo/indexing"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 
 export async function generateStaticParams() {
   const users = await getPublicUsersWithCounts()
@@ -61,7 +61,7 @@ export async function generateMetadata(
         description,
       },
     }),
-    robots: NOINDEX_FOLLOW_ROBOTS,
+    robots: robotsForInventoryCount(totalProducts),
   }
 }
 

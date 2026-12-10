@@ -1,50 +1,53 @@
-import type { Metadata } from "next"
+import { BROWSE_PATH } from "@/lib/routes"
+import type { StrOrArr } from "@/lib/urlParams"
 
-import { NOINDEX_FOLLOW_ROBOTS } from "@/lib/seo/indexing"
+const browseParams = [
+  "alternative",
+  "backlinkVerified",
+  "badge",
+  "category",
+  "maxPrice",
+  "minPrice",
+  "page",
+  "platform",
+  "pricingModel",
+  "productType",
+  "q",
+  "sort",
+  "tag",
+  "useCase",
+  "verified",
+] as const
 
-export type BrowseSearchParamValue = string | string[] | undefined
+export type BrowseSearchParams = Partial<
+  Record<(typeof browseParams)[number], StrOrArr>
+>
 
-export const FILTERED_BROWSE_ROBOTS: Metadata["robots"] = NOINDEX_FOLLOW_ROBOTS
-
-export function hasBrowseSearchParams(params: object) {
-  return Object.values(params as Record<string, BrowseSearchParamValue>).some(
-    (value) =>
-      Array.isArray(value)
-        ? value.some((item) => item.trim().length > 0)
-        : Boolean(value?.trim()),
-  )
+export function browsePathFromParams(input: BrowseSearchParams) {
+  const params = new URLSearchParams()
+  for (const key of browseParams) {
+    const raw = input[key]
+    const value = (Array.isArray(raw) ? raw[0] : raw)?.trim()
+    if (!value) continue
+    if (key === "page" && value === "1") continue
+    if (key === "sort" && value === "new") continue
+    if ((key === "category" || key === "useCase") && value === "__all__")
+      continue
+    if ((key === "verified" || key === "backlinkVerified") && value === "false")
+      continue
+    params.set(key, value)
+  }
+  return params.size ? `${BROWSE_PATH}?${params}` : BROWSE_PATH
 }
 
-function resolveSingleParam(value: BrowseSearchParamValue) {
-  const item = Array.isArray(value) ? value[0] : value
-  const trimmed = item?.trim()
-  return trimmed?.length ? trimmed : undefined
-}
-
-function isIgnoredUseCaseCanonicalParam(
-  key: string,
-  value: BrowseSearchParamValue,
+export function updateBrowsePath(
+  path: string,
+  updates: Record<string, string | undefined | null | false>,
 ) {
-  const single = resolveSingleParam(value)
-  if (!single) return true
-
-  return (
-    (key === "page" && single === "1") || (key === "sort" && single === "new")
-  )
-}
-
-export function isPlainUseCaseBrowseState(params: object) {
-  const entries = Object.entries(
-    params as Record<string, BrowseSearchParamValue>,
-  )
-  const useCase = resolveSingleParam(
-    (params as Record<string, BrowseSearchParamValue>).useCase,
-  )
-
-  if (!useCase || useCase === "__all__") return false
-
-  return entries.every(
-    ([key, value]) =>
-      key === "useCase" || isIgnoredUseCaseCanonicalParam(key, value),
-  )
+  const params = new URLSearchParams(path.split("?")[1])
+  for (const [key, value] of Object.entries(updates)) {
+    if (value) params.set(key, value)
+    else params.delete(key)
+  }
+  return browsePathFromParams(Object.fromEntries(params))
 }

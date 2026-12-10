@@ -1,4 +1,4 @@
-import { MEMBER_BASE_PATH } from "@/lib/routes"
+import { BROWSE_PATH, MEMBER_BASE_PATH } from "@/lib/routes"
 
 const CLERK_HANDLED_PATH_PREFIXES = [
   "/api",
@@ -35,27 +35,17 @@ export function shouldRunClerkMiddleware(pathname: string) {
 }
 
 export function resolveSitemapChunkRewritePath(pathname: string) {
-  const productMatch = pathname.match(/^\/sitemap-products\/(\d+)\.xml$/)
-  if (productMatch) {
-    return `/sitemap-products/${productMatch[1]}`
-  }
-
-  const alternativeMatch = pathname.match(
-    /^\/sitemap-alternatives\/(\d+)\.xml$/,
+  const shard = pathname.match(
+    /^\/(sitemap-(?:products|alternatives|tags|makers))\/(\d+)\.xml$/,
   )
-  if (alternativeMatch) {
-    return `/sitemap-alternatives/${alternativeMatch[1]}`
-  }
-
-  const tagMatch = pathname.match(/^\/sitemap-tags\/(\d+)\.xml$/)
-  if (tagMatch) {
-    return `/sitemap-tags/${tagMatch[1]}`
-  }
-
-  return null
+  return shard ? `/${shard[1]}/${shard[2]}` : null
 }
 
-export function hasSeoQueryNoindexParams(searchParams: URLSearchParams) {
+export function hasSeoQueryNoindexParams(
+  pathname: string,
+  searchParams: URLSearchParams,
+) {
+  if (pathname === BROWSE_PATH || pathname === BROWSE_PATH + "/") return false
   return SEO_QUERY_NOINDEX_PARAMS.some((key) =>
     searchParams.getAll(key).some((value) => value.trim().length > 0),
   )

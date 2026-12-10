@@ -489,7 +489,10 @@ export async function getPublicUsersWithCounts(limit = 48) {
 
 export async function getPublicUserMeta(id: string) {
   "use cache"
-  applyCache([TAGS.users, TAGS.user(String(id))], DEFAULT_TTL.medium)
+  applyCache(
+    [TAGS.products, TAGS.users, TAGS.user(String(id))],
+    DEFAULT_TTL.medium,
+  )
 
   return prisma.user.findUnique({
     where: { id },

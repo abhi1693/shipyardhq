@@ -1,24 +1,19 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
-import { getProductFeedPage } from "@/actions/public/products/feedPage"
+import {
+  getProductFeedPage,
+  type ProductFeedPageRequest,
+} from "@/actions/public/products/feedPage"
 import ProductFeedCardSkeleton from "@/components/molecules/ProductFeedCard.skeleton"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 import { BrowseProductRows } from "@/components/templates/public/browse/BrowseProductRows"
 
-type BrowseRowsSearchParams = {
-  useCase?: string
-  category?: string
-  sort?: string
-  q?: string
-  platform?: string
-  pricingModel?: string
-  productType?: string
-  minPrice?: number
-  maxPrice?: number
-  badge?: string
-}
+type BrowseRowsSearchParams = Omit<
+  Extract<ProductFeedPageRequest, { kind: "browse" }>,
+  "kind" | "page" | "pageSize"
+>
 
 interface BrowseProductRowsClientProps {
   initialProducts: ProductCardBase[]
@@ -51,45 +46,13 @@ export function BrowseProductRowsClient({
   const [page, setPage] = useState(initialPage)
   const [isLoading, setIsLoading] = useState(false)
 
-  const normalizedSearch = useMemo(
-    () => ({
-      useCase: searchParams.useCase,
-      category: searchParams.category,
-      sort: searchParams.sort,
-      q: searchParams.q,
-      platform: searchParams.platform,
-      pricingModel: searchParams.pricingModel,
-      productType: searchParams.productType,
-      minPrice: searchParams.minPrice,
-      maxPrice: searchParams.maxPrice,
-      badge: searchParams.badge,
-    }),
-    [
-      searchParams.category,
-      searchParams.badge,
-      searchParams.maxPrice,
-      searchParams.minPrice,
-      searchParams.platform,
-      searchParams.pricingModel,
-      searchParams.productType,
-      searchParams.q,
-      searchParams.sort,
-      searchParams.useCase,
-    ],
-  )
-
-  const resetKey = useMemo(
-    () => JSON.stringify(normalizedSearch),
-    [normalizedSearch],
-  )
-
   const loadPage = useCallback(
     async (page: number) => {
       const result = await getProductFeedPage({
         kind: "browse",
         page,
         pageSize,
-        ...normalizedSearch,
+        ...searchParams,
       })
 
       return {
@@ -97,14 +60,14 @@ export function BrowseProductRowsClient({
         hasMore: result.hasMore,
       }
     },
-    [normalizedSearch, pageSize],
+    [searchParams, pageSize],
   )
 
   useEffect(() => {
     setItems(initialProducts)
     setHasMore(initialHasMore)
     setPage(initialPage)
-  }, [initialHasMore, initialPage, initialProducts, resetKey])
+  }, [initialHasMore, initialPage, initialProducts])
 
   const loadMore = useCallback(async () => {
     if (!hasMore || isLoading) return
@@ -145,7 +108,7 @@ export function BrowseProductRowsClient({
     observer.observe(node)
 
     return () => observer.disconnect()
-  }, [hasMore, loadMore, resetKey])
+  }, [hasMore, loadMore])
 
   return (
     <section className="space-y-6" data-testid="browse-product-rows-client">

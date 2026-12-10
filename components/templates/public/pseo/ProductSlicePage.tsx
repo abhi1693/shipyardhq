@@ -1,3 +1,4 @@
+import { browsePathFromParams } from "@/lib/browse/seo"
 import Link from "next/link"
 import { Compass } from "lucide-react"
 
@@ -13,7 +14,6 @@ import { keywordToSlug } from "@/lib/tags"
 import {
   alternativeCategoryPath,
   alternativePath,
-  BROWSE_PATH,
   categoryPath,
   categoryPlatformPath,
   categoryPricingPath,
@@ -375,16 +375,12 @@ export function ProductSlicePage({
   const directoryLinks = buildRelatedLinks({ breadcrumbs, relatedLinks })
   const verifiedCount = products.filter((product) => product.isVerified).length
   const referenceDateIso = resolveTaxonomyReferenceDateIso(products)
-  const browseParams = new URLSearchParams()
-  if (searchParams.useCase) browseParams.set("useCase", searchParams.useCase)
-  if (searchParams.category) browseParams.set("category", searchParams.category)
-  if (searchParams.platform) browseParams.set("platform", searchParams.platform)
-  if (searchParams.pricingModel) {
-    browseParams.set("pricingModel", searchParams.pricingModel)
-  }
-  const browseHref = browseParams.toString()
-    ? `${BROWSE_PATH}?${browseParams.toString()}`
-    : BROWSE_PATH
+  const browseHref = browsePathFromParams({
+    ...searchParams,
+    verified: searchParams.verified || parsed.verified ? "true" : undefined,
+    q: parsed.query ?? searchParams.q,
+    sort: parsed.sort,
+  })
   const filterControls = (
     <DirectoryFilterControls
       options={pseoSortOptions.map((option) => ({

@@ -34,6 +34,26 @@ export async function getMainSitemapData() {
   return { categories, useCases }
 }
 
+export async function getMakerSitemapCount() {
+  "use cache"
+  applyCache([TAGS.users, TAGS.products], SITEMAP_DATA_TTL)
+  return prisma.user.count({
+    where: { products: { some: buildPublicDiscoveryProductWhere() } },
+  })
+}
+
+export async function getMakerSitemapChunk(skip: number, take: number) {
+  "use cache"
+  applyCache([TAGS.users, TAGS.products], SITEMAP_DATA_TTL)
+  return prisma.user.findMany({
+    where: { products: { some: buildPublicDiscoveryProductWhere() } },
+    select: { id: true },
+    orderBy: { id: "asc" },
+    skip,
+    take,
+  })
+}
+
 export async function getProductSitemapStats() {
   "use cache"
   applyCache([TAGS.products], SITEMAP_DATA_TTL)

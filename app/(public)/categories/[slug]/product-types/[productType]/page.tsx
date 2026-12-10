@@ -22,7 +22,7 @@ import {
   getProductSlicePayload,
   parsePseoSearchParams,
   productTypeValueFromMaybe,
-  PSEO_INTERSECTION_ROBOTS,
+  pseoRobotsForTotal,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
 import { buildCategoryProductTypeMatrixCopy } from "@/lib/pseo/matrix-copy"
@@ -79,7 +79,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: PSEO_INTERSECTION_ROBOTS,
+    robots: pseoRobotsForTotal(total),
     keywords: [
       `${category.name.toLowerCase()} ${productTypeMeta.label.toLowerCase()} products`,
       `${lowerCategoryNounPhrase(category.name, "tools")} ${productTypeMeta.label.toLowerCase()}`,

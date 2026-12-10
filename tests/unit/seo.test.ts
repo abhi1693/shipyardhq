@@ -3,11 +3,7 @@ import { describe, expect, it } from "vitest"
 import robots from "@/app/robots"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { toAbsoluteUrlFromSite } from "@/lib/seo/base"
-import {
-  FILTERED_BROWSE_ROBOTS,
-  hasBrowseSearchParams,
-  isPlainUseCaseBrowseState,
-} from "@/lib/browse/seo"
+import { browsePathFromParams, updateBrowsePath } from "@/lib/browse/seo"
 import {
   buildProductStructuredData,
   resolveProductOfferFromPricing,
@@ -404,89 +400,38 @@ describe("crawler directives", () => {
     expect(nextConfig.htmlLimitedBots?.test("facebookexternalhit")).toBe(true)
   })
 
-  it("keeps canonical browse indexable and marks filtered browse states noindex", () => {
-    expect(hasBrowseSearchParams({})).toBe(false)
-    expect(isPlainUseCaseBrowseState({ useCase: "launch-marketplace" })).toBe(
-      true,
-    )
-    expect(
-      isPlainUseCaseBrowseState({
-        useCase: "launch-marketplace",
-        page: "1",
-        sort: "new",
-      }),
-    ).toBe(true)
-    expect(
-      hasBrowseSearchParams({
-        tag: "ai-procesi-da871c",
-        badge: "product-of-week-2",
-        sort: "new",
-        category: "developer-tools",
-        pricingModel: "free",
-      }),
-    ).toBe(true)
-    expect(
-      isPlainUseCaseBrowseState({
-        useCase: "launch-marketplace",
-        tag: "ai-procesi-da871c",
-        badge: "trending",
-        sort: "votes",
-        productType: "open-source",
-        platform: "ios",
-        category: "analytics",
-        pricingModel: "free",
-      }),
-    ).toBe(false)
-
-    expect(FILTERED_BROWSE_ROBOTS).toMatchObject({
-      index: false,
-      follow: true,
-      googleBot: {
-        index: false,
-        follow: true,
-      },
+  it("preserves active filters in a stable canonical and in pagination links", () => {
+    const path = browsePathFromParams({
+      sort: "new",
+      platform: "ios",
+      tag: "a&b",
+      backlinkVerified: "true",
+      page: "1",
     })
+    expect(path).toBe("/browse?backlinkVerified=true&platform=ios&tag=a%26b")
+    expect(updateBrowsePath(path, { page: "2" })).toBe(
+      "/browse?backlinkVerified=true&page=2&platform=ios&tag=a%26b",
+    )
+    expect(updateBrowsePath(path, { tag: undefined })).toBe(
+      "/browse?backlinkVerified=true&platform=ios",
+    )
   })
 
-  it("only indexes primary pSEO and tag pages with at least ten products", () => {
-    expect(MIN_INDEXABLE_PRODUCTS).toBe(10)
-    expect(TAG_MIN_INDEXABLE_PRODUCTS).toBe(10)
-
-    expect(robotsForInventoryCount(9)).toMatchObject({
-      index: false,
-      follow: true,
-      googleBot: {
-        index: false,
-        follow: true,
-      },
-    })
-    expect(robotsForInventoryCount(10)).toBeUndefined()
+  it("makes even one matching product eligible and excludes empty directories", () => {
+    expect(MIN_INDEXABLE_PRODUCTS).toBe(1)
+    expect(TAG_MIN_INDEXABLE_PRODUCTS).toBe(1)
+    expect(robotsForInventoryCount(0)).toEqual(NOINDEX_FOLLOW_ROBOTS)
+    expect(robotsForInventoryCount(1)).toBeUndefined()
     expect(
       canonicalForInventoryCount({
-        canonical: "/categories/analytics/pricing/free",
-        parent: "/categories/analytics",
-        productCount: 9,
+        canonical: "/categories/a",
+        parent: "/categories",
+        productCount: 1,
       }),
-    ).toBe("/categories/analytics")
-    expect(
-      canonicalForInventoryCount({
-        canonical: "/categories/analytics/pricing/free",
-        parent: "/categories/analytics",
-        productCount: 10,
-      }),
-    ).toBe("/categories/analytics/pricing/free")
-
-    expect(isTagIndexable(9)).toBe(false)
-    expect(isTagIndexable(10)).toBe(true)
-    expect(tagRobotsForProductCount(9)).toMatchObject({
-      index: false,
-      follow: true,
-      googleBot: {
-        index: false,
-        follow: true,
-      },
-    })
-    expect(tagRobotsForProductCount(10)).toBeUndefined()
+    ).toBe("/categories/a")
+    expect(isTagIndexable(1)).toBe(true)
+    expect(tagRobotsForProductCount(0)).toEqual(NOINDEX_FOLLOW_ROBOTS)
+    expect(tagRobotsForProductCount(1)).toBeUndefined()
     expect(NOINDEX_FOLLOW_ROBOTS).toMatchObject({
       index: false,
       follow: true,
@@ -511,6 +456,8 @@ describe("canonical route helpers", () => {
   it("builds clean canonical paths for tag detail pages", () => {
     expect(tagPath("ai-tools")).toBe("/tags/ai-tools")
     expect(keywordToSlug("Coloring Pages")).toBe("coloring-pages")
+    expect(keywordToSlug("Design & Build")).toBe("design-build")
+    expect(keywordToSlug("CI/CD")).toBe("ci-cd")
     expect(legacyKeywordToSlug("Coloring Pages")).toMatch(
       /^coloring-pages-[a-f0-9]{6}$/,
     )

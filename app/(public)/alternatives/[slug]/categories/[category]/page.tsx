@@ -19,7 +19,7 @@ import {
 import {
   getProductSlicePayload,
   parsePseoSearchParams,
-  PSEO_INTERSECTION_ROBOTS,
+  pseoRobotsForTotal,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
 import { buildAlternativeCategoryMatrixCopy } from "@/lib/pseo/matrix-copy"
@@ -91,7 +91,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: PSEO_INTERSECTION_ROBOTS,
+    robots: pseoRobotsForTotal(total),
     keywords: [
       `${alternative.name} alternatives for ${category.name.toLowerCase()}`,
       `${lowerCategoryNounPhrase(category.name, "tools")} like ${alternative.name}`,

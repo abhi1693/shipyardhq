@@ -3,80 +3,32 @@ import { Suspense } from "react"
 
 import { BrowsePageContent } from "@/components/templates/public/browse/page-content"
 import { BrowsePageSkeleton } from "@/components/templates/public/browse/skeleton"
-import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
-import { getPublicUseCaseMeta } from "@/actions/public/use-cases/actions"
+import { getBrowseResult } from "@/lib/browse/cache"
+import { browsePathFromParams, type BrowseSearchParams } from "@/lib/browse/seo"
 import { buildPageMetadata } from "@/lib/metadata"
-import {
-  FILTERED_BROWSE_ROBOTS,
-  hasBrowseSearchParams,
-  isPlainUseCaseBrowseState,
-} from "@/lib/browse/seo"
-import { BROWSE_PATH, HOME_PATH, usecasePath } from "@/lib/routes"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 
-const PAGE_TITLE = "App Directory"
+type BrowseProps = { searchParams: Promise<BrowseSearchParams> }
 
-const baseMetadata = buildPageMetadata({
-  title: PAGE_TITLE,
-  description:
-    "Browse product launches, SaaS tools, mobile apps, APIs, AI products, and startup projects by use case or category.",
-  canonical: BROWSE_PATH,
-})
-
-const resolveSingle = (value: string | string[] | undefined) =>
-  Array.isArray(value) ? value[0] : value
-
-export async function generateMetadata(
-  props: Parameters<typeof BrowsePageContent>[0],
-): Promise<Metadata> {
-  const params = await props.searchParams
-  const useCaseSlug = resolveSingle(params.useCase)
-  const robots = hasBrowseSearchParams(params)
-    ? FILTERED_BROWSE_ROBOTS
-    : undefined
-
-  if (
-    useCaseSlug &&
-    useCaseSlug !== "__all__" &&
-    isPlainUseCaseBrowseState(params)
-  ) {
-    const useCaseMeta = await getPublicUseCaseMeta(useCaseSlug)
-    if (useCaseMeta && useCaseMeta.productCount > 0) {
-      return {
-        ...buildPageMetadata({
-          title: PAGE_TITLE,
-          description:
-            "Browse product launches, SaaS tools, mobile apps, APIs, AI products, and startup projects by use case or category.",
-          canonical: usecasePath(useCaseMeta.slug),
-        }),
-        robots,
-      }
-    }
-  }
-
+export async function generateMetadata({
+  searchParams,
+}: BrowseProps): Promise<Metadata> {
+  const canonical = browsePathFromParams(await searchParams)
+  const { pageTitle, total } = await getBrowseResult(canonical)
   return {
-    ...baseMetadata,
-    robots,
+    ...buildPageMetadata({
+      title: pageTitle,
+      canonical,
+      description: `Browse ${total} matching product launches on Shipyard. ${pageTitle}.`,
+    }),
+    robots: robotsForInventoryCount(total),
   }
 }
 
-export default function BrowsePage(
-  props: Parameters<typeof BrowsePageContent>[0],
-) {
+export default function BrowsePage(props: BrowseProps) {
   return (
-    <>
-      <CoreStructuredData
-        scriptKeyPrefix="browse"
-        webPage={{ path: BROWSE_PATH, name: PAGE_TITLE }}
-        breadcrumbs={{
-          items: [
-            { name: "Home", path: HOME_PATH },
-            { name: PAGE_TITLE, path: BROWSE_PATH },
-          ],
-        }}
-      />
-      <Suspense fallback={<BrowsePageSkeleton />}>
-        <BrowsePageContent {...props} />
-      </Suspense>
-    </>
+    <Suspense fallback={<BrowsePageSkeleton />}>
+      <BrowsePageContent {...props} />
+    </Suspense>
   )
 }

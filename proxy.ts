@@ -183,7 +183,7 @@ function addAgentDiscoveryHeaders(req: NextRequest, response: NextResponse) {
   }
 
   const url = new URL(req.url)
-  if (hasSeoQueryNoindexParams(url.searchParams)) {
+  if (hasSeoQueryNoindexParams(url.pathname, url.searchParams)) {
     appendHeaderValue(response, "X-Robots-Tag", "noindex, follow")
   }
 

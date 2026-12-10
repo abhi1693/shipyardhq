@@ -26,7 +26,8 @@ export function legacyKeywordToSlug(keyword: string): string {
 
 export function keywordToSlug(keyword: string): string {
   const normalized = normalizeKeyword(keyword).toLowerCase()
-  const base = slugify(normalized)
+  // Match the slug stored by the ProductKeyword database trigger.
+  const base = normalized.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
   return base || keywordHash(normalized)
 }
 

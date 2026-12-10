@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 import {
   Check,
   Clock3,
@@ -14,8 +14,8 @@ import {
 } from "lucide-react"
 
 import type { BrowseSort } from "@/lib/browse/cache"
-import { BROWSE_PATH, tagPath } from "@/lib/routes"
-import { buildQuery } from "@/lib/urlParams"
+import { BROWSE_PATH } from "@/lib/routes"
+import { updateBrowsePath } from "@/lib/browse/seo"
 
 type BrowseFilterCategory = {
   slug: string
@@ -30,12 +30,14 @@ type BrowseFilterUseCase = {
 }
 
 interface BrowseDiscoveryFiltersProps {
+  path: string
   categories: BrowseFilterCategory[]
   useCases: BrowseFilterUseCase[]
   current: {
     useCase?: string
     category?: string
     sort: BrowseSort
+    tag?: string
     query?: string
     platform?: string
     pricingModel?: string
@@ -131,7 +133,6 @@ function FilterOptionSection({
   activeValue,
   paramName,
   filterHref,
-  navigate,
   searchPlaceholder,
   getUpdates,
 }: {
@@ -140,7 +141,6 @@ function FilterOptionSection({
   activeValue?: string
   paramName: string
   filterHref: FilterHrefBuilder
-  navigate: (href: string) => void
   searchPlaceholder: string
   getUpdates?: (
     item: FilterOption,
@@ -191,11 +191,12 @@ function FilterOptionSection({
             ...getUpdates?.(item, active),
           })
           return (
-            <button
+            <Link
               key={item.value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => navigate(href)}
+              prefetch={false}
+              scroll={false}
+              aria-current={active ? "true" : undefined}
+              href={href}
               className="flex w-full items-center justify-between gap-3 rounded-md px-1 py-1.5 text-left transition hover:bg-[#f8fafc]"
             >
               <span className="flex min-w-0 items-center gap-3">
@@ -218,7 +219,7 @@ function FilterOptionSection({
                   {item.label}
                 </span>
               </span>
-            </button>
+            </Link>
           )
         })}
       </div>
@@ -428,17 +429,14 @@ function PriceRangeSelector({
 }
 
 export function BrowseDiscoveryFilters({
+  path,
   categories,
   useCases,
   current,
   hasActiveFilters,
 }: BrowseDiscoveryFiltersProps) {
-  const router = useRouter()
-  const searchParams = useSearchParams()
   const [categoryQuery, setCategoryQuery] = useState("")
   const [useCaseQuery, setUseCaseQuery] = useState("")
-
-  const qs = searchParams.toString()
 
   const filteredCategories = useMemo(() => {
     const needle = categoryQuery.trim().toLowerCase()
@@ -456,8 +454,7 @@ export function BrowseDiscoveryFilters({
 
   const filterHref = (
     updates: Record<string, string | undefined | null | false>,
-  ) => buildQuery(BROWSE_PATH, qs, { ...updates, page: undefined })
-  const navigate = (href: string) => router.push(href, { scroll: false })
+  ) => updateBrowsePath(path, { ...updates, page: undefined })
 
   return (
     <aside className="space-y-6 lg:sticky lg:top-24">
@@ -503,18 +500,14 @@ export function BrowseDiscoveryFilters({
                 const active = current.category === item.slug
                 const count = item._count?.products ?? 0
                 return (
-                  <button
+                  <Link
                     key={item.slug}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() =>
-                      navigate(
-                        filterHref({
-                          category: active ? undefined : item.slug,
-                          useCase: undefined,
-                        }),
-                      )
-                    }
+                    prefetch={false}
+                    scroll={false}
+                    aria-current={active ? "true" : undefined}
+                    href={filterHref({
+                      category: active ? undefined : item.slug,
+                    })}
                     className="flex w-full items-center justify-between gap-3 rounded-md px-1 py-1.5 text-left transition hover:bg-[#f8fafc]"
                   >
                     <span className="flex min-w-0 items-center gap-3">
@@ -540,7 +533,7 @@ export function BrowseDiscoveryFilters({
                     <span className="shrink-0 text-[10px] font-bold text-[#43474c]">
                       {count.toLocaleString("en-US")}
                     </span>
-                  </button>
+                  </Link>
                 )
               })}
             </div>
@@ -578,18 +571,14 @@ export function BrowseDiscoveryFilters({
               {filteredUseCases.map((item) => {
                 const active = current.useCase === item.slug
                 return (
-                  <button
+                  <Link
                     key={item.slug}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() =>
-                      navigate(
-                        filterHref({
-                          useCase: active ? undefined : item.slug,
-                          category: undefined,
-                        }),
-                      )
-                    }
+                    prefetch={false}
+                    scroll={false}
+                    aria-current={active ? "true" : undefined}
+                    href={filterHref({
+                      useCase: active ? undefined : item.slug,
+                    })}
                     className="flex w-full items-center justify-between gap-3 rounded-md px-1 py-1.5 text-left transition hover:bg-[#f8fafc]"
                   >
                     <span className="flex min-w-0 items-center gap-3">
@@ -615,7 +604,7 @@ export function BrowseDiscoveryFilters({
                     <span className="shrink-0 text-[10px] font-bold text-[#43474c]">
                       {item.productCount.toLocaleString("en-US")}
                     </span>
-                  </button>
+                  </Link>
                 )
               })}
             </div>
@@ -629,7 +618,6 @@ export function BrowseDiscoveryFilters({
             activeValue={current.productType}
             paramName="productType"
             filterHref={filterHref}
-            navigate={navigate}
             searchPlaceholder="Search product types..."
           />
 
@@ -641,7 +629,6 @@ export function BrowseDiscoveryFilters({
             activeValue={current.pricingModel}
             paramName="pricingModel"
             filterHref={filterHref}
-            navigate={navigate}
             searchPlaceholder="Search pricing..."
             getUpdates={(item, active) =>
               item.value === "free" && !active
@@ -668,7 +655,6 @@ export function BrowseDiscoveryFilters({
             activeValue={current.platform}
             paramName="platform"
             filterHref={filterHref}
-            navigate={navigate}
             searchPlaceholder="Search platforms..."
           />
 
@@ -680,13 +666,12 @@ export function BrowseDiscoveryFilters({
               {sortOptions.map(({ value, label, Icon }) => {
                 const active = current.sort === value
                 return (
-                  <button
+                  <Link
                     key={value}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() =>
-                      navigate(filterHref({ sort: active ? undefined : value }))
-                    }
+                    prefetch={false}
+                    scroll={false}
+                    aria-current={active ? "true" : undefined}
+                    href={filterHref({ sort: active ? undefined : value })}
                     className={
                       active
                         ? "flex w-full items-center gap-3 rounded-md bg-[#10b981]/10 p-2 text-left text-sm font-bold text-[#047857]"
@@ -695,7 +680,7 @@ export function BrowseDiscoveryFilters({
                   >
                     <Icon className="h-4 w-4" aria-hidden />
                     {label}
-                  </button>
+                  </Link>
                 )
               })}
             </div>
@@ -709,7 +694,6 @@ export function BrowseDiscoveryFilters({
             activeValue={current.badge}
             paramName="badge"
             filterHref={filterHref}
-            navigate={navigate}
             searchPlaceholder="Search badges..."
           />
 
@@ -724,7 +708,12 @@ export function BrowseDiscoveryFilters({
               {tagLinks.map((item) => (
                 <Link
                   key={item.slug}
-                  href={tagPath(item.slug)}
+                  prefetch={false}
+                  scroll={false}
+                  aria-current={current.tag === item.slug ? "true" : undefined}
+                  href={filterHref({
+                    tag: current.tag === item.slug ? undefined : item.slug,
+                  })}
                   className="rounded border border-[#e2e8f0] bg-[#f8fafc] px-2 py-1 text-[10px] font-bold uppercase text-[#43474c] transition hover:border-[#10b981] hover:text-[#047857]"
                 >
                   #{item.label}
