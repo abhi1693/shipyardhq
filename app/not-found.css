@@ -1,0 +1,9 @@
+@config "../tailwind.config.js";
+@import "tailwindcss" source(none);
+@import "./tailwind-theme.css";
+@import "./theme.css";
+@import "./_public-header-sources.css";
+
+@source "./(public)/layout.tsx";
+@source "./(product)/products/layout.tsx";
+@source "./(auth)/layout.tsx";
