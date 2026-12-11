@@ -1,4 +1,5 @@
 import "../misc-public.css"
+import "./editorial-policy.css"
 
 export default function EditorialPolicyLayout({
   children,
