@@ -1,25 +1,25 @@
 import { formatGuideDate } from "@/lib/guides/provenance"
-import Image from "next/image"
+import { GuideCover } from "@/components/atoms/guide-cover"
 import Link from "next/link"
 import type { GuideDefinition } from "@/lib/guides/catalog"
 import { guidePath } from "@/lib/routes"
 
 export function GuideCard({
   guide,
+  eager,
   heading: Heading = "h2",
 }: {
   guide: GuideDefinition
+  eager?: boolean
   heading?: "h2" | "h3"
 }) {
   return (
     <li className="guide-card">
       {guide.cover && (
-        <Image
-          alt=""
+        <GuideCover
+          eager={eager}
+          sizes="(max-width: 600px) 90vw, (max-width: 959px) 45vw, 24vw"
           src={guide.cover}
-          width={1024}
-          height={506}
-          unoptimized
           className="guide-card-image"
         />
       )}

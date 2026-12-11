@@ -1,4 +1,5 @@
 .traffic-report {
+  min-height: calc(100svh - 4rem);
   --ink: #192f36;
   --muted: #48615b;
   --rule: #d6e1da;

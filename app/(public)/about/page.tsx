@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { BookOpen, ChartNoAxesColumn, Code2, Mail } from "lucide-react"
 
-import { Image } from "@/components/atoms/image"
+import { GuideCover } from "@/components/atoms/guide-cover"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { BRAND_NAME } from "@/lib/brand"
 import { buildPageMetadata } from "@/lib/metadata"
@@ -66,14 +66,11 @@ export default function AboutPage() {
               </Link>
             </div>
           </div>
-          <Image
+          <GuideCover
+            sizes="(max-width: 760px) 94vw, 540px"
             className="about-hero-art"
             src="/guides/submit-product-to-directories.webp"
-            width={1024}
-            height={506}
             eager
-            unoptimized
-            alt=""
           />
         </header>
 

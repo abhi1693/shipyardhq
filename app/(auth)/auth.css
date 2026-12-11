@@ -127,6 +127,12 @@
 .access-clerk-submit {
   box-shadow: none;
 }
+.access-sign-in-options {
+  min-height: 29rem;
+}
+.access-clerk .access-provider-label {
+  color: #344d53;
+}
 .access-clerk-title {
   color: #192f36;
 }

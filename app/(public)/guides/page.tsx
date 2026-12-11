@@ -69,8 +69,8 @@ export default function GuidesPage() {
         <div className="guide-directory-content">
           <section aria-label="Founder guide directory">
             <ul className="guide-cards">
-              {GUIDES.map((guide) => (
-                <GuideCard key={guide.slug} guide={guide} />
+              {GUIDES.map((guide, index) => (
+                <GuideCard key={guide.slug} guide={guide} eager={index === 0} />
               ))}
             </ul>
           </section>

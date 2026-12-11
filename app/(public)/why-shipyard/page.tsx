@@ -7,7 +7,7 @@ import { getBrowseProducts } from "@/actions/public/browse/actions"
 import { getPublicProductMetaBySlug } from "@/actions/public/products/actions"
 import { getHomepageBuilderSummaryPublic } from "@/actions/public/users/actions"
 import { Button } from "@/components/atoms/button"
-import { Image } from "@/components/atoms/image"
+import { GuideCover } from "@/components/atoms/guide-cover"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { ResilientImage } from "@/components/atoms/resilient-image"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
@@ -111,13 +111,10 @@ async function DirectoryEvidence() {
 
 function ListingArtwork() {
   return (
-    <Image
+    <GuideCover
+      sizes="(max-width: 760px) 94vw, 520px"
       src="/guides/product-launch-checklist.webp"
-      width={1024}
-      height={506}
-      unoptimized
       eager
-      alt=""
       className="why-art"
     />
   )
@@ -429,11 +426,8 @@ export default function WhyShipyardPage() {
             className="why-preflight"
             aria-labelledby="why-preflight-title"
           >
-            <Image
+            <GuideCover
               src="/guides/product-demo-video.webp"
-              alt=""
-              width={720}
-              height={360}
               sizes="(max-width: 760px) 100vw, 400px"
               className="why-preflight-art"
             />

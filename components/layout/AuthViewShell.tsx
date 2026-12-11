@@ -1,6 +1,6 @@
 import Link from "next/link"
 import type { PropsWithChildren } from "react"
-import { Image } from "@/components/atoms/image"
+import { GuideCover } from "@/components/atoms/guide-cover"
 import { guidePath } from "@/lib/routes"
 
 export default function AuthViewShell({ children }: PropsWithChildren) {
@@ -10,12 +10,9 @@ export default function AuthViewShell({ children }: PropsWithChildren) {
         <div className="access-form-column">{children}</div>
         <aside className="access-guide" aria-label="Launch guide">
           <Link href={guidePath("product-launch-checklist")}>
-            <Image
+            <GuideCover
+              sizes="(max-width: 760px) 78px, 330px"
               src="/guides/product-launch-checklist.webp"
-              alt=""
-              width={1024}
-              height={506}
-              unoptimized
             />
             <div className="access-guide-caption">
               <h2>Product launch checklist</h2>

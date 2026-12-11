@@ -1,101 +1,33 @@
-import { directoryPath } from "@/lib/directory-url"
 import { notFound } from "next/navigation"
 import { Boxes } from "lucide-react"
-
-import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
-import {
-  getProductTypeMeta,
-  type ProductTypeSlug,
-} from "@/lib/product-types/models"
-import { TaxonomyListing } from "@/components/templates/public/common/TaxonomyListing"
-import {
-  getProductSlicePayload,
-  PSEO_PRODUCT_SLICE_PAGE_SIZE,
-  parsePseoSearchParams,
-  type PseoSearchParams,
-} from "@/lib/pseo/product-slices"
-import { BROWSE_PATH, HOME_PATH, productTypePath } from "@/lib/routes"
-import { buildProductListItem } from "@/lib/seo/product-list"
-import { pluralize } from "@/lib/pluralize"
+import { ProductDirectory } from "@/components/templates/public/common/ProductDirectory"
+import { getProductTypeMeta } from "@/lib/product-types/models"
+import { productTypePath, BROWSE_PATH } from "@/lib/routes"
+import type { PseoSearchParams } from "@/lib/pseo/product-slices"
 
 export async function ProductTypePageContent({
   params,
   searchParams,
 }: {
+  params: Promise<{ productType: string }>
   searchParams: Promise<PseoSearchParams>
-  params: Promise<{ productType: ProductTypeSlug | string }>
 }) {
   const { productType } = await params
-  const productTypeMeta = getProductTypeMeta(productType)
-  if (!productTypeMeta) return notFound()
-
-  const parsed = parsePseoSearchParams(await searchParams)
-  const payload = await getProductSlicePayload({
-    filters: { productType: productTypeMeta.value },
-    parsed,
-  })
-
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL || "https://shipyardhq.dev"
-  ).replace(/\/$/, "")
-  const pagePath = productTypePath(productTypeMeta.slug)
-  const resultCount = payload.total
-
-  const canonical = directoryPath(pagePath, parsed)
-  const itemList = {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: `${productTypeMeta.label} products`,
-    description: `Browse ${resultCount} ${pluralize(resultCount, "product")} built as ${productTypeMeta.label.toLowerCase()} on Shipyard.`,
-    itemListOrder:
-      parsed.sort === "az"
-        ? "https://schema.org/ItemListOrderAscending"
-        : "https://schema.org/ItemListOrderDescending",
-    itemListElement: payload.products.slice(0, 20).map((product, index) =>
-      buildProductListItem({
-        product,
-        position: (parsed.page - 1) * PSEO_PRODUCT_SLICE_PAGE_SIZE + index + 1,
-        siteUrl: baseUrl,
-      }),
-    ),
-  }
-  const pageTitle = `${productTypeMeta.label} products`
-
+  const meta = getProductTypeMeta(productType)
+  if (!meta) notFound()
   return (
-    <TaxonomyListing
-      carbonPathname={pagePath}
-      title={pageTitle}
-      description={productTypeMeta.description}
+    <ProductDirectory
+      path={productTypePath(meta.slug)}
+      title={`${meta.label} products`}
+      description={meta.description}
+      label={meta.label}
+      qualifier={`built as ${meta.label.toLowerCase()} on Shipyard`}
+      section="product-type"
+      parent={{ name: "Browse", path: BROWSE_PATH }}
       icon={<Boxes size={25} />}
-      scope={{ productType: productTypeMeta.slug }}
-      products={payload.products}
-      total={payload.total}
-      hasMore={payload.hasMore}
-      parsed={parsed}
-      feedTestId="product-type-feed-section"
-      structuredData={
-        <>
-          <CoreStructuredData
-            scriptKeyPrefix={`product-type-${productTypeMeta.slug}`}
-            webPage={{
-              path: canonical,
-              name: pageTitle,
-            }}
-            breadcrumbs={{
-              items: [
-                { name: "Home", path: HOME_PATH },
-                { name: "Browse", path: BROWSE_PATH },
-                { name: productTypeMeta.label, path: canonical },
-              ],
-            }}
-          />
-          <script
-            type="application/ld+json"
-            suppressHydrationWarning
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }}
-          />
-        </>
-      }
+      filters={{ productType: meta.value }}
+      scope={{ productType: meta.slug }}
+      searchParams={searchParams}
     />
   )
 }

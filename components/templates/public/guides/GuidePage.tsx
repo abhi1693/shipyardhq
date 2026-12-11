@@ -2,7 +2,7 @@ import { Radio } from "@/components/atoms/radio"
 import { Disclosure } from "@/components/atoms/disclosure"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
 import type { ReactNode } from "react"
-import Image from "next/image"
+import { GuideCover } from "@/components/atoms/guide-cover"
 import Link from "next/link"
 import { JsonLdScript } from "next-seo"
 
@@ -101,14 +101,11 @@ export function GuidePage({
             </div>
           </div>
           {guide.cover && (
-            <Image
-              alt=""
+            <GuideCover
+              sizes="(max-width: 959px) 100vw, 40vw"
               src={guide.cover}
-              width={1024}
-              height={506}
               className="guide-cover"
-              unoptimized
-              preload
+              eager
             />
           )}
         </header>

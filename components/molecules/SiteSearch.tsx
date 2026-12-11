@@ -4,7 +4,7 @@ import { Button } from "@/components/atoms/button"
 import { TopLayerDialog } from "@/components/atoms/top-layer-dialog"
 import { createElement, useEffect, useRef } from "react"
 import { Search } from "lucide-react"
-import type { ChatBubbleSnippet } from "@cloudflare/ai-search-snippet/chat"
+import { SiteChat } from "./SiteChat"
 import type { SearchModalSnippet } from "@cloudflare/ai-search-snippet/search"
 import {
   discoveryResultType,
@@ -76,7 +76,6 @@ export function SiteSearchButton() {
 export function SiteSearchWidgets() {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const modalRef = useRef<SearchModalSnippet>(null)
-  const chatRef = useRef<ChatBubbleSnippet>(null)
 
   useEffect(() => {
     const dialog = dialogRef.current!
@@ -281,19 +280,6 @@ export function SiteSearchWidgets() {
     }
   }, [])
 
-  useEffect(() => {
-    const chat = chatRef.current!
-    let mounted = true
-    let cleanup: (() => void) | undefined
-    void import("./site-search-chat").then(({ setupSiteChat }) => {
-      if (mounted) cleanup = setupSiteChat(chat)
-    })
-    return () => {
-      mounted = false
-      cleanup?.()
-    }
-  }, [])
-
   return (
     <>
       <TopLayerDialog
@@ -328,13 +314,7 @@ export function SiteSearchWidgets() {
           }),
         })}
       </TopLayerDialog>
-      {createElement("chat-bubble-snippet", {
-        ref: chatRef,
-        "api-url": "/api/discovery",
-        "hide-branding": "true",
-        theme: "light",
-        placeholder: "Ask about products on Shipyard…",
-      })}
+      <SiteChat />
     </>
   )
 }

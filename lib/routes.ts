@@ -22,6 +22,12 @@ export const dailyLeaderboardPath = (
   month: string | number,
   day: string | number,
 ) => `${LEADERBOARD_PATH}/daily/${year}/${month}/${day}`
+export const currentDailyLeaderboardPath = (date: Date) =>
+  dailyLeaderboardPath(
+    date.getUTCFullYear(),
+    date.getUTCMonth() + 1,
+    date.getUTCDate(),
+  )
 export const weeklyLeaderboardPath = (
   year: string | number,
   week: string | number,

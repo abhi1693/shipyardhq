@@ -11,7 +11,7 @@ import { CLOUDFLARE_ANALYTICS_MIN_START_DATE } from "@/lib/server/analytics/clou
 import { directoryPath } from "@/lib/directory-url"
 import { getIsoWeekYearAndNumber } from "@/lib/server/leaderboard/weeks"
 import {
-  dailyLeaderboardPath,
+  currentDailyLeaderboardPath,
   weeklyLeaderboardPath,
   currentMonthlyLeaderboardPath,
   LEADERBOARD_GUIDE_PATH,
@@ -41,11 +41,7 @@ export function rankingPath(
 ) {
   const { year, week } = getIsoWeekYearAndNumber(date)
   const paths = {
-    day: dailyLeaderboardPath(
-      date.getUTCFullYear(),
-      date.getUTCMonth() + 1,
-      date.getUTCDate(),
-    ),
+    day: currentDailyLeaderboardPath(date),
     week: weeklyLeaderboardPath(year, week),
     month: currentMonthlyLeaderboardPath(date),
   }

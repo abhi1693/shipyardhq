@@ -493,3 +493,8 @@
     margin: 0;
   }
 }
+
+/* Keep the footer below the first viewport while a directory streams. */
+.browse-loading {
+  min-height: calc(100svh - 4rem);
+}

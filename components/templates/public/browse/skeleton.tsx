@@ -1,9 +1,15 @@
+import "./browse-directory.css"
+import { CarbonResourceHints } from "@/components/atoms/carbon-resource-hints"
 import { Skeleton } from "@/components/atoms/skeleton"
 
 export function BrowsePageSkeleton() {
   return (
-    <div data-browse-directory className="browse-page" aria-hidden="true">
-      <div className="browse-shell">
+    <div data-browse-directory className="browse-page browse-loading">
+      <CarbonResourceHints />
+      <span className="sr-only" role="status">
+        Loading products…
+      </span>
+      <div className="browse-shell" aria-hidden="true">
         <div className="browse-intro">
           <Skeleton className="mb-5 h-12 w-64" tone="muted" />
           <Skeleton className="h-11 w-full" tone="soft" />

@@ -14,7 +14,7 @@
 @source "../../components/templates/public/leaderboard/**/*.{js,ts,jsx,tsx}";
 
 .ranking-page {
-  min-height: 70vh;
+  min-height: calc(100svh - 4rem);
   color: #142e3c;
   background: #f8fafb;
 }
