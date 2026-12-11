@@ -1,21 +1,26 @@
 import Link from "next/link"
+import { BookOpen, ChartNoAxesColumn, Code2, Mail } from "lucide-react"
 
-import { Button } from "@/components/atoms/button"
+import { Image } from "@/components/atoms/image"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { BRAND_NAME } from "@/lib/brand"
 import { buildPageMetadata } from "@/lib/metadata"
 import {
   ABOUT_PATH,
+  ANALYTICS_PATH,
+  BROWSE_PATH,
   EDITORIAL_POLICY_PATH,
   GUIDES_PATH,
   HOME_PATH,
   MEMBER_PRODUCTS_ADD_PATH,
-  WHY_SHIPYARD_PATH,
+  PRICING_PATH,
+  USERS_PATH,
 } from "@/lib/routes"
+import { siteConfig } from "@/lib/siteConfig"
 
-const PAGE_TITLE = "About Shipyard HQ"
+const PAGE_TITLE = `About ${BRAND_NAME}`
 const PAGE_DESCRIPTION =
-  "Learn how founders, entrepreneurs, and product teams launch software on Shipyard HQ and how visitors discover and compare products."
+  "Meet the independent software directory behind Shipyard HQ. Learn who writes product listings, how sponsorship works, and how to request a correction."
 
 export const metadata = buildPageMetadata({
   title: PAGE_TITLE,
@@ -23,24 +28,9 @@ export const metadata = buildPageMetadata({
   canonical: ABOUT_PATH,
 })
 
-const PUBLISHING_PRINCIPLES = [
-  {
-    title: "Useful product detail",
-    body: "Listings should explain what a product does, who it serves, its pricing model, supported platforms, and the people behind it. A name and link alone are not enough.",
-  },
-  {
-    title: "Clear commercial labels",
-    body: "Paid visibility is labelled as sponsored or promoted. A payment can improve placement where the plan says it will, but it does not buy an editorial opinion or a guaranteed search result.",
-  },
-  {
-    title: "Lasting discovery",
-    body: "Shipyard connects products to useful category, platform, pricing, alternative, and leaderboard paths so discovery can continue after launch day.",
-  },
-]
-
 export default function AboutPage() {
   return (
-    <main className="min-h-screen bg-[#f8fafc] text-[#0b1c30]">
+    <article className="about-page">
       <CoreStructuredData
         scriptKeyPrefix="about"
         webPage={{
@@ -55,184 +45,147 @@ export default function AboutPage() {
           ],
         }}
       />
-
-      <section className="bg-[#061d31] px-4 py-16 text-white md:px-6 md:py-20">
-        <div className="mx-auto max-w-4xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#c0ff00]">
-            About {BRAND_NAME}
-          </p>
-          <h1 className="mt-4 text-balance text-4xl font-bold md:text-6xl">
-            A product launch directory built for useful, lasting discovery
-          </h1>
-          <p className="mx-auto mt-6 max-w-3xl text-pretty text-base leading-8 text-[#d0e4ff]/85 md:text-lg">
-            {BRAND_NAME} helps founders, entrepreneurs, and product teams
-            publish complete launch pages, appear in relevant product
-            directories, learn from discovery signals, and give interested
-            visitors a clear path to the product.
-          </p>
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-[1000px] space-y-14 px-4 py-14 md:px-6">
-        <section className="grid gap-8 md:grid-cols-2">
-          <div>
-            <h2 className="text-3xl font-bold text-black">
-              Why Shipyard exists
-            </h2>
-            <div className="mt-5 space-y-4 text-base leading-8 text-[#43474c]">
-              <p>
-                A launch can disappear quickly when every channel is built
-                around a single day. Founders still need a permanent page that
-                explains the product, appears in the right category, and can be
-                updated as the product changes.
-              </p>
-              <p>
-                Shipyard was created as an independent launch and discovery
-                platform for apps, SaaS products, APIs, AI tools, open-source
-                projects, and other digital products. It can be used alongside
-                Product Hunt or as a Product Hunt alternative when a founder
-                wants another audience and a longer discovery window.
-              </p>
+      <div className="about-wrap">
+        <header className="about-hero">
+          <div className="about-intro">
+            <h1>{PAGE_TITLE}</h1>
+            <p className="about-lead">
+              An independent directory for software and the people who build it.
+            </p>
+            <p>
+              The Shipyard HQ team runs the directory. Makers tell us what
+              they’ve built. We organize their listings so you can find a tool
+              by what it does, where it runs, or what it costs.
+            </p>
+            <div className="about-actions">
+              <Link className="about-button" href={BROWSE_PATH}>
+                Browse products
+              </Link>
+              <Link className="about-link" href={USERS_PATH}>
+                Meet the makers
+              </Link>
             </div>
           </div>
-          <div className="rounded-xl border border-[#b8d1f5] bg-[#eef5ff] p-7">
-            <h2 className="text-xl font-bold text-[#0b1c30]">Who it serves</h2>
-            <ul className="mt-4 space-y-3 text-sm leading-6 text-[#43474c]">
-              <li>Founders and entrepreneurs launching a product or app</li>
-              <li>Buyers comparing new software by category</li>
-              <li>
-                Solo founders and indie hackers reaching their first users
-              </li>
-              <li>Product teams measuring launches and referral interest</li>
-              <li>
-                Writers and researchers looking for structured product facts
-              </li>
-            </ul>
-          </div>
-        </section>
+          <Image
+            className="about-hero-art"
+            src="/guides/submit-product-to-directories.webp"
+            width={1024}
+            height={506}
+            eager
+            unoptimized
+            alt=""
+          />
+        </header>
 
-        <section>
-          <h2 className="text-3xl font-bold text-black">
-            What Shipyard publishes
-          </h2>
-          <p className="mt-4 max-w-3xl text-base leading-8 text-[#43474c]">
-            The public site combines maker-submitted product facts, Shipyard
-            directory organization, launch and leaderboard signals, free founder
-            tools, and original educational guides. Product claims come from the
-            maker unless Shipyard clearly says that a badge, ranking, category,
-            or editorial selection is a Shipyard signal.
-          </p>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {PUBLISHING_PRINCIPLES.map((principle) => (
-              <article
-                key={principle.title}
-                className="rounded-xl border border-[#e2e8f0] bg-white p-6"
-              >
-                <h3 className="font-bold text-[#0b1c30]">{principle.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-[#43474c]">
-                  {principle.body}
-                </p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-[#e2e8f0] bg-white p-7 md:p-9">
-          <h2 className="text-2xl font-bold text-black">
-            How free listings, paid visibility, and links work
-          </h2>
-          <div className="mt-5 space-y-4 text-base leading-8 text-[#43474c]">
-            <p>
-              A free listing gives a founder a public product page and standard
-              eligibility for relevant discovery surfaces. Optional paid plans
-              can add clearly described priority placement, sponsor panels,
-              analytics, measurable website clicks, and stronger discovery
-              placement.
-            </p>
-            <p>
-              Paid direct links are marked as sponsored for Google. Shipyard
-              measures their aggregate website clicks because relevant product
-              visits are the outcome founders can act on. We do not sell a
-              guaranteed Domain Rating increase, a do-follow backlink, or a
-              search ranking.
-            </p>
-          </div>
-          <div className="mt-6 flex flex-wrap gap-4">
-            <Link
-              href={EDITORIAL_POLICY_PATH}
-              className="text-sm font-semibold text-[#0051d5] hover:underline"
-            >
-              Read the editorial policy
-            </Link>
-            <Link
-              href={WHY_SHIPYARD_PATH}
-              className="text-sm font-semibold text-[#0051d5] hover:underline"
-            >
-              Compare the Shipyard launch model
+        <section className="about-listings" aria-labelledby="about-listings">
+          <div className="about-section-intro">
+            <h2 id="about-listings">
+              Who decides what goes on a product page?
+            </h2>
+            <Link className="about-link" href={EDITORIAL_POLICY_PATH}>
+              Read our editorial standards
             </Link>
           </div>
+          <dl className="about-standards">
+            <div>
+              <dt>The maker supplies the facts</dt>
+              <dd>
+                Descriptions, screenshots, pricing, and supported platforms come
+                from the people building the product. Makers can submit a free
+                listing and update it as their product changes.{" "}
+                <Link
+                  className="about-link"
+                  href={MEMBER_PRODUCTS_ADD_PATH}
+                  prefetch={false}
+                >
+                  Submit a product
+                </Link>
+              </dd>
+            </div>
+            <div>
+              <dt>Shipyard organizes the directory</dt>
+              <dd>
+                We maintain categories, review corrections, and choose our
+                Editor’s Picks. A verification badge signals a stronger
+                connection between a maker and a listing.
+              </dd>
+            </div>
+            <div>
+              <dt>Sponsors pay for visibility</dt>
+              <dd>
+                Paid plans can give a product priority placement or a weekly
+                sponsor spot. We label sponsored placements and mark paid
+                website links as sponsored. Our editors choose their picks
+                independently.{" "}
+                <Link className="about-link" href={PRICING_PATH}>
+                  See placement options
+                </Link>
+              </dd>
+            </div>
+          </dl>
         </section>
 
-        <section className="grid gap-8 md:grid-cols-2">
-          <div>
-            <h2 className="text-2xl font-bold text-black">
-              Independent operation
-            </h2>
-            <p className="mt-4 text-base leading-8 text-[#43474c]">
-              {BRAND_NAME} is independently built and operated. It is not
-              affiliated with Product Hunt or the products listed in its public
-              directory unless a relationship is explicitly disclosed. The team
-              maintains the platform, directory structure, ranking systems,
-              founder tools, guides, and support process.
-            </p>
-          </div>
-          <div>
-            <h2 className="text-2xl font-bold text-black">
-              Corrections and contact
-            </h2>
-            <p className="mt-4 text-base leading-8 text-[#43474c]">
-              Makers can update their own product information. Anyone can report
-              an inaccurate listing, broken page, policy concern, or correction
-              by emailing{" "}
-              <a
-                href="mailto:support@shipyardhq.dev"
-                className="font-semibold text-[#0051d5] hover:underline"
-              >
-                support@shipyardhq.dev
-              </a>
-              . We review the cited page and the specific fact before making a
-              correction.
-            </p>
-          </div>
-        </section>
-
-        <section className="rounded-xl bg-[#061d31] p-8 text-center text-white md:p-12">
-          <h2 className="text-3xl font-bold">
-            Ready to launch something useful?
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-[#d0e4ff]/80">
-            Start with a complete free listing, or read the founder guides
-            before you plan your launch and directory submissions.
-          </p>
-          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-            <Button
-              asChild
-              className="bg-[#c0ff00] text-black hover:bg-[#d6ff47]"
-            >
-              <Link href={MEMBER_PRODUCTS_ADD_PATH} prefetch={false}>
-                Submit your product
+        <section className="about-work" aria-labelledby="about-work">
+          <h2 id="about-work">Our work in public</h2>
+          <div className="about-resources">
+            <div>
+              <ChartNoAxesColumn aria-hidden />
+              <h3>Directory traffic</h3>
+              <p>
+                See visit trends and which product pages draw attention. Choose
+                a reporting period to explore the public Cloudflare data.
+              </p>
+              <Link className="about-link" href={ANALYTICS_PATH}>
+                View public analytics
               </Link>
-            </Button>
-            <Button
-              asChild
-              variant="outline"
-              className="border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
-            >
-              <Link href={GUIDES_PATH}>Read founder guides</Link>
-            </Button>
+            </div>
+            <div>
+              <BookOpen aria-hidden />
+              <h3>Founder guides</h3>
+              <p>
+                The Shipyard HQ Editorial Team writes practical guides for
+                launch decisions, from finding early users to measuring what
+                happens next.
+              </p>
+              <Link className="about-link" href={GUIDES_PATH}>
+                Read the guides
+              </Link>
+            </div>
+            <div>
+              <Code2 aria-hidden />
+              <h3>The source code</h3>
+              <p>
+                The application that powers this directory is public. You can
+                inspect the code or open an issue when something breaks.
+              </p>
+              <a
+                className="about-link"
+                href="https://github.com/abhi1693/shipyardhq"
+              >
+                Explore the repository
+              </a>
+            </div>
           </div>
+        </section>
+
+        <section className="about-contact" aria-labelledby="about-contact">
+          <div>
+            <h2 id="about-contact">Spotted something we should correct?</h2>
+            <p>
+              Send the page URL, the detail that needs changing, and a source we
+              can check. The team reviews the evidence and updates the listing
+              when a correction is warranted.
+            </p>
+          </div>
+          <a
+            className="about-contact-link"
+            href={`mailto:${siteConfig.adminEmail}`}
+          >
+            <Mail size={18} aria-hidden />
+            {siteConfig.adminEmail}
+          </a>
         </section>
       </div>
-    </main>
+    </article>
   )
 }
