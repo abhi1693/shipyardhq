@@ -10,10 +10,13 @@ import { IconBrandGithub, IconBrandX } from "@tabler/icons-react"
 import type { SubmitEvent } from "react"
 import { useState } from "react"
 
-import { BrandLogo } from "@/components/atoms/brand-logo"
+import AuthViewShell from "@/components/layout/AuthViewShell"
 import { BRAND_NAME } from "@/lib/brand"
-import { HOME_PATH, LEGAL_PATH, MEMBER_BASE_PATH } from "@/lib/routes"
-import { cn } from "@/lib/utils"
+import {
+  LEGAL_PRIVACY_PATH,
+  LEGAL_TERMS_PATH,
+  MEMBER_BASE_PATH,
+} from "@/lib/routes"
 
 interface AuthRegisterPanelProps {
   redirectUrl?: string
@@ -140,7 +143,7 @@ function ProviderLogo({ strategy }: { strategy: OAuthStrategy }) {
   }
 
   return (
-    <span className="flex h-5 w-5 items-center justify-center rounded bg-[#eff4ff] text-[11px] font-bold uppercase text-[#0051d5]">
+    <span className="flex h-5 w-5 items-center justify-center rounded bg-[#edf3ee] text-[11px] font-bold uppercase text-[#285e4e]">
       {provider.charAt(0)}
     </span>
   )
@@ -315,218 +318,200 @@ export default function AuthRegisterPanel({
   }
 
   return (
-    <main
-      className={cn(
-        "relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f8f9ff] px-4 py-8 font-sans text-[#0b1c30] md:px-6",
-        "before:pointer-events-none before:absolute before:inset-0 before:bg-[linear-gradient(90deg,rgba(0,81,213,0.055)_1px,transparent_1px),linear-gradient(180deg,rgba(0,81,213,0.055)_1px,transparent_1px)] before:bg-[size:56px_56px]",
-        "after:pointer-events-none after:absolute after:inset-0 after:bg-[linear-gradient(135deg,rgba(255,255,255,0.82),rgba(248,249,255,0.62))]",
-      )}
-    >
-      <section className="relative z-10 w-full max-w-[480px]">
-        <header className="mb-6 text-center">
-          <Link
-            href={HOME_PATH}
-            className="inline-flex items-center justify-center gap-2 text-[#0b1c30] transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051d5]/40 focus-visible:ring-offset-2"
-            aria-label={`${BRAND_NAME} home`}
-          >
-            <BrandLogo width={32} height={32} sizes="32px" eager />
-            <span className="text-[32px] font-bold leading-10 tracking-normal">
-              {BRAND_NAME}
-            </span>
-          </Link>
-          <p className="mt-1 text-base leading-6 text-[#43474c]">
-            The engine room for indie product success.
-          </p>
-        </header>
-
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-[0_4px_12px_rgba(15,23,42,0.08)] md:p-10">
-          <div className="mb-6 text-center">
-            <h1 className="text-2xl font-semibold tracking-normal text-[#0b1c30]">
-              {isVerifyingEmail ? "Verify your email" : "Create your account"}
-            </h1>
-            <p className="mt-2 text-sm leading-5 text-[#43474c]">
-              {isVerifyingEmail
-                ? `Enter the code sent to ${email.trim()}.`
-                : "Join builders launching today."}
-            </p>
-          </div>
-
-          {!isVerifyingEmail && enabledOAuthStrategies.length ? (
-            <div className="space-y-3">
-              {enabledOAuthStrategies.map((strategy) => (
-                <Button
-                  variant="ghost"
-                  size={null}
-                  key={strategy}
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => handleOAuth(strategy)}
-                  className="flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-[#E2E8F0] bg-white text-xs font-semibold uppercase tracking-[0.12em] text-[#0b1c30] transition-colors hover:bg-[#eff4ff] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
-                >
-                  <ProviderLogo strategy={strategy} />
-                  Continue with {formatProviderName(strategy)}
-                </Button>
-              ))}
-            </div>
-          ) : null}
-
-          {!isVerifyingEmail && enabledOAuthStrategies.length ? (
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-[#E2E8F0]" />
-              </div>
-              <div className="relative flex justify-center text-[11px] font-medium uppercase">
-                <span className="bg-white px-4 text-[#74777d]">
-                  Or use email
-                </span>
-              </div>
-            </div>
-          ) : null}
-
-          {isVerifyingEmail ? (
-            <form className="space-y-5" onSubmit={handleVerificationSubmit}>
-              <label className="block space-y-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#43474c]">
-                <span>Verification code</span>
-                <Input
-                  value={verificationCode}
-                  onChange={(event) => setVerificationCode(event.target.value)}
-                  inputMode="numeric"
-                  required
-                  className="h-11 w-full rounded-lg border border-[#E2E8F0] bg-[#eff4ff] px-3 text-center text-lg font-semibold tracking-[0.4em] text-[#0b1c30] outline-none transition-all placeholder:text-[#74777d]/60 focus:border-[#0051d5] focus:ring-1 focus:ring-[#0051d5]"
-                />
-              </label>
-
-              {error ? (
-                <p className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
-                  {error}
-                </p>
-              ) : null}
-
+    <AuthViewShell>
+      <header className="access-heading">
+        <h1>
+          {isVerifyingEmail ? "Verify your email" : "Create your account"}
+        </h1>
+        <p>
+          {isVerifyingEmail
+            ? `Enter the code sent to ${email.trim()}.`
+            : "Publish a listing and manage your launches on Shipyard."}
+        </p>
+      </header>
+      <div className="access-card">
+        {!isVerifyingEmail && enabledOAuthStrategies.length ? (
+          <div className="space-y-3">
+            {enabledOAuthStrategies.map((strategy) => (
               <Button
                 variant="ghost"
                 size={null}
-                type="submit"
-                disabled={isBusy}
-                className="flex h-12 w-full items-center justify-center rounded-lg bg-[#0b1c30] text-sm font-semibold text-white transition-all hover:bg-[#213145] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
-              >
-                {pendingStrategy === "verify"
-                  ? "Verifying..."
-                  : "Complete Registration"}
-              </Button>
-              <Button
-                variant="ghost"
-                size={null}
+                key={strategy}
                 type="button"
                 disabled={isBusy}
-                onClick={handleResendCode}
-                className="w-full text-center text-sm font-semibold text-[#0051d5] transition-colors hover:text-[#003ea7] disabled:pointer-events-none disabled:opacity-60"
+                onClick={() => handleOAuth(strategy)}
+                className="access-provider"
               >
-                {pendingStrategy === "resend" ? "Sending..." : "Resend code"}
+                <ProviderLogo strategy={strategy} />
+                Continue with {formatProviderName(strategy)}
               </Button>
-            </form>
-          ) : (
-            <form className="space-y-4" onSubmit={handleRegisterSubmit}>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block space-y-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#43474c]">
-                  <span>First name</span>
-                  <Input
-                    value={firstName}
-                    onChange={(event) => setFirstName(event.target.value)}
-                    required
-                    className="h-11 w-full rounded-lg border border-[#E2E8F0] bg-[#eff4ff] px-3 text-sm font-normal normal-case tracking-normal text-[#0b1c30] outline-none transition-all placeholder:text-[#74777d]/60 focus:border-[#0051d5] focus:ring-1 focus:ring-[#0051d5]"
-                    placeholder="John"
-                  />
-                </label>
-                <label className="block space-y-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#43474c]">
-                  <span>Last name</span>
-                  <Input
-                    value={lastName}
-                    onChange={(event) => setLastName(event.target.value)}
-                    required
-                    className="h-11 w-full rounded-lg border border-[#E2E8F0] bg-[#eff4ff] px-3 text-sm font-normal normal-case tracking-normal text-[#0b1c30] outline-none transition-all placeholder:text-[#74777d]/60 focus:border-[#0051d5] focus:ring-1 focus:ring-[#0051d5]"
-                    placeholder="Doe"
-                  />
-                </label>
-              </div>
+            ))}
+          </div>
+        ) : null}
 
-              <label className="block space-y-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#43474c]">
-                <span>Email address</span>
+        {!isVerifyingEmail && enabledOAuthStrategies.length ? (
+          <div className="relative my-6">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-[#d6e1db]" />
+            </div>
+            <div className="relative flex justify-center text-[11px] font-medium uppercase">
+              <span className="bg-white px-4 text-[#526863]">Or use email</span>
+            </div>
+          </div>
+        ) : null}
+
+        {isVerifyingEmail ? (
+          <form className="space-y-5" onSubmit={handleVerificationSubmit}>
+            <label className="access-label">
+              <span>Verification code</span>
+              <Input
+                autoComplete="one-time-code"
+                value={verificationCode}
+                onChange={(event) => setVerificationCode(event.target.value)}
+                inputMode="numeric"
+                required
+                className="access-field"
+              />
+            </label>
+
+            {error ? (
+              <p
+                role="alert"
+                className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700"
+              >
+                {error}
+              </p>
+            ) : null}
+
+            <Button
+              variant="ghost"
+              size={null}
+              type="submit"
+              disabled={isBusy}
+              className="access-primary"
+            >
+              {pendingStrategy === "verify" ? "Verifying..." : "Verify email"}
+            </Button>
+            <Button
+              variant="ghost"
+              size={null}
+              type="button"
+              disabled={isBusy}
+              onClick={handleResendCode}
+              className="w-full text-center text-sm font-semibold text-[#285e4e] transition-colors hover:text-[#1f4a3d] disabled:pointer-events-none disabled:opacity-60"
+            >
+              {pendingStrategy === "resend" ? "Sending..." : "Resend code"}
+            </Button>
+          </form>
+        ) : (
+          <form className="space-y-4" onSubmit={handleRegisterSubmit}>
+            <div className="access-names">
+              <label className="access-label">
+                <span>First name</span>
                 <Input
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  autoComplete="given-name"
+                  value={firstName}
+                  onChange={(event) => setFirstName(event.target.value)}
                   required
-                  className="h-11 w-full rounded-lg border border-[#E2E8F0] bg-[#eff4ff] px-3 text-sm font-normal normal-case tracking-normal text-[#0b1c30] outline-none transition-all placeholder:text-[#74777d]/60 focus:border-[#0051d5] focus:ring-1 focus:ring-[#0051d5]"
-                  placeholder="john@example.com"
+                  className="access-field"
+                  placeholder="John"
                 />
               </label>
-
-              <label className="block space-y-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#43474c]">
-                <span>Password</span>
+              <label className="access-label">
+                <span>Last name</span>
                 <Input
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="family-name"
+                  value={lastName}
+                  onChange={(event) => setLastName(event.target.value)}
                   required
-                  minLength={8}
-                  className="h-11 w-full rounded-lg border border-[#E2E8F0] bg-[#eff4ff] px-3 text-sm font-normal normal-case tracking-normal text-[#0b1c30] outline-none transition-all placeholder:text-[#74777d]/60 focus:border-[#0051d5] focus:ring-1 focus:ring-[#0051d5]"
-                  placeholder="••••••••"
+                  className="access-field"
+                  placeholder="Doe"
                 />
               </label>
+            </div>
 
-              <div id="clerk-captcha" />
+            <label className="access-label">
+              <span>Email address</span>
+              <Input
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+                className="access-field"
+                placeholder="john@example.com"
+              />
+            </label>
 
-              {error ? (
-                <p className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
-                  {error}
-                </p>
-              ) : null}
+            <label className="access-label">
+              <span>Password</span>
+              <Input
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+                minLength={8}
+                className="access-field"
+                placeholder="••••••••"
+              />
+            </label>
 
-              <Button
-                variant="ghost"
-                size={null}
-                type="submit"
-                disabled={isBusy}
-                className="flex h-12 w-full items-center justify-center rounded-lg bg-[#0b1c30] text-sm font-semibold text-white transition-all hover:bg-[#213145] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
+            <div id="clerk-captcha" />
+
+            {error ? (
+              <p
+                role="alert"
+                className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700"
               >
-                {pendingStrategy === "register"
-                  ? "Creating account..."
-                  : "Complete Registration"}
-              </Button>
-            </form>
-          )}
+                {error}
+              </p>
+            ) : null}
 
-          <footer className="mt-6 border-t border-[#E2E8F0] pt-6 text-center">
-            <p className="text-sm leading-5 text-[#43474c]">
-              Already have an account?{" "}
-              <Link
-                href="/login"
-                className="font-semibold text-[#0051d5] transition-colors hover:text-[#003ea7] hover:underline"
-              >
-                Log in
-              </Link>
-            </p>
-          </footer>
-        </div>
+            <Button
+              variant="ghost"
+              size={null}
+              type="submit"
+              disabled={isBusy}
+              className="access-primary"
+            >
+              {pendingStrategy === "register"
+                ? "Creating account..."
+                : "Create account"}
+            </Button>
+          </form>
+        )}
 
-        <p className="mt-6 px-6 text-center text-[11px] font-medium leading-4 text-[#74777d]">
-          By continuing, you agree to {BRAND_NAME}&apos;s{" "}
-          <Link
-            href={`${LEGAL_PATH}/terms`}
-            className="underline underline-offset-2 hover:text-[#0b1c30]"
-          >
-            Terms of Service
-          </Link>{" "}
-          and{" "}
-          <Link
-            href={`${LEGAL_PATH}/privacy-policy`}
-            className="underline underline-offset-2 hover:text-[#0b1c30]"
-          >
-            Privacy Policy
-          </Link>
-          .
-        </p>
-      </section>
-    </main>
+        <footer className="mt-6 border-t border-[#d6e1db] pt-6 text-center">
+          <p className="text-sm leading-5 text-[#475f65]">
+            Already have an account?{" "}
+            <Link
+              href="/login"
+              className="font-semibold text-[#285e4e] transition-colors hover:text-[#1f4a3d] hover:underline"
+            >
+              Log in
+            </Link>
+          </p>
+        </footer>
+      </div>
+
+      <p className="access-fineprint">
+        By continuing, you agree to {BRAND_NAME}&apos;s{" "}
+        <Link
+          href={LEGAL_TERMS_PATH}
+          className="underline underline-offset-2 hover:text-[#192f36]"
+        >
+          Terms of Service
+        </Link>{" "}
+        and{" "}
+        <Link
+          href={LEGAL_PRIVACY_PATH}
+          className="underline underline-offset-2 hover:text-[#192f36]"
+        >
+          Privacy Policy
+        </Link>
+        .
+      </p>
+    </AuthViewShell>
   )
 }

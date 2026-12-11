@@ -61,7 +61,8 @@ export function PixelPreference() {
         ChatGPT Ads measurement is on by default. OpenAI uses attribution
         cookies to measure page visits, paid checkout starts, confirmed
         subscriptions and one-time purchases, and completed email registrations
-        from ChatGPT ads. You can turn measurement off here at any time.
+        from ChatGPT ads. This choice applies only to ChatGPT Ads in this
+        browser.
       </p>
       {error && (
         <p role="alert">Your browser could not save this preference.</p>

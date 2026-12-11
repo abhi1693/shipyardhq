@@ -47,7 +47,7 @@ const footerColumns = [
       { label: "Privacy Policy", href: LEGAL_PRIVACY_PATH },
       { label: "About Shipyard", href: ABOUT_PATH },
       { label: "Editorial Standards", href: EDITORIAL_POLICY_PATH },
-      { label: "Cookie Policy", href: LEGAL_PRIVACY_PATH },
+      { label: "Cookie Policy", href: `${LEGAL_PRIVACY_PATH}#cookies` },
       { label: "Contact", href: `${LEGAL_PRIVACY_PATH}#contact` },
     ],
   },

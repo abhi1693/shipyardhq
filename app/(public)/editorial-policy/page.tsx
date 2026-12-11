@@ -36,7 +36,7 @@ function emailLink(subject: string) {
 
 export default function EditorialPolicyPage() {
   return (
-    <article className="editorial-policy">
+    <article className="policy-document">
       <CoreStructuredData
         scriptKeyPrefix="editorial-policy"
         webPage={{

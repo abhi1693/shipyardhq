@@ -10,3 +10,251 @@
 @source "../../components/organisms/Auth*.{js,ts,jsx,tsx}";
 @source "../../components/seo/**/*.{js,ts,jsx,tsx}";
 @source "../../lib/ui/**/*.{js,ts,jsx,tsx}";
+
+.access-page,
+.access-status {
+  min-height: calc(100svh - 4rem);
+  color: #192f36;
+  background: #f8faf7;
+  display: grid;
+  align-items: center;
+  padding: clamp(28px, 5vw, 76px) clamp(16px, 5vw, 72px);
+}
+.access-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 29rem) minmax(0, 24rem);
+  gap: clamp(40px, 8vw, 120px);
+  align-items: center;
+  width: min(100%, 65rem);
+  margin-inline: auto;
+  justify-content: center;
+}
+.access-heading {
+  margin-bottom: 20px;
+}
+.access-heading h1,
+.access-status h1 {
+  font-size: clamp(2rem, 3.4vw, 3.3rem);
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  font-weight: 730;
+}
+.access-heading p,
+.access-status p,
+.access-guide p {
+  margin-top: 10px;
+  color: #475f65;
+  line-height: 1.6;
+}
+.access-card,
+.access-clerk-card,
+.access-notice {
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid #d6e1db;
+  background: white;
+  border-radius: 14px;
+  box-shadow: none;
+}
+.access-card,
+.access-notice {
+  padding: clamp(18px, 3vw, 32px);
+}
+.access-label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+.access-names {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.access-field,
+.access-clerk-field {
+  width: 100%;
+  height: 44px;
+  padding-inline: 12px;
+  background: white;
+  border: 1px solid #b9c9c0;
+  border-radius: 7px;
+  font-size: 1rem;
+  font-weight: 400;
+  color: #192f36;
+}
+.access-field:focus-visible {
+  outline: 2px solid #285e4e;
+  outline-offset: 2px;
+}
+.access-primary,
+.access-provider,
+.access-clerk-submit,
+.access-status-action {
+  min-height: 44px;
+  border-radius: 7px;
+  background: #285e4e;
+  color: white;
+  font-weight: 650;
+  padding-inline: 16px;
+  text-align: center;
+}
+.access-primary,
+.access-provider {
+  width: 100%;
+}
+.access-primary:hover,
+.access-status-action:hover,
+.access-clerk-submit:hover {
+  background: #214d40;
+  color: white;
+}
+.access-provider {
+  border: 1px solid #ccd9d1;
+  color: #192f36;
+  background: white;
+}
+.access-provider:hover {
+  background: #f1f5ef;
+}
+.access-clerk,
+.access-clerk > div {
+  width: 100%;
+  max-width: 100%;
+}
+.access-clerk-inner,
+.access-clerk-submit {
+  box-shadow: none;
+}
+.access-clerk-title {
+  color: #192f36;
+}
+.access-clerk-footer {
+  background: #f2f6f1;
+}
+.access-links,
+.access-fineprint {
+  margin-top: 18px;
+  color: #475f65;
+  font-size: 0.87rem;
+  line-height: 1.6;
+}
+.access-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.access-links a,
+.access-fineprint a,
+.access-clerk-link,
+.access-status-link {
+  color: #285e4e;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.access-guide {
+  border-left: 1px solid #d6e1db;
+  padding-left: clamp(24px, 4vw, 60px);
+}
+.access-guide a {
+  display: block;
+}
+.access-guide img {
+  width: 100%;
+  aspect-ratio: 1.24;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.access-guide-caption {
+  padding-top: 16px;
+}
+.access-guide h2 {
+  font-size: 1.55rem;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 680;
+}
+.access-guide span {
+  display: inline-block;
+  margin-top: 14px;
+  color: #285e4e;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 650;
+}
+.access-guide a:hover h2 {
+  color: #285e4e;
+}
+.access-page a:focus-visible,
+.access-status a:focus-visible {
+  outline: 2px solid #285e4e;
+  outline-offset: 4px;
+}
+.access-status article {
+  width: min(100%, 36rem);
+  margin-inline: auto;
+}
+.access-status article > svg {
+  width: 32px;
+  height: 32px;
+  color: #285e4e;
+  margin-bottom: 18px;
+}
+.access-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin-top: 24px;
+  align-items: center;
+}
+.access-status-action {
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-width: 760px) {
+  .access-layout {
+    grid-template-columns: minmax(0, 29rem);
+    gap: 28px;
+  }
+  .access-page {
+    align-items: start;
+  }
+  .access-guide {
+    padding: 16px 0 0;
+    border: 0;
+    border-top: 1px solid #d6e1db;
+  }
+  .access-guide a {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+  .access-guide img {
+    width: 78px;
+    aspect-ratio: 1;
+  }
+  .access-guide-caption {
+    padding: 0;
+  }
+  .access-guide h2 {
+    font-size: 1.1rem;
+  }
+  .access-guide span {
+    margin-top: 3px;
+    font-size: 0.9rem;
+  }
+  .access-guide p {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .access-names {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The page supplies the initial heading. Later Clerk steps supply their own instructions. */
+.access-clerk .cl-signIn-start .cl-header {
+  display: none;
+}
