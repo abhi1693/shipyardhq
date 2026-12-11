@@ -24,6 +24,7 @@ type ProductPreview = Pick<
   "id" | "url" | "name" | "tagline" | "type" | "keywords"
 >
 type CatalogMatches = {
+  makers?: { path: string; title: string; description: string }[]
   preferredProducts?: PreferredDiscoveryProduct[]
   collections?: DiscoveryCollection[]
   catalogProducts?: ProductPreview[]
@@ -119,6 +120,7 @@ export function discoveryResults(
   query: string,
   chunks: (SearchChunk & { text?: string })[],
   {
+    makers = [],
     preferredProducts = [],
     collections = [],
     catalogProducts = [],
@@ -137,6 +139,34 @@ export function discoveryResults(
   )
   const terms = keywords.length ? keywords : tokens
   const sponsored = new Set(preferredProducts.map((product) => product.url))
+  // Only the live directory determines which maker profiles are public.
+  if (!tagsOnly) {
+    for (const { path, title, description } of makers) {
+      const name = words(title)
+      const rank =
+        name.join(" ") === phrase
+          ? 0
+          : tokens.every((term) => name.some((word) => word.startsWith(term)))
+            ? 1
+            : 2
+      results.set(path, {
+        rank,
+        namedCategory: false,
+        chunk: {
+          id: path,
+          item: {
+            key: path,
+            metadata: {
+              title,
+              description,
+              [SEARCH_PAGE_TYPE]: "Makers",
+              [SEARCH_RESULT_GROUP]: "Makers",
+            },
+          },
+        },
+      })
+    }
+  }
   const candidates: (SearchChunk & { text?: string })[] = [
     ...[...catalogProducts, ...preferredProducts].map((product) => ({
       id: product.id,
@@ -165,7 +195,7 @@ export function discoveryResults(
     const url = discoveryTextPage(chunk)
     if (!url) continue
     const pageType = discoveryResultType(url.pathname)?.group
-    if (!pageType) continue
+    if (!pageType || pageType === "Makers") continue
     url.pathname = url.pathname.replace(/\/$/, "").replace(/\.md$/, "")
     url.search = ""
     url.hash = ""
@@ -208,12 +238,26 @@ export function discoveryResults(
       a.rank - b.rank ||
       Number(b.namedCategory) - Number(a.namedCategory),
   )
-  // The widget truncates before grouping. Keep a named category in the preview
-  // even when sponsored products or exact product names fill every slot.
-  const categoryIndex = ranked.findIndex((result) => result.namedCategory)
-  if (categoryIndex >= SEARCH_PREVIEW_LIMIT) {
-    const [category] = ranked.splice(categoryIndex, 1)
-    ranked.splice(SEARCH_PREVIEW_LIMIT - 1, 0, category)
+  // The widget groups after truncating. Reserve room for a matching maker and category.
+  const preview = ranked.slice(0, SEARCH_PREVIEW_LIMIT)
+  const reserved = [
+    ranked.find((result) => result.namedCategory),
+    ranked.find(
+      (result) =>
+        result.chunk.item.metadata?.[SEARCH_PAGE_TYPE] === "Makers" &&
+        result.rank <= 1,
+    ),
+  ]
+  for (const result of reserved) {
+    if (!result || preview.includes(result)) continue
+    const slot = preview.findLastIndex(
+      (candidate) => !reserved.includes(candidate),
+    )
+    if (slot >= 0) preview[slot] = result
   }
-  return ranked.map((result) => result.chunk)
+  const visible = new Set(preview)
+  return [
+    ...ranked.filter((result) => visible.has(result)),
+    ...ranked.filter((result) => !visible.has(result)),
+  ].map((result) => result.chunk)
 }

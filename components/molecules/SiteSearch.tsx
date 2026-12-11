@@ -30,7 +30,9 @@ function pruneSavedPages() {
       const rows: unknown = JSON.parse(raw)
       if (!Array.isArray(rows)) continue
       const allowed = rows.filter((row) => {
-        const url = typeof row?.url === "string" && URL.parse(row.url)
+        const url =
+          typeof row?.url === "string" &&
+          URL.parse(row.url, DEFAULT_APP_BASE_URL)
         if (!url || url.origin !== DEFAULT_APP_BASE_URL) return false
         return Boolean(discoveryResultType(url.pathname))
       })
@@ -317,7 +319,7 @@ export function SiteSearchWidgets() {
           translations: JSON.stringify({
             emptyStateTitle: "Search Shipyard",
             modalEmptyStateDescription:
-              "Find products by name or #tag, plus categories and alternatives.",
+              "Find makers by name, products by name or #tag, categories, and alternatives.",
             searchButtonLabel: "Search Shipyard",
             groupOther: "More results",
           }),

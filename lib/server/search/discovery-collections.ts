@@ -129,7 +129,7 @@ export function chatCollectionLinks(
   const links = new Map<string, string>()
   for (const page of pages) {
     const kind = discoveryResultType(page.path)?.type
-    if (!kind || kind === "product") continue
+    if (!kind || kind === "product" || kind === "maker") continue
     const name = normalize(page.name)
     if (
       name &&
@@ -146,6 +146,7 @@ export function chatCollectionLinks(
     if (
       !kind ||
       kind === "product" ||
+      kind === "maker" ||
       (explicit && !collectionIntent[kind].test(query))
     )
       continue

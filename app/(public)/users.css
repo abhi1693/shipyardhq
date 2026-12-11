@@ -4,10 +4,591 @@
 @import "../theme.css";
 @import "./_public-common.css";
 
-@source "./users/**/*.{js,ts,jsx,tsx,mdx}";
-@source "../../components/molecules/ProductFeedCard*.tsx";
-@source "../../components/molecules/ProductGrid*.tsx";
-@source "../../components/molecules/ProductList.skeleton.tsx";
-@source "../../components/molecules/UserAvatarProfile.tsx";
-@source "../../components/molecules/directory/MakerCard.tsx";
+@import "../../components/templates/public/discovery-sidebar.css";
+@import "../../components/templates/public/browse/product-rows.css";
+@import "../../components/templates/public/browse/browse-directory.css";
+@source "../../components/templates/public/common/TaxonomySponsorsSidebar.tsx";
+@source "../../components/templates/public/browse/BrowseProductRows.tsx";
+@source "../../components/molecules/DirectoryPagination.tsx";
 @source "../../components/templates/public/users/**/*.{js,ts,jsx,tsx}";
+
+.makers-shell {
+  display: grid;
+  grid-template-columns: clamp(176px, 12vw, 194px) minmax(0, 1fr) clamp(
+      238px,
+      18vw,
+      284px
+    );
+  grid-template-areas: "nav content rail";
+  gap: clamp(18px, 1.45vw, 26px);
+  align-items: start;
+  min-height: 70vh;
+  padding: 25px 16px 60px;
+  color: #192d33;
+  background: #fdfefd;
+}
+.makers-shell > .edition-left {
+  grid-area: nav;
+}
+.makers-main {
+  grid-area: content;
+  min-width: 0;
+}
+.makers-rail {
+  grid-area: rail;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.makers-shell :is(a, button):focus-visible {
+  outline: 2px solid #267369;
+  outline-offset: 2px;
+}
+.makers-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 5px 0 20px;
+}
+.makers-heading h1 {
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+.makers-shell[data-maker-directory] {
+  grid-template-areas: "nav intro rail" "nav content rail";
+  grid-template-rows: auto 1fr;
+  row-gap: 0;
+}
+.makers-intro {
+  grid-area: intro;
+  min-width: 0;
+}
+#maker-results {
+  scroll-margin-top: 5rem;
+}
+.makers-category-filter {
+  padding: 12px 0;
+  border-top: 1px solid #e3eae9;
+}
+.makers-category-filter ul {
+  max-height: 16rem;
+  overflow-y: auto;
+}
+.makers-filter-form {
+  padding: 14px 0 16px;
+}
+.makers-filter-form label {
+  font-size: 0.87rem;
+  font-weight: 700;
+}
+.makers-filter-form a {
+  display: inline-block;
+  margin-top: 8px;
+  color: #355e50;
+  font-size: 0.85rem;
+  text-decoration: underline;
+}
+.makers-search {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #cfdad5;
+  border-radius: 9px;
+  padding: 4px 5px 4px 12px;
+  color: #576c64;
+  background: white;
+  max-width: 100%;
+}
+.makers-search:focus-within {
+  outline: 2px solid #267369;
+  outline-offset: 1px;
+}
+.makers-search input {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  font-size: 0.85rem;
+  outline: 0;
+}
+.makers-search input::placeholder {
+  color: #62736c;
+  opacity: 1;
+}
+.makers-search button {
+  display: grid;
+  place-items: center;
+  padding-inline: 10px;
+  height: 32px;
+  border-radius: 6px;
+  background: #edf3ef;
+  color: #254f43;
+  cursor: pointer;
+}
+.maker-back:hover,
+.maker-identity:hover h2,
+.maker-launch-link:hover strong,
+.maker-other-launches a:hover,
+.maker-details a:hover,
+.maker-tags a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.makers-intro .makers-heading {
+  align-items: flex-start;
+  flex-direction: column;
+}
+.maker-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+.maker-active-filters li {
+  min-width: 0;
+}
+.maker-active-filters a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #e6f1ea;
+  color: #295747;
+  font-size: 0.83rem;
+  overflow-wrap: anywhere;
+}
+.maker-active-filters svg {
+  flex: none;
+}
+.makers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 14px;
+  list-style: none;
+}
+.maker-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #d5dfdf;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 5px #14323b08;
+}
+.maker-card:focus-within {
+  border-color: #92aaa6;
+}
+.maker-identity {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  gap: 12px;
+  border-radius: 6px;
+}
+.maker-identity div {
+  min-width: 0;
+}
+.maker-identity h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.maker-identity div > span {
+  display: block;
+  margin-top: 2px;
+  color: #53665e;
+  font-size: 0.84rem;
+}
+.maker-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #dceae0;
+  color: #2f5947;
+  font-size: 1rem;
+  font-weight: 600;
+  overflow: hidden;
+}
+.maker-avatar[data-tone="sand"] {
+  background: #f1e6d5;
+  color: #715935;
+}
+.maker-avatar[data-tone="blue"] {
+  background: #dfe9f1;
+  color: #3a5c72;
+}
+.maker-avatar[data-tone="plum"] {
+  background: #ece3ed;
+  color: #654a69;
+}
+.maker-work {
+  flex: 1;
+  padding: 12px;
+  background: #f4f7f6;
+  border-radius: 9px;
+}
+.maker-launch-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  margin-bottom: 10px;
+}
+.maker-work-heading,
+.maker-category-name {
+  font-size: 0.77rem;
+  line-height: 1.4;
+  color: #50675f;
+}
+.maker-work-heading {
+  font-weight: 650;
+}
+.maker-launch-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-radius: 6px;
+}
+.maker-launch-link .maker-launch-logo {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #dce4e2;
+  background: white;
+}
+.maker-launch-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.maker-launch-copy strong {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.maker-launch-copy > span {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: #4a6066;
+}
+.maker-other-launches {
+  border-top: 1px solid #e3e9e6;
+  font-size: 0.82rem;
+  color: #355e50;
+}
+.maker-other-launches summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  margin-bottom: -8px;
+  padding-top: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.maker-other-launches[open] summary {
+  margin-bottom: 2px;
+}
+.maker-other-launches summary::-webkit-details-marker,
+.maker-other-launches:not([open]) .lucide-minus,
+.maker-other-launches[open] .lucide-plus {
+  display: none;
+}
+.maker-other-launches li a,
+.maker-no-results a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.maker-other-launches li {
+  padding-block: 3px;
+  overflow-wrap: anywhere;
+}
+.maker-no-results {
+  padding: 22px 0;
+  border-top: 1px solid #dce4df;
+}
+.maker-no-results a {
+  display: inline-block;
+  margin-top: 8px;
+  color: #315c48;
+}
+.maker-work-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+.maker-work-label h3 {
+  font-size: 0.68rem;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #506d61;
+}
+.maker-work-label > span,
+.maker-work-label time {
+  font-size: 0.78rem;
+  color: #5e6f67;
+}
+.maker-launch-logo {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #edf2ef;
+}
+.maker-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.maker-details {
+  border: 1px solid #dce4e1;
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px;
+}
+.maker-details h2,
+.makers-launch-heading {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.maker-details ul {
+  margin-top: 8px;
+  list-style: none;
+}
+.maker-details li a {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+  padding: 7px 0;
+  border-top: 1px solid #e8ede9;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+.maker-details li a span:last-child {
+  font-variant-numeric: tabular-nums;
+  color: #597266;
+}
+.maker-details summary {
+  padding: 7px 0;
+  cursor: pointer;
+  color: #3d6256;
+  font-size: 0.82rem;
+}
+.maker-back {
+  font-size: 0.85rem;
+  color: #356357;
+  margin-bottom: 12px;
+}
+.maker-profile-heading {
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 18px;
+  min-height: 135px;
+  padding: 22px 24px;
+  background: #f2f6f0;
+  border: 1px solid #dce4dd;
+  border-radius: 14px;
+}
+.maker-profile-heading > div {
+  min-width: 0;
+}
+.maker-profile-heading .maker-avatar {
+  width: 72px;
+  height: 72px;
+  font-size: 1.65rem;
+}
+.maker-byline,
+.maker-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  list-style: none;
+  margin-top: 10px;
+}
+.maker-byline li {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: #486057;
+  font-size: 0.82rem;
+}
+.makers-launch-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.makers-launch-heading span {
+  font-size: 0.88rem;
+  color: #597266;
+  font-weight: 500;
+}
+.maker-latest {
+  padding: 18px 20px;
+  border: 1px solid #cddfd6;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #f0f7f2, #f9fbf8);
+  margin-bottom: 12px;
+}
+.maker-latest-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.maker-latest-link .maker-launch-logo {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+}
+.maker-latest-link > span:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+}
+.maker-latest-link strong {
+  font-size: 1.35rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.maker-latest-link:hover strong {
+  text-decoration: underline;
+}
+.maker-latest-link small {
+  font-size: 0.75rem;
+  color: #735879;
+  margin-left: 7px;
+}
+.maker-latest-link span > span {
+  display: block;
+  font-size: 0.91rem;
+  color: #466155;
+  line-height: 1.45;
+}
+.maker-latest-link strong svg {
+  display: inline;
+  vertical-align: middle;
+  margin-left: 6px;
+  color: #387591;
+}
+.maker-latest-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: 12px;
+  color: #426254;
+  font-size: 0.82rem;
+}
+.maker-latest-meta .maker-tags {
+  margin: 0;
+}
+.maker-tags a {
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: #3d6654;
+  border-bottom: 1px solid #b9cfc3;
+}
+.makers-empty {
+  padding: 18px;
+  color: #52666a;
+  border: 1px solid #dce4e1;
+  border-radius: 10px;
+}
+.makers-main nav[aria-label="Directory pages"] {
+  margin-top: 16px;
+}
+.makers-loading-title,
+.makers-loading-card {
+  background: #eef3f0;
+  border-radius: 12px;
+}
+.makers-loading-title {
+  width: min(220px, 80%);
+  height: 50px;
+  margin-bottom: 22px;
+}
+.makers-loading-card {
+  height: 160px;
+}
+@media (max-width: 1000px) {
+  .makers-shell {
+    grid-template-columns: minmax(0, 1fr) 224px;
+    grid-template-areas: "content rail" "nav rail";
+  }
+  .makers-shell > .edition-left .edition-category-nav ul {
+    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  }
+}
+@media (min-width: 961px) and (max-width: 1000px) {
+  .makers-shell[data-maker-directory] {
+    grid-template-areas: "intro rail" "content rail" "nav rail";
+    grid-template-rows: auto 1fr auto;
+  }
+}
+@media (max-width: 960px) {
+  .makers-shell[data-maker-directory] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "intro" "filters" "content" "nav";
+    grid-template-rows: auto;
+    gap: 16px;
+  }
+  [data-maker-directory] .makers-heading,
+  [data-maker-directory] .browse-refinements {
+    margin-bottom: 0;
+  }
+  [data-maker-directory] .makers-rail {
+    display: contents;
+  }
+  [data-maker-directory] .browse-refinements {
+    grid-area: filters;
+  }
+  [data-maker-directory] .makers-rail [data-public-ad-slot]:empty {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .makers-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "content" "rail" "nav";
+    padding: 18px 16px 40px;
+  }
+  .makers-search {
+    width: 100%;
+  }
+  .maker-profile-heading {
+    padding: 16px;
+    gap: 12px;
+  }
+  .maker-profile-heading .maker-avatar {
+    width: 54px;
+    height: 54px;
+  }
+  .makers-heading {
+    margin-top: 0;
+    margin-bottom: 15px;
+  }
+}

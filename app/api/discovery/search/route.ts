@@ -5,6 +5,7 @@ import {
 } from "@/lib/server/search/discovery-search"
 import { getPreferredDiscoveryProducts } from "@/lib/server/search/preferred-products"
 import { discoveryResults } from "@/lib/server/search/discovery-results"
+import { getCatalogSearchMakers } from "@/lib/server/search/catalog-makers"
 import { getCatalogSearchProducts } from "@/lib/server/search/catalog-products"
 import { parseDiscoveryQuery } from "@/lib/site-search"
 
@@ -19,24 +20,27 @@ export async function POST(request: Request) {
   }
   const { text: query, tagsOnly } = parseDiscoveryQuery(input)
   if (!query) return Response.json({ success: true, result: { chunks: [] } })
-  const localProducts = getCatalogSearchProducts(query, tagsOnly).catch(
-    () => null,
-  )
-  const [response, collections, catalog] = await Promise.all([
+  const localResults = Promise.all([
+    getCatalogSearchProducts(query, tagsOnly).catch(() => null),
+    tagsOnly ? [] : getCatalogSearchMakers(query).catch(() => []),
+  ] as const)
+  const [response, collections, [catalog, makers]] = await Promise.all([
     tagsOnly
       ? null
-      : localProducts.then((products) =>
+      : localResults.then(([products, users]) =>
           searchDiscoveryIndex(
             [{ role: "user", content: query }],
             "keyword",
             AbortSignal.any([
               request.signal,
-              AbortSignal.timeout(products?.length ? 1500 : 10000),
+              AbortSignal.timeout(
+                products?.length || users.length ? 1500 : 10000,
+              ),
             ]),
           ).catch(() => null),
         ),
     getDiscoveryCollections(query),
-    localProducts,
+    localResults,
   ])
   const data = response?.ok ? await response.json().catch(() => null) : null
   const available = data?.success === true && Array.isArray(data.result?.chunks)
@@ -49,6 +53,7 @@ export async function POST(request: Request) {
     () => [],
   )
   const chunks = discoveryResults(query, indexed, {
+    makers,
     preferredProducts: preferred,
     collections,
     catalogProducts: catalog ?? [],

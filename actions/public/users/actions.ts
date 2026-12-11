@@ -1,3 +1,5 @@
+import { publicMakerWhere } from "@/lib/users/public-makers"
+import { makerNameQuery } from "@/lib/users/directory"
 import prisma from "@/lib/prisma"
 import { connection } from "next/server"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
@@ -29,6 +31,13 @@ type PublicUserListItem = {
   lastName: string | null
   clerkId: string | null
   _count: { products: number }
+  products: {
+    name: string
+    slug: string
+    tagline: string | null
+    category: { name: string }
+    logo: string | null
+  }[]
   avatarUrl: string | null
 }
 
@@ -145,7 +154,11 @@ async function getUserProductsWithPaging(
     prisma.product.findMany({
       where,
       select: productCardSelect,
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      orderBy: [
+        { publishedAt: { sort: "desc", nulls: "last" } },
+        { createdAt: "desc" },
+        { id: "asc" },
+      ],
       skip,
       take: safePageSize,
     }),
@@ -211,17 +224,25 @@ export async function getUserProductsPage(params: {
 async function getPublicUsersPageCached(
   page: number = 1,
   pageSize: number = USERS_PAGE_SIZE,
+  query: string = "",
+  category?: string,
 ): Promise<PublicUsersPageResult> {
   "use cache"
-  applyCache([TAGS.users, TAGS.products], DEFAULT_TTL.slow)
+  applyCache([TAGS.users, TAGS.products, TAGS.categories], DEFAULT_TTL.slow)
 
   const safePage = normalizePage(page, 1)
   const safePageSize = normalizePageSize(pageSize, USERS_PAGE_SIZE)
   const skip = (safePage - 1) * safePageSize
 
-  const where: Prisma.UserWhereInput = {
-    products: { some: publishedProductWhere },
-  }
+  const products = category
+    ? buildPublicDiscoveryProductWhere({
+        OR: [
+          { category: { slug: category } },
+          { categories: { some: { category: { slug: category } } } },
+        ],
+      })
+    : publishedProductWhere
+  const where = publicMakerWhere(query, products)
 
   const [users, total] = await Promise.all([
     prisma.user.findMany({
@@ -231,6 +252,22 @@ async function getPublicUsersPageCached(
         firstName: true,
         lastName: true,
         clerkId: true,
+        products: {
+          where: products,
+          orderBy: [
+            { publishedAt: { sort: "desc", nulls: "last" } },
+            { createdAt: "desc" },
+            { id: "asc" },
+          ],
+          take: 3,
+          select: {
+            name: true,
+            slug: true,
+            tagline: true,
+            logo: true,
+            category: { select: { name: true } },
+          },
+        },
         _count: {
           select: {
             products: { where: publishedProductWhere },
@@ -244,9 +281,7 @@ async function getPublicUsersPageCached(
     prisma.user.count({ where }),
   ])
 
-  const items = await Promise.all(
-    users.map((user) => mapUserSummaryToListItem(user)),
-  )
+  const items = users.map((user) => ({ ...user, avatarUrl: null }))
   const hasMore = skip + items.length < total
 
   return {
@@ -263,6 +298,8 @@ export async function getPublicUsersPage(
   params: {
     page?: number
     pageSize?: number
+    query?: string
+    category?: string
   } = {},
 ): Promise<PublicUsersPageResult> {
   "use server"
@@ -270,7 +307,12 @@ export async function getPublicUsersPage(
   const safePage = normalizePage(params.page, 1)
   const safePageSize = normalizePageSize(params.pageSize, USERS_PAGE_SIZE)
 
-  const page = await getPublicUsersPageCached(safePage, safePageSize)
+  const page = await getPublicUsersPageCached(
+    safePage,
+    safePageSize,
+    makerNameQuery(params.query),
+    params.category?.trim() || undefined,
+  )
   await connection()
   return withUserAvatarUrls(page)
 }
@@ -387,16 +429,12 @@ export async function getHomepageBuilderSummary(): Promise<HomepageBuilderSummar
   }
 }
 
-const mapUserSummaryToListItem = async (user: {
-  id: string
-  firstName: string | null
-  lastName: string | null
-  clerkId: string | null
-  _count: { products: number }
-}): Promise<PublicUserListItem> => {
-  return {
-    ...user,
-    avatarUrl: null,
+export async function getMakerAvatarUrl(clerkId: string | null) {
+  if (!clerkId) return null
+  try {
+    return (await getClerkUserByIdCached(clerkId)).imageUrl ?? null
+  } catch {
+    return null
   }
 }
 
@@ -404,24 +442,10 @@ async function withUserAvatarUrls(
   page: PublicUsersPageResult,
 ): Promise<PublicUsersPageResult> {
   const items = await Promise.all(
-    page.items.map(async (user) => {
-      if (!user.clerkId) {
-        return user
-      }
-
-      let avatarUrl: string | null = null
-      try {
-        const clerkUser = await getClerkUserByIdCached(user.clerkId)
-        avatarUrl = clerkUser.imageUrl ?? null
-      } catch {
-        avatarUrl = null
-      }
-
-      return {
-        ...user,
-        avatarUrl,
-      }
-    }),
+    page.items.map(async (user) => ({
+      ...user,
+      avatarUrl: await getMakerAvatarUrl(user.clerkId),
+    })),
   )
 
   return {

@@ -131,7 +131,7 @@ export async function POST(request: Request) {
     : query
   const hasCollectionHit = urls.some((url) => {
     const kind = discoveryResultType(url.pathname)?.type
-    return kind && kind !== "product"
+    return kind && kind !== "product" && kind !== "maker"
   })
   const collections =
     asksForCollection(collectionQuery) || hasCollectionHit

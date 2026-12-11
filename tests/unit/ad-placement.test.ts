@@ -40,6 +40,8 @@ describe("ad network placement", () => {
   it.each([
     "/",
     "/browse",
+    "/users",
+    "/users/example",
     "/categories",
     "/categories/developer-tools/",
     "/alternatives",
@@ -78,7 +80,7 @@ describe("ad network placement", () => {
     "/guides/product-launch-checklist",
     "/guides/submit-product-to-directories",
     "/guides/startup-backlinks-domain-rating",
-    "/users/example",
+    "/users/example/settings",
     "/member/products",
     "/legal/privacy-policy",
     "/pricing",

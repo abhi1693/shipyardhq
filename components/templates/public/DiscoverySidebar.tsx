@@ -1,12 +1,19 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { ChartNoAxesCombined, LayoutGrid, List, CircleX } from "lucide-react"
+import {
+  ChartNoAxesCombined,
+  LayoutGrid,
+  List,
+  Users,
+  CircleX,
+} from "lucide-react"
 import { directoryPath } from "@/lib/directory-url"
 import { CategoryIcon } from "@/components/molecules/CategoryIcons"
 import {
   BROWSE_PATH,
   HOME_PATH,
   LEADERBOARD_PATH,
+  USERS_PATH,
   categoryPath,
 } from "@/lib/routes"
 
@@ -14,6 +21,7 @@ const links = [
   { label: "This week", href: HOME_PATH, icon: List },
   { label: "Browse products", href: BROWSE_PATH, icon: LayoutGrid },
   { label: "Leaderboard", href: LEADERBOARD_PATH, icon: ChartNoAxesCombined },
+  { label: "Makers", href: USERS_PATH, icon: Users },
 ]
 
 export function DiscoverySidebar({
@@ -52,8 +60,10 @@ export function DiscoverySidebar({
 export function EditionCategoryNav({
   categories,
   filterPath,
+  filterQuery,
   selectedCategory,
 }: {
+  filterQuery?: string
   filterPath?: string
   selectedCategory?: string | null
   categories: { name: string; slug: string; icon: string }[]
@@ -65,7 +75,11 @@ export function EditionCategoryNav({
       <ul>
         {filterPath && selectedCategory && (
           <li>
-            <Link href={filterPath} prefetch={false} scroll={false}>
+            <Link
+              href={directoryPath(filterPath, { query: filterQuery })}
+              prefetch={false}
+              scroll={false}
+            >
               <span className="edition-nav-icon" aria-hidden="true">
                 <CircleX size={16} />
               </span>
@@ -78,7 +92,10 @@ export function EditionCategoryNav({
             <Link
               href={
                 filterPath
-                  ? directoryPath(filterPath, { category: category.slug })
+                  ? directoryPath(filterPath, {
+                      category: category.slug,
+                      query: filterQuery,
+                    })
                   : categoryPath(category.slug)
               }
               prefetch={false}

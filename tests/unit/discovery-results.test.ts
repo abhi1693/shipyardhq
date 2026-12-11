@@ -4,7 +4,12 @@ import { POST } from "@/app/api/discovery/search/route"
 import { discoveryResults } from "@/lib/server/search/discovery-results"
 import { getPreferredDiscoveryProducts } from "@/lib/server/search/preferred-products"
 import { SEARCH_PREVIEW_LIMIT } from "@/lib/site-search"
+import { getCatalogSearchMakers } from "@/lib/server/search/catalog-makers"
 import { getCatalogSearchProducts } from "@/lib/server/search/catalog-products"
+
+vi.mock("@/lib/server/search/catalog-makers", () => ({
+  getCatalogSearchMakers: vi.fn(async () => []),
+}))
 
 vi.mock("@/lib/server/search/catalog-products", () => ({
   getCatalogSearchProducts: vi.fn(async () => []),
@@ -37,6 +42,44 @@ describe("discovery search endpoint", () => {
       }),
     )
   }
+
+  it("returns current maker profiles by name when the index is unavailable", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")))
+    vi.mocked(getCatalogSearchMakers).mockResolvedValueOnce([
+      {
+        path: "/users/maya",
+        title: "Maya Harbor",
+        description: "2 published launches",
+      },
+    ])
+    const response = await search("harb")
+    expect(response.status).toBe(200)
+    expect((await response.json()).result.chunks[0].item).toEqual({
+      key: "/users/maya",
+      metadata: {
+        title: "Maya Harbor",
+        description: "2 published launches",
+        page_type: "Makers",
+        result_group: "Makers",
+      },
+    })
+  })
+
+  it("excludes stale indexed profiles and skips maker lookup for tag searches", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          success: true,
+          result: { chunks: [chunk("/users/former", "Maya Harbor")] },
+        }),
+      ),
+    )
+    expect((await (await search("Maya")).json()).result.chunks).toEqual([])
+    vi.mocked(getCatalogSearchMakers).mockClear()
+    expect((await (await search("#Maya")).json()).result.chunks).toEqual([])
+    expect(getCatalogSearchMakers).not.toHaveBeenCalled()
+  })
 
   it("can find a named category when the index is unavailable", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("unavailable")))
@@ -244,6 +287,40 @@ describe("site search", () => {
       ],
     )
     expect(results).toHaveLength(products.length + 1)
+  })
+
+  it("shows name matches alongside named categories in a crowded sponsored preview", () => {
+    const preferredProducts = Array.from(
+      { length: SEARCH_PREVIEW_LIMIT },
+      (_, i) => ({
+        id: String(i),
+        url: `https://shipyardhq.dev/products/atlas-${i}`,
+        name: "Atlas",
+        tagline: "",
+        type: "desktop_app" as const,
+        keywords: [],
+        pricingModel: "free" as const,
+        platforms: [],
+        startingPriceCents: null,
+        currencyCode: null,
+      }),
+    )
+    const maker = {
+      path: "/users/atlas",
+      title: "Atlas Jones",
+      description: "1 published launch",
+    }
+    const hits = discoveryResults(
+      "Atlas",
+      [chunk("/categories/atlas", "Atlas")],
+      { makers: [maker], preferredProducts },
+    )
+    const groups = hits
+      .slice(0, SEARCH_PREVIEW_LIMIT)
+      .map((hit) => hit.item.metadata?.result_group)
+    expect(groups).toContain("Categories")
+    expect(groups).toContain("Makers")
+    expect(groups[0]).toBe("Sponsored")
   })
 
   it("keeps directory and guide pages out even when they quote a listing", () => {

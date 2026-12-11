@@ -35,6 +35,7 @@ export function isDiscoveryImagePath(path: string) {
 }
 
 const resultTypes = {
+  users: { group: "Makers", type: "maker" },
   products: { group: "Products", type: "product" },
   categories: { group: "Categories", type: "category" },
   alternatives: { group: "Alternatives", type: "alternative" },
