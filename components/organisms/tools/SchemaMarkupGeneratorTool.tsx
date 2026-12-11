@@ -2,13 +2,16 @@
 
 import { useState } from "react"
 
+import { DatePicker } from "@/components/atoms/date-picker"
 import { Input } from "@/components/atoms/input"
 import { Textarea } from "@/components/atoms/textarea"
 import { wrapJsonLdInScriptTag } from "@/lib/tools/generators"
 
 import {
+  ToolSelect,
   CopyableCode,
   ToolField,
+  ToolInputPanel,
   ToolPanel,
   ToolStatusBadge,
   ToolWorkspaceGrid,
@@ -48,14 +51,13 @@ const TYPES: { value: SchemaType; label: string; helper: string }[] = [
 type Values = Record<string, string>
 
 const DEFAULTS: Values = {
-  name: "Shipyard",
-  description: "A place to discover and launch outstanding products.",
-  url: "https://shipyardhq.dev/",
-  image: "https://shipyardhq.dev/opengraph-image.png",
+  name: "",
+  description: "",
+  url: "",
+  image: "",
   secondary: "",
   tertiary: "",
-  items:
-    "What is Shipyard? | A place to discover and launch products.\nIs it free? | Browsing and the SEO tools are free.",
+  items: "",
 }
 
 function compact<T extends Record<string, unknown>>(object: T): T {
@@ -279,25 +281,18 @@ export function SchemaMarkupGeneratorTool() {
 
   return (
     <ToolWorkspaceGrid>
-      <ToolPanel
-        id="schema-input"
-        title="Schema details"
-        description="Only populated fields are included in the output."
-      >
+      <ToolInputPanel>
         <div className="space-y-5">
           <ToolField htmlFor="schema-type" label="Schema type">
-            <select
+            <ToolSelect
               id="schema-type"
               value={type}
-              onChange={(event) => setType(event.target.value as SchemaType)}
-              className="h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
-            >
-              {TYPES.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label} — {item.helper}
-                </option>
-              ))}
-            </select>
+              onValueChange={(value) => setType(value as SchemaType)}
+              options={TYPES.map((item) => [
+                item.value,
+                `${item.label} — ${item.helper}`,
+              ])}
+            />
           </ToolField>
           {!["FAQPage", "BreadcrumbList"].includes(type) ? (
             <>
@@ -314,6 +309,7 @@ export function SchemaMarkupGeneratorTool() {
               >
                 <Input
                   id="schema-name"
+                  placeholder="Studio Calendar"
                   value={values.name}
                   onChange={(event) => update("name", event.target.value)}
                   className="h-10 border-slate-300 bg-white"
@@ -322,6 +318,7 @@ export function SchemaMarkupGeneratorTool() {
               <ToolField htmlFor="schema-description" label="Description">
                 <Textarea
                   id="schema-description"
+                  placeholder="Booking software for independent tutors."
                   value={values.description}
                   onChange={(event) =>
                     update("description", event.target.value)
@@ -335,6 +332,7 @@ export function SchemaMarkupGeneratorTool() {
               >
                 <Input
                   id="schema-url"
+                  placeholder="https://example.com/product"
                   type="url"
                   value={values.url}
                   onChange={(event) => update("url", event.target.value)}
@@ -348,6 +346,7 @@ export function SchemaMarkupGeneratorTool() {
               >
                 <Input
                   id="schema-image"
+                  placeholder="https://example.com/product.png"
                   type="url"
                   value={values.image}
                   onChange={(event) => update("image", event.target.value)}
@@ -359,32 +358,46 @@ export function SchemaMarkupGeneratorTool() {
           <div className="grid gap-5 sm:grid-cols-2">
             {labels.secondary ? (
               <ToolField htmlFor="schema-secondary" label={labels.secondary}>
-                <Input
-                  id="schema-secondary"
-                  value={values.secondary}
-                  onChange={(event) => update("secondary", event.target.value)}
-                  type={
-                    labels.secondary.toLowerCase().includes("date")
-                      ? "datetime-local"
-                      : "text"
-                  }
-                  className="h-10 border-slate-300 bg-white"
-                />
+                {labels.secondary.toLowerCase().includes("date") ||
+                labels.secondary === "Valid through" ? (
+                  <DatePicker
+                    id="schema-secondary"
+                    label={labels.secondary}
+                    value={values.secondary}
+                    includeTime
+                    onValueChange={(value) => update("secondary", value)}
+                  />
+                ) : (
+                  <Input
+                    id="schema-secondary"
+                    value={values.secondary}
+                    onChange={(event) =>
+                      update("secondary", event.target.value)
+                    }
+                    className="h-10 border-slate-300 bg-white"
+                  />
+                )}
               </ToolField>
             ) : null}
             {labels.tertiary ? (
               <ToolField htmlFor="schema-tertiary" label={labels.tertiary}>
-                <Input
-                  id="schema-tertiary"
-                  value={values.tertiary}
-                  onChange={(event) => update("tertiary", event.target.value)}
-                  type={
-                    labels.tertiary.toLowerCase().includes("date")
-                      ? "datetime-local"
-                      : "text"
-                  }
-                  className="h-10 border-slate-300 bg-white"
-                />
+                {labels.tertiary.toLowerCase().includes("date") ||
+                labels.tertiary === "Valid through" ? (
+                  <DatePicker
+                    id="schema-tertiary"
+                    label={labels.tertiary}
+                    value={values.tertiary}
+                    includeTime
+                    onValueChange={(value) => update("tertiary", value)}
+                  />
+                ) : (
+                  <Input
+                    id="schema-tertiary"
+                    value={values.tertiary}
+                    onChange={(event) => update("tertiary", event.target.value)}
+                    className="h-10 border-slate-300 bg-white"
+                  />
+                )}
               </ToolField>
             ) : null}
           </div>
@@ -395,27 +408,36 @@ export function SchemaMarkupGeneratorTool() {
           >
             <Textarea
               id="schema-items"
+              placeholder={
+                type === "Organization"
+                  ? "https://example.com/profile"
+                  : type === "BreadcrumbList"
+                    ? "Home | https://example.com/"
+                    : labels.itemsHint
+              }
               value={values.items}
               onChange={(event) => update("items", event.target.value)}
               className="min-h-32 border-slate-300 bg-white font-mono text-xs leading-6"
             />
           </ToolField>
         </div>
-      </ToolPanel>
-      <ToolPanel
-        id="schema-output"
-        title="Generated JSON-LD"
-        description="Validate this again on the deployed page and keep it aligned with visible content."
-        action={
-          <ToolStatusBadge
-            tone={json.includes('"name": ""') ? "warning" : "good"}
-          >
-            Valid JSON
-          </ToolStatusBadge>
-        }
-      >
-        <CopyableCode code={output} label={`${type} JSON-LD`} />
-      </ToolPanel>
+      </ToolInputPanel>
+      {Boolean(Object.values(values).some((value) => value.trim())) && (
+        <ToolPanel
+          id="schema-output"
+          title="Generated JSON-LD"
+          description="Validate this again on the deployed page and keep it aligned with visible content."
+          action={
+            <ToolStatusBadge
+              tone={json.includes('"name": ""') ? "warning" : "good"}
+            >
+              Valid JSON
+            </ToolStatusBadge>
+          }
+        >
+          <CopyableCode code={output} label={`${type} JSON-LD`} />
+        </ToolPanel>
+      )}
     </ToolWorkspaceGrid>
   )
 }

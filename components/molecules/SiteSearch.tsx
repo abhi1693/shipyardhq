@@ -1,5 +1,7 @@
 "use client"
 
+import { Button } from "@/components/atoms/button"
+import { TopLayerDialog } from "@/components/atoms/top-layer-dialog"
 import { createElement, useEffect, useRef } from "react"
 import { Search } from "lucide-react"
 import type { ChatBubbleSnippet } from "@cloudflare/ai-search-snippet/chat"
@@ -49,10 +51,11 @@ function pruneSavedPages() {
 
 export function SiteSearchButton() {
   return (
-    <button
+    <Button
+      variant="ghost"
+      size={null}
       type="button"
       className="site-search-button"
-      aria-label="Search Shipyard"
       aria-haspopup="dialog"
       aria-keyshortcuts="Control+K Meta+K"
       {...dialogCommand}
@@ -66,7 +69,7 @@ export function SiteSearchButton() {
       <Search size={16} aria-hidden="true" />
       <span>Search</span>
       <kbd>Ctrl + K</kbd>
-    </button>
+    </Button>
   )
 }
 
@@ -293,7 +296,7 @@ export function SiteSearchWidgets() {
 
   return (
     <>
-      <dialog
+      <TopLayerDialog
         id="site-search-dialog"
         ref={dialogRef}
         aria-label="Search Shipyard"
@@ -324,7 +327,7 @@ export function SiteSearchWidgets() {
             groupOther: "More results",
           }),
         })}
-      </dialog>
+      </TopLayerDialog>
       {createElement("chat-bubble-snippet", {
         ref: chatRef,
         "api-url": "/api/discovery",

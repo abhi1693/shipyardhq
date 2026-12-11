@@ -1,5 +1,9 @@
 "use client"
 
+import { Radio } from "@/components/atoms/radio"
+import { Checkbox } from "@/components/atoms/checkbox"
+import { Input } from "@/components/atoms/input"
+import { Button } from "@/components/atoms/button"
 import {
   useOptimistic,
   useRef,
@@ -41,8 +45,7 @@ function BrowseFacet({
       >
         {[{ value: "", label: allLabel }, ...options].map((option) => (
           <label key={option.value}>
-            <input
-              type="radio"
+            <Radio
               name={name}
               value={option.value}
               checked={option.value === (selected ?? "")}
@@ -95,6 +98,7 @@ export function BrowseToolbar({
   ) {
     if (!searchForm.current) return
     const values = new FormData(searchForm.current)
+    if (change) values.set(change.name, change.value)
     const params = new URLSearchParams()
     for (const [name, raw] of values) {
       const value = String(raw).trim()
@@ -176,8 +180,7 @@ export function BrowseToolbar({
                 : sortOptions
               ).map(({ value, label }) => (
                 <label key={value}>
-                  <input
-                    type="radio"
+                  <Radio
                     name="sort"
                     value={value}
                     checked={value === selection.sort}
@@ -192,13 +195,17 @@ export function BrowseToolbar({
             <fieldset className="browse-facet">
               <legend>Verification</legend>
               <label className="browse-verified">
-                <input
-                  type="checkbox"
+                <Checkbox
                   name="verified"
                   value="true"
                   defaultChecked={verification}
                   key={String(verification)}
-                  onChange={changeSelection}
+                  onCheckedChange={(checked) =>
+                    navigate(undefined, {
+                      name: "verified",
+                      value: checked === true ? "true" : "",
+                    })
+                  }
                 />{" "}
                 Verified only
               </label>
@@ -225,7 +232,7 @@ export function BrowseToolbar({
             <div className="browse-price-fields">
               <label>
                 Min
-                <input
+                <Input
                   key={filters.minPrice ?? ""}
                   type="number"
                   name="minPrice"
@@ -237,7 +244,7 @@ export function BrowseToolbar({
               </label>
               <label>
                 Max
-                <input
+                <Input
                   key={filters.maxPrice ?? ""}
                   type="number"
                   name="maxPrice"
@@ -247,13 +254,15 @@ export function BrowseToolbar({
                   placeholder="500+"
                 />
               </label>
-              <button
+              <Button
+                variant="ghost"
+                size={null}
                 type="submit"
                 className="browse-control"
                 aria-label="Apply price range"
               >
                 Apply
-              </button>
+              </Button>
             </div>
           </fieldset>
         </form>

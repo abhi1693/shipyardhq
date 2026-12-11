@@ -10,6 +10,7 @@ import {
   ToolEmptyState,
   ToolField,
   ToolMetric,
+  ToolInputPanel,
   ToolPanel,
   ToolStatusBadge,
   ToolWorkspaceGrid,
@@ -129,13 +130,11 @@ function csvCell(value: string) {
 }
 
 export function StartupKeywordGeneratorTool() {
-  const [productName, setProductName] = useState("Shipyard")
-  const [offering, setOffering] = useState("product launch platform")
-  const [audience, setAudience] = useState("startup founders")
-  const [outcome, setOutcome] = useState(
-    "launch a product and reach early users",
-  )
-  const [competitor, setCompetitor] = useState("Product Hunt")
+  const [productName, setProductName] = useState("")
+  const [offering, setOffering] = useState("")
+  const [audience, setAudience] = useState("")
+  const [outcome, setOutcome] = useState("")
+  const [competitor, setCompetitor] = useState("")
 
   const clusters = buildClusters({
     productName,
@@ -162,11 +161,7 @@ export function StartupKeywordGeneratorTool() {
 
   return (
     <ToolWorkspaceGrid>
-      <ToolPanel
-        id="keyword-input"
-        title="Describe your product"
-        description="Use plain language your customers would recognize. The generator combines your inputs into search-intent clusters."
-      >
+      <ToolInputPanel>
         <div className="space-y-5">
           <ToolField htmlFor="keyword-product" label="Product name">
             <Input
@@ -184,7 +179,7 @@ export function StartupKeywordGeneratorTool() {
             hint="2–5 words works best"
             required
             error={
-              !offering.trim()
+              Boolean(offering) && !offering.trim()
                 ? "Add the category people would search for."
                 : undefined
             }
@@ -194,9 +189,11 @@ export function StartupKeywordGeneratorTool() {
               value={offering}
               onChange={(event) => setOffering(event.target.value)}
               placeholder="product launch platform"
-              aria-invalid={!offering.trim()}
+              aria-invalid={Boolean(offering) && !offering.trim()}
               aria-describedby={
-                !offering.trim() ? "keyword-offering-error" : undefined
+                Boolean(offering) && !offering.trim()
+                  ? "keyword-offering-error"
+                  : undefined
               }
               maxLength={100}
             />
@@ -207,7 +204,7 @@ export function StartupKeywordGeneratorTool() {
             label="Target audience"
             required
             error={
-              !audience.trim()
+              Boolean(audience) && !audience.trim()
                 ? "Add the people your product is designed for."
                 : undefined
             }
@@ -217,9 +214,11 @@ export function StartupKeywordGeneratorTool() {
               value={audience}
               onChange={(event) => setAudience(event.target.value)}
               placeholder="startup founders"
-              aria-invalid={!audience.trim()}
+              aria-invalid={Boolean(audience) && !audience.trim()}
               aria-describedby={
-                !audience.trim() ? "keyword-audience-error" : undefined
+                Boolean(audience) && !audience.trim()
+                  ? "keyword-audience-error"
+                  : undefined
               }
               maxLength={100}
             />
@@ -259,74 +258,75 @@ export function StartupKeywordGeneratorTool() {
             source.
           </div>
         </div>
-      </ToolPanel>
-
-      <ToolPanel
-        id="keyword-results"
-        title="Keyword clusters"
-        description="Choose phrases that closely match your page and searcher intent; avoid forcing every phrase into one page."
-        action={
-          <div className="flex flex-wrap justify-end gap-2">
-            <CopyTextButton
-              text={textExport}
-              label="Copy all"
-              disabled={!allKeywords.length}
-            />
-            <DownloadTextButton
-              content={csvExport}
-              filename="startup-keywords.csv"
-              label="CSV"
-              mimeType="text/csv;charset=utf-8"
-              disabled={!allKeywords.length}
-            />
-          </div>
-        }
-      >
-        {!clusters.length ? (
-          <ToolEmptyState
-            title="Add a category and audience"
-            description="Those two fields are enough to build your first set of keyword ideas."
-          />
-        ) : (
-          <div className="space-y-5">
-            <div className="grid grid-cols-2 gap-3">
-              <ToolMetric label="Ideas" value={allKeywords.length} />
-              <ToolMetric label="Intent clusters" value={clusters.length} />
+      </ToolInputPanel>
+      {Boolean(offering.trim() && audience.trim()) && (
+        <ToolPanel
+          id="keyword-results"
+          title="Keyword clusters"
+          description="Choose phrases that closely match your page and searcher intent; avoid forcing every phrase into one page."
+          action={
+            <div className="flex flex-wrap justify-end gap-2">
+              <CopyTextButton
+                text={textExport}
+                label="Copy all"
+                disabled={!allKeywords.length}
+              />
+              <DownloadTextButton
+                content={csvExport}
+                filename="startup-keywords.csv"
+                label="CSV"
+                mimeType="text/csv;charset=utf-8"
+                disabled={!allKeywords.length}
+              />
             </div>
+          }
+        >
+          {!clusters.length ? (
+            <ToolEmptyState
+              title="Add a category and audience"
+              description="Those two fields are enough to build your first set of keyword ideas."
+            />
+          ) : (
+            <div className="space-y-5">
+              <div className="tool-metrics">
+                <ToolMetric label="Ideas" value={allKeywords.length} />
+                <ToolMetric label="Intent clusters" value={clusters.length} />
+              </div>
 
-            {clusters.map((cluster) => (
-              <section
-                key={cluster.name}
-                aria-labelledby={`cluster-${cluster.name.replace(/ /g, "-").toLowerCase()}`}
-                className="rounded-lg border border-slate-200 p-4"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h3
-                      id={`cluster-${cluster.name.replace(/ /g, "-").toLowerCase()}`}
-                      className="text-sm font-semibold text-slate-950"
-                    >
-                      {cluster.name}
-                    </h3>
-                    <p className="mt-1 text-pretty text-xs leading-4 text-slate-500">
-                      {cluster.intent}
-                    </p>
+              {clusters.map((cluster) => (
+                <section
+                  key={cluster.name}
+                  aria-labelledby={`cluster-${cluster.name.replace(/ /g, "-").toLowerCase()}`}
+                  className="rounded-lg border border-slate-200 p-4"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h3
+                        id={`cluster-${cluster.name.replace(/ /g, "-").toLowerCase()}`}
+                        className="text-sm font-semibold text-slate-950"
+                      >
+                        {cluster.name}
+                      </h3>
+                      <p className="mt-1 text-pretty text-xs leading-4 text-slate-500">
+                        {cluster.intent}
+                      </p>
+                    </div>
+                    <CopyTextButton
+                      text={cluster.keywords.join("\n")}
+                      label="Copy"
+                    />
                   </div>
-                  <CopyTextButton
-                    text={cluster.keywords.join("\n")}
-                    label="Copy"
-                  />
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {cluster.keywords.map((keyword) => (
-                    <ToolStatusBadge key={keyword}>{keyword}</ToolStatusBadge>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        )}
-      </ToolPanel>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {cluster.keywords.map((keyword) => (
+                      <ToolStatusBadge key={keyword}>{keyword}</ToolStatusBadge>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+        </ToolPanel>
+      )}
     </ToolWorkspaceGrid>
   )
 }

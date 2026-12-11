@@ -10,6 +10,7 @@ import {
   CopyableCode,
   DownloadTextButton,
   ToolEmptyState,
+  ToolInputPanel,
   ToolPanel,
   ToolStatusBadge,
   ToolWorkspaceGrid,
@@ -22,24 +23,11 @@ import {
 
 type EditableFaq = FaqEntry & { id: number }
 
-const initialEntries: EditableFaq[] = [
-  {
-    id: 1,
-    question: "What does your product help customers do?",
-    answer:
-      "Explain the main outcome in one clear sentence, using the language your customers use.",
-  },
-  {
-    id: 2,
-    question: "Who is your product for?",
-    answer:
-      "Describe the customer or team that gets the most value from your product.",
-  },
-]
+const initialEntries: EditableFaq[] = [{ id: 1, question: "", answer: "" }]
 
 export function StartupFaqSchemaGeneratorTool() {
   const [entries, setEntries] = useState(initialEntries)
-  const nextId = useRef(3)
+  const nextId = useRef(2)
 
   const completeEntries = useMemo(
     () =>
@@ -79,10 +67,7 @@ export function StartupFaqSchemaGeneratorTool() {
 
   return (
     <ToolWorkspaceGrid>
-      <ToolPanel
-        id="faq-inputs"
-        title="Your startup FAQs"
-        description="Add the questions people ask before trying, buying, or launching your product."
+      <ToolInputPanel
         action={
           <Button
             type="button"
@@ -155,57 +140,60 @@ export function StartupFaqSchemaGeneratorTool() {
             FAQs visibly to the page where you publish this markup.
           </p>
         </div>
-      </ToolPanel>
+      </ToolInputPanel>
+      {Boolean(completeEntries.length > 0) && (
+        <div className="space-y-6" aria-live="polite">
+          <ToolPanel
+            id="faq-preview"
+            title="FAQ preview"
+            description="A quick check of the customer-facing content represented by your schema."
+            action={
+              <ToolStatusBadge
+                tone={completeEntries.length ? "good" : "warning"}
+              >
+                {completeEntries.length} complete
+              </ToolStatusBadge>
+            }
+          >
+            {completeEntries.length ? (
+              <div className="divide-y divide-slate-200 rounded-xl border border-slate-200">
+                {completeEntries.map((entry) => (
+                  <div key={entry.id} className="space-y-1.5 p-4">
+                    <p className="font-semibold text-slate-950">
+                      {entry.question.trim()}
+                    </p>
+                    <p className="text-sm leading-6 text-slate-600">
+                      {entry.answer.trim()}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <ToolEmptyState
+                title="Complete one FAQ to generate a preview"
+                description="Both the question and its answer are required."
+              />
+            )}
+          </ToolPanel>
 
-      <div className="space-y-6" aria-live="polite">
-        <ToolPanel
-          id="faq-preview"
-          title="FAQ preview"
-          description="A quick check of the customer-facing content represented by your schema."
-          action={
-            <ToolStatusBadge tone={completeEntries.length ? "good" : "warning"}>
-              {completeEntries.length} complete
-            </ToolStatusBadge>
-          }
-        >
-          {completeEntries.length ? (
-            <div className="divide-y divide-slate-200 rounded-xl border border-slate-200">
-              {completeEntries.map((entry) => (
-                <div key={entry.id} className="space-y-1.5 p-4">
-                  <p className="font-semibold text-slate-950">
-                    {entry.question.trim()}
-                  </p>
-                  <p className="text-sm leading-6 text-slate-600">
-                    {entry.answer.trim()}
-                  </p>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <ToolEmptyState
-              title="Complete one FAQ to generate a preview"
-              description="Both the question and its answer are required."
-            />
-          )}
-        </ToolPanel>
-
-        <ToolPanel
-          id="faq-code"
-          title="FAQPage JSON-LD"
-          description="Valid structured data does not guarantee a search rich result."
-          action={
-            <DownloadTextButton
-              content={json}
-              filename="faq-schema.json"
-              label="Download JSON"
-              mimeType="application/ld+json;charset=utf-8"
-              disabled={!completeEntries.length}
-            />
-          }
-        >
-          <CopyableCode code={script} label="JSON-LD script" />
-        </ToolPanel>
-      </div>
+          <ToolPanel
+            id="faq-code"
+            title="FAQPage JSON-LD"
+            description="Valid structured data does not guarantee a search rich result."
+            action={
+              <DownloadTextButton
+                content={json}
+                filename="faq-schema.json"
+                label="Download JSON"
+                mimeType="application/ld+json;charset=utf-8"
+                disabled={!completeEntries.length}
+              />
+            }
+          >
+            <CopyableCode code={script} label="JSON-LD script" />
+          </ToolPanel>
+        </div>
+      )}
     </ToolWorkspaceGrid>
   )
 }

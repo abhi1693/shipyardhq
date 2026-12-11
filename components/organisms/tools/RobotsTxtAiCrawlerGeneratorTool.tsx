@@ -1,5 +1,7 @@
 "use client"
 
+import { Checkbox } from "@/components/atoms/checkbox"
+import { Button } from "@/components/atoms/button"
 import { useMemo, useState } from "react"
 import { Bot, Globe2 } from "lucide-react"
 
@@ -9,6 +11,7 @@ import {
   CopyableCode,
   DownloadTextButton,
   ToolField,
+  ToolInputPanel,
   ToolPanel,
   ToolStatusBadge,
   ToolWorkspaceGrid,
@@ -59,12 +62,8 @@ export function RobotsTxtAiCrawlerGeneratorTool() {
   const [allowAll, setAllowAll] = useState(true)
   const [crawlerState, setCrawlerState] =
     useState<CrawlerState>(initialCrawlerState)
-  const [sitemapUrl, setSitemapUrl] = useState(
-    "https://example.com/sitemap.xml",
-  )
-  const [privatePaths, setPrivatePaths] = useState(
-    ["/member", "/api", "/r/"].join("\n"),
-  )
+  const [sitemapUrl, setSitemapUrl] = useState("")
+  const [privatePaths, setPrivatePaths] = useState("")
   const disallowPaths = useMemo(
     () =>
       Array.from(
@@ -102,11 +101,7 @@ export function RobotsTxtAiCrawlerGeneratorTool() {
 
   return (
     <ToolWorkspaceGrid>
-      <ToolPanel
-        id="robots-controls"
-        title="Crawler access rules"
-        description="Choose a site-wide default, then set explicit rules for common AI crawlers."
-      >
+      <ToolInputPanel>
         <div className="space-y-6">
           <fieldset className="space-y-3">
             <legend className="text-sm font-medium text-slate-900">
@@ -120,7 +115,9 @@ export function RobotsTxtAiCrawlerGeneratorTool() {
                 const Icon = option.icon
                 const selected = allowAll === option.value
                 return (
-                  <button
+                  <Button
+                    variant="ghost"
+                    size={null}
                     key={String(option.value)}
                     type="button"
                     onClick={() => setAllowAll(option.value)}
@@ -134,7 +131,7 @@ export function RobotsTxtAiCrawlerGeneratorTool() {
                   >
                     <Icon className="size-5" aria-hidden="true" />
                     {option.label}
-                  </button>
+                  </Button>
                 )
               })}
             </div>
@@ -170,13 +167,11 @@ export function RobotsTxtAiCrawlerGeneratorTool() {
                       >
                         {allowed ? "Allow" : "Block"}
                       </span>
-                      <input
+                      <Checkbox
                         id={`crawler-${userAgent}`}
-                        type="checkbox"
                         role="switch"
                         checked={allowed}
-                        onChange={() => toggleCrawler(userAgent)}
-                        className="size-4 accent-[#0051d5]"
+                        onCheckedChange={() => toggleCrawler(userAgent)}
                       />
                     </span>
                   </label>
@@ -215,7 +210,7 @@ export function RobotsTxtAiCrawlerGeneratorTool() {
             />
           </ToolField>
         </div>
-      </ToolPanel>
+      </ToolInputPanel>
 
       <div className="space-y-6" aria-live="polite">
         <ToolPanel

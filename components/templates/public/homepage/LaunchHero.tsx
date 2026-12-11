@@ -1,3 +1,5 @@
+import { Input } from "@/components/atoms/input"
+import { Button } from "@/components/atoms/button"
 import type { ReactNode } from "react"
 import { Globe2 } from "lucide-react"
 import Link from "next/link"
@@ -121,7 +123,7 @@ export function LaunchHero({
         className="edition-listing-form"
       >
         <Globe2 size={18} aria-hidden />
-        <input
+        <Input
           name="websiteUrl"
           type="text"
           inputMode="url"
@@ -136,7 +138,9 @@ export function LaunchHero({
           pattern={String.raw`([Hh][Tt][Tt][Pp][Ss]?:\/\/)?[\p{L}\p{N}\-]+(\.[\p{L}\p{N}\-]+)+(:\d+)?([\/?#]\S*)?`}
           title="Enter a website such as example.com or https://example.com"
         />
-        <button type="submit">List your product</button>
+        <Button variant="ghost" size={null} type="submit">
+          List your product
+        </Button>
       </form>
       {browseLink}
     </header>

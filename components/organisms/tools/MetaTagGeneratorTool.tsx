@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/atoms/checkbox"
 import { useMemo, useState } from "react"
 
 import { Input } from "@/components/atoms/input"
@@ -10,19 +11,18 @@ import {
   CopyableCode,
   ToolField,
   ToolMetric,
+  ToolInputPanel,
   ToolPanel,
   ToolStatusBadge,
   ToolWorkspaceGrid,
 } from "./ToolWorkspaceUi"
 
 export function MetaTagGeneratorTool() {
-  const [title, setTitle] = useState("Shipyard — Discover outstanding products")
-  const [description, setDescription] = useState(
-    "Discover useful SaaS, AI, developer, and productivity products, then launch your own product to an audience looking for what is new.",
-  )
-  const [canonical, setCanonical] = useState("https://shipyardhq.dev/")
-  const [author, setAuthor] = useState("Shipyard")
-  const [language, setLanguage] = useState("en")
+  const [title, setTitle] = useState("")
+  const [description, setDescription] = useState("")
+  const [canonical, setCanonical] = useState("")
+  const [author, setAuthor] = useState("")
+  const [language, setLanguage] = useState("")
   const [index, setIndex] = useState(true)
   const [follow, setFollow] = useState(true)
 
@@ -66,9 +66,7 @@ export function MetaTagGeneratorTool() {
 
   return (
     <ToolWorkspaceGrid>
-      <ToolPanel
-        id="meta-inputs"
-        title="Page metadata"
+      <ToolInputPanel
         action={
           <ToolStatusBadge tone={!index ? "warning" : "good"}>
             {index ? "Indexable" : "Noindex enabled"}
@@ -83,6 +81,7 @@ export function MetaTagGeneratorTool() {
           >
             <Input
               id="meta-title"
+              placeholder="Studio Calendar — Online booking for tutors"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               className="h-10 border-slate-300 bg-white"
@@ -96,6 +95,7 @@ export function MetaTagGeneratorTool() {
           >
             <Textarea
               id="meta-description"
+              placeholder="Describe who the product serves and what they can do with it."
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               className="min-h-28 border-slate-300 bg-white"
@@ -113,6 +113,7 @@ export function MetaTagGeneratorTool() {
           >
             <Input
               id="meta-canonical"
+              placeholder="https://example.com/product"
               type="url"
               value={canonical}
               onChange={(event) => setCanonical(event.target.value)}
@@ -124,6 +125,7 @@ export function MetaTagGeneratorTool() {
             <ToolField htmlFor="meta-author" label="Author" hint="Optional">
               <Input
                 id="meta-author"
+                placeholder="Your name or organization"
                 value={author}
                 onChange={(event) => setAuthor(event.target.value)}
                 className="h-10 border-slate-300 bg-white"
@@ -146,49 +148,59 @@ export function MetaTagGeneratorTool() {
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm font-medium">
               Allow indexing
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={index}
-                onChange={(event) => setIndex(event.target.checked)}
-                className="size-4 accent-[#0051d5]"
+                onCheckedChange={(checked) => setIndex(checked === true)}
+                className="size-4"
               />
             </label>
             <label className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm font-medium">
               Allow link following
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={follow}
-                onChange={(event) => setFollow(event.target.checked)}
-                className="size-4 accent-[#0051d5]"
+                onCheckedChange={(checked) => setFollow(checked === true)}
+                className="size-4"
               />
             </label>
           </div>
         </div>
-      </ToolPanel>
-      <div className="space-y-6">
-        <ToolPanel id="meta-summary" title="Metadata checks">
-          <div className="grid grid-cols-3 gap-3">
-            <ToolMetric
-              label="Title"
-              value={title.length}
-              detail="30–60 is a useful review range"
-            />
-            <ToolMetric
-              label="Description"
-              value={description.length}
-              detail="120–160 is a useful review range"
-            />
-            <ToolMetric
-              label="Robots"
-              value={index ? "index" : "noindex"}
-              detail={follow ? "Links may be followed" : "nofollow is enabled"}
-            />
-          </div>
-        </ToolPanel>
-        <ToolPanel id="meta-output" title="Generated HTML">
-          <CopyableCode code={output} label="Meta tags" />
-        </ToolPanel>
-      </div>
+      </ToolInputPanel>
+      {Boolean(
+        title.trim() ||
+        description.trim() ||
+        canonical.trim() ||
+        author.trim() ||
+        language.trim() ||
+        !index ||
+        !follow,
+      ) && (
+        <div className="space-y-6">
+          <ToolPanel id="meta-summary" title="Metadata checks">
+            <div className="tool-metrics">
+              <ToolMetric
+                label="Title"
+                value={title.length}
+                detail="30–60 is a useful review range"
+              />
+              <ToolMetric
+                label="Description"
+                value={description.length}
+                detail="120–160 is a useful review range"
+              />
+              <ToolMetric
+                label="Robots"
+                value={index ? "index" : "noindex"}
+                detail={
+                  follow ? "Links may be followed" : "nofollow is enabled"
+                }
+              />
+            </div>
+          </ToolPanel>
+          <ToolPanel id="meta-output" title="Generated HTML">
+            <CopyableCode code={output} label="Meta tags" />
+          </ToolPanel>
+        </div>
+      )}
     </ToolWorkspaceGrid>
   )
 }

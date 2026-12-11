@@ -1,0 +1,230 @@
+.vitals-report {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.vitals-assessment {
+  border: 1px solid var(--tool-line);
+  border-radius: 1rem;
+  overflow: hidden;
+  background: white;
+}
+.vitals-assessment header {
+  padding: clamp(1.1rem, 3vw, 1.65rem);
+  background: #eef4ef;
+}
+.vitals-context,
+.vitals-legend,
+.vitals-field > p {
+  color: var(--tool-muted);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+.vitals-context span {
+  margin-inline: 0.2rem;
+}
+.vitals-title {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0.45rem 0;
+}
+.vitals-title h3 {
+  font-size: clamp(1.25rem, 2.5vw, 1.65rem);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.vitals-assessment header > p {
+  max-width: 70ch;
+  line-height: 1.5;
+}
+.vitals-report [data-rating] {
+  --tone: #53656a;
+  --wash: #eef1f1;
+}
+.vitals-report :is([data-rating="Good"], [data-rating="Passed"]) {
+  --tone: #206346;
+  --wash: #e3f2e7;
+}
+.vitals-report [data-rating="Needs improvement"] {
+  --tone: #87520a;
+  --wash: #fff0d5;
+}
+.vitals-report :is([data-rating="Poor"], [data-rating="Failed"]) {
+  --tone: #a3342c;
+  --wash: #fbe8e4;
+}
+.vitals-status {
+  display: inline-block;
+  width: fit-content;
+  border-radius: 0.35rem;
+  padding: 0.12rem 0.45rem;
+  color: var(--tone);
+  background: var(--wash);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+.vitals-field {
+  padding: clamp(1.1rem, 3vw, 1.65rem);
+}
+.vitals-field-grid,
+.vitals-scores {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+.vitals-field-grid > div {
+  border-top: 2px solid #d5e0da;
+  padding-top: 0.6rem;
+}
+.vitals-field-grid h4,
+.vitals-scores h4 {
+  font-weight: 650;
+}
+.vitals-field-grid abbr {
+  color: var(--tool-muted);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+.vitals-field-grid strong {
+  display: block;
+  font-size: 1.65rem;
+  font-variant-numeric: tabular-nums;
+}
+.vitals-field-grid p,
+.vitals-actions p {
+  margin: 0.45rem 0 0.15rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.vitals-report small {
+  color: var(--tool-muted);
+  font-size: 0.8rem;
+}
+.vitals-ranges {
+  margin-top: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.vitals-distribution {
+  display: flex;
+  height: 0.45rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  margin: 0.25rem 0 0.65rem;
+}
+.vitals-distribution span {
+  flex-basis: 0;
+  background-color: var(--tone);
+}
+.vitals-ranges li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding-block: 0.18rem;
+  font-size: 0.8rem;
+}
+.vitals-ranges li span:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background-color: var(--tone);
+  margin-right: 0.4rem;
+}
+.vitals-ranges li span:nth-child(3) {
+  min-width: 3ch;
+  text-align: end;
+  font-weight: 650;
+}
+.vitals-reference summary {
+  color: var(--tool-accent);
+  font-weight: 600;
+}
+.vitals-scores {
+  margin: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.vitals-scores > div {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.3rem;
+  text-align: center;
+}
+.vitals-ring {
+  display: grid;
+  place-items: center;
+  width: 4.2rem;
+  aspect-ratio: 1;
+  background: conic-gradient(var(--tone) var(--score), var(--wash) 0);
+  border-radius: 50%;
+}
+.vitals-ring strong {
+  display: grid;
+  place-items: center;
+  width: calc(100% - 8px);
+  aspect-ratio: 1;
+  background: white;
+  color: var(--tone);
+  border-radius: 50%;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.45rem;
+}
+.vitals-legend {
+  text-align: center;
+  border-top: 1px solid var(--tool-line);
+  padding-top: 0.85rem;
+  margin-top: 1rem;
+}
+.vitals-actions li + li,
+.vitals-diagnostics > div + div {
+  border-top: 1px solid var(--tool-line);
+  margin-top: 0.8rem;
+  padding-top: 0.8rem;
+}
+.vitals-actions small,
+.vitals-diagnostics small {
+  display: block;
+}
+.vitals-diagnostics > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.vitals-diagnostics dd {
+  display: grid;
+  justify-items: end;
+  gap: 0.15rem;
+  flex-shrink: 0;
+}
+@media (max-width: 620px) {
+  .vitals-scores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vitals-field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.vitals-elements {
+  margin-top: 0.55rem;
+  font-size: 0.85rem;
+}
+.vitals-elements summary {
+  width: fit-content;
+  color: var(--tool-accent);
+  font-weight: 600;
+}
+.vitals-elements code {
+  display: block;
+  margin-top: 0.35rem;
+  padding: 0.45rem 0.65rem;
+  background: #f3f7f4;
+  border-radius: 0.35rem;
+  overflow-wrap: anywhere;
+}

@@ -1,3 +1,5 @@
+import { Input } from "@/components/atoms/input"
+import { Button } from "@/components/atoms/button"
 import { X } from "lucide-react"
 import { EditionCategoryNav } from "../../DiscoverySidebar"
 import { getCategoryDirectoryEntries } from "@/lib/server/catalog"
@@ -99,7 +101,7 @@ export async function UsersIndexPageContent({
               )}
               <label htmlFor="maker-name">Filter by name</label>
               <div className="makers-search">
-                <input
+                <Input
                   id="maker-name"
                   type="search"
                   name="q"
@@ -107,7 +109,9 @@ export async function UsersIndexPageContent({
                   defaultValue={query}
                   maxLength={80}
                 />
-                <button type="submit">Apply</button>
+                <Button variant="ghost" size={null} type="submit">
+                  Apply
+                </Button>
               </div>
               {query && (
                 <Link href={directoryPath(USERS_PATH, { category })}>

@@ -85,6 +85,7 @@ describe("Standard Carbon embed", () => {
   })
 
   it.each([
+    "/tools/image-format-converter",
     "/guides/product-launch-checklist",
     "/member/overview",
     "/member/products/shipyard-hq",
@@ -199,13 +200,13 @@ describe("Standard Carbon embed", () => {
     expect(document.documentElement.dataset.adDocumentPath).toBeUndefined()
   })
 
-  it("rejects tools and stale discovery paths", async () => {
-    for (const path of ["/tools", "/tools/seo-audit"]) {
+  it("rejects the tools index, unknown tools and stale discovery paths", async () => {
+    for (const path of ["/tools", "/tools/unknown"]) {
       history.replaceState(null, "", path)
       await render(<CarbonAd pathname={path} />)
       expect(container.innerHTML).toBe("")
     }
-    history.replaceState(null, "", "/tools/seo-audit")
+    history.replaceState(null, "", "/tools")
     await render()
     expect(container.querySelector("script")).toBeNull()
     expect(document.documentElement.dataset.carbonAdRequested).toBeUndefined()

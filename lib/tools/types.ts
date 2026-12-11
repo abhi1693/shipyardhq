@@ -1,3 +1,39 @@
+export const IMAGE_TOOL_SLUGS = [
+  "image-format-converter",
+  "image-cropper",
+  "web-image-optimizer",
+  "landing-image-resizer",
+  "open-graph-image-maker",
+  "favicon-png-generator",
+] as const
+
+export const SOURCE_TOOL_SLUGS = [
+  "markdown-to-html",
+  "html-entity-converter",
+  "invisible-character-checker",
+  "search-console-csv-analyzer",
+  "sitemap-diff",
+  "redirect-map-checker",
+  "tracking-url-cleaner",
+  "url-inspector",
+  "url-component-encoder",
+  "canonical-tag-generator",
+  "link-extractor",
+  "heading-outline-checker",
+  "image-alt-text-checker",
+  "html-to-text",
+  "keyword-list-cleaner",
+  "markdown-link-extractor",
+  "markdown-table-of-contents",
+  "json-ld-inspector",
+  "xml-sitemap-checker",
+  "organic-ctr-calculator",
+  "landing-page-conversion-rate",
+  "responsive-srcset-generator",
+  "social-meta-inspector",
+  "hreflang-checker",
+] as const
+
 export const FREE_TOOL_SLUGS = [
   "serp-preview-meta-tag-generator",
   "open-graph-social-preview-generator",
@@ -22,6 +58,10 @@ export const FREE_TOOL_SLUGS = [
   "word-counter",
   "utm-builder",
   "seo-audit-checklist",
+  "launch-url-qr-code",
+  "color-contrast-checker",
+  ...IMAGE_TOOL_SLUGS,
+  ...SOURCE_TOOL_SLUGS,
 ] as const
 
 export type FreeToolSlug = (typeof FREE_TOOL_SLUGS)[number]

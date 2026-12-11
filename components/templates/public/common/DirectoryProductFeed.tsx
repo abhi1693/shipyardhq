@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/atoms/button"
 import { useRef, useState } from "react"
 import { getCategoryProductsPage } from "@/actions/public/categories/server-actions"
 import { BrowseProductRow } from "@/components/templates/public/browse/BrowseProductRows"
@@ -71,13 +72,15 @@ export function DirectoryProductFeed({
           {status === "error" && (
             <p role="alert">Couldn’t load more products. Please try again.</p>
           )}
-          <button
+          <Button
+            variant="ghost"
+            size={null}
             type="button"
             disabled={status === "loading"}
             onClick={loadMore}
           >
             {status === "loading" ? "Loading…" : "Load more"}
-          </button>
+          </Button>
         </div>
       )}
     </>

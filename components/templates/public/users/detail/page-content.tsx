@@ -1,3 +1,4 @@
+import { Disclosure } from "@/components/atoms/disclosure"
 import {
   directoryPageNumber,
   directoryPath,
@@ -89,10 +90,11 @@ export async function UserProfilePageContent({
               <h2>Launch categories</h2>
               <ul>{categories.slice(0, 4).map(categoryRow)}</ul>
               {categories.length > 4 && (
-                <details>
-                  <summary>{categories.length - 4} more categories</summary>
+                <Disclosure
+                  summary={<>{categories.length - 4} more categories</>}
+                >
                   <ul>{categories.slice(4).map(categoryRow)}</ul>
-                </details>
+                </Disclosure>
               )}
             </section>
           )}

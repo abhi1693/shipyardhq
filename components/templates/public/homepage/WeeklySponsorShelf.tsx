@@ -1,3 +1,4 @@
+import { Disclosure } from "@/components/atoms/disclosure"
 import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import Link from "next/link"
 import { Plus } from "lucide-react"
@@ -150,16 +151,20 @@ export function WeeklySponsorOverflow({ sponsors }: { sponsors: Sponsor[] }) {
   if (!extraPartners.length) return null
 
   return (
-    <details className="edition-more-partners">
-      <summary>
-        {extraPartners.length} more{" "}
-        {extraPartners.length === 1 ? "partner" : "partners"}
-      </summary>
+    <Disclosure
+      className="edition-more-partners"
+      summary={
+        <>
+          {extraPartners.length} more{" "}
+          {extraPartners.length === 1 ? "partner" : "partners"}
+        </>
+      }
+    >
       <div className="edition-sponsor-grid">
         {extraPartners.map((p) => (
           <SponsorCard key={p.slug} product={p} />
         ))}
       </div>
-    </details>
+    </Disclosure>
   )
 }

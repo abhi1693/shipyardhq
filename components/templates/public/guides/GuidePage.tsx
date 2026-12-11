@@ -1,3 +1,5 @@
+import { Radio } from "@/components/atoms/radio"
+import { Disclosure } from "@/components/atoms/disclosure"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
 import type { ReactNode } from "react"
 import Image from "next/image"
@@ -117,10 +119,12 @@ export function GuidePage({
                 <h2>In this guide</h2>
                 {contents}
               </div>
-              <details className="guide-contents-mobile">
-                <summary>In this guide</summary>
+              <Disclosure
+                className="guide-contents-mobile"
+                summary="In this guide"
+              >
                 {contents}
-              </details>
+              </Disclosure>
             </nav>
             <div className="guide-carbon" data-public-ad-slot>
               <CarbonAd pathname={path} />
@@ -131,8 +135,7 @@ export function GuidePage({
           <fieldset className="guide-reading-mode">
             <legend className="sr-only">Reading length</legend>
             <label>
-              <input
-                type="radio"
+              <Radio
                 name={`reading-length-${guide.slug}`}
                 value="quick"
                 defaultChecked
@@ -140,11 +143,7 @@ export function GuidePage({
               <span>Quick read · {guide.quickReadingMinutes} min</span>
             </label>
             <label>
-              <input
-                type="radio"
-                name={`reading-length-${guide.slug}`}
-                value="full"
-              />
+              <Radio name={`reading-length-${guide.slug}`} value="full" />
               <span>Full guide · {guide.readingMinutes} min</span>
             </label>
           </fieldset>
@@ -180,8 +179,10 @@ export function GuidePage({
           ))}
           {guide.sources?.length ? (
             <section id="sources" tabIndex={-1}>
-              <details className="guide-references">
-                <summary>Sources and evidence ({guide.sources.length})</summary>
+              <Disclosure
+                className="guide-references"
+                summary={<>Sources and evidence ({guide.sources.length})</>}
+              >
                 <ul className="guide-sources">
                   {guide.sources.map((source) => (
                     <li key={source.url}>
@@ -190,17 +191,20 @@ export function GuidePage({
                     </li>
                   ))}
                 </ul>
-              </details>
+              </Disclosure>
             </section>
           ) : null}
           {guide.faqs.length > 0 && (
             <section id="questions" tabIndex={-1}>
               <h2>Frequently asked questions</h2>
               {guide.faqs.map((item) => (
-                <details className="guide-question" key={item.question}>
-                  <summary>{item.question}</summary>
+                <Disclosure
+                  className="guide-question"
+                  key={item.question}
+                  summary={item.question}
+                >
                   <p>{item.answer}</p>
-                </details>
+                </Disclosure>
               ))}
             </section>
           )}

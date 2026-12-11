@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/atoms/button"
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { Filter } from "lucide-react"
 
@@ -54,7 +55,9 @@ export function BrowseFilterPanel({
         if (expanded && event.key === "Escape") closeFilters()
       }}
     >
-      <button
+      <Button
+        variant="ghost"
+        size={null}
         type="button"
         className="browse-control browse-mobile-toggle"
         ref={toggle}
@@ -66,7 +69,7 @@ export function BrowseFilterPanel({
         {activeCount > 0 && (
           <span className="browse-filter-count">{activeCount}</span>
         )}
-      </button>
+      </Button>
       <div
         id={optionsId}
         ref={options}

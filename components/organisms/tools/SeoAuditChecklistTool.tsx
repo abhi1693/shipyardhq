@@ -1,13 +1,16 @@
 "use client"
 
+import { Checkbox } from "@/components/atoms/checkbox"
 import { useEffect, useMemo, useState } from "react"
 import { RotateCcw } from "lucide-react"
 
 import { Button } from "@/components/atoms/button"
 
 import {
+  ToolSelect,
   DownloadTextButton,
   ToolMetric,
+  ToolInputPanel,
   ToolPanel,
   ToolStatusBadge,
 } from "./ToolWorkspaceUi"
@@ -153,10 +156,7 @@ export function SeoAuditChecklistTool() {
 
   return (
     <div className="space-y-6">
-      <ToolPanel
-        id="checklist-progress"
-        title="Audit progress"
-        description="Progress is stored only in this browser."
+      <ToolInputPanel
         action={
           <div className="flex gap-2">
             <Button
@@ -177,7 +177,7 @@ export function SeoAuditChecklistTool() {
           </div>
         }
       >
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="tool-metrics">
           <ToolMetric
             label="Complete"
             value={`${completed.size}/${ITEMS.length}`}
@@ -198,7 +198,7 @@ export function SeoAuditChecklistTool() {
             style={{ width: `${percentage}%` }}
           />
         </div>
-      </ToolPanel>
+      </ToolInputPanel>
       <ToolPanel
         id="checklist-items"
         title="50-point review"
@@ -215,7 +215,9 @@ export function SeoAuditChecklistTool() {
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-2">
             {(["All", ...CATEGORIES] as const).map((category) => (
-              <button
+              <Button
+                variant="ghost"
+                size={null}
                 key={category}
                 type="button"
                 onClick={() => setFilter(category)}
@@ -223,19 +225,20 @@ export function SeoAuditChecklistTool() {
                 className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${filter === category ? "border-[#0051d5] bg-blue-50 text-[#0051d5]" : "border-slate-200 text-slate-600"}`}
               >
                 {category}
-              </button>
+              </Button>
             ))}
           </div>
-          <select
-            aria-label="Completion filter"
+          <ToolSelect
+            label="Completion filter"
+            className="sm:w-auto"
             value={show}
-            onChange={(event) => setShow(event.target.value as typeof show)}
-            className="h-9 rounded-md border border-slate-300 bg-white px-3 text-sm"
-          >
-            <option value="all">All items</option>
-            <option value="remaining">Remaining</option>
-            <option value="complete">Complete</option>
-          </select>
+            onValueChange={(value) => setShow(value as typeof show)}
+            options={[
+              ["all", "All items"],
+              ["remaining", "Remaining"],
+              ["complete", "Complete"],
+            ]}
+          />
         </div>
         <div className="space-y-6">
           {CATEGORIES.map((category) => {
@@ -263,11 +266,10 @@ export function SeoAuditChecklistTool() {
                       key={item.id}
                       className="flex cursor-pointer items-start gap-3 bg-white p-4 hover:bg-slate-50"
                     >
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={completed.has(item.id)}
-                        onChange={() => toggle(item.id)}
-                        className="mt-0.5 size-4 shrink-0 accent-[#0051d5]"
+                        onCheckedChange={() => toggle(item.id)}
+                        className="mt-0.5 size-4 shrink-0"
                       />
                       <span
                         className={`text-sm leading-6 ${completed.has(item.id) ? "text-slate-500 line-through" : "text-slate-800"}`}

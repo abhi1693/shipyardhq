@@ -1,3 +1,8 @@
+import { toolPath } from "@/lib/routes"
+import { FREE_TOOL_SLUGS } from "@/lib/tools/types"
+
+const toolPaths = new Set(FREE_TOOL_SLUGS.map(toolPath))
+
 export function isCarbonTaxonomyPath(pathname: string) {
   const path = pathname.replace(/\/+$/, "") || "/"
   return (
@@ -19,6 +24,7 @@ export function isCarbonDiscoveryPath(pathname: string) {
   return (
     path === "/" ||
     path === "/browse" ||
+    toolPaths.has(path) ||
     /^\/guides\/[a-z0-9-]+$/.test(path) ||
     /^\/users(?:\/[^/]+)?$/.test(path) ||
     isCarbonTaxonomyPath(path) ||

@@ -1,14 +1,17 @@
 "use client"
 
+import { Checkbox } from "@/components/atoms/checkbox"
 import { useMemo, useState } from "react"
 
 import { Textarea } from "@/components/atoms/textarea"
 
 import {
+  ToolSelect,
   CopyableCode,
   DownloadTextButton,
   ToolField,
   ToolMetric,
+  ToolInputPanel,
   ToolPanel,
   ToolStatusBadge,
   ToolWorkspaceGrid,
@@ -39,9 +42,7 @@ function pathFrom(value: string) {
 }
 
 export function RedirectGeneratorTool() {
-  const [pairs, setPairs] = useState(
-    "/old-page, /new-page\nhttps://example.com/legacy, https://example.com/guides",
-  )
+  const [pairs, setPairs] = useState("")
   const [permanent, setPermanent] = useState(true)
   const [platform, setPlatform] = useState<Platform>("next")
   const rows = useMemo(() => parsePairs(pairs), [pairs])
@@ -92,19 +93,18 @@ export function RedirectGeneratorTool() {
 
   return (
     <ToolWorkspaceGrid>
-      <ToolPanel
-        id="redirect-input"
-        title="Redirect map"
-        description="Enter one source and destination per line, separated by a comma, tab, or =>."
-      >
+      <ToolInputPanel>
         <div className="space-y-5">
           <ToolField
             htmlFor="redirect-pairs"
             label="Source and destination pairs"
-            hint={`${valid.length} valid`}
+            hint={`One pair per line, separated by a comma, tab or => · ${valid.length} valid`}
           >
             <Textarea
               id="redirect-pairs"
+              placeholder={
+                "/old-page, /new-page\nhttps://example.com/legacy, https://example.com/guides"
+              }
               value={pairs}
               onChange={(event) => setPairs(event.target.value)}
               className="min-h-72 resize-y border-slate-300 bg-white font-mono text-xs leading-6"
@@ -113,77 +113,78 @@ export function RedirectGeneratorTool() {
           </ToolField>
           <div className="grid gap-4 sm:grid-cols-2">
             <ToolField htmlFor="redirect-platform" label="Platform">
-              <select
+              <ToolSelect
                 id="redirect-platform"
                 value={platform}
-                onChange={(event) =>
-                  setPlatform(event.target.value as Platform)
-                }
-                className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
-              >
-                <option value="next">Next.js</option>
-                <option value="vercel">Vercel</option>
-                <option value="apache">Apache</option>
-                <option value="nginx">Nginx</option>
-              </select>
+                onValueChange={(value) => setPlatform(value as Platform)}
+                options={[
+                  ["next", "Next.js"],
+                  ["vercel", "Vercel"],
+                  ["apache", "Apache"],
+                  ["nginx", "Nginx"],
+                ]}
+              />
             </ToolField>
             <label className="flex items-center justify-between self-end rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium">
               <span>{permanent ? "301 permanent" : "302 temporary"}</span>
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={permanent}
-                onChange={(event) => setPermanent(event.target.checked)}
-                className="size-4 accent-[#0051d5]"
+                onCheckedChange={(checked) => setPermanent(checked === true)}
+                className="size-4"
               />
             </label>
           </div>
         </div>
-      </ToolPanel>
-      <div className="space-y-6">
-        <ToolPanel
-          id="redirect-summary"
-          title="Validation summary"
-          action={
-            <ToolStatusBadge
-              tone={
-                duplicates || rows.length !== valid.length ? "warning" : "good"
-              }
-            >
-              {duplicates || rows.length !== valid.length
-                ? "Review map"
-                : "Ready"}
-            </ToolStatusBadge>
-          }
-        >
-          <div className="grid grid-cols-3 gap-3">
-            <ToolMetric label="Valid rules" value={valid.length} />
-            <ToolMetric label="Skipped" value={rows.length - valid.length} />
-            <ToolMetric label="Duplicate sources" value={duplicates} />
-          </div>
-        </ToolPanel>
-        <ToolPanel
-          id="redirect-output"
-          title={`${platform === "next" ? "Next.js" : platform[0].toUpperCase() + platform.slice(1)} configuration`}
-          action={
-            <DownloadTextButton
-              content={output}
-              filename={
-                platform === "apache"
-                  ? ".htaccess"
-                  : platform === "nginx"
-                    ? "redirects.conf"
-                    : "redirects.txt"
-              }
-              disabled={!valid.length}
+      </ToolInputPanel>
+      {Boolean(pairs.trim()) && (
+        <div className="space-y-6">
+          <ToolPanel
+            id="redirect-summary"
+            title="Validation summary"
+            action={
+              <ToolStatusBadge
+                tone={
+                  duplicates || rows.length !== valid.length
+                    ? "warning"
+                    : "good"
+                }
+              >
+                {duplicates || rows.length !== valid.length
+                  ? "Review map"
+                  : "Ready"}
+              </ToolStatusBadge>
+            }
+          >
+            <div className="tool-metrics">
+              <ToolMetric label="Valid rules" value={valid.length} />
+              <ToolMetric label="Skipped" value={rows.length - valid.length} />
+              <ToolMetric label="Duplicate sources" value={duplicates} />
+            </div>
+          </ToolPanel>
+          <ToolPanel
+            id="redirect-output"
+            title={`${platform === "next" ? "Next.js" : platform[0].toUpperCase() + platform.slice(1)} configuration`}
+            action={
+              <DownloadTextButton
+                content={output}
+                filename={
+                  platform === "apache"
+                    ? ".htaccess"
+                    : platform === "nginx"
+                      ? "redirects.conf"
+                      : "redirects.txt"
+                }
+                disabled={!valid.length}
+              />
+            }
+          >
+            <CopyableCode
+              code={output || "Add a valid redirect pair."}
+              label="Redirect rules"
             />
-          }
-        >
-          <CopyableCode
-            code={output || "Add a valid redirect pair."}
-            label="Redirect rules"
-          />
-        </ToolPanel>
-      </div>
+          </ToolPanel>
+        </div>
+      )}
     </ToolWorkspaceGrid>
   )
 }

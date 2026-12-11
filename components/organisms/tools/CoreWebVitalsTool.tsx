@@ -1,317 +1,211 @@
 "use client"
 
 import { useState } from "react"
-import {
-  AlertCircle,
-  Gauge,
-  LoaderCircle,
-  Monitor,
-  Smartphone,
-} from "lucide-react"
-
-import { Button } from "@/components/atoms/button"
+import dynamic from "next/dynamic"
+import type {
+  DeliveryReport,
+  PageSpeedReport,
+} from "@/lib/tools/page-speed-report"
 import { Input } from "@/components/atoms/input"
-import { cn } from "@/lib/utils"
-
+import { Checkbox } from "@/components/atoms/checkbox"
+import { Button } from "@/components/atoms/button"
+import { htmlSource, webAddress } from "@/lib/tools/local-source"
 import {
-  ToolEmptyState,
+  ToolSelect,
   ToolMetric,
+  ToolInputPanel,
   ToolPanel,
-  ToolStatusBadge,
 } from "./ToolWorkspaceUi"
 
-type Vital = { value: number; category: string } | null
-type PageSpeedResult = {
-  error?: string
-  url: string
-  strategy: "mobile" | "desktop"
-  fetchedAt: string
-  field: { overall: string | null; lcp: Vital; inp: Vital; cls: Vital }
-  lab: {
-    performance: number
-    accessibility: number
-    bestPractices: number
-    seo: number
-    lcpMs: number | null
-    cls: number | null
-    tbtMs: number | null
-    fcpMs: number | null
-    speedIndexMs: number | null
-  }
-  opportunities: Array<{
-    id: string
-    title: string
-    displayValue: string
-    savingsMs: number
-  }>
-}
+const WebVitalsReport = dynamic(() =>
+  import("./WebVitalsReport").then((module) => module.WebVitalsReport),
+)
 
-function scoreTone(score: number): "good" | "warning" | "danger" {
-  return score >= 90 ? "good" : score >= 50 ? "warning" : "danger"
-}
-function categoryTone(
-  category?: string | null,
-): "good" | "warning" | "danger" | "neutral" {
-  return category === "fast" || category === "good"
-    ? "good"
-    : category === "average" || category === "needs_improvement"
-      ? "warning"
-      : category
-        ? "danger"
-        : "neutral"
-}
-function milliseconds(value: number | null) {
-  return value === null
-    ? "N/A"
-    : value >= 1000
-      ? `${(value / 1000).toFixed(2)} s`
-      : `${Math.round(value)} ms`
-}
-
-function FieldVital({
-  label,
-  vital,
-  format = "ms",
-}: {
-  label: string
-  vital: Vital
-  format?: "ms" | "decimal"
-}) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-slate-900">{label}</p>
-        <ToolStatusBadge tone={categoryTone(vital?.category)}>
-          {vital?.category?.replaceAll("_", " ") ?? "No field data"}
-        </ToolStatusBadge>
-      </div>
-      <p className="mt-3 text-2xl font-bold tabular-nums text-slate-950">
-        {vital
-          ? format === "ms"
-            ? milliseconds(vital.value)
-            : vital.value.toFixed(3)
-          : "—"}
-      </p>
-    </div>
+function summarizeDelivery(page: DeliveryReport) {
+  const doc = htmlSource(page.html)
+  const scripts = Array.from(doc.querySelectorAll("script[src]")).filter(
+    (script) => {
+      const type = (script.getAttribute("type") || "").trim().toLowerCase()
+      return (
+        !script.hasAttribute("async") &&
+        !script.hasAttribute("defer") &&
+        !script.hasAttribute("nomodule") &&
+        [
+          "",
+          "text/javascript",
+          "application/javascript",
+          "text/ecmascript",
+          "application/ecmascript",
+        ].includes(type)
+      )
+    },
   )
+  return {
+    url: page.url,
+    durationMs: page.durationMs,
+    sizeBytes: page.sizeBytes,
+    scripts: scripts.length,
+    styles: doc.querySelectorAll('link[rel~="stylesheet" i][href]').length,
+  }
 }
-
 export function CoreWebVitalsTool() {
-  const [url, setUrl] = useState("https://shipyardhq.dev/")
-  const [strategy, setStrategy] = useState<"mobile" | "desktop">("mobile")
-  const [result, setResult] = useState<PageSpeedResult | null>(null)
+  const [data, setData] = useState<PageSpeedReport | null>(null)
+  const [delivery, setDelivery] = useState<
+    (ReturnType<typeof summarizeDelivery> & { agenticBrowsing: boolean }) | null
+  >(null)
   const [error, setError] = useState("")
-  const [loading, setLoading] = useState(false)
-  async function run() {
-    setLoading(true)
+  const [checking, setChecking] = useState(false)
+  const [url, setUrl] = useState("")
+  const [strategy, setStrategy] = useState("mobile")
+  const [agenticBrowsing, setAgenticBrowsing] = useState(false)
+  async function checkLive() {
     setError("")
-    setResult(null)
+    setData(null)
+    setDelivery(null)
+    setChecking(true)
     try {
-      const response = await fetch("/api/tools/page-speed", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url, strategy }),
-      })
-      const data = (await response.json()) as PageSpeedResult
+      const target = webAddress(url)
+      if (target.username || target.password)
+        throw new Error("Enter a public URL without credentials.")
+      const [response, validators] = await Promise.all([
+        fetch("/api/tools/page-speed", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url: target.href,
+            strategy,
+            report: true,
+            agenticBrowsing,
+          }),
+          signal: AbortSignal.timeout(175000),
+        }),
+        import("@/lib/tools/page-speed-report"),
+      ])
+      const report = await response.json()
       if (!response.ok)
-        throw new Error(data.error || "The performance test failed.")
-      setResult(data)
-    } catch (caught) {
+        throw new Error(report.error || "The PageSpeed check could not finish.")
+      if (report.delivery) {
+        setDelivery({
+          ...summarizeDelivery(validators.parseDeliveryReport(report.delivery)),
+          agenticBrowsing,
+        })
+        return
+      }
+      setData(validators.parsePageSpeedReport(report))
+    } catch (e) {
       setError(
-        caught instanceof Error
-          ? caught.message
-          : "The performance test failed.",
+        e instanceof Error
+          ? e.message
+          : "The PageSpeed report could not be read.",
       )
     } finally {
-      setLoading(false)
+      setChecking(false)
     }
   }
   return (
-    <div className="space-y-6">
-      <ToolPanel
-        id="vitals-input"
-        title="Run a PageSpeed test"
-        description="Tests use Google's PageSpeed Insights service and can take up to a minute."
-      >
+    <div className="space-y-5">
+      <ToolInputPanel>
         <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            void run()
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void checkLive()
           }}
-          className="space-y-4"
         >
-          <Input
-            aria-label="Page URL"
-            type="url"
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            className="h-11 border-slate-300 bg-white"
-            required
-          />
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
-              {(
-                [
-                  { value: "mobile", label: "Mobile", icon: Smartphone },
-                  { value: "desktop", label: "Desktop", icon: Monitor },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() => setStrategy(item.value)}
-                  aria-pressed={strategy === item.value}
-                  className={cn(
-                    "inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-semibold",
-                    strategy === item.value
-                      ? "bg-white text-[#0051d5] shadow-sm"
-                      : "text-slate-600",
-                  )}
-                >
-                  <item.icon className="size-4" aria-hidden />
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            <Button
-              type="submit"
-              disabled={loading}
-              className="bg-[#0051d5] text-white hover:bg-[#003f9f]"
-            >
-              {loading ? (
-                <LoaderCircle className="animate-spin" aria-hidden />
-              ) : (
-                <Gauge aria-hidden />
-              )}
-              {loading ? "Testing…" : "Check vitals"}
-            </Button>
+          <label className="min-w-0 flex-[1_1_16rem]">
+            Page URL
+            <Input
+              id="vitals-url"
+              name="url"
+              type="url"
+              value={url}
+              placeholder="https://example.com"
+              onChange={(e) => setUrl(e.target.value)}
+              required
+              disabled={checking}
+            />
+          </label>
+          <div className="min-w-32">
+            <label htmlFor="vitals-device">Device</label>
+            <ToolSelect
+              id="vitals-device"
+              value={strategy}
+              disabled={checking}
+              onValueChange={setStrategy}
+              options={[
+                ["mobile", "Mobile"],
+                ["desktop", "Desktop"],
+              ]}
+            />
           </div>
+          <Button type="submit" disabled={checking}>
+            {checking ? "Working…" : "Run PageSpeed"}
+          </Button>
+          <label className="flex w-full items-center gap-2 text-sm">
+            <Checkbox
+              checked={agenticBrowsing}
+              disabled={checking}
+              onCheckedChange={(value) => setAgenticBrowsing(value === true)}
+            />
+            Include Agentic Browsing checks
+          </label>
         </form>
-      </ToolPanel>
-      {error ? (
-        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+      </ToolInputPanel>
+      <span className="sr-only" role="status">
+        {checking
+          ? "Running PageSpeed."
+          : data || delivery
+            ? "Results ready."
+            : ""}
+      </span>
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
           {error}
-        </div>
-      ) : null}
-      {result ? (
-        <>
-          <ToolPanel
-            id="vitals-field"
-            title="Real-user field data"
-            description="75th-percentile Chrome user experience data for this URL when enough traffic exists."
-            action={
-              <ToolStatusBadge tone={categoryTone(result.field.overall)}>
-                {result.field.overall?.replaceAll("_", " ") ??
-                  "Insufficient field data"}
-              </ToolStatusBadge>
-            }
-          >
-            <div className="grid gap-3 sm:grid-cols-3">
-              <FieldVital label="LCP" vital={result.field.lcp} />
-              <FieldVital label="INP" vital={result.field.inp} />
-              <FieldVital
-                label="CLS"
-                vital={result.field.cls}
-                format="decimal"
-              />
-            </div>
-          </ToolPanel>
-          <ToolPanel
-            id="vitals-lab"
-            title={`Lighthouse lab report · ${result.strategy}`}
-            description="A controlled diagnostic run. It is not a substitute for real-user monitoring."
-          >
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <ToolMetric
-                label="Performance"
-                value={
-                  <ToolStatusBadge tone={scoreTone(result.lab.performance)}>
-                    {result.lab.performance}
-                  </ToolStatusBadge>
-                }
-              />
-              <ToolMetric
-                label="Accessibility"
-                value={
-                  <ToolStatusBadge tone={scoreTone(result.lab.accessibility)}>
-                    {result.lab.accessibility}
-                  </ToolStatusBadge>
-                }
-              />
-              <ToolMetric
-                label="Best practices"
-                value={
-                  <ToolStatusBadge tone={scoreTone(result.lab.bestPractices)}>
-                    {result.lab.bestPractices}
-                  </ToolStatusBadge>
-                }
-              />
-              <ToolMetric
-                label="SEO"
-                value={
-                  <ToolStatusBadge tone={scoreTone(result.lab.seo)}>
-                    {result.lab.seo}
-                  </ToolStatusBadge>
-                }
-              />
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-              <ToolMetric label="LCP" value={milliseconds(result.lab.lcpMs)} />
-              <ToolMetric label="FCP" value={milliseconds(result.lab.fcpMs)} />
-              <ToolMetric label="TBT" value={milliseconds(result.lab.tbtMs)} />
-              <ToolMetric
-                label="CLS"
-                value={result.lab.cls?.toFixed(3) ?? "N/A"}
-              />
-              <ToolMetric
-                label="Speed index"
-                value={milliseconds(result.lab.speedIndexMs)}
-              />
-            </div>
-          </ToolPanel>
-          <ToolPanel
-            id="vitals-opportunities"
-            title="Largest estimated opportunities"
-            description="Savings are Lighthouse estimates and may overlap."
-          >
-            {result.opportunities.length ? (
-              <ol className="divide-y divide-slate-200 rounded-xl border border-slate-200">
-                {result.opportunities.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-start justify-between gap-4 p-4"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-slate-950">
-                        {item.title}
-                      </p>
-                      {item.displayValue ? (
-                        <p className="mt-1 text-xs text-slate-500">
-                          {item.displayValue}
-                        </p>
-                      ) : null}
-                    </div>
-                    <ToolStatusBadge tone="warning">
-                      up to {milliseconds(item.savingsMs)}
-                    </ToolStatusBadge>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="text-sm text-slate-600">
-                No material time-saving opportunities were returned for this
-                run.
-              </p>
-            )}
-          </ToolPanel>
-        </>
-      ) : !error ? (
-        <ToolEmptyState
-          title="No test yet"
-          description="Choose a device strategy and run the test to separate real-user vitals from Lighthouse lab diagnostics."
-        />
-      ) : null}
+        </p>
+      )}
+      {delivery && (
+        <ToolPanel
+          id="vitals-delivery"
+          title="Core Web Vitals could not be assessed"
+          description={delivery.url}
+        >
+          <p className="mb-4 max-w-prose text-sm leading-6">
+            Only the HTML response could be measured. Run PageSpeed again to get
+            a performance score and check for real-user data.
+          </p>
+          {delivery.agenticBrowsing && (
+            <p className="mb-4 text-sm">
+              Agentic Browsing checks were unavailable for this run.
+            </p>
+          )}
+          <div className="tool-metrics">
+            <ToolMetric
+              label="HTML fetch time"
+              value={`${delivery.durationMs.toLocaleString()} ms`}
+              detail="Includes redirects and downloading the HTML"
+            />
+            <ToolMetric
+              label="HTML size"
+              value={`${(delivery.sizeBytes / 1024).toFixed(1)} KiB`}
+              detail="Decoded document"
+            />
+            <ToolMetric label="Linked stylesheets" value={delivery.styles} />
+            <ToolMetric
+              label="Synchronous scripts"
+              value={delivery.scripts}
+              detail="External classic scripts without async or defer"
+            />
+          </div>
+          {delivery.scripts > 0 && (
+            <p className="mt-4 text-sm leading-6">
+              Check which synchronous scripts need to run during parsing.
+              Deferring nonessential scripts can let the browser continue
+              building the page.
+            </p>
+          )}
+        </ToolPanel>
+      )}
+      {data && <WebVitalsReport report={data} />}
     </div>
   )
 }

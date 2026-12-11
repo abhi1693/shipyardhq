@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/atoms/button"
 import { useRef, useState } from "react"
 import {
   getProductFeedPage,
@@ -70,14 +71,16 @@ export function BrowseProductRowsClient({
           {status === "error" && (
             <p role="alert">Couldn’t load more products. Please try again.</p>
           )}
-          <button
+          <Button
+            variant="ghost"
+            size={null}
             type="button"
             className="browse-control"
             disabled={status === "loading"}
             onClick={loadMore}
           >
             {status === "loading" ? "Loading…" : "Load more"}
-          </button>
+          </Button>
         </div>
       )}
     </section>

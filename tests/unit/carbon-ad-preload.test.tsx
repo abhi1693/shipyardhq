@@ -9,6 +9,7 @@ import { CARBON_SERVING_ORIGIN } from "@/lib/ads/config"
 describe("Carbon loading hints in server HTML", () => {
   it.each([
     "/guides/product-launch-checklist",
+    "/tools/core-web-vitals-checker",
     "/member/overview",
     "/member/products/example",
   ])("prepares %s before hydration without executing an ad", (pathname) => {

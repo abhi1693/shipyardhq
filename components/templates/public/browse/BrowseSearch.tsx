@@ -1,5 +1,6 @@
 "use client"
 
+import { Input } from "@/components/atoms/input"
 import { useEffect, useRef } from "react"
 import { Search } from "lucide-react"
 import { trackDiscovery } from "@/lib/analytics/discoveryEvents"
@@ -61,7 +62,7 @@ export function BrowseSearch({
   return (
     <div className="browse-search">
       <Search size={18} aria-hidden />
-      <input
+      <Input
         ref={field}
         form={formId}
         name="q"

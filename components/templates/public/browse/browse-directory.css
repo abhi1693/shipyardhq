@@ -188,7 +188,6 @@
   cursor: pointer;
 }
 .browse-choice-list input {
-  appearance: auto;
   width: 15px;
   height: 15px;
   flex: none;
@@ -478,9 +477,8 @@
   gap: 7px;
   font-size: 0.85rem;
 }
-.browse-verified input {
-  appearance: auto;
-  accent-color: #235e55;
+.browse-verified [data-slot="checkbox"] {
+  flex: none;
 }
 
 [data-taxonomy-directory] .browse-search {

@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/atoms/button"
 import { useState } from "react"
 
 import { ResilientImage } from "@/components/atoms/resilient-image"
@@ -77,7 +78,9 @@ function GalleryThumbnailButton({
   onSelect: () => void
 }) {
   return (
-    <button
+    <Button
+      variant="ghost"
+      size={null}
       type="button"
       onClick={onSelect}
       className="profile-thumbnail"
@@ -99,6 +102,6 @@ function GalleryThumbnailButton({
           </span>
         }
       />
-    </button>
+    </Button>
   )
 }

@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/atoms/button"
 import { useState, type ReactNode } from "react"
 import clsx from "clsx"
 import { PricingCard } from "@/components/molecules/PricingCard"
@@ -100,7 +101,9 @@ export function PricingTable({
 
               const isActive = effectiveSelectedType === option.value
               return (
-                <button
+                <Button
+                  variant="ghost"
+                  size={null}
                   key={option.value}
                   type="button"
                   role="tab"
@@ -118,7 +121,7 @@ export function PricingTable({
                   )}
                 >
                   {option.label}
-                </button>
+                </Button>
               )
             })}
           </div>

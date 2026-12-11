@@ -1,3 +1,4 @@
+import { Disclosure } from "@/components/atoms/disclosure"
 import Link from "next/link"
 import { ArrowLeft, ArrowRight, BookOpen } from "lucide-react"
 import {
@@ -58,10 +59,9 @@ export function LeaderboardGuidePageContent() {
           <section className="ranking-panel">
             <h2>Frequently asked questions</h2>
             {LEADERBOARD_FAQ.map((item) => (
-              <details key={item.q}>
-                <summary>{item.q}</summary>
+              <Disclosure key={item.q} summary={item.q}>
                 <p>{item.a}</p>
-              </details>
+              </Disclosure>
             ))}
           </section>
         </article>

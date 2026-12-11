@@ -1,5 +1,8 @@
 "use client"
 
+import { Input } from "@/components/atoms/input"
+import { Checkbox } from "@/components/atoms/checkbox"
+import { Button } from "@/components/atoms/button"
 import Link from "next/link"
 import { useRef, useState, type ReactNode } from "react"
 import { Hash, Search } from "lucide-react"
@@ -72,7 +75,7 @@ export function DirectoryList({
     <>
       <label className={styles.search}>
         <Search size={18} aria-hidden />
-        <input
+        <Input
           ref={field}
           type="search"
           aria-label={`Search ${kind}`}
@@ -97,10 +100,9 @@ export function DirectoryList({
           </p>
           {!isTag && entries.length > 0 && (
             <label className={styles.filter}>
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={withProducts}
-                onChange={(event) => setWithProducts(event.target.checked)}
+                onCheckedChange={(checked) => setWithProducts(checked === true)}
               />
               With products
             </label>
@@ -129,20 +131,24 @@ export function DirectoryList({
         </ul>
         {paginate && visible.length > start + limit && (
           <div className={styles.more}>
-            <button
+            <Button
+              variant="ghost"
+              size={null}
               type="button"
               aria-controls={listId}
               onClick={() => setLimit(limit + pageSize)}
             >
               Load more {kind}
-            </button>
+            </Button>
           </div>
         )}
         {!visible.length && (
           <div className={styles.empty}>
             <h2>{entries.length ? `No matching ${kind}` : `No ${kind} yet`}</h2>
             {entries.length > 0 && (
-              <button
+              <Button
+                variant="ghost"
+                size={null}
                 type="button"
                 onClick={() => {
                   setQuery("")
@@ -151,7 +157,7 @@ export function DirectoryList({
                 }}
               >
                 Clear filters
-              </button>
+              </Button>
             )}
           </div>
         )}

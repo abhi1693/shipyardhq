@@ -1,5 +1,7 @@
 "use client"
 
+import { Input } from "@/components/atoms/input"
+import { Button } from "@/components/atoms/button"
 import { measureRegistration } from "@/lib/analytics/openaiPixel"
 import Link from "next/link"
 import { useClerk, useSignUp } from "@clerk/nextjs"
@@ -352,7 +354,9 @@ export default function AuthRegisterPanel({
           {!isVerifyingEmail && enabledOAuthStrategies.length ? (
             <div className="space-y-3">
               {enabledOAuthStrategies.map((strategy) => (
-                <button
+                <Button
+                  variant="ghost"
+                  size={null}
                   key={strategy}
                   type="button"
                   disabled={isBusy}
@@ -361,7 +365,7 @@ export default function AuthRegisterPanel({
                 >
                   <ProviderLogo strategy={strategy} />
                   Continue with {formatProviderName(strategy)}
-                </button>
+                </Button>
               ))}
             </div>
           ) : null}
@@ -383,7 +387,7 @@ export default function AuthRegisterPanel({
             <form className="space-y-5" onSubmit={handleVerificationSubmit}>
               <label className="block space-y-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#43474c]">
                 <span>Verification code</span>
-                <input
+                <Input
                   value={verificationCode}
                   onChange={(event) => setVerificationCode(event.target.value)}
                   inputMode="numeric"
@@ -398,7 +402,9 @@ export default function AuthRegisterPanel({
                 </p>
               ) : null}
 
-              <button
+              <Button
+                variant="ghost"
+                size={null}
                 type="submit"
                 disabled={isBusy}
                 className="flex h-12 w-full items-center justify-center rounded-lg bg-[#0b1c30] text-sm font-semibold text-white transition-all hover:bg-[#213145] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
@@ -406,22 +412,24 @@ export default function AuthRegisterPanel({
                 {pendingStrategy === "verify"
                   ? "Verifying..."
                   : "Complete Registration"}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size={null}
                 type="button"
                 disabled={isBusy}
                 onClick={handleResendCode}
                 className="w-full text-center text-sm font-semibold text-[#0051d5] transition-colors hover:text-[#003ea7] disabled:pointer-events-none disabled:opacity-60"
               >
                 {pendingStrategy === "resend" ? "Sending..." : "Resend code"}
-              </button>
+              </Button>
             </form>
           ) : (
             <form className="space-y-4" onSubmit={handleRegisterSubmit}>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block space-y-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#43474c]">
                   <span>First name</span>
-                  <input
+                  <Input
                     value={firstName}
                     onChange={(event) => setFirstName(event.target.value)}
                     required
@@ -431,7 +439,7 @@ export default function AuthRegisterPanel({
                 </label>
                 <label className="block space-y-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#43474c]">
                   <span>Last name</span>
-                  <input
+                  <Input
                     value={lastName}
                     onChange={(event) => setLastName(event.target.value)}
                     required
@@ -443,7 +451,7 @@ export default function AuthRegisterPanel({
 
               <label className="block space-y-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#43474c]">
                 <span>Email address</span>
-                <input
+                <Input
                   type="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
@@ -455,7 +463,7 @@ export default function AuthRegisterPanel({
 
               <label className="block space-y-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#43474c]">
                 <span>Password</span>
-                <input
+                <Input
                   type="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
@@ -474,7 +482,9 @@ export default function AuthRegisterPanel({
                 </p>
               ) : null}
 
-              <button
+              <Button
+                variant="ghost"
+                size={null}
                 type="submit"
                 disabled={isBusy}
                 className="flex h-12 w-full items-center justify-center rounded-lg bg-[#0b1c30] text-sm font-semibold text-white transition-all hover:bg-[#213145] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
@@ -482,7 +492,7 @@ export default function AuthRegisterPanel({
                 {pendingStrategy === "register"
                   ? "Creating account..."
                   : "Complete Registration"}
-              </button>
+              </Button>
             </form>
           )}
 

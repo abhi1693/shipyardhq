@@ -40,6 +40,9 @@ describe("ad network placement", () => {
   it.each([
     "/",
     "/browse",
+    "/tools/seo-audit",
+    "/tools/meta-tag-generator/",
+    "/tools/image-cropper",
     "/guides/product-launch-checklist",
     "/guides/submit-product-to-directories",
     "/guides/startup-backlinks-domain-rating",
@@ -88,8 +91,6 @@ describe("ad network placement", () => {
     "/legal/privacy-policy",
     "/pricing",
     "/tools",
-    "/tools/seo-audit",
-    "/tools/meta-tag-generator",
     "/tools/unknown",
     "/tools/seo-audit/results",
     "/platforms/web/other",

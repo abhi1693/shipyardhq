@@ -1,3 +1,4 @@
+import { Disclosure } from "@/components/atoms/disclosure"
 import { directoryPath } from "@/lib/directory-url"
 import { robotsForInventoryCount } from "@/lib/seo/indexing"
 import { getAlternativeSeoDescription } from "@/lib/seo/editorial-metadata"
@@ -259,10 +260,9 @@ async function AlternativeDetailPageContent({
         <section>
           <h2>Comparing {alternative.name} alternatives</h2>
           {comparisonFaqs.map((faq) => (
-            <details key={faq.question}>
-              <summary>{faq.question}</summary>
+            <Disclosure key={faq.question} summary={faq.question}>
               <p>{faq.answer}</p>
-            </details>
+            </Disclosure>
           ))}
         </section>
       }

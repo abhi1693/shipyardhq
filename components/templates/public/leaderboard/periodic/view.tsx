@@ -1,3 +1,4 @@
+import { Disclosure } from "@/components/atoms/disclosure"
 import { BrowseToolbar } from "@/components/templates/public/browse/BrowseToolbar"
 import { EditionCategoryNav } from "@/components/templates/public/DiscoverySidebar"
 import { getCategoryDirectoryEntries } from "@/lib/server/catalog"
@@ -140,16 +141,22 @@ function ArchiveDates({
           </nav>
         </>
       )}
-      <details className="ranking-month-picker" open={period === "month"}>
-        <summary>
-          <CalendarDays size={16} aria-hidden />
-          Months
-          <ChevronDown
-            className="ranking-month-chevron"
-            size={16}
-            aria-hidden
-          />
-        </summary>
+      <Disclosure
+        className="ranking-month-picker"
+        open={period === "month"}
+        showIndicator={false}
+        summary={
+          <>
+            <CalendarDays size={16} aria-hidden />
+            Months
+            <ChevronDown
+              className="ranking-month-chevron"
+              size={16}
+              aria-hidden
+            />
+          </>
+        }
+      >
         <nav className="ranking-months" aria-label="Archive months">
           {months.map((m) => {
             const last = new Date(
@@ -179,7 +186,7 @@ function ArchiveDates({
             )
           })}
         </nav>
-      </details>
+      </Disclosure>
     </section>
   )
 }

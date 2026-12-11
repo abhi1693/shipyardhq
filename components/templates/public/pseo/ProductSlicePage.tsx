@@ -1,3 +1,4 @@
+import { Disclosure } from "@/components/atoms/disclosure"
 import { directoryPath } from "@/lib/directory-url"
 import { PSEO_PRODUCT_SLICE_PAGE_SIZE } from "@/lib/pseo/product-slices"
 import Link from "next/link"
@@ -379,10 +380,9 @@ export function ProductSlicePage({
       <section>
         <h2>Frequently asked questions</h2>
         {visibleFaq.map((entry) => (
-          <details key={entry.question}>
-            <summary>{entry.question}</summary>
+          <Disclosure key={entry.question} summary={entry.question}>
             <p>{entry.answer}</p>
-          </details>
+          </Disclosure>
         ))}
       </section>
     </>

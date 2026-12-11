@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/atoms/checkbox"
 import { useEffect, useRef, useState } from "react"
 import { usePathname } from "next/navigation"
 import {
@@ -43,12 +44,11 @@ export function PixelPreference() {
   return (
     <div>
       <label>
-        <input
-          type="checkbox"
+        <Checkbox
           checked={enabled}
-          onChange={(event) => {
+          onCheckedChange={(checked) => {
             try {
-              setPixelConsent(event.target.checked)
+              setPixelConsent(checked === true)
               setError(false)
             } catch {
               setError(true)

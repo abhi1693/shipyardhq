@@ -65,6 +65,7 @@ blocked loads. Member placements keep their existing layout. The supplied
 | Taxonomy indexes, details and filtered directories | Shared right-margin unit outside the directory and sidebar; inline below the hero on narrower screens                |
 | `/products/[slug]`                                 | Shared right-margin unit outside product content and the sidebar; inline before product content on narrower screens  |
 | `/leaderboard` and daily, weekly, monthly archives | Shared right-margin unit outside rankings and the sidebar; inline before page content on narrower screens            |
+| Tool pages                                         | One responsive unit below Related tools in the tool sidebar.                                                         |
 | Guide articles                                     | Directly below the “In this guide” navigation on desktop and mobile.                                                 |
 | `/member/overview`                                 | One responsive unit directly below Launch Activity and above Partner Spotlight                                       |
 | `/member/products/[slug]`                          | One responsive unit directly below Public Listing Preview                                                            |
@@ -72,7 +73,7 @@ blocked loads. Member placements keep their existing layout. The supplied
 Carbon loading does not move sidebar content. Sidebar sponsors do not suppress the ad.
 Product feeds, date sections, Rising Stars, and paginated lists contain no
 Carbon placements. Sponsored product listings keep their existing links and
-tracking. Tools, public profiles, sign-in, onboarding, and the pricing sales page
+tracking. The tools index, public profiles, sign-in, onboarding, and the pricing sales page
 contain no Carbon placements. Member navigation sidebars and member product
 lists, creation, edit, analytics, upgrade, and delete pages contain no Carbon
 placements. Member units sit inside the authenticated page content; the overview

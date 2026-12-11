@@ -1,5 +1,6 @@
 "use client"
 
+import { Disclosure } from "@/components/atoms/disclosure"
 import Link from "next/link"
 import { Minus, Plus } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -197,12 +198,17 @@ function MakerCard({
         </div>
       )}
       {otherLaunches.length > 0 && (
-        <details className="maker-other-launches">
-          <summary>
-            More launches
-            <Plus size={14} aria-hidden="true" />
-            <Minus size={14} aria-hidden="true" />
-          </summary>
+        <Disclosure
+          className="maker-other-launches"
+          showIndicator={false}
+          summary={
+            <>
+              More launches
+              <Plus size={14} aria-hidden="true" />
+              <Minus size={14} aria-hidden="true" />
+            </>
+          }
+        >
           <ul aria-label={`More launches by ${name}`}>
             {otherLaunches.map((product) => (
               <li key={product.slug}>
@@ -210,7 +216,7 @@ function MakerCard({
               </li>
             ))}
           </ul>
-        </details>
+        </Disclosure>
       )}
     </article>
   )

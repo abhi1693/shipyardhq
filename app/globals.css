@@ -889,12 +889,12 @@ body {
   z-index: 11;
   inset: 12px 16px auto auto;
 }
-.site-search-dialog {
+[data-slot="top-layer-dialog"] {
   padding: 0;
   border: 0;
   overflow: visible;
 }
-.site-search-dialog::backdrop {
+[data-slot="top-layer-dialog"]::backdrop {
   background: transparent;
 }
 search-modal-snippet::part(browse-products) {
@@ -965,7 +965,14 @@ body:has([data-partner-spotlight]) chat-bubble-snippet {
     padding: 0;
     justify-content: center;
   }
-  .site-search-button span,
+  .site-search-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .site-search-button kbd {
     display: none;
   }

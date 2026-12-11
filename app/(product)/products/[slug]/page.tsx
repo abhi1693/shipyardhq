@@ -1,3 +1,4 @@
+import { Disclosure } from "@/components/atoms/disclosure"
 import { getProductSeoTitle } from "@/lib/seo/editorial-metadata"
 import { ProductProfileLayout } from "@/components/templates/public/products/detail/ProductProfileLayout"
 import { getCurrentWeeklyLead } from "@/lib/server/homepage/weekly-sponsors"
@@ -324,11 +325,17 @@ function ProductShareMenu({
   ]
 
   return (
-    <details className="group relative">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-[#0051d5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0051d5]/30">
-        <Share2 className="h-3.5 w-3.5" aria-hidden />
-        <span>Share</span>
-      </summary>
+    <Disclosure
+      className="group relative"
+      summaryClassName="inline-flex cursor-pointer list-none items-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-[#0051d5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0051d5]/30"
+      showIndicator={false}
+      summary={
+        <>
+          <Share2 className="h-3.5 w-3.5" aria-hidden />
+          <span>Share</span>
+        </>
+      }
+    >
       <div className="absolute left-0 top-full z-40 mt-2 w-44 overflow-hidden rounded-lg border border-border bg-white p-1 shadow-lg">
         {links.map(({ label, href, icon: Icon }) => (
           <a
@@ -343,7 +350,7 @@ function ProductShareMenu({
           </a>
         ))}
       </div>
-    </details>
+    </Disclosure>
   )
 }
 
@@ -984,8 +991,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             </section>
           )}
           {!!internalLinkGroups.length && (
-            <details className="profile-research">
-              <summary>Explore related categories and launches</summary>
+            <Disclosure
+              className="profile-research"
+              summary="Explore related categories and launches"
+            >
               <nav aria-label={`Research paths related to ${product.name}`}>
                 {internalLinkGroups.map((group) => (
                   <section key={group.title}>
@@ -1014,7 +1023,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                   </section>
                 )}
               </nav>
-            </details>
+            </Disclosure>
           )}
         </article>
         <aside className="profile-side" data-product-sidebar>

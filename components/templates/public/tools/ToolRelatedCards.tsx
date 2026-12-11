@@ -1,4 +1,6 @@
-import { ToolCard } from "@/components/templates/public/tools/ToolCard"
+import { ToolLink } from "./ToolLink"
+import { ToolIcon } from "./ToolIcon"
+import { toolPath } from "@/lib/routes"
 import type { FreeToolDefinition } from "@/lib/tools/types"
 
 export function ToolRelatedCards({
@@ -7,23 +9,19 @@ export function ToolRelatedCards({
   tools: readonly FreeToolDefinition[]
 }) {
   if (!tools.length) return null
-
   return (
-    <section aria-labelledby="related-tools-heading">
-      <div className="mb-5">
-        <p className="text-sm font-semibold text-[#0051d5]">Keep improving</p>
-        <h2
-          id="related-tools-heading"
-          className="mt-1 text-balance text-2xl font-bold text-[#0b1c30]"
-        >
-          Related free SEO tools
-        </h2>
-      </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <nav className="tool-related" aria-labelledby="related-tools-heading">
+      <h2 id="related-tools-heading">Related tools</h2>
+      <ul>
         {tools.map((tool) => (
-          <ToolCard key={tool.slug} tool={tool} compact />
+          <li key={tool.slug}>
+            <ToolLink href={toolPath(tool.slug)}>
+              <ToolIcon name={tool.icon} />
+              {tool.shortName}
+            </ToolLink>
+          </li>
         ))}
-      </div>
-    </section>
+      </ul>
+    </nav>
   )
 }
