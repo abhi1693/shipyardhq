@@ -795,7 +795,10 @@ export async function getSiteAnalyticsSnapshotFromCloudflare(args?: {
     newUsers: 0,
     engagementRate: 0,
     pagesPerSession: totalVisits > 0 ? totalViews / totalVisits : 0,
-    timeseries,
+    timeseries: timeseries.map((point) => ({
+      ...point,
+      sessions: point.uniqueVisitors,
+    })),
     browsers: topDimension(browserGroups, "userAgentBrowser").map((entry) => ({
       browser: entry.label,
       visitors: entry.pageViews,

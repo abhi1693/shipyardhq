@@ -20,6 +20,7 @@ import { seedAlternatives } from "./seed.alternatives"
 import { seedCategories } from "./seed.categories"
 import { seedPlanFeatures } from "./seed.plan-features"
 import { seedPlans } from "./seed.plans"
+import { seedDevSiteBreakdowns } from "./seed.site-analytics"
 
 const prismaPromise = import("@/lib/prisma").then(
   (module) => module.default as PrismaClient,
@@ -1102,18 +1103,6 @@ async function seedTraffic(
     prisma.siteTrafficDaily.deleteMany({
       where: { date: { gte: windowStart, lte: windowEnd } },
     }),
-    prisma.siteTrafficBrowserDaily.deleteMany({
-      where: { date: { gte: windowStart, lte: windowEnd } },
-    }),
-    prisma.siteTrafficOperatingSystemDaily.deleteMany({
-      where: { date: { gte: windowStart, lte: windowEnd } },
-    }),
-    prisma.siteTrafficDeviceDaily.deleteMany({
-      where: { date: { gte: windowStart, lte: windowEnd } },
-    }),
-    prisma.siteTrafficCountryDaily.deleteMany({
-      where: { date: { gte: windowStart, lte: windowEnd } },
-    }),
     prisma.siteTrafficRegionDaily.deleteMany({
       where: { date: { gte: windowStart, lte: windowEnd } },
     }),
@@ -1347,74 +1336,9 @@ async function seedTraffic(
   )
 
   await prisma.siteTrafficDaily.createMany({ data: siteDaily })
+  await seedDevSiteBreakdowns(prisma, siteDaily)
 
   await Promise.all([
-    prisma.siteTrafficBrowserDaily.createMany({
-      data: siteDaily.flatMap((row) => [
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          browser: "Chrome",
-          visitors: Math.round(row.uniqueVisitors * 0.59),
-        },
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          browser: "Safari",
-          visitors: Math.round(row.uniqueVisitors * 0.26),
-        },
-      ]),
-    }),
-    prisma.siteTrafficOperatingSystemDaily.createMany({
-      data: siteDaily.flatMap((row) => [
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          operatingSystem: "macOS",
-          visitors: Math.round(row.uniqueVisitors * 0.41),
-        },
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          operatingSystem: "Windows",
-          visitors: Math.round(row.uniqueVisitors * 0.34),
-        },
-      ]),
-    }),
-    prisma.siteTrafficDeviceDaily.createMany({
-      data: siteDaily.flatMap((row) => [
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          deviceCategory: "desktop",
-          visitors: Math.round(row.uniqueVisitors * 0.64),
-        },
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          deviceCategory: "mobile",
-          visitors: Math.round(row.uniqueVisitors * 0.31),
-        },
-      ]),
-    }),
-    prisma.siteTrafficCountryDaily.createMany({
-      data: siteDaily.flatMap((row) => [
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          country: "United States",
-          countryCode: "US",
-          visitors: Math.round(row.uniqueVisitors * 0.43),
-        },
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          country: "India",
-          countryCode: "IN",
-          visitors: Math.round(row.uniqueVisitors * 0.24),
-        },
-      ]),
-    }),
     prisma.siteTrafficRegionDaily.createMany({
       data: siteDaily.flatMap((row) => [
         {

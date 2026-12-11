@@ -88,7 +88,7 @@ function cacheKeyForSiteSnapshot(args?: {
   const range = args?.dateRange ?? defaultSiteDateRange()
   const topProductLimit = Math.max(1, args?.topProductLimit ?? 6)
   return buildCacheKey(
-    "analytics:cache:site-snapshot:v10",
+    "analytics:cache:site-snapshot:v11",
     `${ANALYTICS_REPORTING_WINDOW_DAYS}d`,
     range.startDate,
     range.endDate,
