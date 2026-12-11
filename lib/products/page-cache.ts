@@ -53,7 +53,6 @@ type SimilarProduct = {
   name: string
   logo: string
   tagline: string
-  analytics?: { upvotes: number }
   category?: { name: string | null; slug: string | null }
 }
 
@@ -70,9 +69,6 @@ function mapCategoryProducts(products: CategoryProduct[]): SimilarProduct[] {
     name: item.name,
     logo: item.logo ?? "",
     tagline: item.tagline ?? "",
-    analytics: item.analytics
-      ? { upvotes: item.analytics.upvotes ?? 0 }
-      : undefined,
     category: item.category ?? undefined,
   }))
 }

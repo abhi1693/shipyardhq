@@ -13,29 +13,12 @@ import {
   buildCatalogQueryCacheKey,
   cacheCatalogQuery,
 } from "@/lib/server/catalog-query-cache"
-import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
 import {
   buildActivePlacementPlanFilter,
   getPartnerSpotlightPlanIds,
   PARTNER_SPOTLIGHT_FEATURE_KEY,
   type PartnerSpotlightFeature,
 } from "@/lib/products/priority-plans"
-
-async function withFeaturedProductScores<T extends { product: { id: string } }>(
-  entries: T[],
-) {
-  const scoreMap = await getCurrentScoreMap(
-    entries.map((entry: T) => entry.product.id),
-  )
-
-  return entries.map((entry: T) => ({
-    ...entry,
-    product: {
-      ...entry.product,
-      scoreCount: scoreMap.get(entry.product.id),
-    },
-  }))
-}
 
 export async function getProducts(
   badge: string,
@@ -56,9 +39,7 @@ export async function getProducts(
     orderBy: { createdAt: "asc" },
   })
 
-  return (await withFeaturedProductScores(
-    entries,
-  )) as unknown as FeaturedProduct[]
+  return entries as unknown as FeaturedProduct[]
 }
 
 export async function getTrendingProducts(limit = 12) {
@@ -95,9 +76,7 @@ export async function getTrendingProducts(limit = 12) {
     select: featuredProductSelect,
   })
 
-  return (await withFeaturedProductScores(
-    trending,
-  )) as unknown as Prisma.ProductBadgeGetPayload<{
+  return trending as unknown as Prisma.ProductBadgeGetPayload<{
     select: typeof featuredProductSelect
   }>[]
 }
@@ -173,9 +152,7 @@ export async function getFeaturedByCategorySlug(
     take: limit,
   })
 
-  return (await withFeaturedProductScores(
-    entries,
-  )) as unknown as FeaturedProduct[]
+  return entries as unknown as FeaturedProduct[]
 }
 
 // Get published products whose assigned plan includes Partner Spotlight.

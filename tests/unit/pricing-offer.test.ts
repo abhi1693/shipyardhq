@@ -295,7 +295,7 @@ describe("pricing offer packaging", () => {
       "Public Shipyard product page",
       "Direct website link with aggregate click tracking",
       "Included in Shipyard’s product sitemap",
-      "Views, visits, traffic trends & upvotes in your dashboard",
+      "Views, visits & traffic trends in your dashboard",
     ]
     const standardHomepage = "Standard card in the homepage launch feed"
     const standardDirectory =
@@ -336,9 +336,7 @@ describe("pricing offer packaging", () => {
       featureKeys: ["analytics.advanced", "priorityPlacement"],
     })
     const labels = getPricingPlanBenefits(plan).map((item) => item.label)
-    expect(labels).toContain(
-      "Views, visits, traffic trends & upvotes in your dashboard",
-    )
+    expect(labels).toContain("Views, visits & traffic trends in your dashboard")
     expect(labels).toContain("Sponsored card in the homepage launch feed")
     expect(labels).not.toContain("Standard card in the homepage launch feed")
   })

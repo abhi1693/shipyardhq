@@ -47,7 +47,7 @@ const HERO_FEATURES: FeatureCard[] = [
     icon: IconChartArrows,
     title: "Measure discovery",
     description:
-      "Track product visits, website clicks, votes, rankings, traffic trends, and crawler attention from the same launch dashboard.",
+      "Track product visits, website clicks, rankings, traffic trends, and crawler attention from the same launch dashboard.",
   },
 ]
 
@@ -138,7 +138,7 @@ const COMPARISON_POINTS = [
   {
     feature: "Measurement",
     shipyard:
-      "Product visits, website clicks, votes, rankings, traffic trends, and crawler attention live beside the launch.",
+      "Product visits, website clicks, rankings, traffic trends, and crawler attention live beside the launch.",
     others:
       "Available analytics and attribution differ across launch platforms.",
   },
@@ -153,7 +153,7 @@ const MOMENTUM_STEPS = [
   {
     title: "Earn discovery signals",
     detail:
-      "Use the public product page, launch feed, votes, rankings, and directory placement to learn what attracts attention.",
+      "Use the public product page, launch feed, rankings, and directory placement to learn what attracts attention.",
   },
   {
     title: "Promote with evidence",

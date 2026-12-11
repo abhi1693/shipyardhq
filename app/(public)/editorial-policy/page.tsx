@@ -145,9 +145,9 @@ export default function EditorialPolicyPage() {
             <p>
               Directory pages use published product data such as category, use
               case, pricing model, platform, product type, verification, badges,
-              freshness, votes, and eligible launch activity. Leaderboards use
+              freshness, and eligible launch activity. Leaderboards use
               documented Shipyard signals for the relevant period. Sorting can
-              change when a visitor chooses newest, trending, votes, or name.
+              change when a visitor chooses newest, trending, or name.
             </p>
             <p>
               Some paid plans include priority or sponsored placement. Those

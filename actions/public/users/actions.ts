@@ -8,7 +8,6 @@ import {
   productCardSelect,
   type ProductCardRecord,
 } from "@/lib/products/selects"
-import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
 import { getPriorityPlacementPlanIds } from "@/lib/products/priority-plans"
 import { getProductInterestSignalsMap } from "@/lib/server/analytics/productInterest"
 import { toDiscoveryFeedItem } from "@/lib/products/card-item"
@@ -73,11 +72,6 @@ const publicUserProductSelectFields = {
   tagline: true,
   publishedAt: true,
   createdAt: true,
-  analytics: {
-    select: {
-      upvotes: true,
-    },
-  },
   verification: {
     select: {
       isVerified: true,
@@ -160,15 +154,9 @@ async function getUserProductsWithPaging(
   ])
 
   const typedProducts = products as ProductCardRecord[]
-  const productIds = typedProducts.map((product) => product.id)
-  const scoreMap = productIds.length
-    ? await getCurrentScoreMap(productIds)
-    : new Map<string, number>()
-
   const now = new Date()
   const baseProducts = typedProducts.map((product) =>
     mapProductCardRecordToBase(product, now, {
-      scoreByProductId: scoreMap,
       priorityPlanIds,
       placementNow: now,
     }),
@@ -341,11 +329,6 @@ async function getHomepageBuilderSummaryRecord(): Promise<HomepageBuilderSummary
           select: {
             name: true,
             slug: true,
-            analytics: {
-              select: {
-                upvotes: true,
-              },
-            },
             createdAt: true,
           },
           orderBy: [{ analytics: { upvotes: "desc" } }, { createdAt: "desc" }],

@@ -22,7 +22,6 @@ export const toProductCardItem = (
     categorySlug = base.category?.slug ?? null,
     isSponsored = Boolean(base.sponsored),
     isVerified = base.isVerified,
-    scoreCount = base.scoreCount,
     variant = isSponsored ? "sponsored" : "default",
   } = overrides
 
@@ -30,7 +29,6 @@ export const toProductCardItem = (
     ...base,
     ...overrides,
     badges: overrides.badges ?? base.badges ?? [],
-    scoreCount,
     categoryName,
     categorySlug,
     categories: resolveProductCategories(
@@ -72,11 +70,8 @@ export function toProductFeedItem(
     category: categoryName,
     categorySlug,
     categories: product.categories ?? [],
-    upvoteCount: product.analytics?.upvotes ?? 0,
-    scoreCount: product.scoreCount,
     updatesCount: product.updatesCount,
     isSponsored: sponsored,
-    isVoted: Boolean(product.isVoted),
     isVerified: Boolean(product.isVerified),
     variant: product.variant ?? (sponsored ? "sponsored" : "default"),
     interest: product.interest ?? null,

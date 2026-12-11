@@ -212,7 +212,7 @@ describe("PricingTable", () => {
           "Direct website link with aggregate click tracking",
         )
         expect(card).toHaveTextContent(
-          "Views, visits, traffic trends & upvotes in your dashboard",
+          "Views, visits & traffic trends in your dashboard",
         )
         expect(card).toHaveTextContent("Included in Shipyard’s product sitemap")
       }
@@ -226,7 +226,9 @@ describe("PricingTable", () => {
         )
         expect(card).toHaveTextContent("Priority position in Browse")
       }
-      expect(featuredCard).not.toHaveTextContent("Partner Spotlight eligibility")
+      expect(featuredCard).not.toHaveTextContent(
+        "Partner Spotlight eligibility",
+      )
       expect(proCard).toHaveTextContent("Partner Spotlight eligibility")
     }
     expectCompleteCards()

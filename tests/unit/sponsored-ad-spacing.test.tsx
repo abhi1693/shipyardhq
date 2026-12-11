@@ -1,3 +1,4 @@
+import { EditionCategoryNav } from "@/components/templates/public/DiscoverySidebar"
 import { act, type ReactNode } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -15,10 +16,7 @@ import {
   WeeklySponsorOverflow,
 } from "@/components/templates/public/homepage/WeeklySponsorShelf"
 import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdition"
-import {
-  EditionCategoryNav,
-  HomepageDiscoveryLayout,
-} from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
+import { HomepageDiscoveryLayout } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
 import { ProductProfileLayout } from "@/components/templates/public/products/detail/ProductProfileLayout"
 import { DetailPromotionSlot } from "@/components/templates/public/products/detail/server-components"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
@@ -39,9 +37,6 @@ vi.mock("@/actions/public/products/actions", () => ({
 vi.mock("@/lib/server/analytics/productInterest", () => ({
   getProductInterestSignalsMap: vi.fn(),
 }))
-vi.mock("@/components/molecules/ProductUpvoteBadge", () => ({
-  default: () => null,
-}))
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true
@@ -56,7 +51,6 @@ const product = (id: string, sponsored = false) =>
     logo: "",
     sponsored,
     createdAt: "2026-09-08T00:00:00Z",
-    scoreCount: 10,
     categories: [],
   }) satisfies ProductCardBase
 describe("Single Carbon placement with sponsored products", () => {

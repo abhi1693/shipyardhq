@@ -68,9 +68,6 @@ export async function SimilarProductsServer({
       logo: item.logo ?? "",
       tagline: item.tagline ?? "",
       interest: interestMap.get(item.id) ?? null,
-      analytics: item.analytics
-        ? { upvotes: item.analytics.upvotes ?? 0 }
-        : undefined,
       category: item.category
         ? {
             name: item.category.name ?? null,

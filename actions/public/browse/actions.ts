@@ -13,7 +13,6 @@ import {
   productCardSelect,
   type ProductCardRecord,
 } from "@/lib/products/selects"
-import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
 import {
   buildPublicDiscoveryProductWhere,
   productTagMatch,
@@ -312,10 +311,8 @@ export async function getBrowseProducts({
     return fetchSegment(where, start - groupStart, end - start)
   })
   const allProducts = (await Promise.all(pages)).flat()
-  const scoreMap = await getCurrentScoreMap(allProducts.map((p) => p.id))
   const products = allProducts.map((product) =>
     mapProductCardRecordToBase(product, now, {
-      scoreByProductId: scoreMap,
       priorityPlanIds,
       placementNow: now,
     }),

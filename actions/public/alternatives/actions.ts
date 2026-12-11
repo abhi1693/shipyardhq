@@ -7,7 +7,6 @@ import {
   type ProductCardRecord,
 } from "@/lib/products/selects"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
-import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
 import { getProductInterestSignalsMap } from "@/lib/server/analytics/productInterest"
 import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
 import {
@@ -266,10 +265,8 @@ export async function getAlternativeProductsPage({
   ])
 
   const allProducts = [...priorityProducts, ...regularProducts]
-  const scoreMap = await getCurrentScoreMap(allProducts.map((p) => p.id))
   const baseItems = allProducts.map((product) =>
     mapProductCardRecordToBase(product, now, {
-      scoreByProductId: scoreMap,
       priorityPlanIds,
       placementNow: now,
     }),

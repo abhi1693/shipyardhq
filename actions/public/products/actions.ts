@@ -2,8 +2,6 @@ import prisma from "@/lib/prisma"
 import { connection } from "next/server"
 import { Prisma } from "@/lib/vendor/prisma/client"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
-import { getActiveUserByClerkId } from "@/lib/server/userStatus"
-import { resolveVoteState } from "@/lib/server/productVotesStore"
 import { safelyReadStaticParams } from "@/lib/staticParams"
 import {
   buildActivePlacementPlanFilter,
@@ -96,16 +94,6 @@ const publicProductSelect = {
       utmCampaign: true,
     },
   },
-  analytics: {
-    select: {
-      upvotes: true,
-    },
-  },
-  _count: {
-    select: {
-      ProductUpvote: true,
-    },
-  },
   verification: {
     select: {
       isVerified: true,
@@ -137,10 +125,6 @@ const publicProductSelect = {
     take: 6,
     select: {
       rank: true,
-      score: true,
-      views: true,
-      uniqueVisitors: true,
-      upvotes: true,
       run: {
         select: {
           periodStart: true,
@@ -192,7 +176,6 @@ const publicProductMetaSelect = {
     },
   },
   user: { select: { id: true, firstName: true, lastName: true } },
-  analytics: { select: { upvotes: true } },
   metadata: { select: { videoUrl: true, utmCampaign: true } },
   ProductMedia: {
     select: {
@@ -610,11 +593,6 @@ export async function getProductStaticParams() {
 }
 
 const compactProductInclude = {
-  analytics: {
-    select: {
-      upvotes: true,
-    },
-  },
   category: {
     select: {
       name: true,
@@ -692,11 +670,4 @@ export async function getPublicProductsByCategory(
     }),
     include: compactProductInclude,
   })
-}
-
-export async function hasUserUpvoted(productId: string, clerkId: string) {
-  const user = await getActiveUserByClerkId(clerkId)
-  if (!user) return false
-  const { currentState } = await resolveVoteState(productId, user.id)
-  return currentState === "upvoted"
 }

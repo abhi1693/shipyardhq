@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   useTransition,
+  type ReactElement,
   type ChangeEvent,
   type FormEvent,
 } from "react"
@@ -64,8 +65,10 @@ export function BrowseToolbar({
   pathname = BROWSE_PATH,
   verification,
   defaultSort = "new",
+  categoryNavigation,
 }: {
-  filters: BrowsePageFilters
+  filters: Partial<BrowsePageFilters>
+  categoryNavigation?: ReactElement
   pathname?: string
   verification?: boolean
   defaultSort?: "new" | "trending"
@@ -84,10 +87,11 @@ export function BrowseToolbar({
   )
   const searchForm = useRef<HTMLFormElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
-  const activeCount =
-    groups.filter(({ name }) => filters[name]).length +
-    Number(filters.minPrice != null || filters.maxPrice != null) +
-    Number(verification === true)
+  const activeCount = categoryNavigation
+    ? Number(Boolean(filters.category))
+    : groups.filter(({ name }) => filters[name]).length +
+      Number(filters.minPrice != null || filters.maxPrice != null) +
+      Number(verification === true)
 
   useEffect(() => {
     const row = searchForm.current?.querySelector<HTMLInputElement>(
@@ -155,7 +159,9 @@ export function BrowseToolbar({
   return (
     <section
       className="browse-refinements"
-      aria-label="Filters and sorting"
+      aria-label={
+        categoryNavigation ? "Leaderboard filters" : "Filters and sorting"
+      }
       onKeyDown={(event) => {
         if (expanded && event.key === "Escape") closeFilters()
       }}
@@ -168,7 +174,8 @@ export function BrowseToolbar({
         aria-controls="browse-options"
         onClick={() => setExpanded(!expanded)}
       >
-        <Filter size={16} aria-hidden /> Filters &amp; sort
+        <Filter size={16} aria-hidden />{" "}
+        {categoryNavigation ? "Filter by category" : "Filters & sort"}
         {activeCount > 0 && (
           <span className="browse-filter-count">{activeCount}</span>
         )}
@@ -179,76 +186,80 @@ export function BrowseToolbar({
         data-expanded={expanded}
         aria-busy={pending}
       >
-        <form
-          ref={searchForm}
-          id="browse-search-form"
-          action={pathname}
-          onSubmit={submit}
-          aria-label="Browse products"
-        >
-          {(["tag", "alternative", "backlinkVerified"] as const).map(
-            (key) =>
-              filters[key] && (
-                <input
-                  key={key}
-                  type="hidden"
-                  name={key}
-                  value={String(filters[key])}
-                />
-              ),
-          )}
-          {filters.badge && pathname === BROWSE_PATH && (
-            <input type="hidden" name="badge" value={filters.badge} />
-          )}
-          <fieldset className="browse-facet">
-            <legend>Sort by</legend>
-            <div className="browse-sort-choices">
-              {(defaultSort === "trending"
-                ? [
-                    { value: "trending", label: "Most viewed" },
-                    ...sortOptions.filter((option) => option.value !== "votes"),
-                  ]
-                : sortOptions
-              ).map(({ value, label }) => (
-                <label key={value}>
+        {categoryNavigation ?? (
+          <form
+            ref={searchForm}
+            id="browse-search-form"
+            action={pathname}
+            onSubmit={submit}
+            aria-label="Browse products"
+          >
+            {(["tag", "alternative", "backlinkVerified"] as const).map(
+              (key) =>
+                filters[key] && (
                   <input
-                    type="radio"
-                    name="sort"
-                    value={value}
-                    checked={value === selection.sort}
-                    onChange={changeSelection}
+                    key={key}
+                    type="hidden"
+                    name={key}
+                    value={String(filters[key])}
                   />
-                  <span>{label}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          {verification !== undefined && (
+                ),
+            )}
+            {filters.badge && pathname === BROWSE_PATH && (
+              <input type="hidden" name="badge" value={filters.badge} />
+            )}
             <fieldset className="browse-facet">
-              <legend>Verification</legend>
-              <label className="browse-verified">
-                <input
-                  type="checkbox"
-                  name="verified"
-                  value="true"
-                  defaultChecked={verification}
-                  key={String(verification)}
-                  onChange={changeSelection}
-                />{" "}
-                Verified only
-              </label>
+              <legend>Sort by</legend>
+              <div className="browse-sort-choices">
+                {(defaultSort === "trending"
+                  ? [
+                      { value: "trending", label: "Most viewed" },
+                      ...sortOptions.filter(
+                        (option) => option.value !== "votes",
+                      ),
+                    ]
+                  : sortOptions
+                ).map(({ value, label }) => (
+                  <label key={value}>
+                    <input
+                      type="radio"
+                      name="sort"
+                      value={value}
+                      checked={value === selection.sort}
+                      onChange={changeSelection}
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
             </fieldset>
-          )}
-          {groups.map((group) => (
-            <BrowseFacet
-              key={group.name}
-              group={group}
-              selected={selection[group.name]}
-              onChange={changeSelection}
-            />
-          ))}
-        </form>
-        {selection.pricingModel !== "free" && (
+            {verification !== undefined && (
+              <fieldset className="browse-facet">
+                <legend>Verification</legend>
+                <label className="browse-verified">
+                  <input
+                    type="checkbox"
+                    name="verified"
+                    value="true"
+                    defaultChecked={verification}
+                    key={String(verification)}
+                    onChange={changeSelection}
+                  />{" "}
+                  Verified only
+                </label>
+              </fieldset>
+            )}
+            {groups.map((group) => (
+              <BrowseFacet
+                key={group.name}
+                group={group}
+                selected={selection[group.name]}
+                onChange={changeSelection}
+              />
+            ))}
+          </form>
+        )}
+        {!categoryNavigation && selection.pricingModel !== "free" && (
           <form
             className="browse-price-range"
             aria-label="Price range"

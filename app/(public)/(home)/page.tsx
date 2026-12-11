@@ -1,3 +1,4 @@
+import { EditionCategoryNav } from "@/components/templates/public/DiscoverySidebar"
 import Link from "next/link"
 import { connection } from "next/server"
 import { cache, Suspense } from "react"
@@ -16,10 +17,7 @@ import { getPeriodicLeaderboardByParams } from "@/actions/public/leaderboard/act
 import { notFound, redirect } from "next/navigation"
 import { HOMEPAGE_INITIAL_FEED_PAGE_SIZE } from "@/lib/homepage/feed-constants"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
-import {
-  EditionCategoryNav,
-  HomepageDiscoveryLayout,
-} from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
+import { HomepageDiscoveryLayout } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
 import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdition"
 import { HomepageSidebar } from "@/components/templates/public/homepage/HomepageSidebar"
 import {

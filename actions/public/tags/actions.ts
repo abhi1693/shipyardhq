@@ -14,7 +14,6 @@ import {
   type ProductCardRecord,
 } from "@/lib/products/selects"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
-import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
 import { getPriorityPlacementPlanIds } from "@/lib/products/priority-plans"
 import { getProductInterestSignalsMap } from "@/lib/server/analytics/productInterest"
 
@@ -311,12 +310,11 @@ export async function getKeywordTagProducts(slug: string, page: number = 1) {
     } satisfies KeywordTagProductsResult
   }
 
-  const [products, scoreMap, priorityPlanIds] = await Promise.all([
+  const [products, priorityPlanIds] = await Promise.all([
     prisma.product.findMany({
       where: { id: { in: productIds } },
       select: productCardSelect,
     }),
-    getCurrentScoreMap(productIds),
     getPriorityPlacementPlanIds(),
   ])
 
@@ -336,7 +334,6 @@ export async function getKeywordTagProducts(slug: string, page: number = 1) {
   const baseProducts: ProductCardBase[] = orderedProducts.map(
     (product: ProductCardRecord) =>
       mapProductCardRecordToBase(product, now, {
-        scoreByProductId: scoreMap,
         priorityPlanIds,
         placementNow: now,
       }),

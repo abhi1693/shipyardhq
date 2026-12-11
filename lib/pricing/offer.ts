@@ -46,8 +46,7 @@ const SPOTLIGHT_PLAN_PATTERN = /spotlight/i
 const OMITTED_FEATURE_KEYS = new Set(["featured", "backlink"])
 
 const FEATURE_COPY: Record<string, string> = {
-  "analytics.basic":
-    "Views, visits, traffic trends & upvotes in your dashboard",
+  "analytics.basic": "Views, visits & traffic trends in your dashboard",
   "analytics.advanced": "AI crawler, device, browser & location insights",
   "product.sitemap": "Included in Shipyard’s product sitemap",
   "product.aiSearchReady": "AI-search ready badge + dedicated Markdown profile",

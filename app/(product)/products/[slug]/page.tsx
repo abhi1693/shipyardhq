@@ -67,7 +67,7 @@ import {
   getProductTypeMeta,
   productTypeSlugFromValue,
 } from "@/lib/product-types/models"
-import { getProductScoreForCurrentWindow } from "@/lib/server/leaderboard/v2"
+import { getProductRankForCurrentWindow } from "@/lib/server/leaderboard/v2"
 import { buildSignedImgproxyResponsiveImage } from "@/lib/images/imgproxy"
 import { resolveProductCategories } from "@/lib/products/categories"
 import {
@@ -353,9 +353,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const product = await getPublicProductMetaBySlug(slug)
   if (!product) return notFound()
 
-  const [sidebarProduct, leaderboardScore, weeklyLead] = await Promise.all([
+  const [sidebarProduct, leaderboardStanding, weeklyLead] = await Promise.all([
     getPublicProductBySlug(slug),
-    getProductScoreForCurrentWindow(product.id).catch(() => null),
+    getProductRankForCurrentWindow(product.id).catch(() => null),
     getCurrentWeeklyLead(),
   ])
   if (!sidebarProduct) return notFound()
@@ -677,7 +677,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     : null
   const videoHref = normalizedVideoUrl
   const leaderboardRank =
-    typeof leaderboardScore?.rank === "number" ? leaderboardScore.rank : null
+    typeof leaderboardStanding?.rank === "number"
+      ? leaderboardStanding.rank
+      : null
   const launchDate =
     publishedSource && !Number.isNaN(new Date(publishedSource).getTime())
       ? new Date(publishedSource)

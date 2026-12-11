@@ -69,18 +69,21 @@ export type BrowseFilterGroup = {
   options: { value: string; label: string }[]
 }
 
+export function browseCategoryFilter(
+  categories: { slug: string; name: string }[],
+): BrowseFilterGroup {
+  return {
+    name: "category",
+    label: "Category",
+    options: categories.map(({ slug, name }) => ({ value: slug, label: name })),
+  }
+}
+
 export function browseFilterGroups(
   categories: { slug: string; name: string }[],
 ): BrowseFilterGroup[] {
   return [
-    {
-      name: "category",
-      label: "Category",
-      options: categories.map(({ slug, name }) => ({
-        value: slug,
-        label: name,
-      })),
-    },
+    browseCategoryFilter(categories),
     {
       name: "pricingModel",
       label: "Pricing",

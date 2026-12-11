@@ -416,50 +416,36 @@ export async function getLeaderboardStats() {
   )
 
   const analyticsProvider = getAnalyticsProvider("cache")
-  const { periodStart, periodEnd } = getCurrentLeaderboardWindow()
-  const [
-    totalProducts,
-    totalCreators,
-    engagementAgg,
-    scoreAgg,
-    homepageTraffic,
-  ] = await Promise.all([
-    prisma.product.count({}),
-    prisma.user.count({}),
-    prisma.productAnalytics
-      .aggregate({
-        _sum: { upvotes: true, websiteClicks: true },
-      })
-      .catch((error) => {
-        const errorCode =
-          typeof error === "object" && error && "code" in error
-            ? error.code
-            : null
-        if (errorCode !== "P2022") {
-          console.error("[analytics] failed to load public engagement totals", {
-            error,
-          })
-        }
-        return { _sum: { upvotes: null, websiteClicks: null } }
-      }),
-    prisma.productLeaderboardScore.aggregate({
-      where: {
-        run: { is: { periodStart, periodEnd } },
-        product: { is: buildPublicDiscoveryProductWhere() },
-      },
-      _sum: { score: true },
-      _max: { score: true },
-    }),
-    analyticsProvider.getHomepageTraffic(),
-  ])
+  const [totalProducts, totalCreators, engagementAgg, homepageTraffic] =
+    await Promise.all([
+      prisma.product.count({}),
+      prisma.user.count({}),
+      prisma.productAnalytics
+        .aggregate({
+          _sum: { websiteClicks: true },
+        })
+        .catch((error) => {
+          const errorCode =
+            typeof error === "object" && error && "code" in error
+              ? error.code
+              : null
+          if (errorCode !== "P2022") {
+            console.error(
+              "[analytics] failed to load public engagement totals",
+              {
+                error,
+              },
+            )
+          }
+          return { _sum: { websiteClicks: null } }
+        }),
+      analyticsProvider.getHomepageTraffic(),
+    ])
 
   return {
     totalProducts,
     totalCreators,
-    totalUpvotes: engagementAgg._sum.upvotes ?? 0,
     websiteClicks: engagementAgg._sum.websiteClicks ?? 0,
-    totalScore: scoreAgg._sum.score ?? 0,
-    topScore: scoreAgg._max.score ?? 0,
     analyticsWindowDays: homepageTraffic.windowDays,
     pageViews: homepageTraffic.pageViews,
     visitors: homepageTraffic.visitors,
@@ -565,7 +551,6 @@ export async function getTopRankedProducts(args?: {
 
   return scores.map((entry: (typeof scores)[number]) => ({
     ...entry.product,
-    scoreCount: entry.score,
     leaderboardRank: entry.rank ?? undefined,
   })) as unknown as ProductCardRecord[]
 }
@@ -613,7 +598,6 @@ async function resolveProductOfThePeriod(
       .slice(0, limit)
       .map((row: (typeof rows)[number], index: number) => ({
         ...row.product,
-        scoreCount: row.score ?? 0,
         leaderboardRank: index + 1,
       })) as unknown as ProductCardRecord[]
 
@@ -651,15 +635,13 @@ async function resolveProductOfThePeriod(
       if (!product) return null
       return {
         ...product,
-        scoreCount: row.score ?? 0,
         leaderboardRank: row.rank ?? index + 1,
-      } as ProductCardRecord & { scoreCount?: number; leaderboardRank?: number }
+      } as ProductCardRecord & { leaderboardRank?: number }
     })
     .filter(
       (
         value,
       ): value is ProductCardRecord & {
-        scoreCount?: number
         leaderboardRank?: number
       } => Boolean(value),
     )
@@ -726,7 +708,6 @@ async function mapRowsToProducts(
       if (!product) return null
       return {
         ...product,
-        scoreCount: row.score ?? 0,
         leaderboardRank: row.rank ?? index + 1,
       }
     })
@@ -778,7 +759,6 @@ async function mapRunRowsToProducts(params: {
 
   return rows.map((row: (typeof rows)[number], index: number) => ({
     ...row.product,
-    scoreCount: row.score ?? 0,
     leaderboardRank: categorySlug ? index + 1 : (row.rank ?? index + 1),
   })) as unknown as ProductCardRecord[]
 }

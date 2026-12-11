@@ -169,9 +169,8 @@ describe("markdown for agents", () => {
     expect(markdown).toContain("## Shipyard Badges")
     expect(markdown).toContain("- top-10-monthly")
     expect(markdown).toContain("## Rank History")
-    expect(markdown).toContain(
-      "| 2026-05-01 to 2026-05-31 | #3 | 120 | 400 | 250 | 18 |",
-    )
+    expect(markdown).not.toMatch(/\b(?:Upvotes|Score)\b/i)
+    expect(markdown).toContain("| 2026-05-01 to 2026-05-31 | #3 |")
     expect(markdown).toContain("- AI customer support")
     expect(markdown).not.toContain("Discover")
     expect(markdown).not.toContain("Show more")

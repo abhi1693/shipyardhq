@@ -3,6 +3,7 @@
 @import "../tailwind-theme.css";
 @import "../theme.css";
 @import "./_public-common.css";
+@import "../../components/templates/public/discovery-sidebar.css";
 
 @source "./(home)/page.tsx";
 @source "../../components/templates/public/homepage/Launch*.tsx";
@@ -63,57 +64,8 @@
     grid-template-areas: "left opening" "left feed";
   }
 }
-.edition-left {
-  --nav-inset: 10px;
+.edition-shell > .edition-left {
   grid-area: left;
-  display: grid;
-  align-content: start;
-  gap: 16px;
-  min-width: 0;
-}
-.edition-left nav:first-child {
-  border-bottom: 1px solid var(--edition-rule);
-  padding: 4px 0 14px;
-}
-.edition-left nav h2 {
-  padding-inline: var(--nav-inset);
-  color: #586e79;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  margin-bottom: 8px;
-}
-.edition-left nav a {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  border-radius: 7px;
-  padding: 8px var(--nav-inset);
-  font-size: 14px;
-  color: #3f5661;
-}
-.edition-left nav:first-child a:first-of-type,
-.edition-left nav a:hover {
-  background: #dfedf2;
-  color: #174e61;
-}
-.edition-category-nav ul {
-  display: grid;
-}
-.edition-left .edition-category-nav a {
-  padding-block: 6px;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.edition-nav-icon {
-  display: inline-flex;
-  align-items: center;
-  block-size: 1lh;
-  flex: none;
-}
-.edition-category-nav .edition-nav-icon svg {
-  color: var(--edition-green);
 }
 .edition-carbon:has(#carbonads) {
   margin-block-start: 16px;
@@ -1007,16 +959,16 @@
     grid-template-columns: minmax(0, 1fr) 218px;
     grid-template-areas: "opening opening" "feed right" "left right";
   }
-  .edition-left {
+  .edition-shell > .edition-left {
     margin-top: 24px;
   }
-  .edition-left nav:first-child,
-  .edition-category-nav ul {
+  .edition-shell .edition-discovery-nav,
+  .edition-shell .edition-category-nav ul {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
     column-gap: 8px;
   }
-  .edition-left nav:first-child h2 {
+  .edition-shell .edition-discovery-nav h2 {
     grid-column: 1 / -1;
   }
   .edition-carbon {
@@ -1039,7 +991,7 @@
     align-items: stretch;
     --edition-top-space: 14px;
   }
-  .edition-left {
+  .edition-shell > .edition-left {
     order: 5;
   }
   .edition-feed {

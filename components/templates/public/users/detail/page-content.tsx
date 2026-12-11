@@ -43,7 +43,6 @@ export async function UserProfilePageContent({
     profile,
     productsPage,
     totalProducts,
-    totalUpvotes,
     focusCategories,
     extraCategoryCount,
     badges,
@@ -142,7 +141,6 @@ export async function UserProfilePageContent({
             <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
               {[
                 ["Published products", totalProducts],
-                ["Total upvotes", totalUpvotes],
                 ["Verified launches", verifiedCount],
               ].map(([label, value]) => (
                 <div

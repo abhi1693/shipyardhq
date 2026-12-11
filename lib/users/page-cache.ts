@@ -29,7 +29,6 @@ export type UserProfilePayload = {
   profile: PublicUserProfile
   productsPage: UserProductsPageResult
   totalProducts: number
-  totalUpvotes: number
   verifiedCount: number
   categories: CategoryEntry[]
   focusCategories: string[]
@@ -62,17 +61,12 @@ export async function getUserProfilePayload(
     })
 
   const [
-    upvoteAggregate,
     verifiedCount,
     categoryProducts,
     activeBadges,
     earliestLaunchRow,
     productsPage,
   ] = await Promise.all([
-    prisma.productAnalytics.aggregate({
-      where: { product: { is: publishedProductWhere } },
-      _sum: { upvotes: true },
-    }),
     prisma.product.count({
       where: {
         ...publishedProductWhere,
@@ -110,7 +104,6 @@ export async function getUserProfilePayload(
     getUserProductsPage({ userId: profile.id, page }),
   ])
 
-  const totalUpvotes = upvoteAggregate._sum.upvotes ?? 0
   const totalProducts = Math.max(
     profile._count?.products ?? 0,
     productsPage.total ?? 0,
@@ -173,7 +166,6 @@ export async function getUserProfilePayload(
     profile,
     productsPage,
     totalProducts,
-    totalUpvotes,
     verifiedCount,
     categories: categoryEntries,
     focusCategories,

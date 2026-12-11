@@ -1,11 +1,6 @@
 import { NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
 
-import {
-  getHomepageFeedView,
-  getHomepageViewerUpvotedProductIds,
-  type HomepageFeedPageResult,
-} from "@/lib/server/homepage/feed"
+import { getHomepageFeedView } from "@/lib/server/homepage/feed"
 import { HOMEPAGE_FEED_PAGE_SIZE } from "@/lib/homepage/feed-constants"
 import { DEFAULT_HOMEPAGE_FEED_VIEW } from "@/lib/homepage/feed-views"
 import { isHomepageLaunchPeriod } from "@/lib/homepage/launch-periods"
@@ -14,34 +9,6 @@ function normalizePositiveInteger(value: string | null, fallback: number) {
   const parsed = Number(value)
   if (!Number.isFinite(parsed) || parsed <= 0) return fallback
   return Math.floor(parsed)
-}
-
-async function applyViewerVoteState(result: HomepageFeedPageResult): Promise<{
-  result: HomepageFeedPageResult
-  isPersonalized: boolean
-}> {
-  const { userId } = await auth()
-  if (!userId || result.items.length === 0) {
-    return { result, isPersonalized: false }
-  }
-
-  const votedIds = new Set(
-    await getHomepageViewerUpvotedProductIds({
-      clerkUserId: userId,
-      productIds: result.items.map((item) => item.id),
-    }),
-  )
-
-  return {
-    result: {
-      ...result,
-      items: result.items.map((item) => ({
-        ...item,
-        isVoted: votedIds.has(item.id),
-      })),
-    },
-    isPersonalized: true,
-  }
 }
 
 export async function GET(request: Request) {
@@ -68,13 +35,10 @@ export async function GET(request: Request) {
       launchWindow: "homepage",
       launchPeriod,
     })
-    const personalized = await applyViewerVoteState(result)
 
-    return NextResponse.json(personalized.result, {
+    return NextResponse.json(result, {
       headers: {
-        "cache-control": personalized.isPersonalized
-          ? "private, no-store"
-          : "public, s-maxage=60, stale-while-revalidate=300",
+        "cache-control": "public, s-maxage=60, stale-while-revalidate=300",
       },
     })
   } catch (error) {

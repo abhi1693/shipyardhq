@@ -103,9 +103,7 @@ export default function AboutPage() {
               <li>
                 Solo founders and indie hackers reaching their first users
               </li>
-              <li>
-                Product teams measuring launches, votes, and referral interest
-              </li>
+              <li>Product teams measuring launches and referral interest</li>
               <li>
                 Writers and researchers looking for structured product facts
               </li>
