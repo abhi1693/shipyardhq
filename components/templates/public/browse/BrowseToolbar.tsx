@@ -186,6 +186,17 @@ export function BrowseToolbar({
           onSubmit={submit}
           aria-label="Browse products"
         >
+          {(["tag", "alternative", "backlinkVerified"] as const).map(
+            (key) =>
+              filters[key] && (
+                <input
+                  key={key}
+                  type="hidden"
+                  name={key}
+                  value={String(filters[key])}
+                />
+              ),
+          )}
           {filters.badge && pathname === BROWSE_PATH && (
             <input type="hidden" name="badge" value={filters.badge} />
           )}

@@ -43,7 +43,12 @@ describe("public layout navigation", () => {
         navigate = resolve
       }),
     )
-    const product = { id: "partner", slug: "partner", name: "Partner" }
+    const product = {
+      id: "partner",
+      slug: "partner",
+      sponsoredWebsiteUrl: "https://partner.example/launch",
+      name: "Partner",
+    }
     mocks.getPartnerSpotlightProduct.mockResolvedValue(product)
 
     const spotlight = renderSpotlight()
@@ -51,7 +56,7 @@ describe("public layout navigation", () => {
     navigate()
 
     expect(renderToStaticMarkup(await spotlight)).toContain(
-      'href="/r/sponsored/partner"',
+      'href="https://partner.example/launch"',
     )
     expect(mocks.getPartnerSpotlightProduct).toHaveBeenCalledWith(
       "public-layout",

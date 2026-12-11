@@ -11,8 +11,8 @@ import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
 import { getProductInterestSignalsMap } from "@/lib/server/analytics/productInterest"
 import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
 import {
-  buildPriorityPlanFilter,
-  buildRegularPlanFilter,
+  buildActivePlacementPlanFilter,
+  buildRegularPlacementPlanFilter,
   getPriorityPlacementPlanIds,
 } from "@/lib/products/priority-plans"
 
@@ -204,17 +204,18 @@ export async function getAlternativeProductsPage({
   const priorityPlanIds = await getPriorityPlacementPlanIds()
 
   const priorityWhere: Prisma.ProductWhereInput = {
-    AND: [baseWhere, buildPriorityPlanFilter(priorityPlanIds, now)],
+    AND: [baseWhere, buildActivePlacementPlanFilter(priorityPlanIds, now)],
   }
 
   const regularWhere: Prisma.ProductWhereInput = {
-    AND: [baseWhere, buildRegularPlanFilter(priorityPlanIds, now)],
+    AND: [baseWhere, buildRegularPlacementPlanFilter(priorityPlanIds, now)],
   }
 
   const orderBy: Prisma.ProductOrderByWithRelationInput[] = [
     { analytics: { upvotes: "desc" } },
     { createdAt: "desc" },
     { name: "asc" },
+    { id: "asc" },
   ]
 
   const [totalPriority, totalRegular] = priorityPlanIds.length

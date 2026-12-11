@@ -34,8 +34,8 @@ describe("weekly homepage sponsorships", () => {
     findPlans.mockResolvedValue([{ planId: "pro" }, { planId: "standalone" }])
     findProducts.mockResolvedValue([{ slug: "pro" }, { slug: "weekly" }])
     expect(await getWeeklySponsors("2026-11-30")).toEqual({
-      lead: { slug: "weekly" },
-      partners: [{ slug: "pro" }],
+      lead: { slug: "weekly", sponsoredWebsiteUrl: null },
+      partners: [{ slug: "pro", sponsoredWebsiteUrl: null }],
     })
     expect(findPlans).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -54,8 +54,8 @@ describe("weekly homepage sponsorships", () => {
     )
     vi.stubEnv("SHIPYARD_WEEKLY_SPONSORS", "")
     expect(await getWeeklySponsors("2026-11-30")).toEqual({
-      lead: { slug: "pro" },
-      partners: [{ slug: "weekly" }],
+      lead: { slug: "pro", sponsoredWebsiteUrl: null },
+      partners: [{ slug: "weekly", sponsoredWebsiteUrl: null }],
     })
   })
 

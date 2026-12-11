@@ -1,4 +1,8 @@
 import {
+  productReferralSelect,
+  productReferralUrl,
+} from "@/lib/products/referral-url"
+import {
   FEATURED_PARTNER_POSITIONS,
   FEATURED_PARTNERS_PER_ROW,
   HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
@@ -57,6 +61,7 @@ export async function getHomepageFeaturedPartners(rotationKey: string) {
       buildActivePlacementPlanFilter(planIds, new Date()),
     ),
     select: {
+      ...productReferralSelect,
       id: true,
       slug: true,
       name: true,
@@ -65,5 +70,11 @@ export async function getHomepageFeaturedPartners(rotationKey: string) {
       plan: { select: { slug: true } },
     },
   })
-  return assignFeaturedPartners(products, rotationKey)
+  return assignFeaturedPartners(
+    products.map((product) => ({
+      ...product,
+      sponsoredWebsiteUrl: productReferralUrl(product, "sponsored-card"),
+    })),
+    rotationKey,
+  )
 }

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest"
 
+import { directoryPageNumber, directoryPath } from "@/lib/directory-url"
 import robots from "@/app/robots"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { toAbsoluteUrlFromSite } from "@/lib/seo/base"
-import { FILTERED_BROWSE_ROBOTS, hasBrowseSearchParams } from "@/lib/browse/seo"
+import { browsePathFromParams, updateBrowsePath } from "@/lib/browse/seo"
 import {
   buildProductStructuredData,
   resolveProductOfferFromPricing,
@@ -26,12 +27,6 @@ import {
   NOINDEX_FOLLOW_ROBOTS,
   robotsForInventoryCount,
 } from "@/lib/seo/indexing"
-import {
-  TAG_MIN_INDEXABLE_PRODUCTS,
-  isTagIndexable,
-  tagRobotsForProductCount,
-} from "@/lib/tags/indexing"
-
 describe("toAbsoluteUrlFromSite", () => {
   it("returns undefined for empty input", () => {
     expect(
@@ -393,9 +388,42 @@ describe("crawler directives", () => {
     expect(csp).toContain("https://clerk.shipyardhq.dev")
   })
 
+  it("blocks crawling and indexing throughout the member area", async () => {
+    const { rules } = robots()
+    expect(rules).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          userAgent: "*",
+          disallow: expect.arrayContaining(["/member"]),
+        }),
+      ]),
+    )
+    expect(await nextConfig.headers?.()).toContainEqual({
+      source: "/member/:path*",
+      headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+    })
+  })
+  it("canonicalizes directory filters and preserves distinct result pages", () => {
+    const path = "/use-cases/writing/categories/tools"
+    expect(directoryPath(path, { sort: "new", page: 1 })).toBe(path)
+    expect(
+      directoryPath(path, {
+        sort: "az",
+        page: 2,
+        verified: true,
+        query: "api & db",
+      }),
+    ).toBe(path + "?page=2&q=api+%26+db&sort=az&verified=true")
+    expect(directoryPath("/verified/tools", { verified: true })).toBe(
+      "/verified/tools",
+    )
+    expect(directoryPageNumber(["2", "4"])).toBe(2)
+    expect(() => directoryPageNumber("9007199254740991")).toThrow()
+  })
   it("keeps Lighthouse on the cacheable metadata path", () => {
     expect(nextConfig.htmlLimitedBots).toBeInstanceOf(RegExp)
     expect(nextConfig.htmlLimitedBots?.test("Chrome-Lighthouse")).toBe(false)
+    expect(nextConfig.htmlLimitedBots?.test("Googlebot/2.1")).toBe(true)
     expect(nextConfig.htmlLimitedBots?.test("Twitterbot")).toBe(true)
     expect(nextConfig.htmlLimitedBots?.test("facebookexternalhit")).toBe(true)
   })
@@ -411,67 +439,34 @@ describe("crawler directives", () => {
     }
   })
 
-  it("keeps canonical browse indexable and marks filtered browse states noindex", () => {
-    expect(hasBrowseSearchParams({})).toBe(false)
-    expect(
-      hasBrowseSearchParams({
-        tag: "ai-procesi-da871c",
-        badge: "product-of-week-2",
-        sort: "new",
-        category: "developer-tools",
-        pricingModel: "free",
-      }),
-    ).toBe(true)
-
-    expect(FILTERED_BROWSE_ROBOTS).toMatchObject({
-      index: false,
-      follow: true,
-      googleBot: {
-        index: false,
-        follow: true,
-      },
+  it("preserves active filters in a stable canonical and in pagination links", () => {
+    const path = browsePathFromParams({
+      sort: "new",
+      platform: "ios",
+      tag: "a&b",
+      backlinkVerified: "true",
+      page: "1",
     })
+    expect(path).toBe("/browse?backlinkVerified=true&platform=ios&tag=a%26b")
+    expect(updateBrowsePath(path, { page: "2" })).toBe(
+      "/browse?backlinkVerified=true&page=2&platform=ios&tag=a%26b",
+    )
+    expect(updateBrowsePath(path, { tag: undefined })).toBe(
+      "/browse?backlinkVerified=true&platform=ios",
+    )
   })
 
-  it("only indexes primary pSEO and tag pages with at least ten products", () => {
-    expect(MIN_INDEXABLE_PRODUCTS).toBe(10)
-    expect(TAG_MIN_INDEXABLE_PRODUCTS).toBe(10)
-
-    expect(robotsForInventoryCount(9)).toMatchObject({
-      index: false,
-      follow: true,
-      googleBot: {
-        index: false,
-        follow: true,
-      },
-    })
-    expect(robotsForInventoryCount(10)).toBeUndefined()
+  it("makes even one matching product eligible and excludes empty directories", () => {
+    expect(MIN_INDEXABLE_PRODUCTS).toBe(1)
+    expect(robotsForInventoryCount(0)).toEqual(NOINDEX_FOLLOW_ROBOTS)
+    expect(robotsForInventoryCount(1)).toBeUndefined()
     expect(
       canonicalForInventoryCount({
-        canonical: "/categories/analytics/pricing/free",
-        parent: "/categories/analytics",
-        productCount: 9,
+        canonical: "/categories/a",
+        parent: "/categories",
+        productCount: 1,
       }),
-    ).toBe("/categories/analytics")
-    expect(
-      canonicalForInventoryCount({
-        canonical: "/categories/analytics/pricing/free",
-        parent: "/categories/analytics",
-        productCount: 10,
-      }),
-    ).toBe("/categories/analytics/pricing/free")
-
-    expect(isTagIndexable(9)).toBe(false)
-    expect(isTagIndexable(10)).toBe(true)
-    expect(tagRobotsForProductCount(9)).toMatchObject({
-      index: false,
-      follow: true,
-      googleBot: {
-        index: false,
-        follow: true,
-      },
-    })
-    expect(tagRobotsForProductCount(10)).toBeUndefined()
+    ).toBe("/categories/a")
     expect(NOINDEX_FOLLOW_ROBOTS).toMatchObject({
       index: false,
       follow: true,
@@ -496,6 +491,8 @@ describe("canonical route helpers", () => {
   it("builds clean canonical paths for tag detail pages", () => {
     expect(tagPath("ai-tools")).toBe("/tags/ai-tools")
     expect(keywordToSlug("Coloring Pages")).toBe("coloring-pages")
+    expect(keywordToSlug("Design & Build")).toBe("design-build")
+    expect(keywordToSlug("CI/CD")).toBe("ci-cd")
     expect(legacyKeywordToSlug("Coloring Pages")).toMatch(
       /^coloring-pages-[a-f0-9]{6}$/,
     )

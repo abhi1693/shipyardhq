@@ -1,6 +1,4 @@
-"use client"
-
-import { useRouter } from "next/navigation"
+import Link from "next/link"
 
 import { cn } from "@/lib/utils"
 
@@ -16,19 +14,18 @@ export function DirectoryFilterControls({
   secondary,
 }: {
   options: DirectoryFilterOption[]
-  secondary: { href: string; label: string }
+  secondary?: { href: string; label: string }
 }) {
-  const router = useRouter()
-
   return (
     <div className="rounded-lg border border-[#e2e8f0] bg-white p-4">
       <div className="flex flex-wrap items-center gap-2">
         {options.map((option) => (
-          <button
+          <Link
             key={option.value}
-            type="button"
-            aria-pressed={option.active}
-            onClick={() => router.push(option.href, { scroll: false })}
+            href={option.href}
+            prefetch={false}
+            scroll={false}
+            aria-current={option.active ? "page" : undefined}
             className={cn(
               "rounded-lg border px-3 py-2 text-sm font-semibold transition",
               option.active
@@ -37,15 +34,18 @@ export function DirectoryFilterControls({
             )}
           >
             {option.label}
-          </button>
+          </Link>
         ))}
-        <button
-          type="button"
-          onClick={() => router.push(secondary.href, { scroll: false })}
-          className="ml-auto rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm font-semibold text-[#0b1c30] transition hover:bg-[#f8fafc]"
-        >
-          {secondary.label}
-        </button>
+        {secondary && (
+          <Link
+            href={secondary.href}
+            prefetch={false}
+            scroll={false}
+            className="ml-auto rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm font-semibold text-[#0b1c30] transition hover:bg-[#f8fafc]"
+          >
+            {secondary.label}
+          </Link>
+        )}
       </div>
     </div>
   )

@@ -1,3 +1,6 @@
+import { SubscriptionRecoveryNotice } from "@/components/molecules/SubscriptionRecoveryNotice"
+import { getSubscriptionRecoveryNotice } from "@/lib/server/subscriptionRecoveryNotice"
+import { checkoutAttemptId } from "@/lib/server/dodoCheckout"
 import { connection } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 
@@ -118,8 +121,9 @@ export default async function ViewUserProductPage({
   })
   const canViewAnalytics = hasBasicAnalytics
   const isFreePlan = !product.plan || product.plan.isDefault
-  const [allPlans, trafficSummary] = await Promise.all([
+  const [allPlans, recoveryNotice, trafficSummary] = await Promise.all([
     getPublicPlans().catch(() => []),
+    getSubscriptionRecoveryNotice(productId),
     getProductTrafficSummary(productId, {
       rangeDays: ANALYTICS_REPORTING_WINDOW_DAYS,
       includeAdvanced: canViewAnalytics,
@@ -205,6 +209,7 @@ export default async function ViewUserProductPage({
   }
 
   const checkoutContext = {
+    attemptId: checkoutAttemptId(sp.attempt),
     productId,
     redirectPath: memberProductPath(productSlug),
   }
@@ -418,6 +423,9 @@ export default async function ViewUserProductPage({
       </PrivateHeaderSlot>
       <main className="-m-4 bg-[#F8FAFC] text-[#0b1c30] md:-m-6">
         <div className="w-full p-4 md:p-6">
+          {recoveryNotice && (
+            <SubscriptionRecoveryNotice message={recoveryNotice} />
+          )}
           <div className="grid grid-cols-12 gap-6">
             <div className="col-span-12 space-y-6 xl:col-span-8">
               <section className={panelClass}>

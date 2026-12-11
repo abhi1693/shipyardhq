@@ -1,17 +1,15 @@
 import { pluralize } from "@/lib/pluralize"
-import { getBrowseProducts } from "@/actions/public/browse/actions"
+import { cache } from "react"
+import { notFound } from "next/navigation"
+import { getProductFeedPage } from "@/actions/public/products/feedPage"
 import { getCategories } from "@/lib/server/catalog"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
+import type { Prisma } from "@/lib/vendor/prisma/client"
 import { getPlatformMeta } from "@/lib/platforms/config"
-import {
-  getPricingModelMeta,
-  pricingModelValueFromSlug,
-} from "@/lib/pricing/models"
-import {
-  getProductTypeMeta,
-  productTypeValueFromSlug,
-} from "@/lib/product-types/models"
+import { getPricingModelMeta } from "@/lib/pricing/models"
+import { getProductTypeMeta } from "@/lib/product-types/models"
 import { BADGE_OPTIONS } from "@/lib/constants"
+import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
 
 export const browseSortLabelMap: Record<BrowseSort, string> = {
   new: "Newest",
@@ -25,6 +23,9 @@ export const BROWSE_INITIAL_PAGE_SIZE = 50
 export type BrowseSort = "new" | "trending" | "votes" | "az"
 
 export type BrowsePageFilters = {
+  tag?: string
+  alternative?: string
+  backlinkVerified?: boolean
   category?: string
   sort: BrowseSort
   page: number
@@ -35,32 +36,6 @@ export type BrowsePageFilters = {
   minPrice?: number
   maxPrice?: number
   badge?: string
-}
-
-export type BrowsePagePayload = {
-  filters: BrowsePageFilters
-  products: Awaited<ReturnType<typeof getBrowseProducts>>["products"]
-  hasMore: Awaited<ReturnType<typeof getBrowseProducts>>["hasMore"]
-  total: Awaited<ReturnType<typeof getBrowseProducts>>["total"]
-  categories: { name: string; slug: string }[]
-  sortLabel: string
-  filterSummary: string[]
-  headline: string
-  hasActiveFilters: boolean
-  selectedCategoryLabel?: string
-}
-
-export async function getBrowseCategories() {
-  "use cache"
-  applyCache(
-    ["browse:filter-categories", TAGS.categoryDirectory, TAGS.categories],
-    DEFAULT_TTL.slow,
-  )
-
-  return getCategories({
-    select: { name: true, slug: true },
-    orderBy: { name: "asc" },
-  })
 }
 
 const normalizePriceBound = (value: number | undefined) => {
@@ -106,35 +81,145 @@ export const normalizeBrowseFilters = (
   }
 }
 
-export const getBrowsePagePayload = async (
-  input: BrowsePageFilters,
-): Promise<BrowsePagePayload> => {
-  const filters = normalizeBrowseFilters(input)
+type CategoryWithProductCount = {
+  id: string
+  name: string
+  slug: string
+  icon: string
+  description: string
+  createdAt: Date
+  updatedAt: Date
+  _count: { products: number }
+}
 
-  const [browseResult, categories] = await Promise.all([
-    getBrowseProducts({
-      categorySlug: filters.category,
-      sort: filters.sort,
-      page: filters.page,
+type CategoryWithAssignmentCount = Omit<CategoryWithProductCount, "_count"> & {
+  _count: { productAssignments: number }
+}
+
+const CATEGORY_QUERY = {
+  where: {
+    productAssignments: {
+      some: {
+        product: buildPublicDiscoveryProductWhere(),
+      },
+    },
+  },
+  include: {
+    _count: {
+      select: {
+        productAssignments: {
+          where: {
+            product: buildPublicDiscoveryProductWhere(),
+          },
+        },
+      },
+    },
+  },
+  orderBy: [{ productAssignments: { _count: "desc" } }, { name: "asc" }],
+} satisfies Prisma.CategoryFindManyArgs
+
+export async function getBrowseCategories(): Promise<
+  CategoryWithProductCount[]
+> {
+  "use cache"
+  applyCache(
+    [
+      "browse:filter-categories",
+      TAGS.categoryDirectory,
+      TAGS.categories,
+      TAGS.products,
+    ],
+    DEFAULT_TTL.slow,
+  )
+
+  const categoriesRaw = (await getCategories(
+    CATEGORY_QUERY,
+  )) as CategoryWithAssignmentCount[]
+
+  return categoriesRaw.map((category) => ({
+    id: category.id,
+    name: category.name,
+    slug: category.slug,
+    icon: category.icon,
+    description: category.description,
+    createdAt: category.createdAt,
+    updatedAt: category.updatedAt,
+    _count: {
+      products: category._count.productAssignments,
+    },
+  }))
+}
+
+function priceBound(raw: string | null) {
+  if (raw === null) return undefined
+  const amount = Number(raw)
+  if (!Number.isFinite(amount) || amount < 0) notFound()
+  return Math.min(500, Math.round(amount))
+}
+
+function parseBrowseFilters(path: string) {
+  const params = new URLSearchParams(path.split("?")[1])
+  const sort = params.get("sort") ?? "new"
+  const page = Number(params.get("page") ?? 1)
+  const platform = getPlatformMeta(params.get("platform"))?.slug
+  const pricingModel = getPricingModelMeta(params.get("pricingModel"))?.slug
+  const productType = getProductTypeMeta(params.get("productType"))?.slug
+  const badge = params.get("badge") ?? undefined
+  if (
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    page > Math.floor(2147483647 / BROWSE_INITIAL_PAGE_SIZE) ||
+    !["new", "trending", "votes", "az"].includes(sort) ||
+    (params.has("platform") && !platform) ||
+    (params.has("pricingModel") && !pricingModel) ||
+    (params.has("productType") && !productType) ||
+    (badge && !BADGE_OPTIONS.some((item) => item.value === badge)) ||
+    ["verified", "backlinkVerified"].some(
+      (key) => params.has(key) && params.get(key) !== "true",
+    )
+  )
+    notFound()
+  let minPrice = priceBound(params.get("minPrice"))
+  let maxPrice = priceBound(params.get("maxPrice"))
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice)
+    [minPrice, maxPrice] = [maxPrice, minPrice]
+  return {
+    page,
+    sort: sort as BrowseSort,
+    platform,
+    pricingModel,
+    productType,
+    badge,
+    minPrice: pricingModel !== "free" && minPrice ? minPrice : undefined,
+    maxPrice:
+      pricingModel !== "free" && maxPrice !== 500 ? maxPrice : undefined,
+    category: params.get("category") ?? undefined,
+    query: params.get("q") ?? undefined,
+    tag: params.get("tag") ?? undefined,
+    alternative: params.get("alternative") ?? undefined,
+    verified: params.get("verified") === "true",
+    backlinkVerified: params.get("backlinkVerified") === "true",
+  }
+}
+
+// Metadata and the HTML results share the same filtered query within a request.
+export const getBrowseResult = cache(async (path: string) => {
+  const filters = parseBrowseFilters(path)
+  const { query, page, ...facets } = filters
+  const feedFilters = { ...facets, q: query }
+  const [result, categories] = await Promise.all([
+    getProductFeedPage({
+      kind: "browse",
+      ...feedFilters,
+      page,
       pageSize: BROWSE_INITIAL_PAGE_SIZE,
-      query: filters.query,
-      platform: getPlatformMeta(filters.platform)?.value,
-      pricingModel: pricingModelValueFromSlug(filters.pricingModel),
-      type: productTypeValueFromSlug(filters.productType),
-      minPriceCents:
-        typeof filters.minPrice === "number"
-          ? filters.minPrice * 100
-          : undefined,
-      maxPriceCents:
-        typeof filters.maxPrice === "number"
-          ? filters.maxPrice * 100
-          : undefined,
-      badge: filters.badge,
     }),
     getBrowseCategories(),
   ])
+  const products = result.items
+  const total = result.total ?? 0
+  if (page > 1 && !products.length) notFound()
 
-  const { products, hasMore, total } = browseResult
   const sortLabel = browseSortLabelMap[filters.sort] ?? browseSortLabelMap.new
 
   const selectedCategoryLabel = filters.category
@@ -144,6 +229,10 @@ export const getBrowsePagePayload = async (
     : undefined
 
   const hasActiveFilters = Boolean(
+    filters.tag ||
+    filters.alternative ||
+    filters.verified ||
+    filters.backlinkVerified ||
     filters.category ||
     filters.platform ||
     filters.pricingModel ||
@@ -197,22 +286,26 @@ export const getBrowsePagePayload = async (
     filterSummary.push(`Badge: ${badgeLabel}`)
   }
 
-  const headline = filters.query
-    ? `Searching “${filters.query}”`
-    : selectedCategoryLabel
-      ? `${selectedCategoryLabel} launches`
-      : "Every Shipyard launch"
+  if (filters.tag) filterSummary.push(`Tag: ${filters.tag}`)
+  if (filters.alternative)
+    filterSummary.push(`Alternative to: ${filters.alternative}`)
+  if (filters.verified) filterSummary.push("Verified products")
+  if (filters.backlinkVerified) filterSummary.push("Verified backlink")
+  if (query) filterSummary.push(`Search: ${query}`)
+  const labels = filterSummary.slice(2)
+  if (filters.sort !== "new") labels.push(sortLabel)
+  if (page > 1) labels.push(`Page ${page}`)
+  const pageTitle = ["App Directory", ...labels].join(" · ")
 
   return {
     filters,
+    feedFilters,
     products,
-    hasMore,
+    hasMore: result.hasMore,
     total,
     categories,
-    sortLabel,
     filterSummary,
-    headline,
     hasActiveFilters,
-    selectedCategoryLabel,
+    pageTitle,
   }
-}
+})

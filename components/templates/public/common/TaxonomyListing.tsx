@@ -1,3 +1,5 @@
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
+import { directoryPath } from "@/lib/directory-url"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 import {
   BrowseProductRowsClient,
@@ -85,18 +87,25 @@ export async function TaxonomyListing({
       }
       feed={
         products.length ? (
-          <BrowseProductRowsClient
-            key={JSON.stringify([
-              page.carbonPathname,
-              filters.page,
-              feedParams,
-            ])}
-            initialProducts={products}
-            initialHasMore={hasMore}
-            initialPage={filters.page + 1}
-            pageSize={PSEO_PRODUCT_SLICE_PAGE_SIZE}
-            searchParams={feedParams}
-          />
+          <>
+            <BrowseProductRowsClient
+              key={JSON.stringify([
+                page.carbonPathname,
+                filters.page,
+                feedParams,
+              ])}
+              initialProducts={products}
+              initialHasMore={hasMore}
+              initialPage={filters.page + 1}
+              pageSize={PSEO_PRODUCT_SLICE_PAGE_SIZE}
+              searchParams={feedParams}
+            />
+            <DirectoryPagination
+              path={directoryPath(page.carbonPathname, parsed)}
+              page={parsed.page}
+              hasMore={hasMore}
+            />
+          </>
         ) : (
           <div className="browse-empty">
             <h2>No products found</h2>

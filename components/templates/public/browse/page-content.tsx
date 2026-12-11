@@ -1,17 +1,13 @@
+import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
+import { browsePathFromParams, type BrowseSearchParams } from "@/lib/browse/seo"
 import Link from "next/link"
 
 import { getPublicPlans } from "@/actions/public/plans/actions"
 import { getWeeklySponsorOffer } from "@/lib/pricing/offer"
-import { BROWSE_PATH } from "@/lib/routes"
-import {
-  BROWSE_INITIAL_PAGE_SIZE,
-  getBrowsePagePayload,
-} from "@/lib/browse/cache"
-import {
-  browseFilterGroups,
-  parseBrowseSearchParams,
-  type BrowseSearchParams,
-} from "@/lib/browse/filters"
+import { BROWSE_PATH, HOME_PATH } from "@/lib/routes"
+import { BROWSE_INITIAL_PAGE_SIZE, getBrowseResult } from "@/lib/browse/cache"
+import { browseFilterGroups } from "@/lib/browse/filters"
 import { BrowseSearch } from "./BrowseSearch"
 import { BrowseToolbar } from "./BrowseToolbar"
 import { BrowseSidebar } from "./BrowseSidebar"
@@ -26,10 +22,10 @@ export async function BrowsePageContent({
   searchParams: Promise<BrowseSearchParams>
 }) {
   const params = await searchParams
-  const parsedFilters = parseBrowseSearchParams(params)
+  const path = browsePathFromParams(params)
 
   const [payload, lead, plans] = await Promise.all([
-    getBrowsePagePayload(parsedFilters),
+    getBrowseResult(path),
     getCurrentWeeklyLead(),
     getPublicPlans(),
   ])
@@ -41,13 +37,14 @@ export async function BrowsePageContent({
     categories,
     filterSummary,
     hasActiveFilters,
+    feedFilters: feedParams,
   } = payload
 
   const siteUrl = resolveSiteUrl()
   const itemList = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "@id": `${siteUrl}${BROWSE_PATH}#itemlist`,
+    "@id": `${siteUrl}${path}#itemlist`,
     name: hasActiveFilters
       ? `Shipyard products matching ${filterSummary.join(", ")}`
       : "Shipyard product launches",
@@ -61,28 +58,28 @@ export async function BrowsePageContent({
     itemListElement: products.slice(0, 20).map((product, index) =>
       buildProductListItem({
         product,
-        position: index + 1,
+        position:
+          (normalizedFilters.page - 1) * BROWSE_INITIAL_PAGE_SIZE + index + 1,
         siteUrl,
       }),
     ),
   }
 
   const groups = browseFilterGroups(categories)
-  const feedParams = {
-    q: normalizedFilters.query,
-    sort: normalizedFilters.sort,
-    category: normalizedFilters.category,
-    platform: normalizedFilters.platform,
-    pricingModel: normalizedFilters.pricingModel,
-    productType: normalizedFilters.productType,
-    badge: normalizedFilters.badge,
-    minPrice: normalizedFilters.minPrice,
-    maxPrice: normalizedFilters.maxPrice,
-  }
-  const filterKey = JSON.stringify(feedParams)
+  const filterKey = path
 
   return (
     <div data-browse-directory className="browse-page">
+      <CoreStructuredData
+        scriptKeyPrefix="browse"
+        webPage={{ path, name: payload.pageTitle }}
+        breadcrumbs={{
+          items: [
+            { name: "Home", path: HOME_PATH },
+            { name: "App Directory", path: BROWSE_PATH },
+          ],
+        }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -104,6 +101,7 @@ export async function BrowsePageContent({
             total={total}
             filters={normalizedFilters}
             groups={groups}
+            verification={normalizedFilters.verified}
           />
         </BrowseSidebar>
         <div className="browse-results" id="browse-results" tabIndex={-1}>
@@ -136,7 +134,7 @@ export async function BrowsePageContent({
               key={filterKey}
               initialProducts={products}
               initialHasMore={hasMore}
-              initialPage={2}
+              initialPage={normalizedFilters.page + 1}
               pageSize={BROWSE_INITIAL_PAGE_SIZE}
               searchParams={feedParams}
             />
@@ -149,6 +147,11 @@ export async function BrowsePageContent({
               )}
             </div>
           )}
+          <DirectoryPagination
+            path={path}
+            page={normalizedFilters.page}
+            hasMore={hasMore}
+          />
         </div>
       </div>
     </div>

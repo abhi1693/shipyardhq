@@ -1,14 +1,12 @@
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
-import {
-  BROWSE_PATH,
-  PRICING_PATH,
-  sponsoredProductRedirectPath,
-} from "@/lib/routes"
+import { BROWSE_PATH, PRICING_PATH } from "@/lib/routes"
 
 type WeeklyLead = {
+  sponsoredWebsiteUrl?: string | null
   slug: string
   name: string
   tagline: string | null
@@ -29,12 +27,10 @@ export function BrowseSidebar({
       <section className="browse-weekly">
         <h2>Weekly sponsor</h2>
         {lead ? (
-          <Link
+          <ProductPlacementLink
             className="browse-sponsor-link"
-            href={sponsoredProductRedirectPath(lead.slug)}
-            prefetch={false}
-            target="_blank"
-            rel="sponsored noopener noreferrer"
+            product={lead}
+            sponsored
           >
             <span className="browse-sponsor-name">
               <span className="browse-sponsor-logo">
@@ -50,7 +46,7 @@ export function BrowseSidebar({
             {lead.tagline && (
               <span className="browse-sponsor-tagline">{lead.tagline}</span>
             )}
-          </Link>
+          </ProductPlacementLink>
         ) : (
           <Link
             className="browse-sponsor-link"

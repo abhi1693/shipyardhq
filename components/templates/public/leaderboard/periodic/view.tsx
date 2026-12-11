@@ -1,3 +1,4 @@
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { io } from "next/cache"
 import Link from "next/link"
 import { PublicAdLayout } from "@/components/templates/public/common/PublicAdLayout"
@@ -23,7 +24,6 @@ import {
   USERS_PATH,
   alternativePath,
   categoryPath,
-  productCardPath,
 } from "@/lib/routes"
 import {
   getIsoWeekKey,
@@ -108,20 +108,6 @@ type LeaderboardCardItem = ReturnType<typeof mapProductCardRecordToBase> & {
   interest?: null
   badges?: string[]
   leaderboardRank?: number
-}
-
-function getLeaderboardCardHref(item: LeaderboardCardItem) {
-  return productCardPath(item.slug, { sponsored: item.sponsored })
-}
-
-function getSponsoredRedirectLinkProps(sponsored?: boolean | null) {
-  return sponsored
-    ? {
-        prefetch: false as const,
-        target: "_blank" as const,
-        rel: "noopener noreferrer sponsored",
-      }
-    : {}
 }
 
 type MonthArchiveEntry = {
@@ -272,8 +258,6 @@ function FeaturedArchiveCard({
   rank: number
 }) {
   const isTop = rank === 1
-  const href = getLeaderboardCardHref(item)
-  const redirectLinkProps = getSponsoredRedirectLinkProps(item.sponsored)
 
   return (
     <Card
@@ -289,19 +273,18 @@ function FeaturedArchiveCard({
           </div>
         ) : null}
         <div className="flex items-start gap-4 md:gap-5">
-          <Link href={href} {...redirectLinkProps} className="shrink-0">
+          <ProductPlacementLink product={item} className="shrink-0">
             <ArchiveLogo item={item} />
-          </Link>
+          </ProductPlacementLink>
           <div className="min-w-0 flex-1 pr-0 md:pr-4">
             <div className="mb-1 flex flex-wrap items-center gap-2">
               <h3 className="text-[18px] font-semibold leading-6 text-black">
-                <Link
-                  href={href}
-                  {...redirectLinkProps}
+                <ProductPlacementLink
+                  product={item}
                   className="hover:underline"
                 >
                   {item.name}
-                </Link>
+                </ProductPlacementLink>
               </h3>
               {!isTop ? <RankBadge rank={rank} /> : null}
               {item.sponsored ? (
@@ -332,9 +315,6 @@ function CompactArchiveRow({
   item: LeaderboardCardItem
   rank: number
 }) {
-  const href = getLeaderboardCardHref(item)
-  const redirectLinkProps = getSponsoredRedirectLinkProps(item.sponsored)
-
   return (
     <Card className="rounded-xl border-[#E2E8F0] bg-white p-0 shadow-none transition-all hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)]">
       <CardContent className="flex items-center justify-between gap-4 p-4">
@@ -342,18 +322,14 @@ function CompactArchiveRow({
           <span className="w-7 shrink-0 text-[12px] font-semibold leading-4 text-[#43474c]">
             #{rank}
           </span>
-          <Link href={href} {...redirectLinkProps} className="shrink-0">
+          <ProductPlacementLink product={item} className="shrink-0">
             <ArchiveLogo item={item} size="small" />
-          </Link>
+          </ProductPlacementLink>
           <div className="min-w-0">
             <h3 className="truncate text-[18px] font-semibold leading-6 text-black">
-              <Link
-                href={href}
-                {...redirectLinkProps}
-                className="hover:underline"
-              >
+              <ProductPlacementLink product={item} className="hover:underline">
                 {item.name}
-              </Link>
+              </ProductPlacementLink>
             </h3>
             <p className="line-clamp-1 text-[14px] leading-5 text-[#43474c]">
               {item.tagline}
@@ -414,8 +390,6 @@ function InlinePartnerSpotlight({
 }) {
   if (!product) return null
 
-  const href = `/r/sponsored/${product.slug}`
-
   return (
     <div className="my-6 overflow-hidden rounded-2xl bg-[#061d31] p-6 text-white">
       <div className="relative z-10 flex flex-col items-center justify-between gap-6 md:flex-row">
@@ -453,10 +427,10 @@ function InlinePartnerSpotlight({
           asChild
           className="h-12 whitespace-nowrap rounded-xl border-0 bg-[#F97316] px-8 text-[18px] font-semibold leading-6 text-white shadow-none hover:bg-[#F97316]/90"
         >
-          <a href={href} target="_blank" rel="noopener noreferrer">
+          <ProductPlacementLink product={product} sponsored>
             Redeem Offer
             <ExternalLink className="size-4" aria-hidden />
-          </a>
+          </ProductPlacementLink>
         </Button>
       </div>
     </div>
@@ -790,8 +764,6 @@ function WeeklyLeaderboardCard({
   rank: number
 }) {
   const isTop = rank === 1
-  const href = getLeaderboardCardHref(item)
-  const redirectLinkProps = getSponsoredRedirectLinkProps(item.sponsored)
 
   return (
     <article
@@ -801,21 +773,20 @@ function WeeklyLeaderboardCard({
       )}
     >
       <div className="flex gap-4 md:gap-6">
-        <Link href={href} {...redirectLinkProps} className="shrink-0">
+        <ProductPlacementLink product={item} className="shrink-0">
           <ArchiveLogo item={item} />
-        </Link>
+        </ProductPlacementLink>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-[18px] font-semibold leading-6 text-black">
-                  <Link
-                    href={href}
-                    {...redirectLinkProps}
+                  <ProductPlacementLink
+                    product={item}
                     className="hover:underline"
                   >
                     {item.name}
-                  </Link>
+                  </ProductPlacementLink>
                 </h3>
                 {item.sponsored ? (
                   <span className="rounded bg-[#F97316]/10 px-2 py-0.5 text-[9px] font-extrabold uppercase leading-[10px] text-[#b45309]">
@@ -856,8 +827,6 @@ function WeeklyCompactRow({
   const isNewLaunch =
     item.createdAt &&
     nowMs - new Date(item.createdAt).getTime() < 14 * 24 * 60 * 60 * 1000
-  const href = getLeaderboardCardHref(item)
-  const redirectLinkProps = getSponsoredRedirectLinkProps(item.sponsored)
 
   return (
     <article
@@ -869,19 +838,15 @@ function WeeklyCompactRow({
       )}
     >
       <div className="flex min-w-0 items-center gap-4">
-        <Link href={href} {...redirectLinkProps} className="shrink-0">
+        <ProductPlacementLink product={item} className="shrink-0">
           <ArchiveLogo item={item} size="small" />
-        </Link>
+        </ProductPlacementLink>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h3 className="truncate text-[12px] font-semibold leading-4 text-black md:text-[14px] md:leading-5">
-              <Link
-                href={href}
-                {...redirectLinkProps}
-                className="hover:underline"
-              >
+              <ProductPlacementLink product={item} className="hover:underline">
                 {item.name}
-              </Link>
+              </ProductPlacementLink>
             </h3>
             {isNewLaunch ? (
               <span className="hidden rounded-full bg-[#dcfce7] px-1.5 py-0.5 text-[9px] font-medium uppercase text-[#166534] sm:inline-flex">
@@ -1040,24 +1005,18 @@ function DailyProductCard({
   const isNewLaunch =
     item.createdAt &&
     nowMs - new Date(item.createdAt).getTime() < 7 * 24 * 60 * 60 * 1000
-  const href = getLeaderboardCardHref(item)
-  const redirectLinkProps = getSponsoredRedirectLinkProps(item.sponsored)
 
   return (
     <article className="flex items-start gap-6 rounded-xl border border-[#E2E8F0] bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)]">
-      <Link href={href} {...redirectLinkProps} className="shrink-0">
+      <ProductPlacementLink product={item} className="shrink-0">
         <ArchiveLogo item={item} />
-      </Link>
+      </ProductPlacementLink>
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex items-center gap-2">
           <h3 className="truncate text-[18px] font-semibold leading-6 text-black">
-            <Link
-              href={href}
-              {...redirectLinkProps}
-              className="hover:underline"
-            >
+            <ProductPlacementLink product={item} className="hover:underline">
               {item.name}
-            </Link>
+            </ProductPlacementLink>
           </h3>
           <span className="text-[12px] font-bold leading-4 text-[#0051d5]">
             #{rank}

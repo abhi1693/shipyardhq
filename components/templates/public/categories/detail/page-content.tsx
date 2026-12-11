@@ -1,3 +1,9 @@
+import {
+  directoryPageNumber,
+  directoryPath,
+  type DirectoryPageSearch,
+} from "@/lib/directory-url"
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Shapes } from "lucide-react"
@@ -13,6 +19,7 @@ import "../../browse/product-rows.css"
 import styles from "./detail.module.css"
 
 interface CategoryPageProps {
+  searchParams: DirectoryPageSearch
   params: Promise<{ slug: string }>
 }
 
@@ -28,13 +35,18 @@ export function CategoryDetailFallback() {
   )
 }
 
-export async function CategoryDetailPageContent({ params }: CategoryPageProps) {
+export async function CategoryDetailPageContent({
+  params,
+  searchParams,
+}: CategoryPageProps) {
   const { slug } = await params
+  const page = directoryPageNumber((await searchParams).page)
+  const path = directoryPath(categoryPath(slug), { page })
   const [listing, sponsor] = await Promise.all([
-    getCategoryDetailListing(slug),
+    getCategoryDetailListing(slug, page),
     getCategorySponsor(slug),
   ])
-  if (!listing) notFound()
+  if (!listing || (page > 1 && !listing.products.length)) notFound()
   const { category } = listing
 
   return (
@@ -73,7 +85,7 @@ export async function CategoryDetailPageContent({ params }: CategoryPageProps) {
           {listing.products.length ? (
             <DirectoryProductFeed
               kind="category"
-              key={slug}
+              key={path}
               slug={slug}
               initialProducts={listing.products}
               initialPage={listing.nextPage}
@@ -87,6 +99,11 @@ export async function CategoryDetailPageContent({ params }: CategoryPageProps) {
               </Link>
             </div>
           )}
+          <DirectoryPagination
+            path={path}
+            page={page}
+            hasMore={listing.hasMore}
+          />
         </section>
 
         <aside className={styles.rail} aria-label="Category sidebar">

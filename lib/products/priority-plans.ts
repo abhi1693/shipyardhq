@@ -12,6 +12,7 @@ import {
 
 export {
   buildActivePlacementPlanFilter,
+  buildRegularPlacementPlanFilter,
   hasActivePlacementGrant,
 } from "@/lib/products/placement-grants"
 export type {

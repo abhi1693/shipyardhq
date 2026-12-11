@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest"
 
+import {
+  toDiscoveryFeedItem,
+  toProductCardItem,
+  toProductFeedItem,
+} from "@/lib/products/card-item"
 import { mapProductCardRecordToBase } from "@/lib/products/selects"
 import type { ProductCardRecord } from "@/lib/products/selects"
 
 const baseProduct = {
   id: "product-1",
   slug: "product-one",
+  websiteUrl: "https://example.com",
+  metadata: null,
   name: "Product One",
   logo: "https://example.com/logo.png",
   tagline: "A useful product",
@@ -44,12 +51,66 @@ describe("mapProductCardRecordToBase", () => {
       ],
     } satisfies ProductCardRecord
 
+    const card = mapProductCardRecordToBase(product, now, {
+      priorityPlanIds: ["priority-plan"],
+      placementNow: now,
+    })
+    expect(card.sponsored).toBe(true)
     expect(
-      mapProductCardRecordToBase(product, now, {
-        priorityPlanIds: ["priority-plan"],
-        placementNow: now,
-      }).sponsored,
-    ).toBe(true)
+      toDiscoveryFeedItem({ ...card, badges: ["editor-pick"] }),
+    ).toMatchObject({
+      isSponsored: true,
+      variant: "sponsored",
+      sponsoredWebsiteUrl:
+        "https://example.com/?utm_source=shipyard&utm_medium=referral&utm_content=sponsored-card",
+    })
+  })
+
+  it("keeps explicit empty and false card overrides while inheriting omitted fields", () => {
+    const base = {
+      ...mapProductCardRecordToBase(baseProduct),
+      sponsored: true,
+      isVerified: true,
+      scoreCount: 7,
+    }
+    const card = toProductCardItem(base, {
+      categoryName: null,
+      isSponsored: false,
+      isVerified: false,
+      scoreCount: undefined,
+    })
+    expect(card).toMatchObject({
+      categoryName: null,
+      categorySlug: "developer-tools",
+      isSponsored: false,
+      isVerified: false,
+      variant: "default",
+      scoreCount: 7,
+      createdAt: baseProduct.createdAt.toISOString(),
+    })
+  })
+
+  it("preserves category overrides and distinguishes editorial picks from sponsored placements", () => {
+    const card = {
+      ...mapProductCardRecordToBase(baseProduct),
+      badges: ["editor-pick"],
+    }
+    expect(
+      toProductFeedItem({ ...card, categoryName: null, isVoted: true }, 0.25),
+    ).toMatchObject({
+      category: null,
+      categorySlug: "developer-tools",
+      createdAt: baseProduct.createdAt.toISOString(),
+      variant: "default",
+      isVoted: true,
+      shuffleRank: 0.25,
+    })
+    expect(toDiscoveryFeedItem(card)).toMatchObject({
+      category: "Developer Tools",
+      isSponsored: false,
+      sponsoredWebsiteUrl: null,
+      variant: "promoted",
+    })
   })
 
   it.each([

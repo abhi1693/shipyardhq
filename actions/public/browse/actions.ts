@@ -1,3 +1,5 @@
+import { getKeywordTagBySlug } from "@/actions/public/tags/actions"
+import { getCurrentLeaderboardRun } from "@/lib/server/leaderboard/v2"
 import prisma from "@/lib/prisma"
 import { Prisma } from "@/lib/vendor/prisma/client"
 import type {
@@ -9,6 +11,7 @@ import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import {
   mapProductCardRecordToBase,
   productCardSelect,
+  type ProductCardRecord,
 } from "@/lib/products/selects"
 import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
 import {
@@ -25,6 +28,8 @@ import {
 
 interface GetBrowseProductsOptions {
   productIds?: string[]
+  tagSlug?: string
+  backlinkVerified?: boolean
   categorySlug?: string
   verified?: boolean
   sort?: "new" | "trending" | "votes" | "az"
@@ -56,6 +61,8 @@ const buildProductCategoryFilter = (
 export async function getBrowseProducts({
   productIds,
   categorySlug,
+  tagSlug,
+  backlinkVerified,
   verified,
   sort = "new",
   page = 1,
@@ -125,7 +132,11 @@ export async function getBrowseProducts({
     return paidPrice
   })()
 
+  const tag = tagSlug ? await getKeywordTagBySlug(tagSlug) : null
+  if (tagSlug && !tag) return { products: [], hasMore: false, total: 0 }
+
   const verificationFilter: Prisma.ProductVerificationWhereInput = {
+    ...(backlinkVerified ? { backlinkIsVerified: true } : {}),
     ...(verified ? { isVerified: true } : {}),
   }
 
@@ -140,6 +151,13 @@ export async function getBrowseProducts({
     ...(productIds ? { id: { in: productIds } } : {}),
     ...(Object.keys(verificationFilter).length
       ? { verification: { is: verificationFilter } }
+      : {}),
+    ...(tag
+      ? {
+          keywordIndex: {
+            some: { keyword: tag.keyword, productStatus: "published" },
+          },
+        }
       : {}),
     ...(platform ? { platforms: { has: platform } } : {}),
     ...(pricingModel ? { pricingModel } : {}),
@@ -200,14 +218,67 @@ export async function getBrowseProducts({
   }
   const baseWhere = buildPublicDiscoveryProductWhere(productFilters)
 
-  const orderBy: Prisma.ProductOrderByWithRelationInput =
-    sort === "votes"
-      ? { analytics: { upvotes: "desc" } }
-      : sort === "trending"
-        ? { analytics: { upvotes: "desc" } }
-        : sort === "az"
-          ? { name: "asc" }
-          : { createdAt: "desc" }
+  const run = sort === "trending" ? await getCurrentLeaderboardRun(now) : null
+  const orderBy: Prisma.ProductOrderByWithRelationInput[] = [
+    sort === "az" ? { name: "asc" } : { createdAt: "desc" },
+    { id: "asc" },
+  ]
+  async function fetchSegment(
+    where: Prisma.ProductWhereInput,
+    offset: number,
+    limit: number,
+  ): Promise<ProductCardRecord[]> {
+    if (!limit) return []
+    const window = { skip: offset, take: limit }
+    const select = { product: { select: productCardSelect } }
+    let ranked: { product: ProductCardRecord }[]
+    let rankedFilter: Prisma.ProductWhereInput
+    if (run) {
+      const scoreFilter = { runId: run.id, score: { gt: 0 } }
+      rankedFilter = { leaderboardScores: { some: scoreFilter } }
+      ranked = await prisma.productLeaderboardScore.findMany({
+        where: { ...scoreFilter, product: where },
+        orderBy: [{ score: "desc" }, { productId: "asc" }],
+        ...window,
+        select,
+      })
+    } else if (sort === "votes") {
+      const upvotes = { gt: 0 }
+      rankedFilter = { analytics: { is: { upvotes } } }
+      ranked = await prisma.productAnalytics.findMany({
+        where: { product: where, upvotes },
+        orderBy: [{ upvotes: "desc" }, { productId: "asc" }],
+        ...window,
+        select,
+      })
+    } else {
+      return prisma.product.findMany({
+        where,
+        orderBy,
+        ...window,
+        select: productCardSelect,
+      })
+    }
+
+    const items = ranked.map((entry) => entry.product)
+    if (items.length === limit) return items
+    // Only a window starting beyond the ranked subset needs its exact size.
+    let unrankedSkip = 0
+    if (offset > 0 && !items.length) {
+      const rankedCount = await prisma.product.count({
+        where: { AND: [where, rankedFilter] },
+      })
+      unrankedSkip = Math.max(0, offset - rankedCount)
+    }
+    const unranked = await prisma.product.findMany({
+      where: { AND: [where, { NOT: rankedFilter }] },
+      orderBy,
+      skip: unrankedSkip,
+      take: limit - items.length,
+      select: productCardSelect,
+    })
+    return [...items, ...unranked]
+  }
 
   const priorityPlanIds = await getPriorityPlacementPlanIds()
 
@@ -238,13 +309,7 @@ export async function getBrowseProducts({
     const start = Math.max(groupStart, skip)
     const end = Math.min(total, skip + pageSize)
     if (start >= end) return []
-    return prisma.product.findMany({
-      where,
-      orderBy: [orderBy, { id: "asc" }],
-      skip: start - groupStart,
-      take: end - start,
-      select: productCardSelect,
-    })
+    return fetchSegment(where, start - groupStart, end - start)
   })
   const allProducts = (await Promise.all(pages)).flat()
   const scoreMap = await getCurrentScoreMap(allProducts.map((p) => p.id))

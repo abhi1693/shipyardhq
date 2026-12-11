@@ -25,6 +25,8 @@ export type ProductFeedPageRequest =
       platform?: string
       pricingModel?: string
       productType?: string
+      tag?: string
+      backlinkVerified?: boolean
       verified?: boolean
       pageSize?: number
       minPrice?: number
@@ -75,6 +77,8 @@ export async function getProductFeedPage(
       const result = await getBrowseProducts({
         page: request.page,
         categorySlug: request.category,
+        tagSlug: request.tag,
+        backlinkVerified: request.backlinkVerified,
         verified: request.verified,
         sort: isValidBrowseSort(request.sort) ? request.sort : undefined,
         pageSize: request.pageSize,
@@ -107,6 +111,7 @@ export async function getProductFeedPage(
           interest: interestMap.get(product.id) ?? null,
         })),
         hasMore: result.hasMore,
+        total: result.total,
       }
     }
 

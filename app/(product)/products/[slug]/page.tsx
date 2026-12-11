@@ -45,6 +45,7 @@ import {
 } from "@/lib/routes"
 import { siteConfig } from "@/lib/siteConfig"
 import { ensureUrlHasSchema } from "@/lib/utils"
+import { productProfileWebsiteLink } from "@/lib/products/referral-url"
 import {
   AI_SEARCH_READY_PLAN_FEATURE_KEY,
   BACKLINK_PLAN_FEATURE_KEY,
@@ -92,7 +93,7 @@ export async function generateMetadata(
   const { slug } = await props.params
   await connection()
   const product = await getPublicProductMetaBySlug(slug)
-  if (!product) return {}
+  if (!product) notFound()
 
   const canonicalPath = productPath(slug)
   const description = buildProductDetailMetaDescription(product)
@@ -113,16 +114,10 @@ export async function generateMetadata(
   }
 
   const bannerImageUrl = toAbsoluteImageUrl(product.bannerImage)
-  const openGraphImages = bannerImageUrl
-    ? [
-        {
-          url: bannerImageUrl,
-          alt: `${product.name} preview`,
-        },
-      ]
-    : []
-
-  const twitterImages = bannerImageUrl ? [bannerImageUrl] : []
+  const imageUrl = bannerImageUrl ?? toAbsoluteImageUrl(product.logo)
+  const imageAlt = bannerImageUrl
+    ? `${product.name} preview`
+    : `${product.name} logo`
 
   const keywords =
     product.keywords
@@ -137,13 +132,13 @@ export async function generateMetadata(
       title: pageTitle,
       url: canonicalPath,
       description,
-      ...(openGraphImages.length ? { images: openGraphImages } : {}),
+      ...(imageUrl ? { images: [{ url: imageUrl, alt: imageAlt }] } : {}),
     },
     twitter: {
       title: pageTitle,
       card: "summary_large_image",
       description,
-      ...(twitterImages.length ? { images: twitterImages } : {}),
+      ...(imageUrl ? { images: [imageUrl] } : {}),
     },
   })
 
@@ -431,13 +426,14 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     currencyCode: sidebarProduct.currencyCode,
   })
   const platformValues = (sidebarProduct.platforms ?? []) as string[]
-  const normalizedWebsiteUrl = product.websiteUrl?.trim()
-    ? ensureUrlHasSchema(product.websiteUrl.trim())
-    : null
-  const hasDirectWebsiteLink = Boolean(
-    normalizedWebsiteUrl &&
-    hasPlanFeature(sidebarProduct.plan, BACKLINK_PLAN_FEATURE_KEY),
-  )
+  const {
+    websiteUrl: normalizedWebsiteUrl,
+    href: websiteHref,
+    rel: websiteRel,
+  } = productProfileWebsiteLink(product, {
+    hasBacklink: hasPlanFeature(sidebarProduct.plan, BACKLINK_PLAN_FEATURE_KEY),
+    isPaid: (sidebarProduct.plan?.price ?? 0) > 0,
+  })
   const hasWebPlatform = platformValues.includes("web")
   const mobilePlatforms = platformValues.filter((platform: string) =>
     ["ios", "android"].includes(platform),
@@ -586,7 +582,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             name: "Verified status",
             value: isVerified ? "Verified" : "Not verified",
           },
-          ...(hasDirectWebsiteLink
+          ...(normalizedWebsiteUrl
             ? [{ name: "Direct website link", value: "Enabled" }]
             : []),
           ...(hasAiSearchReadyProfile
@@ -679,14 +675,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const normalizedVideoUrl = product.metadata?.videoUrl?.trim()
     ? ensureUrlHasSchema(product.metadata.videoUrl.trim())
     : null
-  const websiteHref = normalizedWebsiteUrl
-    ? hasDirectWebsiteLink
-      ? normalizedWebsiteUrl
-      : `/r/${product.slug}`
-    : null
-  const websiteRel = hasDirectWebsiteLink
-    ? "noopener sponsored"
-    : "noopener noreferrer"
   const videoHref = normalizedVideoUrl
   const leaderboardRank =
     typeof leaderboardScore?.rank === "number" ? leaderboardScore.rank : null
@@ -967,7 +955,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             className="profile-visit"
             href={websiteHref}
             productSlug={product.slug}
-            trackWithBeacon={hasDirectWebsiteLink}
             rel={websiteRel}
           >
             Visit website

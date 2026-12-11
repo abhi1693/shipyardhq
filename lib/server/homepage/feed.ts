@@ -1,4 +1,8 @@
 // Internal queries shared by routes and the worker; never expose as Server Actions.
+import {
+  productReferralSelect,
+  productReferralUrl,
+} from "@/lib/products/referral-url"
 import prisma from "@/lib/prisma"
 import {
   getAnalyticsReportingWindow,
@@ -52,12 +56,13 @@ const HOMEPAGE_SPONSORED_LIMIT = 12
 const HOMEPAGE_SPONSORED_INTERVAL = 8
 const HOMEPAGE_FEED_POOL_LIMIT = 200
 const HOMEPAGE_ROTATION_SEED = "homepage-organic-rotation"
-const HOMEPAGE_FEED_CACHE_VERSION = "v4"
-const HOMEPAGE_FEED_POOL_CACHE_VERSION = "v5"
+const HOMEPAGE_FEED_CACHE_VERSION = "v5"
+const HOMEPAGE_FEED_POOL_CACHE_VERSION = "v6"
 const HOMEPAGE_FEED_CACHE_PREFIX = buildCacheKey("homepage", "feed")
 const HOMEPAGE_FEED_CACHE_TTL_SECONDS = resolveCacheTtl("slow")
 
 const homepageFeedSelect = {
+  ...productReferralSelect,
   id: true,
   slug: true,
   name: true,
@@ -124,6 +129,7 @@ type HomepageFeedProduct = Prisma.ProductGetPayload<{
 }>
 
 export interface HomepageFeedItem {
+  sponsoredWebsiteUrl?: string | null
   id: string
   slug: string
   name: string
@@ -221,10 +227,6 @@ function normalizePageSize(value: unknown, fallback: number) {
   if (parsed <= 0) return fallback
   const clamped = Math.min(Math.floor(parsed), 50)
   return clamped > 0 ? clamped : fallback
-}
-
-function buildBaseWhere(): Prisma.ProductWhereInput {
-  return buildPublicDiscoveryProductWhere()
 }
 
 function startOfUtcDayDate(date: Date) {
@@ -389,6 +391,9 @@ function mapProductToFeedItem(
   return {
     id: product.id,
     slug: product.slug,
+    sponsoredWebsiteUrl: isSponsoredPlan
+      ? productReferralUrl(product, "sponsored-card")
+      : null,
     name: product.name,
     logo: product.logo,
     tagline: product.tagline ?? "",
@@ -656,7 +661,7 @@ async function getHomepageWeekFeedPoolsImpl(
     sponsoredPlanIds,
   )
   const organicBaseWhere: Prisma.ProductWhereInput = {
-    AND: [buildBaseWhere(), { NOT: sponsoredPlacementWhere }],
+    AND: [buildPublicDiscoveryProductWhere(), { NOT: sponsoredPlacementWhere }],
   }
   const orderBy = getHomepageFeedOrderBy()
   const findOrganicProductsForWindow = (window: { gte: Date; lt: Date }) => {
@@ -693,7 +698,7 @@ async function getHomepageWeekFeedPoolsImpl(
     findOrganicProductsForWindow(launchPeriods.thisYear),
     prisma.product.findMany({
       where: {
-        AND: [buildBaseWhere(), sponsoredPlacementWhere],
+        AND: [buildPublicDiscoveryProductWhere(), sponsoredPlacementWhere],
       },
       orderBy,
       take: HOMEPAGE_SPONSORED_LIMIT,
@@ -909,7 +914,7 @@ async function getOrderedHomepageFeedPage({
   const safePage = normalizePage(page, 1)
   const safePageSize = normalizePageSize(pageSize, HOMEPAGE_FEED_PAGE_SIZE)
 
-  const baseWhere = buildBaseWhere()
+  const baseWhere = buildPublicDiscoveryProductWhere()
   const excludeWhere: Prisma.ProductWhereInput | null = excludeProductIds.length
     ? { id: { notIn: excludeProductIds.filter(Boolean) } }
     : null
@@ -1060,7 +1065,7 @@ export async function getHomepageNewFeedPage(
 
   const sponsoredProducts = await prisma.product.findMany({
     where: {
-      AND: [buildBaseWhere(), sponsoredPlacementWhere],
+      AND: [buildPublicDiscoveryProductWhere(), sponsoredPlacementWhere],
     },
     orderBy,
     take: HOMEPAGE_SPONSORED_LIMIT,
@@ -1083,12 +1088,6 @@ export async function getHomepageNewFeedPage(
       organicStartIndex,
     ),
   }
-}
-
-async function getHomepageFeedViewImpl(
-  params: GetHomepageFeedViewParams = {},
-): Promise<HomepageFeedPageResult> {
-  return getHomepageNewFeedPage(params)
 }
 
 function buildHomepageFeedCacheKey(params: GetHomepageFeedViewParams = {}) {
@@ -1124,7 +1123,7 @@ export async function getHomepageFeedView(
   return cacheGetOrSet({
     key: cacheKey,
     ttlSeconds: HOMEPAGE_FEED_CACHE_TTL_SECONDS,
-    loader: () => getHomepageFeedViewImpl(params),
+    loader: () => getHomepageNewFeedPage(params),
     onError: (error) => {
       console.error("[homepage] failed to use Redis feed cache", {
         cacheKey,
@@ -1210,12 +1209,6 @@ export async function refreshHomepageFeedCache(
   }
 }
 
-export async function getHomepageFeedPage(
-  params: GetHomepageFeedViewParams = {},
-): Promise<HomepageFeedPageResult> {
-  return getHomepageFeedView(params)
-}
-
 async function getLaunchOfDayImpl(): Promise<HomepageLaunchOfDay | null> {
   const now = new Date()
   const homepageLaunchPlanIds = await getHomepageLaunchPlanIds()
@@ -1223,7 +1216,7 @@ async function getLaunchOfDayImpl(): Promise<HomepageLaunchOfDay | null> {
 
   const eligibleHomepageLaunchWhere: Prisma.ProductWhereInput = {
     AND: [
-      buildBaseWhere(),
+      buildPublicDiscoveryProductWhere(),
       buildActivePlacementPlanFilter(homepageLaunchPlanIds, now),
     ],
   }
@@ -1360,6 +1353,8 @@ async function getLaunchOfDayImpl(): Promise<HomepageLaunchOfDay | null> {
 
   return {
     ...item,
+    sponsoredWebsiteUrl:
+      item.sponsoredWebsiteUrl ?? productReferralUrl(product, "sponsored-card"),
     isSponsored: true,
     variant: "sponsored",
     rank: selectedScore?.rank ?? null,
@@ -1449,6 +1444,7 @@ export async function getLaunchEdition(week: string) {
         buildReleaseWindowWhere({ gte: start, lt: end }),
       ),
       select: {
+        ...productReferralSelect,
         id: true,
         slug: true,
         name: true,
@@ -1480,6 +1476,7 @@ export async function getLaunchEdition(week: string) {
       {
         id,
         slug: product.slug,
+        sponsoredWebsiteUrl: productReferralUrl(product, "sponsored-card"),
         name: product.name,
         tagline: product.tagline,
         logo: product.logo,
@@ -1545,7 +1542,7 @@ export async function getEditionPromotions(week: string) {
   const now = new Date()
   const planIds = await getSponsoredPlacementPlanIds()
   if (!planIds.length) return []
-  return prisma.product.findMany({
+  const products = await prisma.product.findMany({
     where: buildPublicDiscoveryProductWhere({
       AND: [
         buildActivePlacementPlanFilter(planIds, now),
@@ -1562,6 +1559,7 @@ export async function getEditionPromotions(week: string) {
       { id: "asc" },
     ],
     select: {
+      ...productReferralSelect,
       slug: true,
       name: true,
       tagline: true,
@@ -1572,4 +1570,8 @@ export async function getEditionPromotions(week: string) {
     },
     take: HOMEPAGE_SPONSORED_LIMIT,
   })
+  return products.map((product) => ({
+    ...product,
+    sponsoredWebsiteUrl: productReferralUrl(product, "sponsored-card"),
+  }))
 }

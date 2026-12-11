@@ -29,8 +29,14 @@ One-time pricing is selected by default. The recurring control is labeled “Kee
 
 ## Fulfilled surfaces
 
-- Free: public product page, standard homepage launch-feed card, standard Browse/directory discovery, basic product analytics, and product-sitemap inclusion.
-- Featured: everything in Free, plus a sponsored card in the homepage launch feed, priority position in Browse and supported filtered result feeds, and a direct do-follow product-page link.
-- Pro: everything in Featured, plus AI crawler/device/browser/location insights, AI-search ready badge and dedicated Markdown profile, and eligibility for the sitewide Partner Spotlight bar and product, leaderboard, and directory sponsor panels.
+Every published listing has a public product page, a direct website link with aggregate click tracking, and product-sitemap inclusion. The pricing cards repeat these benefits at each price point and show each plan’s enabled features.
+
+| Placement or feature                       | Free             | Featured          | Pro                |
+| ------------------------------------------ | ---------------- | ----------------- | ------------------ |
+| Homepage launch feed                       | Standard card    | Sponsored card    | Sponsored card     |
+| Browse and matching directories            | Standard listing | Priority position | Priority position  |
+| Analytics                                  | Basic            | Basic             | Basic and advanced |
+| AI-search ready badge and Markdown profile | —                | —                 | Included           |
+| Launch of the Day and Partner Spotlight    | —                | —                 | Eligible           |
 
 The `featured` entitlement is present in production data but does not currently create a `ProductBadge("featured")` when a plan is purchased. Do not promise a Featured badge until that fulfillment bridge exists.

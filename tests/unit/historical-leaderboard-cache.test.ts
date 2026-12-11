@@ -53,6 +53,7 @@ vi.mock("@/lib/server/analytics/cloudflareAnalytics", () => ({
 vi.mock("@/lib/server/analytics/store", () => ({}))
 
 import {
+  getLeaderboardSitemapPaths,
   getPeriodicLeaderboard,
   invalidateHistoricalPeriodicLeaderboardCache,
 } from "@/actions/public/leaderboard/actions"
@@ -79,6 +80,43 @@ describe("historical leaderboard cache retention", () => {
 
   afterEach(() => vi.useRealTimers())
 
+  it("advertises only supported calendar windows with ranked public products", async () => {
+    mocks.findArchiveRuns.mockResolvedValue(
+      [
+        ["2026-08-10", "2026-08-11"],
+        ["2026-08-10", "2026-08-17"],
+        ["2026-08-01", "2026-09-01"],
+        ["2026-08-04", "2026-08-11"],
+        ["2026-08-02", "2026-09-02"],
+        ["2026-08-10T05:00:00Z", "2026-08-11T05:00:00Z"],
+      ].map(([start, end]) => ({
+        periodStart: new Date(start),
+        periodEnd: new Date(end),
+      })),
+    )
+    expect(await getLeaderboardSitemapPaths()).toEqual([
+      "/leaderboard/daily/2026/8/10",
+      "/leaderboard/weekly/2026/33",
+      "/leaderboard/monthly/2026/8",
+    ])
+    expect(mocks.findArchiveRuns).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          periodStart: {
+            gte: new Date("2026-01-01"),
+            lte: new Date("2026-09-13"),
+          },
+          scores: {
+            some: {
+              score: { gt: 0 },
+              product: { AND: [{ status: "published" }] },
+            },
+          },
+        },
+      }),
+    )
+  })
+
   it("reuses cached results but reloads after 24 hours without sliding expiry", async () => {
     const first = await getPeriodicLeaderboard(window)
     expect(mocks.findRun).toHaveBeenCalledTimes(1)
@@ -104,7 +142,7 @@ describe("historical leaderboard cache retention", () => {
       key.endsWith(":historical:version"),
     )!
     const newKey = [...mocks.entries.keys()].find((key) =>
-      key.includes(`:historical:v2:${version}:`),
+      key.includes(`:historical:v3:${version}:`),
     )!
 
     vi.setSystemTime(startedAt + day + 1)

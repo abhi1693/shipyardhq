@@ -1,11 +1,13 @@
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import Link from "next/link"
 import { Plus } from "lucide-react"
 import { ResilientImage } from "@/components/atoms/resilient-image"
 import { getRootDomain } from "@/lib/domain"
-import { PRICING_PATH, sponsoredProductRedirectPath } from "@/lib/routes"
+import { PRICING_PATH } from "@/lib/routes"
 import { EditionLogo } from "./LaunchEdition"
 
 interface Sponsor {
+  sponsoredWebsiteUrl?: string | null
   slug: string
   name: string
   tagline: string | null
@@ -35,12 +37,10 @@ function SponsorCard({ product, slot }: { product: Sponsor; slot?: number }) {
   const domain = getRootDomain(product.websiteUrl)
   const fallback = <EditionLogo product={product} size={64} />
   return (
-    <Link
+    <ProductPlacementLink
       className="edition-sponsor-card"
-      href={sponsoredProductRedirectPath(product.slug)}
-      prefetch={false}
-      target="_blank"
-      rel="sponsored noopener noreferrer"
+      product={product}
+      sponsored
     >
       <div className="edition-card-art" aria-hidden="true">
         {product.bannerImage ? (
@@ -80,7 +80,7 @@ function SponsorCard({ product, slot }: { product: Sponsor; slot?: number }) {
         {product.tagline && <p>{product.tagline}</p>}
         {domain && <small className="edition-card-footer">{domain}</small>}
       </div>
-    </Link>
+    </ProductPlacementLink>
   )
 }
 

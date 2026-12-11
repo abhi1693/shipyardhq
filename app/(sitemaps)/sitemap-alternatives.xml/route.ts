@@ -1,3 +1,4 @@
+import { connection } from "next/server"
 import { getAlternativeSitemapStats } from "@/lib/server/sitemap-data"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 import {
@@ -7,6 +8,7 @@ import {
 } from "@/lib/sitemap"
 
 export async function GET() {
+  await connection()
   const base = resolveSiteUrl()
 
   const { total, lastUpdated } = await getAlternativeSitemapStats()

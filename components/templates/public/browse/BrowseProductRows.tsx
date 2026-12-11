@@ -1,3 +1,4 @@
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import Link from "next/link"
 import { BadgeCheck } from "lucide-react"
 
@@ -8,7 +9,7 @@ import type {
   ProductCardItem,
 } from "@/components/molecules/ProductCard"
 import { toProductCardItem } from "@/lib/products/card-item"
-import { categoryPath, productCardPath } from "@/lib/routes"
+import { categoryPath } from "@/lib/routes"
 import { trackDiscovery } from "@/lib/analytics/discoveryEvents"
 
 export function BrowseProductRow({
@@ -25,6 +26,7 @@ export function BrowseProductRow({
     | "tagline"
     | "isVerified"
     | "isSponsored"
+    | "sponsoredWebsiteUrl"
     | "sponsored"
     | "categories"
     | "pricingModel"
@@ -62,11 +64,8 @@ export function BrowseProductRow({
         </span>
         <div className="min-w-0">
           <div className="browse-product-title">
-            <Link
-              href={productCardPath(product.slug, { sponsored: isSponsored })}
-              prefetch={isSponsored ? false : undefined}
-              target={isSponsored ? "_blank" : undefined}
-              rel={isSponsored ? "noopener noreferrer sponsored" : undefined}
+            <ProductPlacementLink
+              product={product}
               onClick={searchPosition ? trackSearchClick : undefined}
               onAuxClick={
                 searchPosition
@@ -77,7 +76,7 @@ export function BrowseProductRow({
               }
             >
               {product.name}
-            </Link>
+            </ProductPlacementLink>
             {product.isVerified && (
               <BadgeCheck size={15} role="img" aria-label="Verified" />
             )}

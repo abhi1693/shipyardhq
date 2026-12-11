@@ -23,6 +23,7 @@ export async function getTaxonomySponsorProducts({
     seen.add(normalizedSlug)
     sponsors.push({
       slug: product.slug,
+      sponsoredWebsiteUrl: product.sponsoredWebsiteUrl,
       name: product.name,
       tagline: product.tagline,
       logo: product.logo,

@@ -62,6 +62,7 @@ export type DodoSubscriptionLike = {
   subscription_id?: string | null
   status?: string | null
   created_at?: string | null
+  payment_method_id?: string | null
   previous_billing_date?: string | null
   next_billing_date?: string | null
   expires_at?: string | null
@@ -106,6 +107,11 @@ type FulfillmentOptions = {
   expectedUserId?: string
   now?: Date
   providerObservedAt?: Date
+  subscriptionEvent?: {
+    type: string
+    timestamp: string
+    data: DodoSubscriptionLike & { past_due_ends_at?: string | null }
+  }
   planChangePaymentSucceeded?: boolean
 }
 
@@ -651,6 +657,7 @@ function subscriptionGrantStatus(
 ): ProductPlanGrantStatus | null {
   switch ((status ?? "").toLowerCase()) {
     case "active":
+    case "past_due":
       return ProductPlanGrantStatus.active
     case "cancelled":
     case "canceled":
@@ -667,6 +674,87 @@ function subscriptionGrantStatus(
   }
 }
 
+function billingCycle(subscription: DodoSubscriptionLike) {
+  const start = parseDate(subscription.previous_billing_date)
+  const end = parseDate(subscription.next_billing_date)
+  return start && end ? `${start.toISOString()}/${end.toISOString()}` : null
+}
+
+// Subscription lookups omit the grace deadline. Accept it only from a signed
+// event for the live billing period and retain it for subsequent polling.
+function subscriptionRecovery(
+  subscription: DodoSubscriptionLike,
+  event: FulfillmentOptions["subscriptionEvent"],
+  stored: Record<string, unknown> | null,
+) {
+  const cycle = billingCycle(subscription)
+  const sameCycle = Boolean(cycle && cycle === stored?.recoveryCycle)
+  const delivered = event?.data
+  const matches = Boolean(
+    cycle &&
+    delivered &&
+    delivered.subscription_id === subscription.subscription_id &&
+    delivered.status === subscription.status &&
+    billingCycle(delivered) === cycle,
+  )
+  const graceEndsAt =
+    subscription.status === "past_due"
+      ? ((sameCycle
+          ? parseDate(readMetadataString(stored, "graceEndsAt"))
+          : null) ?? (matches ? parseDate(delivered?.past_due_ends_at) : null))
+      : null
+
+  const methodId = subscription.payment_method_id ?? null
+  const sameMethod = sameCycle && stored?.recoveryMethodId === methodId
+  let methodEventAt = sameMethod
+    ? parseDate(readMetadataString(stored, "methodEventAt"))
+    : null
+  let paymentMethodInactive =
+    sameMethod && stored?.paymentMethodInactive === true
+  const eventAt = parseDate(event?.timestamp)
+  if (
+    matches &&
+    subscription.status === "active" &&
+    (delivered?.payment_method_id ?? null) === methodId &&
+    eventAt &&
+    (!methodEventAt || eventAt >= methodEventAt)
+  ) {
+    switch (event?.type) {
+      case "subscription.payment_method_inactive":
+        paymentMethodInactive = true
+        methodEventAt = eventAt
+        break
+      case "subscription.update_payment_method":
+      case "subscription.renewed":
+      case "subscription.active":
+        paymentMethodInactive = false
+        methodEventAt = eventAt
+        break
+    }
+  }
+  if (subscription.status !== "active") {
+    methodEventAt = null
+    paymentMethodInactive = false
+  }
+  return {
+    graceEndsAt,
+    paymentMethodInactive,
+    metadata: {
+      ...(cycle && (graceEndsAt || methodEventAt)
+        ? { recoveryCycle: cycle }
+        : {}),
+      ...(graceEndsAt ? { graceEndsAt: graceEndsAt.toISOString() } : {}),
+      ...(methodEventAt
+        ? {
+            recoveryMethodId: methodId,
+            methodEventAt: methodEventAt.toISOString(),
+          }
+        : {}),
+      ...(paymentMethodInactive ? { paymentMethodInactive: true } : {}),
+    },
+  }
+}
+
 export async function syncDodoSubscriptionGrant(
   subscription: DodoSubscriptionLike,
   options: FulfillmentOptions = {},
@@ -678,6 +766,7 @@ export async function syncDodoSubscriptionGrant(
       ? options.providerObservedAt
       : now
   const externalSubscriptionId = subscription.subscription_id?.trim()
+  const inGrace = subscription.status === "past_due"
   const status = subscriptionGrantStatus(subscription.status)
   if (!externalSubscriptionId || !status) {
     return result("ignored", {
@@ -730,14 +819,54 @@ export async function syncDodoSubscriptionGrant(
       })
     }
 
-    const planSelect = { id: true, type: true, isDefault: true } as const
-    const planByExternalId = subscription.product_id
-      ? await tx.plan.findUnique({
-          where: { externalId: subscription.product_id },
-          select: planSelect,
-        })
-      : null
     if (
+      inGrace &&
+      (!existingGrant ||
+        existingGrant.source !== ProductPlanGrantSource.dodo_subscription ||
+        !(
+          existingGrant.status === ProductPlanGrantStatus.active ||
+          (existingGrant.status === ProductPlanGrantStatus.expired &&
+            ["active", "past_due"].includes(
+              String(existingMetadata?.providerStatus),
+            ))
+        ))
+    ) {
+      return result("ignored", {
+        reason: "no_verified_subscription_for_grace",
+        productId,
+        projectionChanged: false,
+      })
+    }
+    const recovery = subscriptionRecovery(
+      subscription,
+      options.subscriptionEvent,
+      existingMetadata,
+    )
+    // Reconciliation may see past_due before the deadline webhook arrives.
+    // Retain at most the previously verified paid window in that case.
+    let paidThrough: Date | null = null
+    if (inGrace) {
+      paidThrough =
+        existingMetadata?.providerStatus === "past_due"
+          ? parseDate(readMetadataString(existingMetadata, "paidThrough"))
+          : (existingGrant?.expiresAt ?? null)
+      paidThrough ??= now
+    }
+    const graceExpiry = recovery.graceEndsAt ?? paidThrough
+    const grantStatus =
+      graceExpiry && graceExpiry <= now
+        ? ProductPlanGrantStatus.expired
+        : status
+    const planSelect = { id: true, type: true, isDefault: true } as const
+    const planByExternalId =
+      !inGrace && subscription.product_id
+        ? await tx.plan.findUnique({
+            where: { externalId: subscription.product_id },
+            select: planSelect,
+          })
+        : null
+    if (
+      !inGrace &&
       subscription.product_id &&
       !planByExternalId &&
       status === ProductPlanGrantStatus.active
@@ -749,12 +878,13 @@ export async function syncDodoSubscriptionGrant(
         projectionChanged: false,
       })
     }
-    const planByMetadata = metadataPlanId
-      ? await tx.plan.findUnique({
-          where: { id: metadataPlanId },
-          select: planSelect,
-        })
-      : null
+    const planByMetadata =
+      !inGrace && metadataPlanId
+        ? await tx.plan.findUnique({
+            where: { id: metadataPlanId },
+            select: planSelect,
+          })
+        : null
     const verifiedBaselinePlanId = existingGrant?.planId ?? planByMetadata?.id
     const providerPlanChanged = Boolean(
       planByExternalId &&
@@ -825,11 +955,13 @@ export async function syncDodoSubscriptionGrant(
     }
 
     const startsAt =
+      (inGrace && existingGrant ? existingGrant.startsAt : null) ??
       parseDate(subscription.previous_billing_date) ??
       parseDate(subscription.created_at) ??
       existingGrant?.startsAt ??
       now
     const expiresAt =
+      graceExpiry ??
       parseDate(subscription.next_billing_date) ??
       parseDate(subscription.expires_at) ??
       existingGrant?.expiresAt ??
@@ -839,22 +971,35 @@ export async function syncDodoSubscriptionGrant(
       existingGrant?.externalCustomerId ||
       null
     const amountCents =
-      typeof subscription.recurring_pre_tax_amount === "number"
+      !inGrace && typeof subscription.recurring_pre_tax_amount === "number"
         ? subscription.recurring_pre_tax_amount
         : (existingGrant?.amountCents ?? null)
     const currencyCode =
-      subscription.currency?.toString() ?? existingGrant?.currencyCode ?? null
+      (!inGrace ? subscription.currency : null) ??
+      existingGrant?.currencyCode ??
+      null
     const grantChanged =
       !existingGrant ||
       existingGrant.planId !== plan.id ||
       existingGrant.source !== ProductPlanGrantSource.dodo_subscription ||
       !sameInstant(existingGrant.startsAt, startsAt) ||
       !sameInstant(existingGrant.expiresAt, expiresAt) ||
-      existingGrant.status !== status ||
+      existingGrant.status !== grantStatus ||
       existingGrant.externalCustomerId !== externalCustomerId ||
       existingGrant.amountCents !== amountCents ||
-      existingGrant.currencyCode !== currencyCode
+      existingGrant.currencyCode !== currencyCode ||
+      (existingMetadata?.providerStatus === "past_due") !== inGrace ||
+      Boolean(existingMetadata?.paymentMethodInactive) !==
+        recovery.paymentMethodInactive
 
+    const grantMetadata = {
+      providerStatus: subscription.status ?? "unknown",
+      providerObservedAt: providerObservedAt.toISOString(),
+      providerPlanId: subscription.product_id ?? null,
+      planChangePaymentVerified: options.planChangePaymentSucceeded === true,
+      ...(paidThrough ? { paidThrough: paidThrough.toISOString() } : {}),
+      ...recovery.metadata,
+    }
     const grant = await tx.productPlanGrant.upsert({
       where: { externalSubscriptionId },
       create: {
@@ -865,16 +1010,10 @@ export async function syncDodoSubscriptionGrant(
         source: ProductPlanGrantSource.dodo_subscription,
         startsAt,
         expiresAt,
-        status,
+        status: grantStatus,
         amountCents,
         currencyCode,
-        metadata: {
-          providerStatus: subscription.status ?? "unknown",
-          providerObservedAt: providerObservedAt.toISOString(),
-          providerPlanId: subscription.product_id ?? null,
-          planChangePaymentVerified:
-            options.planChangePaymentSucceeded === true,
-        },
+        metadata: grantMetadata,
       },
       update: {
         planId: plan.id,
@@ -882,16 +1021,10 @@ export async function syncDodoSubscriptionGrant(
         externalCustomerId,
         startsAt,
         expiresAt,
-        status,
+        status: grantStatus,
         amountCents,
         currencyCode,
-        metadata: {
-          providerStatus: subscription.status ?? "unknown",
-          providerObservedAt: providerObservedAt.toISOString(),
-          providerPlanId: subscription.product_id ?? null,
-          planChangePaymentVerified:
-            options.planChangePaymentSucceeded === true,
-        },
+        metadata: grantMetadata,
       },
     })
     if (
@@ -914,7 +1047,7 @@ export async function syncDodoSubscriptionGrant(
     return result(
       !grantChanged
         ? "duplicate"
-        : status === ProductPlanGrantStatus.active
+        : grantStatus === ProductPlanGrantStatus.active
           ? "applied"
           : "recorded",
       {

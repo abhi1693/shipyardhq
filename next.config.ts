@@ -115,7 +115,7 @@ function buildContentSecurityPolicy() {
 
 const contentSecurityPolicy = buildContentSecurityPolicy()
 const htmlLimitedBots =
-  /[\w-]+-Google|Google-[\w-]+|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i
+  /Googlebot|[\w-]+-Google|Google-[\w-]+|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i
 
 const nextConfig: NextConfig = {
   env: {
@@ -130,8 +130,6 @@ const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
-  // Keep the experimental native compiler opt-in for production builds.
-  reactCompiler: process.env.NEXT_RUST_REACT_COMPILER === "1",
   // Hot mutable paths use the explicit Valkey-backed helpers. Next's separate
   // per-process Cache Components LRU retains one streamed render graph per
   // high-cardinality key and causes web pods to grow until V8 aborts.
@@ -140,18 +138,15 @@ const nextConfig: NextConfig = {
   staticPageGenerationTimeout: 600,
   experimental: {
     agentUpgrade: "security",
-    turbopackRustReactCompiler: process.env.NEXT_RUST_REACT_COMPILER === "1",
-    turbopackGc: true,
-    turbopackLazyDynamicImports: true,
-    turbopackPluginRuntimeStrategy: "workerThreads",
-    // Static generation imports Prisma in each worker. Keep build concurrency
-    // below the shared pooler's client ceiling instead of bypassing PgBouncer.
-    cpus: 2,
-    staticGenerationMaxConcurrency: 2,
-    staticGenerationMinPagesPerWorker: 100,
-    sri: {
-      algorithm: "sha256",
-    },
+    ...(isDev
+      ? {}
+      : {
+          // Each prerender worker opens its own Prisma pool.
+          cpus: 2,
+          staticGenerationMaxConcurrency: 2,
+          staticGenerationMinPagesPerWorker: 100,
+          sri: { algorithm: "sha256" },
+        }),
   },
   serverExternalPackages: [
     "bullmq",
@@ -165,8 +160,6 @@ const nextConfig: NextConfig = {
     "@opentelemetry/sdk-metrics",
     "@opentelemetry/sdk-node",
     "@opentelemetry/semantic-conventions",
-    "@datadog/pprof",
-    "@pyroscope/nodejs",
     "redis",
   ],
   async redirects() {
@@ -238,6 +231,19 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      ...[
+        "/login/:path*",
+        "/register/:path*",
+        "/auth/:path*",
+        "/sso-callback/:path*",
+      ].map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+      })),
+      {
+        source: "/member/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
       {
         source: "/r/:path*",
         headers: [
@@ -255,22 +261,6 @@ const nextConfig: NextConfig = {
             value: contentSecurityPolicy,
           },
         ],
-      },
-    ]
-  },
-  async rewrites() {
-    return [
-      {
-        source: "/sitemap-products-:index(\\d+).xml",
-        destination: "/sitemap-products/:index",
-      },
-      {
-        source: "/sitemap-alternatives-:index(\\d+).xml",
-        destination: "/sitemap-alternatives/:index",
-      },
-      {
-        source: "/sitemap-tags-:index(\\d+).xml",
-        destination: "/sitemap-tags/:index",
       },
     ]
   },

@@ -1,3 +1,5 @@
+import { directoryPath } from "@/lib/directory-url"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 import { getAlternativeSeoDescription } from "@/lib/seo/editorial-metadata"
 import type { Metadata } from "next"
 import { Suspense } from "react"
@@ -6,7 +8,6 @@ import { JsonLdScript } from "next-seo"
 
 import {
   getAlternativeDetail,
-  getAlternativeProductsPage,
   getAlternativesWithCounts,
 } from "@/actions/public/alternatives/actions"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/atoms/avatar"
@@ -14,6 +15,7 @@ import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
 import { TaxonomyListing } from "@/components/templates/public/common/TaxonomyListing"
 import {
+  PSEO_PRODUCT_SLICE_PAGE_SIZE,
   getProductSlicePayload,
   parsePseoSearchParams,
   type PseoSearchParams,
@@ -40,20 +42,17 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: AlternativeDetailPageProps): Promise<Metadata> {
   const { slug } = await params
   const alternative = await getAlternativeDetail(slug)
 
-  if (!alternative) {
-    return {}
-  }
-
-  const productsSummary = await getAlternativeProductsPage({
-    alternativeId: alternative.id,
-    page: 1,
-    pageSize: 1,
+  if (!alternative) notFound()
+  const parsed = parsePseoSearchParams(await searchParams)
+  const productsSummary = await getProductSlicePayload({
+    filters: { alternativeSlug: slug },
+    parsed,
   })
-
   const linkedCount = productsSummary.total
   const title =
     linkedCount > 0
@@ -65,7 +64,7 @@ export async function generateMetadata({
     name: alternative.name,
     count: linkedCount,
   })
-  const canonical = alternativePath(slug)
+  const canonical = directoryPath(alternativePath(slug), parsed)
 
   const keywordPhrases = [
     `best ${alternative.name} alternatives`,
@@ -95,6 +94,7 @@ export async function generateMetadata({
   return {
     ...metadata,
     keywords: keywordPhrases,
+    robots: robotsForInventoryCount(linkedCount),
   }
 }
 
@@ -132,7 +132,7 @@ async function AlternativeDetailPageContent({
     `Compare products listed as alternatives to ${alternative.name}.`
 
   const alternativeUrl = new URL(
-    alternativePath(alternative.slug),
+    directoryPath(alternativePath(alternative.slug), parsed),
     siteConfig.url,
   ).toString()
   const websiteUrl = alternative.websiteUrl?.trim()
@@ -142,7 +142,7 @@ async function AlternativeDetailPageContent({
     .map((product, index) =>
       buildProductListItem({
         product,
-        position: index + 1,
+        position: (parsed.page - 1) * PSEO_PRODUCT_SLICE_PAGE_SIZE + index + 1,
         siteUrl: siteConfig.url,
       }),
     )

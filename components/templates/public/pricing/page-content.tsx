@@ -12,7 +12,7 @@ export const PRICING_FAQS = [
   {
     question: "Can I start for free and upgrade later?",
     answer:
-      "Yes. Free includes a public product page, a standard card in the homepage launch feed, standard directory discovery, basic analytics, and sitemap inclusion. You can add a paid placement later.",
+      "Yes. Free includes a public product page, a direct website link with click tracking, a standard card in the homepage launch feed, standard directory discovery, basic analytics, and sitemap inclusion. You can add a paid placement later.",
   },
   {
     question: "Do plans renew automatically?",
@@ -22,12 +22,12 @@ export const PRICING_FAQS = [
   {
     question: "Where do paid placements appear?",
     answer:
-      "Featured adds a sponsored card to the homepage launch feed, priority position in Browse, alternatives, platform, pricing-model, and product-type results, plus audience insights and an AI-readable profile. Pro also adds eligibility for Launch of the Day and the sitewide Partner Spotlight bar plus product, leaderboard, and directory sponsor panels.",
+      "Sponsored cards appear in the homepage launch feed. Priority placement covers Browse and matching directory results. Launch of the Day appears on the homepage, and Partner Spotlight runs in the sitewide bar and on product, leaderboard, and directory pages. Each plan lists its placements.",
   },
   {
     question: "What does AI-search ready profile mean?",
     answer:
-      "Featured and Pro add an AI-search ready badge and a dedicated profile section to the Markdown version of your listing. It helps retrieval systems interpret the page, but it does not guarantee rankings or citations.",
+      "Plans with this feature include an AI-search ready badge and a dedicated profile section in the Markdown version of your listing. It helps retrieval systems interpret the page, but it does not guarantee rankings or citations.",
   },
   {
     question: "Can my team collaborate on launches?",

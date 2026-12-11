@@ -3,15 +3,13 @@ import {
   type FreeToolDefinition,
   type FreeToolSlug,
 } from "@/lib/tools/types"
-import { TOOLS_PATH, toolPath } from "@/lib/routes"
+import { TOOLS_PATH } from "@/lib/routes"
 
 export const FREE_TOOLS_PATH = TOOLS_PATH
 
 export const FREE_TOOLS_PAGE_TITLE = "23 Free SEO Tools for Startups"
 export const FREE_TOOLS_PAGE_DESCRIPTION =
   "Audit pages, check Core Web Vitals, compare competitors, analyze content, and generate metadata, schema, redirects, sitemaps, robots rules, and UTM URLs."
-
-export const freeToolPath = (slug: FreeToolSlug) => toolPath(slug)
 
 export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
   {

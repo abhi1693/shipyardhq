@@ -5,7 +5,7 @@ import clsx from "clsx"
 import { PricingCard } from "@/components/molecules/PricingCard"
 import type { PublicPlan } from "@/actions/public/plans/actions"
 import {
-  getPricingOfferPresentation,
+  getPricingPlanBenefits,
   getPricingPlanCtaLabel,
   getPricingPlanDescription,
   resolveInitialPricingPlanType,
@@ -141,7 +141,6 @@ export function PricingTable({
                     ? "recurring / product"
                     : "one-time / product"
                 : undefined
-            const offer = getPricingOfferPresentation(p, displayPlans)
 
             return (
               <PricingCard
@@ -152,9 +151,7 @@ export function PricingTable({
                 priceSuffix={priceSuffix}
                 discount={p.discount}
                 isRecommended={p.price > 0 && p.id === recommendedPlanId}
-                features={p.features}
-                featureIntro={offer.intro}
-                offerItems={offer.items}
+                offerItems={getPricingPlanBenefits(p)}
                 boostForDays={p.boostForDays}
                 ctaLabel={getPricingPlanCtaLabel(p)}
                 ctaSlot={renderPlanCTA?.(p)}

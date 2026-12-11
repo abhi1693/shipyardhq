@@ -1,13 +1,14 @@
-import Link from "next/link"
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { Plus } from "lucide-react"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import {
   CATEGORY_SPONSOR_PLAN_SLUG,
   TAG_SPONSOR_PLAN_SLUG,
 } from "@/lib/constants"
-import { PRICING_PATH, sponsoredProductRedirectPath } from "@/lib/routes"
+import { PRICING_PATH } from "@/lib/routes"
 
 type Sponsor = {
+  sponsoredWebsiteUrl?: string | null
   slug: string
   name: string
   tagline: string | null
@@ -26,15 +27,10 @@ export function DirectorySponsorSlot({
   term?: string
 }) {
   return (
-    <Link
-      href={
-        product
-          ? sponsoredProductRedirectPath(product.slug)
-          : `${PRICING_PATH}#${kind === "tag" ? TAG_SPONSOR_PLAN_SLUG : CATEGORY_SPONSOR_PLAN_SLUG}`
-      }
-      prefetch={false}
-      target={product ? "_blank" : undefined}
-      rel={product ? "sponsored noopener noreferrer" : undefined}
+    <ProductPlacementLink
+      product={product ?? undefined}
+      sponsored
+      fallbackHref={`${PRICING_PATH}#${kind === "tag" ? TAG_SPONSOR_PLAN_SLUG : CATEGORY_SPONSOR_PLAN_SLUG}`}
       data-category-sponsor={kind === "category" || undefined}
       data-tag-sponsor={kind === "tag" || undefined}
       className="group flex min-w-0 items-center gap-3 rounded-xl border border-[#ddcfe4] bg-linear-to-r from-[#faf7fb] via-[#f6eff9] to-[#eee1f3] px-4 py-3 text-[#49374f] transition-colors hover:border-[#b797c5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#785686]"
@@ -80,6 +76,6 @@ export function DirectorySponsorSlot({
           )}
         </span>
       )}
-    </Link>
+    </ProductPlacementLink>
   )
 }

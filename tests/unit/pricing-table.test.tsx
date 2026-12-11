@@ -202,10 +202,38 @@ describe("PricingTable", () => {
     )
     expect(container).toHaveTextContent("Recommended")
     expect(container).not.toHaveTextContent(/Most Popular/i)
-    expect(container).toHaveTextContent("Everything in Featured, plus…")
+    function expectCompleteCards() {
+      const cards = container!.querySelectorAll('[data-slot="card"]')
+      expect(cards).toHaveLength(3)
+      expect(container).not.toHaveTextContent(/everything in .+, plus/i)
+      for (const card of cards) {
+        expect(card).toHaveTextContent("Public Shipyard product page")
+        expect(card).toHaveTextContent(
+          "Direct website link with aggregate click tracking",
+        )
+        expect(card).toHaveTextContent(
+          "Views, visits, traffic trends & upvotes in your dashboard",
+        )
+        expect(card).toHaveTextContent("Included in Shipyard’s product sitemap")
+      }
+      const [featuredCard, proCard, freeCard] = cards
+      expect(freeCard).toHaveTextContent(
+        "Standard card in the homepage launch feed",
+      )
+      for (const card of [featuredCard, proCard]) {
+        expect(card).toHaveTextContent(
+          "Sponsored card in the homepage launch feed",
+        )
+        expect(card).toHaveTextContent("Priority position in Browse")
+      }
+      expect(featuredCard).not.toHaveTextContent("Partner Spotlight eligibility")
+      expect(proCard).toHaveTextContent("Partner Spotlight eligibility")
+    }
+    expectCompleteCards()
 
     act(() => recurringTab?.click())
 
+    expectCompleteCards()
     expect(recurringTab).toHaveAttribute("aria-selected", "true")
     expect(container).toHaveTextContent("Launch free")
     expect(container).toHaveTextContent("Boost my launch for 14 days — $8.99")

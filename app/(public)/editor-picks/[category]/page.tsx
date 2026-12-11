@@ -1,4 +1,5 @@
 import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
+import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -16,10 +17,12 @@ import {
 import {
   getProductSlicePayload,
   parsePseoSearchParams,
-  pseoCanonicalForTotal,
-  pseoRobotsForTotal,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
+import {
+  canonicalForInventoryCount,
+  robotsForInventoryCount,
+} from "@/lib/seo/indexing"
 import { buildEditorPickCategoryMatrixCopy } from "@/lib/pseo/matrix-copy"
 import { lowerCategoryNounPhrase } from "@/lib/seo/category-phrases"
 
@@ -36,30 +39,32 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<EditorPickCategoryParams>
+  searchParams: Promise<PseoSearchParams>
 }): Promise<Metadata> {
   const { category: categorySlug } = await params
   const category = await getCategoryMeta(categorySlug)
-  if (!category) return {}
+  if (!category) notFound()
 
-  const total = await getProductSlicePayload({
+  const parsed = parsePseoSearchParams(await searchParams)
+  const { total, products } = await getProductSlicePayload({
     filters: {
       categorySlug,
       badge: EDITOR_PICK_BADGE,
     },
-    parsed: { sort: "new", page: 1, verified: false },
-    pageSize: 1,
-  }).then((payload) => payload.total)
+    parsed,
+  })
   const { title, description } = buildEditorPickCategoryMatrixCopy({
     categoryName: category.name,
     total,
   })
-  const canonical = pseoCanonicalForTotal(
-    editorPickCategoryPath(categorySlug),
-    categoryPath(categorySlug),
-    total,
-  )
+  const canonical = canonicalForInventoryCount({
+    canonical: directoryPath(editorPickCategoryPath(categorySlug), parsed),
+    parent: categoryPath(categorySlug),
+    productCount: total,
+  })
 
   return {
     ...buildPageMetadata({
@@ -70,7 +75,7 @@ export async function generateMetadata({
       openGraph: { title, description },
       twitter: { title, description },
     }),
-    robots: pseoRobotsForTotal(total),
+    robots: robotsForInventoryCount(products.length),
   }
 }
 
@@ -140,6 +145,7 @@ async function EditorPickCategoryPageContent({
       total={payload.total}
       hasMore={payload.hasMore}
       parsed={parsed}
+
       searchParams={{
         category: categorySlug,
         badge: EDITOR_PICK_BADGE,

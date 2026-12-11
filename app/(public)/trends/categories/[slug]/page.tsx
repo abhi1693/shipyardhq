@@ -33,9 +33,7 @@ interface CategoryTrendsPageProps {
   searchParams: Promise<PseoSearchParams>
 }
 
-export async function generateStaticParams() {
-  return getCategoryStaticParams()
-}
+export const generateStaticParams = getCategoryStaticParams
 
 const buildTrendingCategoryDescription = (
   categoryName: string,
@@ -62,7 +60,7 @@ export async function generateMetadata(
     select: { name: true, description: true, slug: true },
   })
 
-  if (!category) return {}
+  if (!category) notFound()
 
   const canonical = `/trends/categories/${category.slug}`
   const title = `Trending tools in ${category.name}`

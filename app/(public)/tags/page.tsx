@@ -1,7 +1,17 @@
+import {
+  directoryPageNumber,
+  directoryPath,
+  type DirectoryPageSearch,
+} from "@/lib/directory-url"
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
+import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { JsonLdScript } from "next-seo"
 import { formatTagLabel } from "@/app/(public)/tags/_utils"
-import { getTagDirectoryEntries } from "@/actions/public/tags/actions"
+import {
+  getTagDirectoryEntries,
+  TAG_DIRECTORY_DEFAULT_PAGE_SIZE,
+} from "@/actions/public/tags/actions"
 import { DirectoryList } from "@/components/templates/public/common/DirectoryList"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
 import styles from "@/components/templates/public/categories/category-directory.module.css"
@@ -14,13 +24,23 @@ import { BRAND_NAME } from "@/lib/brand"
 const PAGE_TITLE = "Browse Tags"
 const DIRECTORY_ITEM_LIST_LIMIT = 20
 
-export const metadata = buildPageMetadata({
-  title: PAGE_TITLE,
-  description: `Explore ${BRAND_NAME} products by keyword, technology, and niche to find apps, SaaS tools, APIs, and startup launches faster.`,
-  canonical: TAGS_PATH,
-})
+type Props = { searchParams: DirectoryPageSearch }
+export async function generateMetadata({ searchParams }: Props) {
+  const page = directoryPageNumber((await searchParams).page)
+  if (
+    page > 1 &&
+    (page - 1) * TAG_DIRECTORY_DEFAULT_PAGE_SIZE >=
+      (await getTagDirectoryEntries()).length
+  )
+    notFound()
+  return buildPageMetadata({
+    title: PAGE_TITLE,
+    description: `Explore ${BRAND_NAME} products by keyword, technology, and niche to find apps, SaaS tools, APIs, and startup launches faster.`,
+    canonical: directoryPath(TAGS_PATH, { page }),
+  })
+}
 
-export default function TagsIndexPage() {
+export default function TagsIndexPage(props: Props) {
   return (
     <div className={styles.page}>
       <div className={styles.shell}>
@@ -34,7 +54,7 @@ export default function TagsIndexPage() {
             </p>
           }
         >
-          <DirectoryContent />
+          <DirectoryContent {...props} />
         </Suspense>
         <aside aria-label="Tag directory sidebar" className={styles.rail}>
           <div className={styles.ad} data-public-ad-slot>
@@ -46,14 +66,18 @@ export default function TagsIndexPage() {
   )
 }
 
-async function DirectoryContent() {
+async function DirectoryContent({ searchParams }: Props) {
+  const page = directoryPageNumber((await searchParams).page)
+  const path = directoryPath(TAGS_PATH, { page })
+  const offset = (page - 1) * TAG_DIRECTORY_DEFAULT_PAGE_SIZE
   const entries = (await getTagDirectoryEntries()).map((tag) => ({
     ...tag,
     name: formatTagLabel(tag.name),
   }))
   const totalTags = entries.length
+  if (page > 1 && offset >= totalTags) notFound()
   const siteUrl = resolveSiteUrl()
-  const pageUrl = `${siteUrl}${TAGS_PATH}`
+  const pageUrl = `${siteUrl}${path}`
   const itemListId = `${pageUrl}#itemlist`
   const collectionPage = {
     "@context": "https://schema.org",
@@ -80,13 +104,13 @@ async function DirectoryContent() {
     numberOfItems: totalTags,
     itemListOrder: "https://schema.org/ItemListOrderDescending",
     itemListElement: entries
-      .slice(0, DIRECTORY_ITEM_LIST_LIMIT)
+      .slice(offset, offset + DIRECTORY_ITEM_LIST_LIMIT)
       .map((item, index) => {
         const itemUrl = `${siteUrl}${tagPath(item.slug)}`
 
         return {
           "@type": "ListItem",
-          position: index + 1,
+          position: offset + index + 1,
           url: itemUrl,
           item: {
             "@type": "CollectionPage",
@@ -103,10 +127,21 @@ async function DirectoryContent() {
       <p className={styles.intro}>
         Find products by technology, workflow, or topic.
       </p>
-      <DirectoryList kind="tags" entries={entries} />
+      <DirectoryList
+        key={page}
+        kind="tags"
+        entries={entries}
+        offset={offset}
+        pageSize={TAG_DIRECTORY_DEFAULT_PAGE_SIZE}
+      />
+      <DirectoryPagination
+        path={path}
+        page={page}
+        hasMore={offset + TAG_DIRECTORY_DEFAULT_PAGE_SIZE < totalTags}
+      />
       <CoreStructuredData
         scriptKeyPrefix="tags"
-        webPage={{ path: TAGS_PATH, name: PAGE_TITLE }}
+        webPage={{ path, name: PAGE_TITLE }}
         breadcrumbs={{
           items: [
             { name: "Home", path: HOME_PATH },

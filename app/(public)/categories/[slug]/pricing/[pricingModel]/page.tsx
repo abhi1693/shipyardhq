@@ -1,4 +1,5 @@
 import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
+import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -21,10 +22,9 @@ import { buildCategoryPricingMatrixCopy } from "@/lib/pseo/matrix-copy"
 import {
   getProductSlicePayload,
   parsePseoSearchParams,
-  pricingValueFromMaybe,
-  PSEO_INTERSECTION_ROBOTS,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 
 type CategoryPricingParams = {
   slug: string
@@ -44,20 +44,21 @@ export async function generateStaticParams() {
 
 export async function generateMetadata(props: {
   params: Promise<CategoryPricingParams>
+  searchParams: Promise<PseoSearchParams>
 }): Promise<Metadata> {
   const { slug, pricingModel } = await props.params
   const category = await getCategoryMeta(slug)
   const pricingModelMeta = getPricingModelMeta(pricingModel)
-  if (!category || !pricingModelMeta) return {}
+  if (!category || !pricingModelMeta) notFound()
 
-  const total = await getProductSlicePayload({
+  const parsed = parsePseoSearchParams(await props.searchParams)
+  const { total, products } = await getProductSlicePayload({
     filters: {
       categorySlug: slug,
       pricingModel: pricingModelMeta.value,
     },
-    parsed: { sort: "new", page: 1, verified: false },
-    pageSize: 1,
-  }).then((payload) => payload.total)
+    parsed,
+  })
   const lowerCategoryTools = lowerCategoryNounPhrase(category.name, "tools")
   const { title, description } = buildCategoryPricingMatrixCopy({
     category,
@@ -70,14 +71,17 @@ export async function generateMetadata(props: {
     title,
     description,
     section: "Categories",
-    canonical: categoryPricingPath(slug, pricingModelMeta.slug),
+    canonical: directoryPath(
+      categoryPricingPath(slug, pricingModelMeta.slug),
+      parsed,
+    ),
     openGraph: { title, description },
     twitter: { title, description },
   })
 
   return {
     ...metadata,
-    robots: PSEO_INTERSECTION_ROBOTS,
+    robots: robotsForInventoryCount(products.length),
     keywords: [
       `${pricingModelMeta.label.toLowerCase()} ${lowerCategoryTools}`,
       `${pricingModelMeta.label.toLowerCase()} ${category.name.toLowerCase()} software`,
@@ -106,8 +110,7 @@ async function CategoryPricingPageContent({
 }) {
   const { slug, pricingModel } = await params
   const pricingModelMeta = getPricingModelMeta(pricingModel)
-  const pricingValue = pricingValueFromMaybe(pricingModel)
-  if (!pricingModelMeta || !pricingValue) return notFound()
+  if (!pricingModelMeta) return notFound()
 
   const category = await getCategoryMeta(slug)
   if (!category) return notFound()
@@ -118,7 +121,7 @@ async function CategoryPricingPageContent({
   const payload = await getProductSlicePayload({
     filters: {
       categorySlug: slug,
-      pricingModel: pricingValue,
+      pricingModel: pricingModelMeta.value,
     },
     parsed,
   })
@@ -168,6 +171,7 @@ async function CategoryPricingPageContent({
       total={resultCount}
       hasMore={payload.hasMore}
       parsed={parsed}
+
       searchParams={{
         category: slug,
         pricingModel: pricingModelMeta.slug,

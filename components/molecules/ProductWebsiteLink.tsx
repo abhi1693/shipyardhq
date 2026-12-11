@@ -1,43 +1,48 @@
 "use client"
 
-import type { MouseEvent, ReactNode } from "react"
+import type { ComponentProps, MouseEvent } from "react"
 
 export function ProductWebsiteLink({
-  href,
   productSlug,
-  trackWithBeacon,
-  rel,
-  className,
-  children,
-}: {
+  onClick,
+  onAuxClick,
+  ...props
+}: ComponentProps<"a"> & {
   href: string
   productSlug: string
-  trackWithBeacon: boolean
   rel: string
-  className?: string
-  children: ReactNode
 }) {
-  function trackWebsiteClick(event: MouseEvent<HTMLAnchorElement>) {
-    if (!trackWithBeacon || event.defaultPrevented) return
+  const endpoint = `/api/products/${encodeURIComponent(productSlug)}/website-click`
 
-    const endpoint = `/api/products/${encodeURIComponent(productSlug)}/website-click`
-    if (typeof navigator.sendBeacon === "function") {
-      navigator.sendBeacon(endpoint)
-      return
-    }
+  function trackWebsiteClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.defaultPrevented) return
+
+    // This activation is measured by JS. Let the browser use ping for
+    // navigations that do not dispatch a click to this component.
+    const anchor = event.currentTarget
+    anchor.removeAttribute("ping")
+    window.setTimeout(() => {
+      if (anchor.isConnected) anchor.setAttribute("ping", endpoint)
+    }, 0)
+    if (navigator.sendBeacon?.(endpoint)) return
 
     void fetch(endpoint, { method: "POST", keepalive: true }).catch(() => {})
   }
 
   return (
     <a
-      href={href}
+      {...props}
+      key={endpoint}
+      ping={endpoint}
       target="_blank"
-      rel={rel}
-      className={className}
-      onClick={trackWebsiteClick}
-    >
-      {children}
-    </a>
+      onClick={(event) => {
+        onClick?.(event)
+        trackWebsiteClick(event)
+      }}
+      onAuxClick={(event) => {
+        onAuxClick?.(event)
+        if (event.button === 1) trackWebsiteClick(event)
+      }}
+    />
   )
 }

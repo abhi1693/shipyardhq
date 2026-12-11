@@ -42,18 +42,23 @@ function normalize(value: string) {
 export function DirectoryList({
   entries,
   kind,
+  offset = 0,
+  pageSize = 50,
 }: {
   entries: DirectoryEntry[]
   kind: DirectoryKind
+  offset?: number
+  pageSize?: number
 }) {
   const isTag = kind === "tags"
   const { singular, path } = directories[kind]
   const listId = singular.replace(" ", "-") + "-list"
   const paginate = isTag || kind === "alternatives"
-  const [limit, setLimit] = useState(50)
+  const [limit, setLimit] = useState(pageSize)
   const [query, setQuery] = useState("")
   const [withProducts, setWithProducts] = useState(false)
   const field = useRef<HTMLInputElement>(null)
+  const start = query ? 0 : offset
   const terms = normalize(query).split(/\s+/)
   const visible = entries.filter((entry) => {
     if (withProducts && !entry.count) return false
@@ -77,7 +82,7 @@ export function DirectoryList({
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)
-            setLimit(50)
+            setLimit(pageSize)
           }}
         />
       </label>
@@ -102,30 +107,32 @@ export function DirectoryList({
           )}
         </div>
         <ul id={listId} className={styles.list}>
-          {(paginate ? visible.slice(0, limit) : visible).map((entry) => (
-            <li key={entry.slug}>
-              <Link href={path(entry.slug)} className={styles.row}>
-                <span aria-hidden="true" className={styles.icon}>
-                  {entry.icon ?? <Hash size={20} />}
-                </span>
-                <span className={styles.copy}>
-                  <strong>{entry.name}</strong>
-                  {entry.description && <span>{entry.description}</span>}
-                </span>
-                <span className={styles.count}>
-                  <b>{entry.count.toLocaleString("en-US")}</b>
-                  <small>{pluralize(entry.count, "product")}</small>
-                </span>
-              </Link>
-            </li>
-          ))}
+          {(paginate ? visible.slice(start, start + limit) : visible).map(
+            (entry) => (
+              <li key={entry.slug}>
+                <Link href={path(entry.slug)} className={styles.row}>
+                  <span aria-hidden="true" className={styles.icon}>
+                    {entry.icon ?? <Hash size={20} />}
+                  </span>
+                  <span className={styles.copy}>
+                    <strong>{entry.name}</strong>
+                    {entry.description && <span>{entry.description}</span>}
+                  </span>
+                  <span className={styles.count}>
+                    <b>{entry.count.toLocaleString("en-US")}</b>
+                    <small>{pluralize(entry.count, "product")}</small>
+                  </span>
+                </Link>
+              </li>
+            ),
+          )}
         </ul>
-        {paginate && visible.length > limit && (
+        {paginate && visible.length > start + limit && (
           <div className={styles.more}>
             <button
               type="button"
               aria-controls={listId}
-              onClick={() => setLimit(limit + 50)}
+              onClick={() => setLimit(limit + pageSize)}
             >
               Load more {kind}
             </button>

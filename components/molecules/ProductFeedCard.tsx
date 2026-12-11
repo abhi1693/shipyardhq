@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { type ReactNode } from "react"
 
 import { ArrowUpRight, BadgeCheck, Flame } from "lucide-react"
@@ -19,7 +19,6 @@ import { BADGE_OPTIONS } from "@/lib/constants"
 import type { ProductCardVariant } from "@/types/product-card"
 import { buildProductInterestBadges } from "@/lib/products/interest"
 import { isOptimizedImageSrc } from "@/lib/images/sources"
-import { productCardPath } from "@/lib/routes"
 
 const LOGO_SIZE = 60
 
@@ -256,20 +255,15 @@ export function ProductFeedCard({
     </article>
   )
 
-  const redirectsToWebsite = cardVariant === "sponsored" || item.isSponsored
-  const href = productCardPath(item.slug, { sponsored: redirectsToWebsite })
-
   return (
-    <Link
-      href={href}
-      prefetch={redirectsToWebsite ? false : undefined}
-      target={redirectsToWebsite ? "_blank" : undefined}
-      rel={redirectsToWebsite ? "noopener noreferrer sponsored" : undefined}
+    <ProductPlacementLink
+      product={item}
+      sponsored={cardVariant === "sponsored" || item.isSponsored}
       className={cardClasses}
       data-testid="homepage-feed-card"
     >
       {cardContent}
-    </Link>
+    </ProductPlacementLink>
   )
 }
 

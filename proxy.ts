@@ -9,9 +9,8 @@ import { dualmarkConfig, DUALMARK_INTERNAL_NAMESPACE } from "@/lib/dualmark"
 import { parseManagedMediaImageUrl } from "@/lib/images/managed-media"
 import { MEMBER_BASE_PATH } from "@/lib/routes"
 import {
-  hasSeoQueryNoindexParams,
+  isDocumentRequest,
   isMemberPath,
-  isDocumentRead,
   resolveSitemapChunkRewritePath,
   shouldRunClerkMiddleware,
 } from "@/lib/proxy-routing"
@@ -65,23 +64,8 @@ async function redirectMediaImageOptimizationRequest(req: NextRequest) {
   return NextResponse.rewrite(cacheUrl)
 }
 
-function rewriteSitemapChunkRequest(req: NextRequest) {
-  const url = new URL(req.url)
-  const rewritePath = resolveSitemapChunkRewritePath(url.pathname)
-  if (!rewritePath) {
-    return null
-  }
-
-  url.pathname = rewritePath
-  return NextResponse.rewrite(url)
-}
-
 function getProductPageSlug(req: NextRequest) {
-  if (req.method !== "GET" && req.method !== "HEAD") {
-    return null
-  }
-
-  if (req.headers.get("rsc")) {
+  if (!isDocumentRequest(req)) {
     return null
   }
 
@@ -142,7 +126,7 @@ async function rewriteMissingProductRequest(req: NextRequest) {
 }
 
 function isPublicDocumentRequest(req: NextRequest) {
-  if (!isDocumentRead(req.method, req.headers)) {
+  if (!isDocumentRequest(req)) {
     return false
   }
 
@@ -183,11 +167,6 @@ function addAgentDiscoveryHeaders(req: NextRequest, response: NextResponse) {
     return response
   }
 
-  const url = new URL(req.url)
-  if (hasSeoQueryNoindexParams(url.searchParams)) {
-    appendHeaderValue(response, "X-Robots-Tag", "noindex, follow")
-  }
-
   response.headers.set("Cache-Control", PUBLIC_DOCUMENT_CACHE_CONTROL)
   appendVary(response, "Accept")
   appendHeaderValue(
@@ -216,9 +195,20 @@ export default async function proxy(req: NextRequest, event: NextFetchEvent) {
     return mediaImageRedirect
   }
 
-  const sitemapRewrite = rewriteSitemapChunkRequest(req)
-  if (sitemapRewrite) {
-    return sitemapRewrite
+  const shardPath = resolveSitemapChunkRewritePath(url.pathname)
+  if (shardPath) {
+    url.pathname = shardPath
+    return NextResponse.rewrite(url)
+  }
+  // Crawler control files use their own MIME types and never negotiate Markdown.
+  if (
+    url.pathname === "/robots.txt" ||
+    /^\/sitemap(?:-[a-z]+)?\.xml$/.test(url.pathname) ||
+    /^\/sitemap-(?:products|alternatives|tags|makers|directories)\/\d+$/.test(
+      url.pathname,
+    )
+  ) {
+    return NextResponse.next()
   }
 
   const missingProductRewrite = await rewriteMissingProductRequest(req)
@@ -226,7 +216,7 @@ export default async function proxy(req: NextRequest, event: NextFetchEvent) {
     return missingProductRewrite
   }
 
-  const dualmarkResponse = isDocumentRead(req.method, req.headers)
+  const dualmarkResponse = isDocumentRequest(req)
     ? await handleDualmarkMiddleware(req)
     : NextResponse.next()
   if (

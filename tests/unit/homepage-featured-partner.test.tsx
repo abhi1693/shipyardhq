@@ -17,6 +17,7 @@ const sidebar = {
 const products = Array.from({ length: 80 }, (_, n) => ({
   id: String(n),
   slug: `product-${n}`,
+  sponsoredWebsiteUrl: `https://product-${n}.example/launch`,
   name: `Product ${n}`,
   categories: [],
   tagline: "Test product",
@@ -70,7 +71,10 @@ describe("homepage featured partner rows", () => {
           `$${position.priceCents / 100}for 7 days`,
         )
         if (launches === 4) {
-          expect(links[0]).toHaveAttribute("href", "/r/sponsored/product-33")
+          expect(links[0]).toHaveAttribute(
+            "href",
+            "https://product-33.example/launch",
+          )
           expect(links[0]).toHaveAttribute(
             "rel",
             expect.stringContaining("sponsored"),

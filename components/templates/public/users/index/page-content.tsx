@@ -1,16 +1,36 @@
+import {
+  directoryPageNumber,
+  directoryPath,
+  type DirectoryPageSearch,
+} from "@/lib/directory-url"
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
+import { notFound } from "next/navigation"
 import Link from "next/link"
 
-import { getPublicUsersPage } from "@/actions/public/users/actions"
+import {
+  MAKERS_DIRECTORY_PAGE_SIZE,
+  getPublicUsersPage,
+} from "@/actions/public/users/actions"
 import { TaxonomySponsorsSidebar } from "@/components/templates/public/common/TaxonomySponsorsSidebar"
 import { getTaxonomySponsorProducts } from "@/components/templates/public/common/taxonomy-sponsors"
 import MakersFeedClient from "@/components/templates/public/users/index/MakersFeedClient"
-import { LEADERBOARD_PATH, MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
+import {
+  LEADERBOARD_PATH,
+  MEMBER_PRODUCTS_ADD_PATH,
+  USERS_PATH,
+} from "@/lib/routes"
 
-export async function UsersIndexPageContent() {
+export async function UsersIndexPageContent({
+  searchParams,
+}: {
+  searchParams: DirectoryPageSearch
+}) {
+  const page = directoryPageNumber((await searchParams).page)
   const [usersPage, taxonomySponsors] = await Promise.all([
-    getPublicUsersPage({ page: 1, pageSize: 18 }),
+    getPublicUsersPage({ page, pageSize: MAKERS_DIRECTORY_PAGE_SIZE }),
     getTaxonomySponsorProducts(),
   ])
+  if (page > 1 && !usersPage.items.length) notFound()
   const initialPage = usersPage.nextPage ?? usersPage.page + 1
   const totalMakers = usersPage.total
 
@@ -77,10 +97,16 @@ export async function UsersIndexPageContent() {
 
             <section data-testid="makers-feed-section">
               <MakersFeedClient
+                key={page}
                 initialItems={usersPage.items}
                 initialPage={initialPage}
                 pageSize={usersPage.pageSize}
                 initialHasMore={usersPage.hasMore}
+              />
+              <DirectoryPagination
+                path={directoryPath(USERS_PATH, { page })}
+                page={page}
+                hasMore={usersPage.hasMore}
               />
             </section>
           </div>

@@ -1,3 +1,6 @@
+import { SubscriptionRecoveryNotice } from "@/components/molecules/SubscriptionRecoveryNotice"
+import { getSubscriptionRecoveryNotice } from "@/lib/server/subscriptionRecoveryNotice"
+import { checkoutAttemptId } from "@/lib/server/dodoCheckout"
 import { connection } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 
@@ -65,7 +68,9 @@ async function getPerformanceSnapshot(
 
 export default async function ProductUpgradePage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ attempt?: string | string[] }>
   params: Promise<{ slug: string }>
 }) {
   await connection()
@@ -83,42 +88,44 @@ export default async function ProductUpgradePage({
   })
 
   const now = new Date()
-  const [allPlans, productPlan, performanceSnapshot] = await Promise.all([
-    getPublicPlans().catch(() => []),
-    prisma.product.findUnique({
-      where: { id: product.id },
-      select: {
-        status: true,
-        pricingModel: true,
-        planGrants: {
-          where: {
-            status: "active",
-            startsAt: { lte: now },
-            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-          },
-          select: {
-            id: true,
-            source: true,
-            startsAt: true,
-            expiresAt: true,
-            createdAt: true,
-            externalSubscriptionId: true,
-            plan: {
-              select: {
-                id: true,
-                name: true,
-                type: true,
-                price: true,
-                isDefault: true,
-                boostForDays: true,
+  const [allPlans, recoveryNotice, productPlan, performanceSnapshot] =
+    await Promise.all([
+      getPublicPlans().catch(() => []),
+      getSubscriptionRecoveryNotice(product.id),
+      prisma.product.findUnique({
+        where: { id: product.id },
+        select: {
+          status: true,
+          pricingModel: true,
+          planGrants: {
+            where: {
+              status: "active",
+              startsAt: { lte: now },
+              OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+            },
+            select: {
+              id: true,
+              source: true,
+              startsAt: true,
+              expiresAt: true,
+              createdAt: true,
+              externalSubscriptionId: true,
+              plan: {
+                select: {
+                  id: true,
+                  name: true,
+                  type: true,
+                  price: true,
+                  isDefault: true,
+                  boostForDays: true,
+                },
               },
             },
           },
         },
-      },
-    }),
-    getPerformanceSnapshot(product.id),
-  ])
+      }),
+      getPerformanceSnapshot(product.id),
+    ])
   const activeGrant = resolveEffectivePlanGrant(productPlan?.planGrants ?? [])
   const currentPlan = activeGrant?.plan ?? null
   const currentPlanPublic =
@@ -159,7 +166,11 @@ export default async function ProductUpgradePage({
   return (
     <div className="px-4 py-8 md:px-8">
       <div className="mx-auto w-full max-w-[1100px]">
+        {recoveryNotice && (
+          <SubscriptionRecoveryNotice message={recoveryNotice} />
+        )}
         <ProductUpgradeProvisioning
+          checkoutAttemptId={checkoutAttemptId((await searchParams).attempt)}
           plans={upgradePlans}
           productId={product.id}
           redirectPath={productHref}

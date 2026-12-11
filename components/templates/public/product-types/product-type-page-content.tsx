@@ -1,3 +1,4 @@
+import { directoryPath } from "@/lib/directory-url"
 import { notFound } from "next/navigation"
 import { Boxes } from "lucide-react"
 
@@ -9,6 +10,7 @@ import {
 import { TaxonomyListing } from "@/components/templates/public/common/TaxonomyListing"
 import {
   getProductSlicePayload,
+  PSEO_PRODUCT_SLICE_PAGE_SIZE,
   parsePseoSearchParams,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
@@ -39,6 +41,7 @@ export async function ProductTypePageContent({
   const pagePath = productTypePath(productTypeMeta.slug)
   const resultCount = payload.total
 
+  const canonical = directoryPath(pagePath, parsed)
   const itemList = {
     "@context": "https://schema.org",
     "@type": "ItemList",
@@ -51,7 +54,7 @@ export async function ProductTypePageContent({
     itemListElement: payload.products.slice(0, 20).map((product, index) =>
       buildProductListItem({
         product,
-        position: index + 1,
+        position: (parsed.page - 1) * PSEO_PRODUCT_SLICE_PAGE_SIZE + index + 1,
         siteUrl: baseUrl,
       }),
     ),
@@ -75,14 +78,14 @@ export async function ProductTypePageContent({
           <CoreStructuredData
             scriptKeyPrefix={`product-type-${productTypeMeta.slug}`}
             webPage={{
-              path: pagePath,
+              path: canonical,
               name: pageTitle,
             }}
             breadcrumbs={{
               items: [
                 { name: "Home", path: HOME_PATH },
                 { name: "Browse", path: BROWSE_PATH },
-                { name: productTypeMeta.label, path: pagePath },
+                { name: productTypeMeta.label, path: canonical },
               ],
             }}
           />

@@ -1,10 +1,7 @@
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import Link from "next/link"
 import type { getCurrentWeeklyLead } from "@/lib/server/homepage/weekly-sponsors"
-import {
-  PRICING_PATH,
-  productPath,
-  sponsoredProductRedirectPath,
-} from "@/lib/routes"
+import { PRICING_PATH, productPath } from "@/lib/routes"
 
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { ProductCard } from "@/components/molecules/ProductCard"
@@ -119,11 +116,7 @@ export async function DetailPromotionSlot({
     >
       <h2>{lead || !product ? "Weekly sponsor" : "Partner spotlight"}</h2>
       {product ? (
-        <a
-          href={sponsoredProductRedirectPath(product.slug)}
-          target="_blank"
-          rel="sponsored noopener noreferrer"
-        >
+        <ProductPlacementLink product={product} sponsored>
           <strong>
             <ProductLogoImage
               src={product.logo}
@@ -135,7 +128,7 @@ export async function DetailPromotionSlot({
             {product.name}
           </strong>
           {product.tagline && <p>{product.tagline}</p>}
-        </a>
+        </ProductPlacementLink>
       ) : (
         <Link href={`${PRICING_PATH}#weekly-sponsor`}>
           <strong>Sponsor this spot</strong>

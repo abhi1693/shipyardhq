@@ -1,5 +1,5 @@
 export {
   buildManagedMediaImageOptimizerUrl as buildCloudflareMediaImageUrl,
   isManagedMediaImageSrc as isCloudflareMediaImageSrc,
-  managedMediaImageLoader as cloudflareMediaImageLoader,
+  buildManagedMediaImageOptimizerUrl as cloudflareMediaImageLoader,
 } from "./managed-media"

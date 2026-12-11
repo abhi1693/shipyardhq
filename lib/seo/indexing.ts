@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-export const MIN_INDEXABLE_PRODUCTS = 10
+export const MIN_INDEXABLE_PRODUCTS = 1
 
 export const NOINDEX_FOLLOW_ROBOTS: Metadata["robots"] = {
   index: false,

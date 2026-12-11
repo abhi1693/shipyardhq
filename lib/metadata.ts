@@ -188,7 +188,7 @@ type PageMetadataOptions = {
 
 export function markdownAlternatePath(canonical?: string) {
   const trimmed = canonical?.trim()
-  if (!trimmed) return undefined
+  if (!trimmed || trimmed.includes("?")) return undefined
 
   try {
     const path = /^https?:\/\//i.test(trimmed)

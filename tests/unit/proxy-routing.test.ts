@@ -1,13 +1,29 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  hasSeoQueryNoindexParams,
-  isDocumentRead,
+  isDocumentRequest,
   resolveSitemapChunkRewritePath,
   shouldRunClerkMiddleware,
 } from "@/lib/proxy-routing"
 
 describe("proxy routing", () => {
+  it.each([
+    ["GET", { accept: "text/html" }, true],
+    ["HEAD", { accept: "text/markdown" }, true],
+    ["GET", { accept: "*/*", rsc: "1" }, false],
+    ["GET", { accept: "text/x-component" }, false],
+    ["POST", { accept: "text/x-component" }, false],
+  ] as const)(
+    "handles document negotiation for %s %j",
+    (method, headers, expected) => {
+      const request = new Request("https://shipyard.example/browse", {
+        method,
+        headers,
+      })
+      expect(isDocumentRequest(request)).toBe(expected)
+    },
+  )
+
   it("does not run Clerk middleware for public SEO pages", () => {
     expect(shouldRunClerkMiddleware("/")).toBe(false)
     expect(shouldRunClerkMiddleware("/products/savefbs")).toBe(false)
@@ -42,31 +58,17 @@ describe("proxy routing", () => {
     expect(resolveSitemapChunkRewritePath("/sitemap-tags/4.xml")).toBe(
       "/sitemap-tags/4",
     )
+    for (const family of [
+      "products",
+      "alternatives",
+      "tags",
+      "makers",
+      "directories",
+    ]) {
+      expect(resolveSitemapChunkRewritePath(`/sitemap-${family}-1.xml`)).toBe(
+        `/sitemap-${family}/1`,
+      )
+    }
     expect(resolveSitemapChunkRewritePath("/sitemap.xml")).toBeNull()
-  })
-
-  it("identifies SEO query variants that should stay crawlable but noindex", () => {
-    expect(
-      hasSeoQueryNoindexParams(new URLSearchParams("page=1&sort=az")),
-    ).toBe(true)
-    expect(hasSeoQueryNoindexParams(new URLSearchParams("q=crm"))).toBe(true)
-    expect(hasSeoQueryNoindexParams(new URLSearchParams("verified=true"))).toBe(
-      true,
-    )
-    expect(hasSeoQueryNoindexParams(new URLSearchParams("utm_source=x"))).toBe(
-      false,
-    )
-    expect(hasSeoQueryNoindexParams(new URLSearchParams("sort="))).toBe(false)
-  })
-})
-
-describe("document content negotiation", () => {
-  it.each([
-    ["GET", "", true],
-    ["HEAD", "", true],
-    ["GET", "1", false],
-    ["POST", "", false],
-  ] as const)("classifies %s requests with RSC=%s", (method, rsc, expected) => {
-    expect(isDocumentRead(method, new Headers({ rsc }))).toBe(expected)
   })
 })

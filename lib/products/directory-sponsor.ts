@@ -1,3 +1,7 @@
+import {
+  productReferralSelect,
+  productReferralUrl,
+} from "@/lib/products/referral-url"
 import { getPublicPlans, type PublicPlan } from "@/actions/public/plans/actions"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import {
@@ -69,6 +73,7 @@ async function selectSponsor(
         }),
         orderBy: { id: "asc" },
         select: {
+          ...productReferralSelect,
           planId: true,
           slug: true,
           name: true,
@@ -82,8 +87,14 @@ async function selectSponsor(
   )
   const pool = booked.length ? booked : products
   const hour = Math.floor(now.getTime() / 3_600_000)
+  const product = pool[hour % pool.length]
   return {
-    product: pool.length ? pool[hour % pool.length] : null,
+    product: product
+      ? {
+          ...product,
+          sponsoredWebsiteUrl: productReferralUrl(product, "sponsored-card"),
+        }
+      : null,
     price,
     term:
       standalone?.priceSuffix ??

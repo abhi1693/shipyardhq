@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { Sparkles } from "lucide-react"
 
 import { getPartnerSpotlightProducts } from "@/actions/public/products/featured"
@@ -30,10 +30,9 @@ export function PromotedShips({
           />
           Partner Spotlight
         </h2>
-        <Link
-          href={`/r/sponsored/${product.slug}`}
-          target="_blank"
-          rel="noopener noreferrer sponsored"
+        <ProductPlacementLink
+          product={product}
+          sponsored
           className="group block"
         >
           <div className="mb-3 flex h-40 w-full items-center justify-center overflow-hidden rounded-lg bg-[#061d31]">
@@ -60,7 +59,7 @@ export function PromotedShips({
               {tagline}
             </p>
           ) : null}
-        </Link>
+        </ProductPlacementLink>
       </CardContent>
     </Card>
   )

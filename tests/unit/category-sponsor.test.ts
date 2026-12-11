@@ -51,7 +51,7 @@ it("requires a published product with a matching category and an active grant, a
     .mockResolvedValueOnce([bundledProduct])
     .mockResolvedValueOnce([])
   expect(await getCategorySponsor("analytics")).toEqual({
-    product: bookedProduct,
+    product: { ...bookedProduct, sponsoredWebsiteUrl: null },
     price: "$20",
     term: "for 7 days",
   })
@@ -75,9 +75,10 @@ it("requires a published product with a matching category and an active grant, a
       },
     }),
   )
-  expect((await getCategorySponsor("analytics")).product).toEqual(
-    bundledProduct,
-  )
+  expect((await getCategorySponsor("analytics")).product).toEqual({
+    ...bundledProduct,
+    sponsoredWebsiteUrl: null,
+  })
   expect((await getCategorySponsor("another-category")).product).toBeNull()
 })
 

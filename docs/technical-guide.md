@@ -36,7 +36,7 @@ animation utilities live in `app/tailwind-animations.css`, imported through
 there so state variants are generated. `app/globals.css` contains browser CSS
 and shared keyframes; it does not compile route utilities.
 
-## Next.js 16.4 features
+## Next.js build and prefetch settings
 
 Partial Prefetching shares route shells across links. The public layout exports
 `ensureStatic = "prefetch"` so both shells and explicit link prefetches use static
@@ -46,17 +46,10 @@ the header, footer, and page to render independently of placement lookup.
 Existing Valkey caches, tag invalidation, and the disabled per-process cache
 remain in place.
 
-Turbopack garbage collection, lazy client dynamic imports, and worker threads are
-enabled. Next.js falls back to child processes on Node versions affected by the
-upstream worker-thread issue. Security upgrade reminders are enabled. The existing
-`npm run analyze` command uses the improved Turbopack bundle analyzer.
-
-The experimental native Rust React Compiler is available with
-`NEXT_RUST_REACT_COMPILER=1 npm run dev` or
-`NEXT_RUST_REACT_COMPILER=1 npm run build`. Enable it consistently in build
-environments when adopting it; omit the variable to roll back to normal
-compilation. Agent feedback and additional dependency roots are not enabled.
-No database migration is required for this upgrade.
+Development uses Turbopack's default compiler and dynamic import settings.
+Production builds generate SHA-256 integrity hashes for scripts and limit
+database-backed prerendering to two workers with two pages in flight per worker.
+Next.js security upgrade reminders are enabled.
 
 ## Requirements
 
@@ -136,6 +129,14 @@ Payments:
 - `DODO_WEBHOOK_SECRET`
 - `MONTHLY_WINNER_PLAN_SLUG`
 
+The Dodo webhook endpoint is `/api/webhooks/dodo`. For renewal recovery, include
+`subscription.past_due`, `subscription.payment_method_inactive`, and
+`subscription.update_payment_method` alongside the existing subscription
+lifecycle events. Shipyard follows the merchant's grace-period setting. The
+signed webhook supplies the deadline for the current billing cycle, which
+Shipyard stores in the existing grant metadata. If that delivery is missed,
+replay it in Dodo. Subscription lookups alone cannot recover the deadline.
+
 Redis and jobs:
 
 - `REDIS_URL` or `REDIS_TLS_URL`
@@ -190,6 +191,7 @@ Development seed overrides:
 
 - `npm run dev` - start the Next.js dev server.
 - `npm run build` - build the production app and package standalone static assets.
+- `npm run analyze` - build and package the same standalone app, writing its bundle report to `.next/diagnostics/analyze` in the same compilation.
 - `npm run build:ci` - build and run the main Prisma seed.
 - `npm start` - serve a built app.
 - `npm run worker` - start the Shipyard background worker.
@@ -336,8 +338,8 @@ The repository includes:
 - `.github/workflows/security.yml` for gitleaks and npm audit.
 - `.github/workflows/container.yml` for release-triggered container image builds.
 
-The release image uses Node.js 26.12.1 on Alpine 3.24, pinned by digest, with
-npm 11.19.1 with patched bundled brace-expansion 5.0.12 and undici 6.29.1,
+The release image uses Node.js 26.15.0 on Alpine 3.24, pinned by digest, with
+npm 11.21.3 with patched bundled brace-expansion 5.0.12 and undici 6.29.1,
 plus current Alpine security updates. Local Clerk state and caches
 are excluded from the Docker context. GNU tar is included for Fleet's
 standalone artifact packaging and extraction. CI scans the complete image with
@@ -346,7 +348,7 @@ The image generates Prisma's client and fetches its checksum-verified native CLI
 engine during Docker build using an unused synthetic database URL. Runtime
 generation and migration therefore need no external engine download.
 The same native ARM64 image gate runs on every PR and release. It verifies Prisma
-generation, Sharp, the profiler, Next.js SWC, Tailwind, cache retention, and GNU tar
+generation, Sharp, Next.js SWC, Tailwind, cache retention, and GNU tar
 artifact round-tripping. It then applies migrations to a disposable PostgreSQL 17
 container, inserts synthetic fixtures, and builds and serves the real application.
 HTTP checks cover the homepage, every referenced JS/CSS asset, authenticated
@@ -362,8 +364,9 @@ Run it locally against a built image with
 
 Production deployments should provide database, Clerk, Dodo, Redis, analytics, storage, and cron secrets through the hosting environment. The image no longer builds the Next.js bundle during the GitHub container workflow. Instead, the container entrypoint runs `npm run prisma:generate` and `npm run build` at pod startup, then launches `.next/standalone/server.js`. This lets `NEXT_PUBLIC_*` values and server secrets come from the cluster only.
 
-Next.js is locked to 16.4.6, including the upstream fix for `use cache` prerender
-signal retention ([Next.js #98448](https://github.com/vercel/next.js/pull/98448)).
+Next.js is locked to 16.5.1, which includes the earlier fix for `use cache`
+prerender signal retention. The image smoke test checks that the proxy's discovery
+links appear once on a regenerated public page. [Signal retention fix](https://github.com/vercel/next.js/pull/98448) · [Header revalidation fix](https://github.com/vercel/next.js/pull/100960)
 The previous 16.3.4 runtime exhausted its 3 GiB JavaScript heap even with
 `cacheMaxMemorySize: 0`. Keep that cache setting and the existing heap/container
 limits; verify the bundled Next.js version, fresh restart counts, and memory trend

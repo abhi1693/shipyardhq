@@ -3,13 +3,12 @@ import { JsonLdScript } from "next-seo"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { ToolsIndexPage } from "@/components/templates/public/tools"
 import { buildPageMetadata } from "@/lib/metadata"
-import { HOME_PATH, TOOLS_PATH } from "@/lib/routes"
+import { HOME_PATH, TOOLS_PATH, toolPath } from "@/lib/routes"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 import {
   FREE_SEO_TOOLS,
   FREE_TOOLS_PAGE_DESCRIPTION,
   FREE_TOOLS_PAGE_TITLE,
-  freeToolPath,
 } from "@/lib/tools/catalog"
 
 const PAGE_TITLE = FREE_TOOLS_PAGE_TITLE
@@ -35,7 +34,7 @@ export default function FreeToolsPage() {
       "@type": "ListItem",
       position: index + 1,
       name: tool.name,
-      url: `${siteUrl}${freeToolPath(tool.slug)}`,
+      url: `${siteUrl}${toolPath(tool.slug)}`,
     })),
   }
 

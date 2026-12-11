@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation"
+import { directoryPageNumber } from "@/lib/directory-url"
 import {
   BROWSE_INITIAL_PAGE_SIZE,
   normalizeBrowseFilters,
@@ -66,13 +68,13 @@ const resolveSingle = (value: PseoSearchParamValue) =>
 export const parsePseoSearchParams = (
   params: PseoSearchParams,
 ): ParsedPseoSearchParams => {
-  const page = Number.parseInt(resolveSingle(params.page) ?? "1", 10)
+  const page = directoryPageNumber(params.page)
   const filters = normalizeBrowseFilters(parseBrowseSearchParams(params))
 
   return {
     ...filters,
 
-    page: Number.isFinite(page) && page > 0 ? page : 1,
+    page,
     verified: resolveSingle(params.verified) === "true",
   }
 }
@@ -136,6 +138,7 @@ export async function getProductSlicePayload({
     query: parsed.query,
   })
 
+  if (parsed.page > 1 && !result.products.length) notFound()
   return {
     products: result.products,
     hasMore: result.hasMore,

@@ -11,10 +11,13 @@ import {
 import { Badge } from "@/components/atoms/badge"
 import { Button } from "@/components/atoms/button"
 import clsx from "clsx"
-import { IconAnchor, IconBolt } from "@tabler/icons-react"
+import { IconAnchor, IconArrowUpRight, IconBolt } from "@tabler/icons-react"
 import { PricingFeature } from "@/components/molecules/PricingFeature"
 import { MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
-import { formatPricingOfferPrice } from "@/lib/pricing/offer"
+import {
+  formatPricingOfferPrice,
+  type PricingOfferItem,
+} from "@/lib/pricing/offer"
 
 export type PricingCardProps = {
   name: string
@@ -23,17 +26,7 @@ export type PricingCardProps = {
   priceSuffix?: string
   discount?: number | null
   isRecommended?: boolean
-  features: {
-    id: string
-    name: string
-    displayName?: string | null
-    key: string
-    description: string
-    enabled: boolean
-    isExperimental: boolean
-  }[]
-  featureIntro?: string
-  offerItems?: { id: string; label: string }[]
+  offerItems: PricingOfferItem[]
   ctaHref?: string
   ctaLabel?: string
   boostForDays?: number | null
@@ -48,8 +41,6 @@ export function PricingCard({
   priceSuffix,
   discount,
   isRecommended,
-  features,
-  featureIntro,
   offerItems,
   boostForDays,
   ctaHref = MEMBER_PRODUCTS_ADD_PATH,
@@ -84,25 +75,17 @@ export function PricingCard({
         }`
       : null
   const emphasizedFeaturePattern = /advanced|spotlight|priority/i
-  const displayedOfferItems =
-    offerItems ??
-    features
-      .filter((feature) => feature.enabled)
-      .map((feature) => ({
-        id: feature.id,
-        label: feature.displayName || feature.name,
-      }))
-
   if (variant === "placement") {
     if (isFree) {
       return (
-        <article className="col-span-full flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#d5e0e4] bg-white px-6 py-5">
+        <Card className="col-span-full flex flex-row flex-wrap items-center justify-between gap-4 rounded-xl border border-[#d5e0e4] bg-white px-6 py-5">
           <div>
             <h2 className="text-xl font-semibold tracking-tight">{name}</h2>
-            <p className="mt-1 text-sm text-[#526773]">
-              A permanent product page, standard directory listing, and basic
-              analytics.
-            </p>
+            <ul className="mt-1 text-sm text-[#526773]">
+              {offerItems.map((item) => (
+                <li key={item.id}>{item.label}</li>
+              ))}
+            </ul>
           </div>
           {ctaSlot ?? (
             <a
@@ -112,14 +95,12 @@ export function PricingCard({
               {ctaLabel}
             </a>
           )}
-        </article>
+        </Card>
       )
     }
-    const hasShowcase = features.some(
-      (f) => f.enabled && f.key === "homepageLaunch",
-    )
-    const hasSponsoredRow = features.some(
-      (f) => f.enabled && f.key === "sponsoredProducts",
+    const hasShowcase = offerItems.some((item) => item.id === "homepageLaunch")
+    const hasSponsoredRow = offerItems.some(
+      (item) => item.id === "sponsoredProducts",
     )
     const isPro = /pro/i.test(name)
     const accentClassName = isRecommended
@@ -232,14 +213,9 @@ export function PricingCard({
             <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#74777d]">
               Where you appear & what you get
             </p>
-            {featureIntro ? (
-              <p className="mt-2 text-sm font-semibold leading-5 text-black">
-                {featureIntro}
-              </p>
-            ) : null}
           </div>
           <ul className="flex-1 space-y-2 border-t border-[#E2E8F0] pt-6">
-            {displayedOfferItems.map((item) => (
+            {offerItems.map((item) => (
               <li
                 key={item.id}
                 className="flex items-start gap-3 text-sm leading-5 text-[#0b1c30]"
@@ -346,32 +322,10 @@ export function PricingCard({
 
       <CardContent className="flex flex-1 flex-col">
         <div className="flex-1">
-          {featureIntro ? (
-            <p className="mb-3 text-sm font-semibold text-foreground">
-              {featureIntro}
-            </p>
-          ) : null}
           <ul className="space-y-3">
-            {offerItems
-              ? offerItems.map((item) => (
-                  <PricingFeature
-                    key={item.id}
-                    label={item.label}
-                    enabled={true}
-                    isExperimental={false}
-                  />
-                ))
-              : features
-                  .filter((f) => f.enabled)
-                  .map((f) => (
-                    <PricingFeature
-                      key={f.id}
-                      label={f.displayName || f.name}
-                      enabled={true}
-                      isExperimental={f.isExperimental}
-                      description={f.description}
-                    />
-                  ))}
+            {offerItems.map((item) => (
+              <PricingFeature key={item.id} label={item.label} enabled />
+            ))}
           </ul>
         </div>
 
@@ -388,6 +342,9 @@ export function PricingCard({
             >
               <a href={ctaHref}>
                 <span className="min-w-0">{ctaLabel}</span>
+                {!isFree && (
+                  <IconArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                )}
               </a>
             </Button>
           )}

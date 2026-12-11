@@ -50,6 +50,7 @@ const product = (id: string, sponsored = false) =>
   ({
     id,
     slug: id,
+    sponsoredWebsiteUrl: `https://${id}.example/launch`,
     name: id,
     tagline: "A useful product",
     logo: "",
@@ -190,7 +191,7 @@ describe("Single Carbon placement with sponsored products", () => {
       ),
     ).not.toBeNull()
     expect(
-      container.querySelector('a[href="/r/sponsored/paid"]'),
+      container.querySelector('a[href="https://paid.example/launch"]'),
     ).not.toBeNull()
     expect(
       container.querySelector(
@@ -254,7 +255,7 @@ describe("Single Carbon placement with sponsored products", () => {
         ...scope,
       })
       expect(
-        container.querySelector('a[href="/r/sponsored/paid"]'),
+        container.querySelector('a[href="https://paid.example/launch"]'),
       ).not.toBeNull()
       expect(
         container.querySelectorAll("[data-carbon-placement]"),
@@ -283,7 +284,7 @@ describe("Single Carbon placement with sponsored products", () => {
     )
     const cards = [...container.querySelectorAll(".edition-sponsor-card")]
     expect(cards.map((card) => card.getAttribute("href"))).toEqual(
-      sponsors.map((p) => `/r/sponsored/${p.slug}`),
+      sponsors.map((p) => `https://${p.slug}.example/launch`),
     )
     expect(
       cards.filter((card) => card.closest(".edition-first-screen")),
@@ -412,7 +413,7 @@ describe("Single Carbon placement with sponsored products", () => {
       "yesterday",
     )
     expect(
-      list.querySelectorAll('a[href="/r/sponsored/partner"]'),
+      list.querySelectorAll('a[href="https://partner.example/launch"]'),
     ).toHaveLength(1)
     expect(list).toHaveAccessibleName("New on Shipyard")
     expect(container).toHaveTextContent("26 tools this week")
@@ -427,7 +428,7 @@ describe("Single Carbon placement with sponsored products", () => {
       ),
     ).toBeNull()
     expect(
-      container.querySelector('a[href="/r/sponsored/paid"]'),
+      container.querySelector('a[href="https://paid.example/launch"]'),
     ).not.toBeNull()
   })
 
@@ -445,7 +446,7 @@ describe("Single Carbon placement with sponsored products", () => {
     expect(container.querySelectorAll(".edition-row")).toHaveLength(1)
     expect(
       container.querySelector(".edition-row[data-sponsored] a"),
-    ).toHaveAttribute("href", "/r/sponsored/partner")
+    ).toHaveAttribute("href", "https://partner.example/launch")
   })
 
   it.each([
@@ -464,6 +465,7 @@ describe("Single Carbon placement with sponsored products", () => {
           weeklyLead: {
             ...product("weekly"),
             websiteUrl: "https://weekly.example",
+            metadata: null,
             bannerImage: null,
           },
         }),
@@ -471,7 +473,7 @@ describe("Single Carbon placement with sponsored products", () => {
       const placement = container.querySelector("section")
       expect(placement?.getAttribute("aria-label")).toBe(label)
       expect(placement?.querySelector("a")?.getAttribute("href")).toBe(
-        `/r/sponsored/${expected}`,
+        `https://${expected}.example/launch`,
       )
     },
   )
@@ -491,7 +493,7 @@ describe("Single Carbon placement with sponsored products", () => {
         </ProductProfileLayout>,
       )
       const spotlight = container
-        .querySelector('a[href="/r/sponsored/paid"]')
+        .querySelector('a[href="https://paid.example/launch"]')
         ?.closest("section")
       expect(Boolean(spotlight)).toBe(sponsored)
       expect(

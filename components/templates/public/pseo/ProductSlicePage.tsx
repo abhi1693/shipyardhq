@@ -1,3 +1,5 @@
+import { directoryPath } from "@/lib/directory-url"
+import { PSEO_PRODUCT_SLICE_PAGE_SIZE } from "@/lib/pseo/product-slices"
 import Link from "next/link"
 import { Compass } from "lucide-react"
 
@@ -267,13 +269,14 @@ export function ProductSlicePage({
   itemListDescription,
   faqQualifier,
 }: ProductSlicePageProps) {
+  const canonical = directoryPath(pagePath, parsed)
   const baseUrl = (
     process.env.NEXT_PUBLIC_APP_URL || "https://shipyardhq.dev"
   ).replace(/\/$/, "")
   const itemList = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "@id": `${baseUrl}${pagePath}#itemlist`,
+    "@id": `${baseUrl}${canonical}#itemlist`,
     name: itemListName,
     description: itemListDescription,
     itemListOrder:
@@ -284,7 +287,7 @@ export function ProductSlicePage({
     itemListElement: products.slice(0, 20).map((product, index) =>
       buildProductListItem({
         product,
-        position: index + 1,
+        position: (parsed.page - 1) * PSEO_PRODUCT_SLICE_PAGE_SIZE + index + 1,
         siteUrl: baseUrl,
       }),
     ),
@@ -292,12 +295,12 @@ export function ProductSlicePage({
   const collectionPage = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    "@id": `${baseUrl}${pagePath}#collection`,
-    url: `${baseUrl}${pagePath}`,
+    "@id": `${baseUrl}${canonical}#collection`,
+    url: `${baseUrl}${canonical}`,
     name: title,
     description,
     mainEntity: {
-      "@id": `${baseUrl}${pagePath}#itemlist`,
+      "@id": `${baseUrl}${canonical}#itemlist`,
     },
   }
 
@@ -317,7 +320,7 @@ export function ProductSlicePage({
     <>
       <CoreStructuredData
         scriptKeyPrefix={scriptKeyPrefix}
-        webPage={{ path: pagePath, name: title }}
+        webPage={{ path: canonical, name: title }}
         breadcrumbs={{ items: breadcrumbs }}
       />
       <script

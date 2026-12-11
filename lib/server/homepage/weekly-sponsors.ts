@@ -1,3 +1,7 @@
+import {
+  productReferralSelect,
+  productReferralUrl,
+} from "@/lib/products/referral-url"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import { weekOf } from "@/lib/homepage/edition"
 import prisma from "@/lib/prisma"
@@ -42,7 +46,7 @@ export async function getWeeklySponsors(week: string) {
       slug: true,
       name: true,
       tagline: true,
-      websiteUrl: true,
+      ...productReferralSelect,
       logo: true,
       bannerImage: true,
     },
@@ -51,9 +55,12 @@ export async function getWeeklySponsors(week: string) {
     scheduledOrder(week).map((slug, index) => [slug, index]),
   )
   const rank = (slug: string) => positions.get(slug) ?? positions.size
-  const [lead, ...partners] = products.toSorted(
-    (a, b) => rank(a.slug) - rank(b.slug),
-  )
+  const [lead, ...partners] = products
+    .map((product) => ({
+      ...product,
+      sponsoredWebsiteUrl: productReferralUrl(product, "sponsored-card"),
+    }))
+    .toSorted((a, b) => rank(a.slug) - rank(b.slug))
   return { lead: lead ?? null, partners }
 }
 

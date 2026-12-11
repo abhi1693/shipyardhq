@@ -1,3 +1,10 @@
+import {
+  directoryPageNumber,
+  directoryPath,
+  type DirectoryPageSearch,
+} from "@/lib/directory-url"
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
+import { userPath } from "@/lib/routes"
 import { notFound } from "next/navigation"
 import { connection } from "next/server"
 import { format } from "date-fns"
@@ -14,6 +21,7 @@ import { getUserProfilePayload } from "@/lib/users/page-cache"
 
 interface PageProps {
   params: Promise<{ id: string }>
+  searchParams: DirectoryPageSearch
 }
 
 const statFormatter = new Intl.NumberFormat("en-US", {
@@ -21,15 +29,15 @@ const statFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 })
 
-function formatStat(value: number) {
-  return statFormatter.format(value)
-}
-
-export async function UserProfilePageContent({ params }: PageProps) {
+export async function UserProfilePageContent({
+  params,
+  searchParams,
+}: PageProps) {
   const { id } = await params
-  const payload = await getUserProfilePayload(id)
+  const page = directoryPageNumber((await searchParams).page)
+  const payload = await getUserProfilePayload(id, page)
 
-  if (!payload) return notFound()
+  if (!payload || (page > 1 && !payload.productsPage.items.length)) notFound()
 
   const {
     profile,
@@ -145,7 +153,7 @@ export async function UserProfilePageContent({ params }: PageProps) {
                     {label}
                   </p>
                   <p className="mt-2 text-2xl font-semibold text-black">
-                    {formatStat(Number(value))}
+                    {statFormatter.format(Number(value))}
                   </p>
                 </div>
               ))}
@@ -167,6 +175,7 @@ export async function UserProfilePageContent({ params }: PageProps) {
                   <UserProductGrid items={productsPage.items} />
                   {productsPage.hasMore ? (
                     <UserFeedClient
+                      key={page}
                       userId={profile.id}
                       initialItems={[]}
                       initialPage={initialFeedPage}
@@ -179,6 +188,11 @@ export async function UserProfilePageContent({ params }: PageProps) {
               ) : (
                 <EmptyUserProductFeed />
               )}
+              <DirectoryPagination
+                path={directoryPath(userPath(id), { page })}
+                page={page}
+                hasMore={productsPage.hasMore}
+              />
             </section>
 
             <PartnerSpotlightStaticPlacement className="mx-auto w-full rounded-lg" />
@@ -196,7 +210,7 @@ export async function UserProfilePageContent({ params }: PageProps) {
                     Launch activity
                   </span>
                   <span className="text-sm font-semibold text-black">
-                    {formatStat(totalProducts)}
+                    {statFormatter.format(totalProducts)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">

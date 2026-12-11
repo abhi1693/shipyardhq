@@ -1,4 +1,5 @@
 import { act } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, describe, expect, it } from "vitest"
 
@@ -10,6 +11,8 @@ import { PartnerSpotlight } from "@/components/templates/public/common/PartnerSp
 
 const product = {
   slug: "example-product",
+  sponsoredWebsiteUrl:
+    "https://partner.example/launch?utm_content=sponsored-card",
   name: "Example Product",
   logo: "",
   tagline: "A useful product",
@@ -37,6 +40,17 @@ describe("PartnerSpotlight", () => {
       root?.render(<PartnerSpotlight product={product} />)
     })
   }
+
+  it("renders the partner name as a direct sponsored link before hydration", () => {
+    const html = renderToStaticMarkup(<PartnerSpotlight product={product} />)
+    const doc = new DOMParser().parseFromString(html, "text/html")
+    const links = Array.from(doc.querySelectorAll("a"))
+    expect(links).toHaveLength(1)
+    for (const link of links) {
+      expect(link.getAttribute("href")).toBe(product.sponsoredWebsiteUrl)
+      expect(link.relList.contains("sponsored")).toBe(true)
+    }
+  })
 
   it("exposes its fixed placement for route-level visibility handling", () => {
     renderSpotlight()

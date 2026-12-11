@@ -47,10 +47,4 @@ async function handleRefresh(request: Request) {
   }
 }
 
-export async function GET(request: Request) {
-  return handleRefresh(request)
-}
-
-export async function POST(request: Request) {
-  return handleRefresh(request)
-}
+export { handleRefresh as GET, handleRefresh as POST }

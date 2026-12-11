@@ -1,7 +1,9 @@
+import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { SquareImage } from "@/components/molecules/SquareImage"
 import { isOptimizedImageSrc } from "@/lib/images/sources"
 
 export type PartnerSpotlightProduct = {
+  sponsoredWebsiteUrl?: string | null
   slug: string
   name: string
   logo: string
@@ -16,7 +18,6 @@ export function PartnerSpotlight({
   if (!product) return null
 
   const tagline = product.tagline?.trim()
-  const href = `/r/sponsored/${product.slug}`
   const logoSrc = isOptimizedImageSrc(product.logo) ? product.logo : null
   const logoFallback = product.name.slice(0, 1).toUpperCase()
 
@@ -46,10 +47,9 @@ export function PartnerSpotlight({
               </span>
             )}
           </span>
-          <a
-            href={href}
-            target="_blank"
-            rel="sponsored noopener noreferrer"
+          <ProductPlacementLink
+            product={product}
+            sponsored
             className="min-w-0 truncate text-sm font-semibold text-[#243f30] hover:text-[#132a1c] hover:underline"
           >
             <span>{product.name}</span>
@@ -59,7 +59,7 @@ export function PartnerSpotlight({
                 {tagline}
               </span>
             ) : null}
-          </a>
+          </ProductPlacementLink>
         </div>
       </div>
     </div>

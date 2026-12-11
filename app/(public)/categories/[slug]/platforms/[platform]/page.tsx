@@ -1,4 +1,5 @@
 import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
+import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
@@ -21,10 +22,9 @@ import { buildCategoryPlatformMatrixCopy } from "@/lib/pseo/matrix-copy"
 import {
   getProductSlicePayload,
   parsePseoSearchParams,
-  platformValueFromMaybe,
-  PSEO_INTERSECTION_ROBOTS,
   type PseoSearchParams,
 } from "@/lib/pseo/product-slices"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 
 type CategoryPlatformParams = {
   slug: string
@@ -44,20 +44,21 @@ export async function generateStaticParams() {
 
 export async function generateMetadata(props: {
   params: Promise<CategoryPlatformParams>
+  searchParams: Promise<PseoSearchParams>
 }): Promise<Metadata> {
   const { slug, platform } = await props.params
   const category = await getCategoryMeta(slug)
   const platformMeta = getPlatformMeta(platform)
-  if (!category || !platformMeta) return {}
+  if (!category || !platformMeta) notFound()
 
-  const total = await getProductSlicePayload({
+  const parsed = parsePseoSearchParams(await props.searchParams)
+  const { total, products } = await getProductSlicePayload({
     filters: {
       categorySlug: slug,
       platform: platformMeta.value,
     },
-    parsed: { sort: "new", page: 1, verified: false },
-    pageSize: 1,
-  }).then((payload) => payload.total)
+    parsed,
+  })
   const lowerCategoryTools = lowerCategoryNounPhrase(category.name, "tools")
   const { title, description } = buildCategoryPlatformMatrixCopy({
     category,
@@ -70,14 +71,17 @@ export async function generateMetadata(props: {
     title,
     description,
     section: "Categories",
-    canonical: categoryPlatformPath(slug, platformMeta.slug),
+    canonical: directoryPath(
+      categoryPlatformPath(slug, platformMeta.slug),
+      parsed,
+    ),
     openGraph: { title, description },
     twitter: { title, description },
   })
 
   return {
     ...metadata,
-    robots: PSEO_INTERSECTION_ROBOTS,
+    robots: robotsForInventoryCount(products.length),
     keywords: [
       `${lowerCategoryTools} for ${platformMeta.label.toLowerCase()}`,
       `${category.name.toLowerCase()} ${platformMeta.label.toLowerCase()} apps`,
@@ -107,8 +111,7 @@ async function CategoryPlatformPageContent({
   const { slug, platform } = await params
   const category = await getCategoryMeta(slug)
   const platformMeta = getPlatformMeta(platform)
-  const platformValue = platformValueFromMaybe(platform)
-  if (!category || !platformMeta || !platformValue) return notFound()
+  if (!category || !platformMeta) return notFound()
 
   const resolvedSearchParams = await searchParams
   const parsed = parsePseoSearchParams(resolvedSearchParams)
@@ -116,7 +119,7 @@ async function CategoryPlatformPageContent({
   const payload = await getProductSlicePayload({
     filters: {
       categorySlug: slug,
-      platform: platformValue,
+      platform: platformMeta.value,
     },
     parsed,
   })
@@ -166,6 +169,7 @@ async function CategoryPlatformPageContent({
       total={resultCount}
       hasMore={payload.hasMore}
       parsed={parsed}
+
       searchParams={{
         category: slug,
         platform: platformMeta.slug,

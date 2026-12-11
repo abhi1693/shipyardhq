@@ -153,6 +153,11 @@ export async function POST(req: Request) {
         })
         break
       }
+      case "subscription.past_due":
+      case "subscription.payment_method_inactive":
+      case "subscription.update_payment_method":
+      case "subscription.paused":
+      case "subscription.unpaused":
       case "subscription.active":
       case "subscription.renewed":
       case "subscription.updated":
@@ -181,7 +186,24 @@ export async function POST(req: Request) {
         const grantResult = await syncDodoSubscriptionGrant(subscription, {
           providerObservedAt,
           planChangePaymentSucceeded,
+          subscriptionEvent: {
+            type: event.type,
+            timestamp: event.timestamp,
+            data: deliveredSubscription,
+          },
         })
+        // A concurrent poll can observe the same state but lacks the webhook's
+        // deadline or payment-method signal. Retry with a fresh provider read.
+        if (
+          grantResult.reason === "stale_subscription_snapshot" &&
+          (deliveredSubscription.status === "past_due" ||
+            event.type === "subscription.payment_method_inactive" ||
+            event.type === "subscription.update_payment_method")
+        ) {
+          throw new Error(
+            "Retry subscription recovery after a concurrent update",
+          )
+        }
         await refreshChangedProjection(
           grantResult,
           `dodo.${event.type.replace(/\./g, "-")}`,

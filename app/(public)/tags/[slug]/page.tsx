@@ -1,5 +1,11 @@
+import {
+  directoryPageNumber,
+  directoryPath,
+  type DirectoryPageSearch,
+} from "@/lib/directory-url"
+import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
 import type { Metadata } from "next"
-import { redirect } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import { Suspense } from "react"
 import { Hash } from "lucide-react"
 import { JsonLdScript } from "next-seo"
@@ -18,9 +24,7 @@ import "@/components/templates/public/browse/product-rows.css"
 import styles from "@/components/templates/public/categories/detail/detail.module.css"
 import { buildPageMetadata } from "@/lib/metadata"
 import { getTagDetailPayload } from "@/lib/tags/page-cache"
-import { stripLegacyKeywordHash } from "@/lib/tags"
-import { tagRobotsForProductCount } from "@/lib/tags/indexing"
-import { canonicalForInventoryCount } from "@/lib/seo/indexing"
+import { robotsForInventoryCount } from "@/lib/seo/indexing"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 
@@ -38,16 +42,17 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
-}: {
-  params: Promise<{ slug: string }>
-}): Promise<Metadata> {
+  searchParams,
+}: TagPageProps): Promise<Metadata> {
   const { slug } = await params
-  const canonicalSlug = stripLegacyKeywordHash(slug) || slug
+  const page = directoryPageNumber((await searchParams).page)
   const summary = await getKeywordTagBySlug(slug)
-  const label = formatTagLabel(
-    summary?.canonical || summary?.keyword || canonicalSlug,
-  )
-  const productCount = summary?.productCount ?? 0
+  if (!summary || (page - 1) * TAG_PRODUCTS_PAGE_SIZE >= summary.productCount)
+    notFound()
+  const canonical = directoryPath(tagPath(summary.slug), { page })
+  if (summary.slug !== slug) permanentRedirect(canonical)
+  const label = formatTagLabel(summary.canonical || summary.keyword)
+  const productCount = summary.productCount
   const metadata = buildPageMetadata({
     title: `${label} products and launches`,
     description:
@@ -55,21 +60,18 @@ export async function generateMetadata({
         ? `Explore ${productCount} Shipyard product ${productCount === 1 ? "launch" : "launches"} tagged with ${label}, including apps, SaaS tools, APIs, and startup projects.`
         : `Explore Shipyard product launches tagged with ${label}, including apps, SaaS tools, APIs, and startup projects.`,
     section: "Tags",
-    canonical: canonicalForInventoryCount({
-      canonical: tagPath(summary?.slug || canonicalSlug),
-      parent: TAGS_PATH,
-      productCount,
-    }),
+    canonical,
   })
 
   return {
     ...metadata,
-    robots: tagRobotsForProductCount(productCount),
+    robots: robotsForInventoryCount(productCount),
   }
 }
 
 interface TagPageProps {
   params: Promise<{ slug: string }>
+  searchParams: DirectoryPageSearch
 }
 
 export default function TagDetailPage(props: TagPageProps) {
@@ -90,22 +92,24 @@ export default function TagDetailPage(props: TagPageProps) {
   )
 }
 
-async function TagDetailPageContent({ params }: TagPageProps) {
+async function TagDetailPageContent({ params, searchParams }: TagPageProps) {
   const { slug } = await params
 
-  const payload = await getTagDetailPayload(slug, 1)
+  const page = directoryPageNumber((await searchParams).page)
+  const payload = await getTagDetailPayload(slug, page)
   if (!payload) {
-    redirect("/tags")
+    notFound()
   }
 
   const { summary, products } = payload
   if (summary.slug !== slug) {
-    redirect(tagPath(summary.slug))
+    permanentRedirect(directoryPath(tagPath(summary.slug), { page }))
   }
 
   const tagLabel = formatTagLabel(summary.canonical || summary.keyword)
   const totalTaggedProducts = summary.productCount
-  const pagePath = tagPath(summary.slug)
+  if (page > 1 && !products.products.length) notFound()
+  const pagePath = directoryPath(tagPath(summary.slug), { page })
   const pageDescription = `Explore ${totalTaggedProducts} Shipyard product ${totalTaggedProducts === 1 ? "launch" : "launches"} using the ${tagLabel} keyword. Browse related apps, SaaS tools, APIs, and startup projects.`
 
   const tagProductItems = products.products
@@ -148,7 +152,7 @@ async function TagDetailPageContent({ params }: TagPageProps) {
     itemListElement: tagProductItems.slice(0, 20).map((product, index) =>
       buildProductListItem({
         product,
-        position: index + 1,
+        position: (page - 1) * TAG_PRODUCTS_PAGE_SIZE + index + 1,
         siteUrl,
       }),
     ),
@@ -181,12 +185,17 @@ async function TagDetailPageContent({ params }: TagPageProps) {
             {totalTaggedProducts > 0 && <span>Pricing</span>}
           </div>
           <DirectoryProductFeed
-            key={summary.slug}
+            key={pagePath}
             kind="tag"
             slug={summary.slug}
             initialProducts={tagProductItems}
-            initialPage={products.hasMore ? 2 : null}
+            initialPage={products.hasMore ? page + 1 : null}
             pageSize={TAG_PRODUCTS_PAGE_SIZE}
+          />
+          <DirectoryPagination
+            path={pagePath}
+            page={page}
+            hasMore={products.hasMore}
           />
         </section>
         <aside aria-label="Tag sidebar" className={styles.rail}>

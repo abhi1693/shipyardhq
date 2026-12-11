@@ -3,7 +3,6 @@ import { connection } from "next/server"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import { Prisma } from "@/lib/vendor/prisma/client"
 import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
-import type { ProductInterestSignals } from "@/types/product-interest"
 import {
   mapProductCardRecordToBase,
   productCardSelect,
@@ -12,7 +11,7 @@ import {
 import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
 import { getPriorityPlacementPlanIds } from "@/lib/products/priority-plans"
 import { getProductInterestSignalsMap } from "@/lib/server/analytics/productInterest"
-import { hasEditorPickBadge } from "@/lib/products/badges"
+import { toDiscoveryFeedItem } from "@/lib/products/card-item"
 import { getClerkUserByIdCached } from "@/lib/server/clerkUsers"
 import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
 
@@ -22,6 +21,7 @@ const publishedProductWhere: Prisma.ProductWhereInput =
 const PROFILE_PRODUCTS_PAGE_SIZE = 60
 const USER_PRODUCTS_PAGE_SIZE = 20
 const USER_PRODUCTS_MAX_PAGE_SIZE = 50
+export const MAKERS_DIRECTORY_PAGE_SIZE = 18
 const USERS_PAGE_SIZE = 20
 
 type PublicUserListItem = {
@@ -45,8 +45,12 @@ export type HomepageBuilderSummary = {
   } | null
 }
 
-const FALLBACK_TAGLINE =
-  "Discover launch-ready tools from indie makers worldwide."
+function profileFeedDate(value?: string | Date | null) {
+  const date = value ? new Date(value) : new Date()
+  return Number.isNaN(date.getTime())
+    ? new Date().toISOString()
+    : date.toISOString()
+}
 
 const normalizePage = (value: unknown, fallback: number) => {
   const parsed = Number(value)
@@ -147,7 +151,7 @@ async function getUserProductsWithPaging(
     prisma.product.findMany({
       where,
       select: productCardSelect,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       skip,
       take: safePageSize,
     }),
@@ -178,7 +182,14 @@ async function getUserProductsWithPaging(
   })
 
   const items = baseProducts.map((product) =>
-    mapUserProductToFeedItem(product, interestMap),
+    toDiscoveryFeedItem(
+      {
+        ...product,
+        createdAt: profileFeedDate(product.createdAt),
+        updatedAt: profileFeedDate(product.updatedAt ?? product.createdAt),
+      },
+      interestMap.get(product.id),
+    ),
   )
 
   const hasMore = skip + items.length < total
@@ -238,7 +249,7 @@ async function getPublicUsersPageCached(
           },
         },
       },
-      orderBy: { products: { _count: "desc" } },
+      orderBy: [{ products: { _count: "desc" } }, { id: "asc" }],
       skip,
       take: safePageSize,
     }),
@@ -393,56 +404,6 @@ export async function getHomepageBuilderSummary(): Promise<HomepageBuilderSummar
   }
 }
 
-const mapUserProductToFeedItem = (
-  product: ReturnType<typeof mapProductCardRecordToBase>,
-  interestByProductId?: Map<string, ProductInterestSignals>,
-): HomepageFeedItem => {
-  const categoryName = product.category?.name ?? null
-  const categorySlug = (product.category as any)?.slug ?? null
-  const coerceDateString = (value: any) => {
-    if (!value) return new Date().toISOString()
-    if (value instanceof Date) return value.toISOString()
-    const parsed = new Date(value)
-    return Number.isNaN(parsed.getTime())
-      ? new Date().toISOString()
-      : parsed.toISOString()
-  }
-
-  const badges = product.badges ?? []
-  const isEditorPick = hasEditorPickBadge(badges)
-  const isPriorityPlacement = Boolean((product as any).sponsored)
-  const variant = isPriorityPlacement
-    ? "sponsored"
-    : isEditorPick
-      ? "promoted"
-      : "default"
-
-  return {
-    id: product.id,
-    slug: product.slug,
-    name: product.name,
-    logo: product.logo,
-    tagline: product.tagline || FALLBACK_TAGLINE,
-    createdAt: coerceDateString(product.createdAt),
-    updatedAt: coerceDateString(
-      (product as any).updatedAt ?? product.createdAt,
-    ),
-    badges,
-    category: categoryName,
-    categorySlug,
-    categories: product.categories ?? [],
-    upvoteCount: product.analytics?.upvotes ?? 0,
-    scoreCount:
-      typeof product.scoreCount === "number" ? product.scoreCount : undefined,
-    isSponsored: isPriorityPlacement,
-    isVoted: false,
-    isVerified: Boolean(product.isVerified),
-    variant,
-    interest: interestByProductId?.get(product.id) ?? null,
-    shuffleRank: Math.random(),
-  }
-}
-
 const mapUserSummaryToListItem = async (user: {
   id: string
   firstName: string | null
@@ -524,26 +485,6 @@ export async function getPublicUsersWithCounts(limit = 48) {
     },
     orderBy: { products: { _count: "desc" } },
     take: limit,
-  })
-}
-
-export async function getPublicUserMeta(id: string) {
-  "use cache"
-  applyCache([TAGS.users, TAGS.user(String(id))], DEFAULT_TTL.medium)
-
-  return prisma.user.findUnique({
-    where: { id },
-    select: {
-      firstName: true,
-      lastName: true,
-      _count: {
-        select: {
-          products: {
-            where: publishedProductWhere,
-          },
-        },
-      },
-    },
   })
 }
 

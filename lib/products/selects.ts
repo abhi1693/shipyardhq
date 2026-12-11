@@ -1,3 +1,7 @@
+import {
+  productReferralSelect,
+  productReferralUrl,
+} from "@/lib/products/referral-url"
 import { Prisma } from "@/lib/vendor/prisma/client"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 import { resolveProductCategories } from "@/lib/products/categories"
@@ -7,6 +11,7 @@ import {
 } from "@/lib/products/placement-grants"
 
 export const productCardSelect = {
+  ...productReferralSelect,
   id: true,
   slug: true,
   name: true,
@@ -112,9 +117,20 @@ export const mapProductCardRecordToBase = (
         ? (product as any).scoreCount
         : undefined
 
+  const sponsored = options?.priorityPlanIds
+    ? hasActivePlacementGrant(
+        product,
+        options.priorityPlanIds,
+        options.placementNow ?? new Date(),
+      )
+    : false
+
   return {
     id: product.id,
     slug: product.slug,
+    sponsoredWebsiteUrl: sponsored
+      ? productReferralUrl(product, "sponsored-card")
+      : null,
     name: product.name,
     logo: product.logo,
     tagline: product.tagline ?? "",
@@ -129,13 +145,7 @@ export const mapProductCardRecordToBase = (
     categories: resolveProductCategories(product.category, product.categories),
     badges: resolveBadges(product, now),
     alternatives: product.alternatives,
-    sponsored: options?.priorityPlanIds
-      ? hasActivePlacementGrant(
-          product,
-          options.priorityPlanIds,
-          options.placementNow ?? new Date(),
-        )
-      : false,
+    sponsored,
     isVerified: Boolean(product.verification?.isVerified),
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,
