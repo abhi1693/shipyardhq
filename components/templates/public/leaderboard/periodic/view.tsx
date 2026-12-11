@@ -242,7 +242,6 @@ export async function PeriodicLeaderboardView({
       date={start}
       category={categorySlug}
       title={title}
-      description={`Product rankings for ${periodLabel}${categorySlug ? " in " + categorySlug.replaceAll("-", " ") : ""}.`}
       filters={
         <BrowseToolbar
           groups={[]}

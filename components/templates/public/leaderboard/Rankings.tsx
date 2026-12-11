@@ -63,7 +63,6 @@ export function RankingsLayout({
   date,
   category,
   title,
-  description,
   filters,
   sidebar,
   children,
@@ -72,7 +71,6 @@ export function RankingsLayout({
   date: Date
   category?: string | null
   title: string
-  description: string
   filters: ReactNode
   sidebar: ReactNode
   children: ReactNode
@@ -90,7 +88,6 @@ export function RankingsLayout({
               <span>.</span>
             </h1>
           </div>
-          <p>{description}</p>
           <nav className="ranking-tabs" aria-label="Leaderboard period">
             {Object.entries(periods).map(([key, label]) =>
               isAvailableRankingPeriod(key as RankingPeriod, date) ? (
