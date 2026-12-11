@@ -1,3 +1,4 @@
+import PublicHeader from "@/components/layout/headers/public-header"
 import { buildSectionMetadata } from "@/lib/metadata"
 import "../product-detail.css"
 
@@ -9,5 +10,10 @@ export default function ProductsLayout({
 }: {
   children: React.ReactNode
 }) {
-  return children
+  return (
+    <>
+      <PublicHeader />
+      <div className="pt-16">{children}</div>
+    </>
+  )
 }

@@ -1,10 +1,11 @@
+@import "../_public-header-sources.css";
+
 @source "./layout.tsx";
 @source "../../components/atoms/Medal.tsx";
 @source "../../components/atoms/accordion.tsx";
 @source "../../components/atoms/checkbox.tsx";
 @source "../../components/atoms/avatar.tsx";
 @source "../../components/atoms/badge*.tsx";
-@source "../../components/atoms/brand-logo.tsx";
 @source "../../components/atoms/button*.tsx";
 @source "../../components/atoms/card*.tsx";
 @source "../../components/atoms/heading.skeleton.tsx";
@@ -14,14 +15,10 @@
 @source "../../components/atoms/scroll-area.tsx";
 @source "../../components/atoms/scroll-reset.tsx";
 @source "../../components/atoms/select.tsx";
-@source "../../components/atoms/sheet.tsx";
 @source "../../components/atoms/skeleton.tsx";
 @source "../../components/atoms/tooltip.tsx";
 @source "../../components/layout/footers/public-footer.tsx";
-@source "../../components/layout/headers/public-header*.tsx";
-@source "../../components/layout/headers/public-mobile-menu.tsx";
 @source "../../components/layout/public/**/*.{js,ts,jsx,tsx}";
-@source "../../components/molecules/BrandWordmark.tsx";
 @source "../../components/molecules/CarbonAd.tsx";
 @source "../../components/molecules/PageHeader.tsx";
 @source "../../components/molecules/ProductCategoryPills.tsx";

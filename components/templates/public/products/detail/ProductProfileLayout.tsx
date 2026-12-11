@@ -11,17 +11,12 @@ import {
   Sparkles,
   Users,
 } from "lucide-react"
-import { SiteSearchButton } from "@/components/molecules/SiteSearch"
-import { BrandWordmark } from "@/components/molecules/BrandWordmark"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
-import PublicMobileMenu from "@/components/layout/headers/public-mobile-menu"
 import {
   BROWSE_PATH,
   GUIDES_PATH,
   HOME_PATH,
   LEADERBOARD_PATH,
-  MEMBER_PRODUCTS_ADD_PATH,
-  PRICING_PATH,
   USERS_PATH,
   categoryPath,
 } from "@/lib/routes"
@@ -61,9 +56,6 @@ export function ProductProfileLayout({
   return (
     <div className="product-profile" data-public-layout>
       <aside className="profile-directory">
-        <div className="profile-brand">
-          <BrandWordmark />
-        </div>
         <nav
           aria-label="Directory navigation"
           className="profile-directory-links"
@@ -97,43 +89,21 @@ export function ProductProfileLayout({
         )}
       </aside>
       <div className="profile-work">
-        <header className="profile-top">
-          <div className="profile-mobile-brand">
-            <BrandWordmark compact />
-          </div>
-          <nav aria-label="Breadcrumb" className="profile-crumbs">
-            <Link href={BROWSE_PATH}>Browse</Link>
-            {category && (
-              <>
-                <span aria-hidden>/</span>
-                <Link href={categoryPath(category.slug)}>{category.name}</Link>
-              </>
-            )}
-            {name && (
-              <>
-                <span aria-hidden>/</span>
-                <strong aria-current="page">{name}</strong>
-              </>
-            )}
-          </nav>
-          <nav aria-label="Account" className="profile-account">
-            <SiteSearchButton />
-            <Link href={PRICING_PATH}>Pricing</Link>
-            <Link href="/login" prefetch={false}>
-              Log in
-            </Link>
-            <Link
-              href={MEMBER_PRODUCTS_ADD_PATH}
-              prefetch={false}
-              className="profile-submit"
-            >
-              Submit product
-            </Link>
-          </nav>
-          <div className="profile-menu">
-            <PublicMobileMenu />
-          </div>
-        </header>
+        <nav aria-label="Breadcrumb" className="profile-crumbs">
+          <Link href={BROWSE_PATH}>Browse</Link>
+          {category && (
+            <>
+              <span aria-hidden>/</span>
+              <Link href={categoryPath(category.slug)}>{category.name}</Link>
+            </>
+          )}
+          {name && (
+            <>
+              <span aria-hidden>/</span>
+              <strong aria-current="page">{name}</strong>
+            </>
+          )}
+        </nav>
         <main className="profile-content">{children}</main>
         <footer className="profile-footer">
           <span>Shipyard HQ</span>

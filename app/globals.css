@@ -389,52 +389,23 @@ body {
   max-width: 100%;
 }
 
+.not-found-standalone {
+  padding-top: 4rem;
+}
+
 .not-found-page {
-  min-height: 100vh;
+  min-height: calc(100vh - 4rem);
   background: #f8f9ff;
   color: #0b1c30;
-}
-
-.not-found-header {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 50;
-  display: flex;
-  height: 4rem;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid #e2e8f0;
-  background: #fff;
-  padding: 0 1rem;
-}
-
-.not-found-brand {
-  color: #0b1c30;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.not-found-nav {
-  display: none;
-  align-items: center;
-  gap: 1.5rem;
-  color: #43474c;
-  font-size: 0.875rem;
-}
-
-.not-found-nav a {
-  color: inherit;
-  text-decoration: none;
 }
 
 .not-found-main {
   position: relative;
   display: flex;
-  min-height: 100vh;
+  min-height: calc(100vh - 4rem);
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  padding-top: 4rem;
 }
 
 .not-found-grid,
@@ -642,10 +613,6 @@ body {
 }
 
 @media (min-width: 640px) {
-  .not-found-header {
-    padding: 0 1.5rem;
-  }
-
   .not-found-actions {
     flex-direction: row;
     align-items: center;
@@ -669,10 +636,6 @@ body {
 }
 
 @media (min-width: 768px) {
-  .not-found-nav {
-    display: flex;
-  }
-
   .not-found-section {
     padding: 6rem 1.5rem;
   }
@@ -847,6 +810,41 @@ body {
   }
 }
 
+.public-desktop-nav,
+.public-desktop-actions {
+  display: flex;
+}
+.public-mobile-menu {
+  display: none;
+}
+@media (width < 768px) {
+  .public-desktop-nav,
+  .public-desktop-actions {
+    display: none;
+  }
+  .public-mobile-menu {
+    display: flex;
+    width: 40px;
+  }
+}
+@media (768px <= width < 1024px) {
+  .public-desktop-nav {
+    gap: 12px;
+  }
+  .site-header-actions .site-search-button kbd {
+    display: none;
+  }
+}
+@media (768px <= width < 840px) {
+  .site-header-actions .site-search-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 .site-header-actions,
 .site-search-button {
   display: inline-flex;
@@ -883,11 +881,6 @@ body {
   color: #50656a;
   font: inherit;
   font-size: 11px;
-}
-.site-auth-search {
-  position: absolute;
-  z-index: 11;
-  inset: 12px 16px auto auto;
 }
 [data-slot="top-layer-dialog"] {
   padding: 0;

@@ -20,7 +20,7 @@
   --profile-pad: clamp(26px, 3.3vw, 55px);
   background: white;
   color: var(--profile-ink);
-  min-height: 100vh;
+  min-height: calc(100vh - 4rem);
   display: grid;
   grid-template-columns: 212px minmax(0, 1fr);
   font-family: var(--font-geist-sans, "Geist"), system-ui, sans-serif;
@@ -38,15 +38,6 @@
   border-right: 1px solid var(--profile-rule);
   padding: 24px 16px;
   min-width: 0;
-}
-.profile-brand a > span,
-.profile-mobile-brand a > span {
-  color: var(--profile-ink);
-  font-size: 20px;
-  letter-spacing: -0.9px;
-}
-.profile-directory-links {
-  margin-top: 43px;
 }
 .profile-directory-links a {
   display: flex;
@@ -105,25 +96,10 @@
   display: flex;
   flex-direction: column;
 }
-.profile-top {
-  min-height: 70px;
-  border-bottom: 1px solid var(--profile-rule);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 0 var(--profile-pad);
-}
-.profile-mobile-brand,
-.profile-menu {
-  display: none;
-}
-.profile-crumbs,
-.profile-account {
-  display: flex;
-  align-items: center;
-}
 .profile-crumbs {
+  display: flex;
+  align-items: center;
+  padding: 18px var(--profile-pad) 0;
   gap: 10px;
   min-width: 0;
   font-size: 12px;
@@ -138,17 +114,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.profile-account {
-  gap: 24px;
-  font-size: 13px;
-  white-space: nowrap;
-}
-.profile-submit {
-  padding: 8px 14px;
-  border: 1px solid #d6dedf;
-  border-radius: 7px;
-  font-weight: 550;
 }
 .profile-content,
 .profile-footer {
@@ -484,24 +449,12 @@
     background: white;
     padding: 0;
   }
-  .profile-directory-links,
-  .profile-brand {
+  .profile-directory-links {
     display: none;
   }
   .profile-carbon {
     margin: 0 auto;
     max-width: 360px;
-  }
-  .profile-top {
-    min-height: 58px;
-    gap: 14px;
-  }
-  .profile-mobile-brand,
-  .profile-menu {
-    display: block;
-  }
-  .profile-crumbs {
-    margin-right: auto;
   }
   .profile-intro {
     padding-block: 28px;
@@ -509,25 +462,13 @@
   .profile-work {
     flex: 1;
   }
-  .profile-account > a:not(.profile-submit) {
-    display: none;
-  }
 }
 @media (max-width: 680px) {
   .product-profile {
     --profile-pad: 18px;
   }
-  .profile-top {
-    gap: 10px;
-  }
-  .profile-account {
-    margin-left: auto;
-  }
   .profile-crumbs {
     display: none;
-  }
-  .profile-submit {
-    padding: 6px 10px;
   }
   .profile-intro {
     display: grid;
@@ -588,11 +529,5 @@
   }
   .profile-section .prose {
     font-size: 14px;
-  }
-}
-
-@media (max-width: 480px) {
-  .profile-account .profile-submit {
-    display: none;
   }
 }

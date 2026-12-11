@@ -39,10 +39,6 @@
   position: sticky;
   pointer-events: auto;
 }
-[data-public-layout]:has(.edition-home) > header > div {
-  max-width: none;
-  padding-inline: var(--edition-edge);
-}
 .edition-shell {
   --edition-top-space: 25px;
   padding: var(--edition-top-space) var(--edition-edge) 60px;

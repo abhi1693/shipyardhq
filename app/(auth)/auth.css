@@ -2,6 +2,7 @@
 @import "tailwindcss" source(none);
 @import "../tailwind-theme.css";
 @import "../theme.css";
+@import "../_public-header-sources.css";
 
 @source "./**/*.{js,ts,jsx,tsx,mdx}";
 @source "../../components/atoms/**/*.{js,ts,jsx,tsx}";

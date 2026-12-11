@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { LogIn, Menu, PackagePlus } from "lucide-react"
 
+import { useIsMobile } from "@/hooks/use-mobile"
 import { Button } from "@/components/atoms/button"
 import {
   Sheet,
@@ -19,6 +20,9 @@ import { BRAND_NAME } from "@/lib/brand"
 import { publicHeaderLinks } from "./public-header-links"
 
 export default function PublicMobileMenu() {
+  const mobile = useIsMobile()
+  if (!mobile) return null
+
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -26,7 +30,7 @@ export default function PublicMobileMenu() {
           type="button"
           variant="ghost"
           size="icon"
-          className="size-10 rounded-[10px] border border-[#E2E8F0] bg-white text-[#0b1c30] shadow-none hover:border-[#c4c6cd] hover:bg-[#F8FAFC] lg:hidden"
+          className="size-10 rounded-[10px] border border-[#E2E8F0] bg-white text-[#0b1c30] shadow-none hover:border-[#c4c6cd] hover:bg-[#F8FAFC]"
           aria-label="Open menu"
         >
           <Menu className="size-5" aria-hidden />

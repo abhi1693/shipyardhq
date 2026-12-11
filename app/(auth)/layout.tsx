@@ -1,4 +1,4 @@
-import { SiteSearchButton } from "@/components/molecules/SiteSearch"
+import PublicHeader from "@/components/layout/headers/public-header"
 import type { ReactNode } from "react"
 
 import "./auth.css"
@@ -6,10 +6,10 @@ import "./auth.css"
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <div className="site-auth-search">
-        <SiteSearchButton />
+      <PublicHeader />
+      <div className="pt-16 [&_main.min-h-screen]:min-h-[calc(100vh-4rem)]">
+        {children}
       </div>
-      {children}
     </>
   )
 }
