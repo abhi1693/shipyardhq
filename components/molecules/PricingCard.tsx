@@ -1,7 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { Check, Zap } from "lucide-react"
+import { Check, Compass, Flag, Telescope } from "lucide-react"
 import {
   Card,
   CardContent,
@@ -19,6 +19,15 @@ import {
   type PricingOfferItem,
 } from "@/lib/pricing/offer"
 
+const PLACEMENT_SUMMARIES: Record<string, string> = {
+  "product-page": "Public product page with a website link",
+  "analytics.basic": "Page views and website clicks",
+  "analytics.advanced": "Device, location, and AI crawler insights",
+  homepageLaunch: "Eligible for Launch of the Day",
+  heroWeeklySpot: "Weekly sponsor card on the homepage and Guides",
+  partnerSpotlight: "Eligible for sitewide Partner Spotlight",
+}
+
 export type PricingCardProps = {
   name: string
   description?: string | null
@@ -27,7 +36,7 @@ export type PricingCardProps = {
   discount?: number | null
   isRecommended?: boolean
   offerItems: PricingOfferItem[]
-  ctaHref?: string
+  ctaHref?: string | null
   ctaLabel?: string
   boostForDays?: number | null
   ctaSlot?: ReactNode
@@ -74,189 +83,66 @@ export function PricingCard({
           boostDuration === 1 ? "" : "s"
         }`
       : null
-  const emphasizedFeaturePattern = /advanced|spotlight|priority/i
   if (variant === "placement") {
-    if (isFree) {
-      return (
-        <Card className="col-span-full flex flex-row flex-wrap items-center justify-between gap-4 rounded-xl border border-[#d5e0e4] bg-white px-6 py-5">
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight">{name}</h2>
-            <ul className="mt-1 text-sm text-[#526773]">
-              {offerItems.map((item) => (
-                <li key={item.id}>{item.label}</li>
-              ))}
-            </ul>
-          </div>
-          {ctaSlot ?? (
-            <a
-              href={ctaHref}
-              className="rounded-lg border border-[#d1dee2] px-4 py-2 text-sm font-semibold"
-            >
-              {ctaLabel}
-            </a>
-          )}
-        </Card>
-      )
-    }
-    const hasShowcase = offerItems.some((item) => item.id === "homepageLaunch")
-    const hasSponsoredRow = offerItems.some(
-      (item) => item.id === "sponsoredProducts",
-    )
     const isPro = /pro/i.test(name)
-    const accentClassName = isRecommended
-      ? "text-[#3d674b]"
+    const Icon = isFree ? Flag : isPro ? Telescope : Compass
+    const priority = isFree
+      ? ["product-page", "priorityPlacement", "analytics.basic"]
       : isPro
-        ? "text-black"
-        : "text-[#375d6b]"
-    const checkClassName = isRecommended
-      ? "text-[#3d674b]"
-      : isPro
-        ? "text-black"
-        : "text-[#375d6b]"
+        ? ["heroWeeklySpot", "homepageLaunch", "partnerSpotlight"]
+        : ["sponsoredProducts", "priorityPlacement", "analytics.advanced"]
+    const highlights = [
+      ...priority.flatMap((id) => offerItems.filter((item) => item.id === id)),
+      ...offerItems.filter((item) => !priority.includes(item.id)),
+    ]
+      .slice(0, 3)
+      .map((item) => {
+        if (item.id === "priorityPlacement") {
+          return item.placement === "Priority"
+            ? "Priority in Browse and matching directories"
+            : "Listed in Browse and matching directories"
+        }
+        return PLACEMENT_SUMMARIES[item.id] ?? item.label
+      })
 
     return (
-      <Card
-        className={clsx(
-          "relative flex h-full min-h-0 flex-col rounded-xl border bg-white p-0 shadow-none",
-          isRecommended ? "border-[#abcab4] bg-[#f6faf6]" : "border-[#E2E8F0]",
-        )}
-      >
-        {isRecommended && !isFree ? (
-          <div className="absolute -top-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#16a34a] px-4 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-white shadow-lg">
-            <IconAnchor className="size-3.5" aria-hidden />
-            Recommended
-          </div>
-        ) : null}
-
-        <CardHeader className="space-y-4 px-6 pt-6 pb-0">
-          <div>
-            <CardTitle className="text-lg font-semibold leading-6 text-black">
-              {name}
-            </CardTitle>
-            {description ? (
-              <p className="mt-1 text-[11px] font-medium leading-[14px] text-[#43474c]">
-                {description}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-baseline gap-1">
-              {hasDiscount && originalPrice ? (
-                <span className="text-sm text-[#74777d] line-through">
-                  {originalPrice}
-                </span>
-              ) : null}
-              <span
-                className={clsx(
-                  "text-[32px] font-bold leading-10",
-                  accentClassName,
-                )}
-              >
-                {displayPrice}
-              </span>
-              {!isFree && priceSuffix ? (
-                <span className="text-[11px] font-medium leading-[14px] text-[#43474c]">
-                  {priceSuffix}
-                </span>
-              ) : null}
-            </div>
-            {hasDiscount && formattedDiscount ? (
-              <span className="inline-flex w-fit items-center rounded-full border border-[#16a34a]/25 bg-[#16a34a]/10 px-2 py-0.5 text-xs font-semibold text-[#3d674b]">
-                Save {formattedDiscount}%
-              </span>
-            ) : null}
-            {boostLabel ? (
-              <div
-                className={clsx(
-                  "flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.08em]",
-                  accentClassName,
-                )}
-              >
-                <Zap className="size-4" aria-hidden />
-                <span>{boostLabel}</span>
-              </div>
-            ) : null}
-          </div>
-        </CardHeader>
-
-        <CardContent className="flex flex-1 flex-col px-6 pb-6 pt-4">
-          {(hasShowcase || hasSponsoredRow) && (
-            <div
-              className={clsx(
-                "mb-4 rounded-lg border px-4 py-3",
-                hasShowcase
-                  ? "border-[#d3e1d9] bg-[#eff5f0]"
-                  : "border-[#e1d1e5] bg-linear-to-r from-[#fbf8fc] to-[#f0e3f4]",
-              )}
+      <Card className="launch-plan" data-featured={isRecommended || undefined}>
+        <div className="flex items-center gap-3">
+          <span className="plan-mark">
+            <Icon size={20} aria-hidden />
+          </span>
+          <h3 className="text-xl font-bold tracking-tight">{name}</h3>
+        </div>
+        <div className="plan-price">
+          {hasDiscount && <del>{originalPrice}</del>}
+          <strong>{isFree ? "$0" : displayPrice}</strong>
+          <span>{isFree ? "per listing" : priceSuffix}</span>
+        </div>
+        <p className="plan-window">
+          {isFree
+            ? "A permanent home for your product."
+            : boostDuration
+              ? `${boostDuration}-day placement for one product.`
+              : "Placement for one product."}
+        </p>
+        {ctaSlot ??
+          (ctaHref && (
+            <Button
+              asChild
+              variant={isRecommended ? "default" : "outline"}
+              className="plan-action"
             >
-              <p className="text-xs font-semibold text-[#526773]">
-                {hasShowcase
-                  ? "Eligible showcase preview"
-                  : "Homepage feed preview"}
-              </p>
-              <div className="mt-2 flex items-center gap-3">
-                <IconAnchor
-                  aria-hidden
-                  className="size-9 rounded-lg bg-white p-2 text-[#425767]"
-                />
-                <span className="flex-1 text-base font-semibold">
-                  Your product
-                </span>
-                <span className="text-xs font-medium">
-                  {hasShowcase ? "Showcase" : "Sponsored"}
-                </span>
-              </div>
-            </div>
-          )}
-          <div className="border-t border-[#E2E8F0] pt-6">
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#74777d]">
-              Where you appear & what you get
-            </p>
-          </div>
-          <ul className="flex-1 space-y-2 border-t border-[#E2E8F0] pt-6">
-            {offerItems.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-start gap-3 text-sm leading-5 text-[#0b1c30]"
-              >
-                <Check
-                  className={clsx("mt-0.5 size-4 shrink-0", checkClassName)}
-                  aria-hidden
-                />
-                <span
-                  className={clsx(
-                    emphasizedFeaturePattern.test(item.label)
-                      ? "font-semibold"
-                      : "font-medium",
-                  )}
-                >
-                  {item.label}
-                </span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-8">
-            {ctaSlot ?? (
-              <Button
-                asChild
-                className={clsx(
-                  "h-auto min-h-12 w-full gap-2 whitespace-normal rounded-lg px-4 py-3 text-center text-sm font-semibold leading-5 shadow-none has-[>svg]:px-4 active:scale-[0.98]",
-                  isRecommended
-                    ? "border-0 bg-black text-white hover:bg-black/90"
-                    : isPro
-                      ? "border border-black bg-white text-black hover:bg-black hover:text-white"
-                      : "border-0 bg-[#346cef] text-white hover:bg-[#0051d5]",
-                )}
-              >
-                <a href={ctaHref}>
-                  <span className="min-w-0">{ctaLabel}</span>
-                </a>
-              </Button>
-            )}
-          </div>
-        </CardContent>
+              <a href={ctaHref}>{ctaLabel}</a>
+            </Button>
+          ))}
+        <ul className="plan-highlights">
+          {highlights.map((label) => (
+            <li key={label}>
+              <Check aria-hidden size={16} />
+              {label}
+            </li>
+          ))}
+        </ul>
       </Card>
     )
   }
@@ -330,24 +216,25 @@ export function PricingCard({
         </div>
 
         <div className="mt-8">
-          {ctaSlot ?? (
-            <Button
-              asChild
-              className={clsx(
-                "group h-auto min-h-9 w-full justify-center gap-2 whitespace-normal px-4 text-center leading-5 transition has-[>svg]:px-4",
-                isFree
-                  ? "border-[color:var(--brand-1)/0.4] bg-[color:var(--brand-1)] text-white shadow-[0px_20px_55px_-32px_rgba(7,58,104,0.65)] hover:border-[color:var(--brand-1)/0.55] hover:bg-[color:var(--brand-1)/0.92] hover:shadow-[0px_26px_70px_-34px_rgba(7,78,134,0.7)] focus-visible:border-[color:var(--brand-2)/0.6] focus-visible:ring-[color:var(--brand-2)/0.35]"
-                  : "shadow-[0px_22px_55px_-32px_rgba(7,58,104,0.65)] hover:shadow-[0px_30px_70px_-38px_rgba(7,78,134,0.7)]",
-              )}
-            >
-              <a href={ctaHref}>
-                <span className="min-w-0">{ctaLabel}</span>
-                {!isFree && (
-                  <IconArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+          {ctaSlot ??
+            (ctaHref && (
+              <Button
+                asChild
+                className={clsx(
+                  "group h-auto min-h-9 w-full justify-center gap-2 whitespace-normal px-4 text-center leading-5 transition has-[>svg]:px-4",
+                  isFree
+                    ? "border-[color:var(--brand-1)/0.4] bg-[color:var(--brand-1)] text-white shadow-[0px_20px_55px_-32px_rgba(7,58,104,0.65)] hover:border-[color:var(--brand-1)/0.55] hover:bg-[color:var(--brand-1)/0.92] hover:shadow-[0px_26px_70px_-34px_rgba(7,78,134,0.7)] focus-visible:border-[color:var(--brand-2)/0.6] focus-visible:ring-[color:var(--brand-2)/0.35]"
+                    : "shadow-[0px_22px_55px_-32px_rgba(7,58,104,0.65)] hover:shadow-[0px_30px_70px_-38px_rgba(7,78,134,0.7)]",
                 )}
-              </a>
-            </Button>
-          )}
+              >
+                <a href={ctaHref}>
+                  <span className="min-w-0">{ctaLabel}</span>
+                  {!isFree && (
+                    <IconArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  )}
+                </a>
+              </Button>
+            ))}
         </div>
       </CardContent>
     </Card>

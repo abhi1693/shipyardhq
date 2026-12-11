@@ -35,6 +35,7 @@ export type OfferPlan = {
 }
 
 export type PricingOfferItem = {
+  placement?: "Standard" | "Sponsored" | "Priority"
   id: string
   label: string
 }
@@ -306,7 +307,17 @@ export function getPricingPlanBenefits(plan: OfferPlan): PricingOfferItem[] {
     }
     benefits.set(id, label)
   }
-  return Array.from(benefits, ([id, label]) => ({ id, label }))
+  return Array.from(benefits, ([id, label]): PricingOfferItem => {
+    if (id === "priorityPlacement" || id === "sponsoredProducts") {
+      const upgrade = id === "priorityPlacement" ? "Priority" : "Sponsored"
+      return {
+        id,
+        label,
+        placement: label === FEATURE_COPY[id] ? upgrade : "Standard",
+      }
+    }
+    return { id, label }
+  })
 }
 
 export function getPricingUpgradeHighlights(
