@@ -1,3 +1,5 @@
+import { weeklySponsorSlots } from "@/lib/homepage/feed-constants"
+import { buildSignedImgproxyResponsiveImage } from "@/lib/images/imgproxy"
 import {
   productReferralSelect,
   productReferralUrl,
@@ -69,4 +71,22 @@ export async function getCurrentWeeklyLead() {
   applyCache([TAGS.homepage, TAGS.products, TAGS.plans], DEFAULT_TTL.fast)
   const { lead } = await getWeeklySponsors(weekOf(new Date()))
   return lead
+}
+
+export async function getWeeklySponsorCards(week: string) {
+  const booked = await getWeeklySponsors(week)
+  const sponsors = booked.lead
+    ? [booked.lead, ...booked.partners]
+    : booked.partners
+  return Promise.all(
+    sponsors.map(async (sponsor, index) => {
+      if (!sponsor.bannerImage || index >= weeklySponsorSlots) return sponsor
+      const artwork = await buildSignedImgproxyResponsiveImage({
+        src: sponsor.bannerImage,
+        widths: [192, 256, 320, 384, 480, 640, 768, 1024, 1280],
+        defaultWidth: 384,
+      })
+      return { ...sponsor, artwork }
+    }),
+  )
 }

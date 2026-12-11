@@ -1,8 +1,10 @@
+import { CarbonAd } from "@/components/molecules/CarbonAd"
+import type { ReactNode } from "react"
+import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight, CheckCircle2 } from "lucide-react"
 import { JsonLdScript } from "next-seo"
 
-import { Button } from "@/components/atoms/button"
+import { GuideCard } from "./GuideCard"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import type { GuideDefinition } from "@/lib/guides/catalog"
 import { getGuide } from "@/lib/guides/catalog"
@@ -21,7 +23,13 @@ import {
 } from "@/lib/guides/provenance"
 import { siteConfig } from "@/lib/siteConfig"
 
-export function GuidePage({ guide }: { guide: GuideDefinition }) {
+export function GuidePage({
+  guide,
+  sponsorships,
+}: {
+  guide: GuideDefinition
+  sponsorships?: ReactNode
+}) {
   const path = guidePath(guide.slug)
   const pageUrl = new URL(path, siteConfig.url).toString()
   const relatedGuides = guide.relatedSlugs
@@ -31,8 +39,27 @@ export function GuidePage({ guide }: { guide: GuideDefinition }) {
   const article = buildGuideArticle(guide, pageUrl)
   const author = getGuideAuthor(guide)
 
+  const contents = (
+    <ul>
+      {guide.sections.map((section) => (
+        <li key={section.id}>
+          <a href={`#${section.id}`}>{section.navTitle ?? section.title}</a>
+        </li>
+      ))}
+      {Boolean(guide.sources?.length) && (
+        <li>
+          <a href="#sources">Sources and evidence</a>
+        </li>
+      )}
+      {guide.faqs.length > 0 && (
+        <li>
+          <a href="#questions">Frequently asked questions</a>
+        </li>
+      )}
+    </ul>
+  )
   return (
-    <main className="min-h-screen bg-[#f8fafc] text-[#0b1c30]">
+    <div className="guides-surface">
       <CoreStructuredData
         scriptKeyPrefix={`guide-${guide.slug}`}
         webPage={{
@@ -51,25 +78,134 @@ export function GuidePage({ guide }: { guide: GuideDefinition }) {
       <JsonLdScript data={article} scriptKey={`guide-${guide.slug}-article`} />
       <JsonLdScript data={faq} scriptKey={`guide-${guide.slug}-faq`} />
 
-      <header className="bg-[#061d31] px-4 py-16 text-white md:px-6 md:py-20">
-        <div className="mx-auto max-w-[1000px]">
-          <Link
-            href={GUIDES_PATH}
-            className="text-sm font-semibold text-[#c0ff00] hover:underline"
-          >
-            Founder guides
-          </Link>
-          <p className="mt-8 text-xs font-semibold uppercase tracking-[0.14em] text-[#c0ff00]">
-            {guide.eyebrow}
-          </p>
-          <h1 className="mt-4 max-w-4xl text-balance text-4xl font-bold leading-tight md:text-6xl">
-            {guide.title}
-          </h1>
-          <p className="mt-6 max-w-3xl text-pretty text-base leading-8 text-[#d0e4ff]/85 md:text-lg">
-            {guide.lede}
-          </p>
-          <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#d0e4ff]/70">
-            <span>By {author.name}</span>
+      <div className="guide-reader">
+        <header className="guide-reader-intro">
+          <div className="guide-reader-heading">
+            <div className="guide-trail">
+              <Link href={GUIDES_PATH}>Founder guides</Link>
+              <span aria-hidden="true">/</span>
+              <span>{guide.eyebrow}</span>
+            </div>
+            <h1>{guide.title}</h1>
+            <p className="guide-lede">{guide.lede}</p>
+            <div className="guide-byline">
+              <span>By {author.name}</span>
+              <span>
+                Edition of{" "}
+                <time dateTime={guide.editionDate}>
+                  {formatGuideDate(guide.editionDate)}
+                </time>
+              </span>
+            </div>
+          </div>
+          {guide.cover && (
+            <Image
+              alt=""
+              src={guide.cover}
+              width={1024}
+              height={506}
+              className="guide-cover"
+              unoptimized
+              preload
+            />
+          )}
+        </header>
+        <div className="guide-contents-rail">
+          <div className="guide-contents-stack">
+            <nav aria-label="Guide contents" className="guide-contents">
+              <div className="guide-contents-wide">
+                <h2>In this guide</h2>
+                {contents}
+              </div>
+              <details className="guide-contents-mobile">
+                <summary>In this guide</summary>
+                {contents}
+              </details>
+            </nav>
+            <div className="guide-carbon" data-public-ad-slot>
+              <CarbonAd pathname={path} />
+            </div>
+          </div>
+        </div>
+        <article className="guide-prose" aria-label={guide.title}>
+          <fieldset className="guide-reading-mode">
+            <legend className="sr-only">Reading length</legend>
+            <label>
+              <input
+                type="radio"
+                name={`reading-length-${guide.slug}`}
+                value="quick"
+                defaultChecked
+              />
+              <span>Quick read · {guide.quickReadingMinutes} min</span>
+            </label>
+            <label>
+              <input
+                type="radio"
+                name={`reading-length-${guide.slug}`}
+                value="full"
+              />
+              <span>Full guide · {guide.readingMinutes} min</span>
+            </label>
+          </fieldset>
+          <section className="guide-example">
+            <h2>{guide.example.title}</h2>
+            <dl>
+              {guide.example.rows.map(({ label, text }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{text}</dd>
+                </div>
+              ))}
+            </dl>
+            <p>{guide.directAnswer}</p>
+          </section>
+          {guide.sections.map((section) => (
+            <section key={section.id} id={section.id} tabIndex={-1}>
+              <h2>{section.title}</h2>
+              <p>{section.summary}</p>
+              <div className="guide-section-detail">
+                {section.paragraphs.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+                {section.bullets?.length ? (
+                  <ul className="guide-bullets">
+                    {section.bullets.map((bullet) => (
+                      <li key={bullet}>{bullet}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            </section>
+          ))}
+          {guide.sources?.length ? (
+            <section id="sources" tabIndex={-1}>
+              <details className="guide-references">
+                <summary>Sources and evidence ({guide.sources.length})</summary>
+                <ul className="guide-sources">
+                  {guide.sources.map((source) => (
+                    <li key={source.url}>
+                      <a href={source.url}>{source.title}</a>
+                      <p>{source.supports}</p>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </section>
+          ) : null}
+          {guide.faqs.length > 0 && (
+            <section id="questions" tabIndex={-1}>
+              <h2>Frequently asked questions</h2>
+              {guide.faqs.map((item) => (
+                <details className="guide-question" key={item.question}>
+                  <summary>{item.question}</summary>
+                  <p>{item.answer}</p>
+                </details>
+              ))}
+            </section>
+          )}
+          <div className="guide-dates">
+            {" "}
             {guide.publishedAt ? (
               <time dateTime={guide.publishedAt}>
                 Published {formatGuideDate(guide.publishedAt)}
@@ -86,177 +222,28 @@ export function GuidePage({ guide }: { guide: GuideDefinition }) {
             {guide.reviewer ? (
               <span>Reviewed by {guide.reviewer.name}</span>
             ) : null}
-            <span>{guide.readingTime}</span>
           </div>
-        </div>
-      </header>
-
-      <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-12 md:px-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <article className="min-w-0">
-          <section className="rounded-xl border border-[#b8d1f5] bg-[#eef5ff] p-6 md:p-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0051d5]">
-              The short answer
-            </p>
-            <p className="mt-3 text-pretty text-lg font-medium leading-8 text-[#0b1c30]">
-              {guide.directAnswer}
-            </p>
-          </section>
-
-          <nav
-            aria-label="Guide contents"
-            className="mt-8 rounded-xl border border-[#e2e8f0] bg-white p-6"
-          >
-            <h2 className="font-bold">In this guide</h2>
-            <ol className="mt-4 grid gap-2 md:grid-cols-2">
-              {guide.sections.map((section, index) => (
-                <li key={section.id}>
-                  <a
-                    href={`#${section.id}`}
-                    className="text-sm leading-6 text-[#0051d5] hover:underline"
-                  >
-                    {index + 1}. {section.title}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-
-          <div className="mt-10 space-y-12">
-            {guide.sections.map((section) => (
-              <div key={section.id}>
-                <section id={section.id} className="scroll-mt-24">
-                  <h2 className="text-balance text-2xl font-bold text-black md:text-3xl">
-                    {section.title}
-                  </h2>
-                  <div className="mt-5 space-y-4 text-pretty text-base leading-8 text-[#43474c]">
-                    {section.paragraphs.map((paragraph) => (
-                      <p key={paragraph}>{paragraph}</p>
-                    ))}
-                  </div>
-                  {section.bullets?.length ? (
-                    <ul className="mt-6 space-y-3 rounded-xl border border-[#e2e8f0] bg-white p-6">
-                      {section.bullets.map((bullet) => (
-                        <li
-                          key={bullet}
-                          className="flex items-start gap-3 text-sm leading-6 text-[#43474c]"
-                        >
-                          <CheckCircle2
-                            className="mt-0.5 size-5 shrink-0 text-[#15803d]"
-                            aria-hidden
-                          />
-                          <span>{bullet}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </section>
-              </div>
-            ))}
-          </div>
-
-          {guide.sources?.length ? (
-            <section
-              className="mt-12 rounded-xl border border-[#e2e8f0] bg-white p-6"
-              aria-label="Sources and evidence"
-            >
-              <h2 className="text-2xl font-bold text-black">
-                Sources and evidence
-              </h2>
-              <ul className="mt-5 space-y-4">
-                {guide.sources.map((source) => (
-                  <li key={source.url}>
-                    <a
-                      href={source.url}
-                      className="text-sm font-semibold text-[#0051d5] underline underline-offset-4"
-                    >
-                      {source.title}
-                    </a>
-                    <p className="mt-1 text-sm leading-6 text-[#43474c]">
-                      {source.supports}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-
-          <section className="mt-14 border-t border-[#e2e8f0] pt-12">
-            <h2 className="text-3xl font-bold text-black">
-              Frequently asked questions
-            </h2>
-            <div className="mt-6 space-y-4">
-              {guide.faqs.map((item) => (
-                <article
-                  key={item.question}
-                  className="rounded-xl border border-[#e2e8f0] bg-white p-6"
-                >
-                  <h3 className="font-semibold text-[#0b1c30]">
-                    {item.question}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-[#43474c]">
-                    {item.answer}
-                  </p>
-                </article>
-              ))}
-            </div>
-          </section>
-
-          <section className="mt-12 rounded-xl bg-[#061d31] p-8 text-white">
-            <h2 className="text-2xl font-bold">Put the guide into practice</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-[#d0e4ff]/80">
-              Create a free Shipyard product page, add complete launch details,
-              and start building relevant directory discovery without paying for
-              a standard listing.
-            </p>
-            <Button
-              asChild
-              className="mt-6 bg-[#c0ff00] text-black hover:bg-[#d6ff47]"
-            >
-              <Link href={MEMBER_PRODUCTS_ADD_PATH} prefetch={false}>
-                Submit your product
-              </Link>
-            </Button>
-          </section>
-        </article>
-
-        <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
-          <section className="rounded-xl border border-[#e2e8f0] bg-white p-5">
-            <h2 className="text-sm font-bold">How we write these guides</h2>
-            <p className="mt-2 text-sm leading-6 text-[#43474c]">
-              Shipyard separates founder education, directory data, and paid
-              promotion. We explain limitations and do not promise rankings or
-              authority scores.
-            </p>
-            <Link
-              href={EDITORIAL_POLICY_PATH}
-              className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#0051d5] hover:underline"
-            >
-              Read our editorial policy
-              <ArrowRight className="size-4" aria-hidden />
+          <p className="guide-policy">
+            <Link href={EDITORIAL_POLICY_PATH}>Read our editorial policy</Link>
+            <Link href={MEMBER_PRODUCTS_ADD_PATH} prefetch={false}>
+              Submit your product
             </Link>
-          </section>
-
-          <section className="rounded-xl border border-[#e2e8f0] bg-white p-5">
-            <h2 className="text-sm font-bold">Related founder guides</h2>
-            <div className="mt-4 space-y-4">
+          </p>
+        </article>
+        {relatedGuides.length > 0 && (
+          <section className="guide-related">
+            <h2>Related guides</h2>
+            <ul className="guide-cards">
               {relatedGuides.map((related) => (
-                <Link
-                  key={related.slug}
-                  href={guidePath(related.slug)}
-                  className="group block"
-                >
-                  <span className="block text-sm font-semibold text-[#0b1c30] group-hover:text-[#0051d5]">
-                    {related.title}
-                  </span>
-                  <span className="mt-1 block text-xs leading-5 text-[#43474c]">
-                    {related.metaDescription}
-                  </span>
-                </Link>
+                <GuideCard key={related.slug} guide={related} heading="h3" />
               ))}
-            </div>
+            </ul>
           </section>
+        )}
+        <aside className="guide-right-ads" aria-label="Weekly sponsors">
+          {sponsorships}
         </aside>
       </div>
-    </main>
+    </div>
   )
 }

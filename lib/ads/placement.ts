@@ -19,6 +19,7 @@ export function isCarbonDiscoveryPath(pathname: string) {
   return (
     path === "/" ||
     path === "/browse" ||
+    /^\/guides\/[a-z0-9-]+$/.test(path) ||
     /^\/users(?:\/[^/]+)?$/.test(path) ||
     isCarbonTaxonomyPath(path) ||
     /^\/products\/[^/]+$/.test(path) ||

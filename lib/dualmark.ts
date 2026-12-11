@@ -155,16 +155,20 @@ function guideMarkdownPage(guide: GuideDefinition) {
       [
         `# ${guide.title}`,
         "",
-        ...guideProvenanceMarkdown(guide),
-        "",
         guide.lede,
         "",
-        "## The short answer",
+        `## ${guide.example.title}`,
+        "",
+        ...guide.example.rows.map(
+          ({ label, text }) => `- **${label}** — ${text}`,
+        ),
         "",
         guide.directAnswer,
         "",
         ...guide.sections.flatMap((section) => [
           `## ${section.title}`,
+          "",
+          section.summary,
           "",
           ...section.paragraphs.flatMap((paragraph) => [paragraph, ""]),
           ...(section.bullets?.map((bullet) => `- ${bullet}`) ?? []),
@@ -178,6 +182,8 @@ function guideMarkdownPage(guide: GuideDefinition) {
           faq.answer,
           "",
         ]),
+        ...guideProvenanceMarkdown(guide),
+        "",
         `Canonical: ${absoluteUrl(path)}`,
       ].join("\n"),
   }
@@ -627,7 +633,14 @@ export const dualmarkConfig = {
     ...FREE_SEO_TOOLS.map(freeToolMarkdownPage),
     staticPage(
       GUIDES_PATH,
-      "Practical product launch, directory submission, and startup SEO guides.",
+      [
+        "Monthly founder guides on discovery, pricing, launch, SEO, and retention.",
+        "",
+        ...GUIDES.map(
+          (guide) =>
+            `- [${guide.title}](${absoluteUrl(guidePath(guide.slug))}) — ${guide.editionDate}, ${guide.readingMinutes} min read`,
+        ),
+      ].join("\n"),
     ),
     ...GUIDES.map(guideMarkdownPage),
     staticPage(CATEGORIES_PATH, "Explore product launch categories."),

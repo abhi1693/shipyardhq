@@ -65,6 +65,7 @@ blocked loads. Member placements keep their existing layout. The supplied
 | Taxonomy indexes, details and filtered directories | Shared right-margin unit outside the directory and sidebar; inline below the hero on narrower screens                |
 | `/products/[slug]`                                 | Shared right-margin unit outside product content and the sidebar; inline before product content on narrower screens  |
 | `/leaderboard` and daily, weekly, monthly archives | Shared right-margin unit outside rankings and the sidebar; inline before page content on narrower screens            |
+| Guide articles                                     | Directly below the “In this guide” navigation on desktop and mobile.                                                 |
 | `/member/overview`                                 | One responsive unit directly below Launch Activity and above Partner Spotlight                                       |
 | `/member/products/[slug]`                          | One responsive unit directly below Public Listing Preview                                                            |
 
@@ -102,7 +103,7 @@ also isolates member ads when leaving for another member page. Member pages
 without an ad claim retain their normal client navigation.
 Same-path query and hash changes keep their existing behavior.
 
-Guides contain no third-party ad placements. The CSP permits the hosted Carbon
+The CSP permits the hosted Carbon
 runtime. The obsolete Google publisher entry and its `public/ads.txt` file have
 been removed.
 No database schema changes or migrations are required.

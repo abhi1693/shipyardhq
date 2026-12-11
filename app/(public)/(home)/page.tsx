@@ -8,14 +8,16 @@ import {
   SiteVisits,
 } from "@/components/templates/public/homepage/LaunchHero"
 import {
-  weeklySponsorSlots,
   WeeklySponsorOverflow,
   WeeklySponsorShelf,
 } from "@/components/templates/public/homepage/WeeklySponsorShelf"
 import { getHomepageFeaturedPartners } from "@/lib/server/homepage/featured-partners"
 import { getPeriodicLeaderboardByParams } from "@/actions/public/leaderboard/actions"
 import { notFound, redirect } from "next/navigation"
-import { HOMEPAGE_INITIAL_FEED_PAGE_SIZE } from "@/lib/homepage/feed-constants"
+import {
+  HOMEPAGE_INITIAL_FEED_PAGE_SIZE,
+  weeklySponsorSlots,
+} from "@/lib/homepage/feed-constants"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { HomepageDiscoveryLayout } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
 import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdition"
@@ -27,14 +29,13 @@ import {
   getLaunchEdition,
   getEditionPromotions,
 } from "@/lib/server/homepage/feed"
-import { getWeeklySponsors } from "@/lib/server/homepage/weekly-sponsors"
+import { getWeeklySponsorCards } from "@/lib/server/homepage/weekly-sponsors"
 import { getCategoryDirectoryEntries } from "@/lib/server/catalog"
 import { getPublicPlans } from "@/actions/public/plans/actions"
 import {
   getWeeklySponsorOffer,
   getFeaturedPartnerOffers,
 } from "@/lib/pricing/offer"
-import { buildSignedImgproxyResponsiveImage } from "@/lib/images/imgproxy"
 import { getSiteVisitSeries } from "@/lib/server/analytics/siteVisits"
 import { buildPageMetadata } from "@/lib/metadata"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
@@ -84,25 +85,11 @@ async function getHomepageOpening() {
   )
   const now = new Date()
   const currentWeek = weekOf(now)
-  const [booked, plans, traffic] = await Promise.all([
-    getWeeklySponsors(currentWeek),
+  const [weeklySponsors, plans, traffic] = await Promise.all([
+    getWeeklySponsorCards(currentWeek),
     getPublicPlans(),
     getSiteVisitSeries().catch(() => []),
   ])
-  const sponsors = booked.lead
-    ? [booked.lead, ...booked.partners]
-    : booked.partners
-  const weeklySponsors = await Promise.all(
-    sponsors.map(async (sponsor, index) => {
-      if (!sponsor.bannerImage || index >= weeklySponsorSlots) return sponsor
-      const artwork = await buildSignedImgproxyResponsiveImage({
-        src: sponsor.bannerImage,
-        widths: [192, 256, 320, 384, 480, 640, 768, 1024, 1280],
-        defaultWidth: 384,
-      })
-      return { ...sponsor, artwork }
-    }),
-  )
   const { price, includedInPro } = getWeeklySponsorOffer(plans)
   const featured = getFeaturedPartnerOffers(plans)
   return {

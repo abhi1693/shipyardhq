@@ -57,7 +57,8 @@ const FEATURE_COPY: Record<string, string> = {
     "Partner Spotlight eligibility in the sitewide bar and product, leaderboard & directory sponsor panels",
   [HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY]:
     "Featured partner card in the homepage launch grid",
-  [HERO_WEEKLY_SPOT_FEATURE_KEY]: "Sponsor card above the homepage launch feed",
+  [HERO_WEEKLY_SPOT_FEATURE_KEY]:
+    "Weekly sponsor card on the homepage and Guides, with the lead spot also shown on Browse",
   homepageLaunch: "Launch of the Day homepage slot eligibility",
 }
 

@@ -167,7 +167,7 @@ describe("pricing offer packaging", () => {
     ])
     expect(resolveRecommendedPlanId(plans)).toBe(proRecurring.id)
     expect(getPricingPlanBenefits(weekly).map((item) => item.label)).toEqual([
-      "Sponsor card above the homepage launch feed",
+      "Weekly sponsor card on the homepage and Guides, with the lead spot also shown on Browse",
     ])
   })
 

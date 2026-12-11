@@ -7,24 +7,25 @@ import { CarbonAd } from "@/components/molecules/CarbonAd"
 import { CARBON_SERVING_ORIGIN } from "@/lib/ads/config"
 
 describe("Carbon loading hints in server HTML", () => {
-  it.each(["/member/overview", "/member/products/example"])(
-    "prepares %s before hydration without executing an ad",
-    (pathname) => {
-      const html = renderToStaticMarkup(
-        <CarbonAd pathname={pathname} variant="banner" />,
-      )
-      expect(html).toContain('rel="preload"')
-      expect(html).toContain('as="script"')
-      expect(html).toContain('fetchPriority="low"')
-      expect(html).toContain(`href="${CARBON_SERVING_ORIGIN}"`)
-      expect(html).toMatch(/crossorigin="(?:anonymous)?"/)
-      expect(html).not.toContain('media="')
-      expect(html).not.toContain("<script")
-      expect(html.indexOf('rel="preload"')).toBeLessThan(
-        html.indexOf("data-carbon-placement"),
-      )
-    },
-  )
+  it.each([
+    "/guides/product-launch-checklist",
+    "/member/overview",
+    "/member/products/example",
+  ])("prepares %s before hydration without executing an ad", (pathname) => {
+    const html = renderToStaticMarkup(
+      <CarbonAd pathname={pathname} variant="banner" />,
+    )
+    expect(html).toContain('rel="preload"')
+    expect(html).toContain('as="script"')
+    expect(html).toContain('fetchPriority="low"')
+    expect(html).toContain(`href="${CARBON_SERVING_ORIGIN}"`)
+    expect(html).toMatch(/crossorigin="(?:anonymous)?"/)
+    expect(html).not.toContain('media="')
+    expect(html).not.toContain("<script")
+    expect(html.indexOf('rel="preload"')).toBeLessThan(
+      html.indexOf("data-carbon-placement"),
+    )
+  })
 
   it("does not fetch the homepage ad before it enters the viewport", () => {
     const html = renderToStaticMarkup(
@@ -42,7 +43,7 @@ describe("Carbon loading hints in server HTML", () => {
     expect(html).not.toContain("hidden")
   })
 
-  it.each(["/guides/product-launch-checklist", "/member/products"])(
+  it.each(["/guides", "/tools", "/member/products"])(
     "does not preload Carbon on %s",
     (pathname) => {
       expect(renderToStaticMarkup(<CarbonAd pathname={pathname} />)).toBe("")

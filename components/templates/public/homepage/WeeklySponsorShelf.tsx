@@ -2,6 +2,7 @@ import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLin
 import Link from "next/link"
 import { Plus } from "lucide-react"
 import { ResilientImage } from "@/components/atoms/resilient-image"
+import { weeklySponsorSlots } from "@/lib/homepage/feed-constants"
 import { getRootDomain } from "@/lib/domain"
 import { PRICING_PATH } from "@/lib/routes"
 import { EditionLogo } from "./LaunchEdition"
@@ -17,7 +18,6 @@ interface Sponsor {
   websiteUrl?: string | null
 }
 
-export const weeklySponsorSlots = 4
 const artworkSizes =
   "(max-width: 620px) 47vw, (max-width: 1120px) and (min-height: 825px) and (orientation: portrait) 47vw, (max-width: 1120px) 24vw, 23vw"
 

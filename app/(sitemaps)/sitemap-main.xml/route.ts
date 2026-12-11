@@ -1,4 +1,4 @@
-import { GUIDE_SLUGS } from "@/lib/guides/catalog"
+import { GUIDES } from "@/lib/guides/catalog"
 import {
   ALTERNATIVES_PATH,
   ANALYTICS_PATH,
@@ -82,7 +82,8 @@ export async function GET() {
       changefreq,
       priority,
     })),
-    ...GUIDE_SLUGS.map((slug) => ({
+    ...GUIDES.map(({ slug, updatedAt }) => ({
+      lastmod: updatedAt,
       loc: `${base}${guidePath(slug)}`,
       changefreq: "monthly" as const,
       priority: "0.65",
