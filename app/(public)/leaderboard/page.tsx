@@ -6,7 +6,11 @@ import {
   rankingPath,
 } from "@/components/templates/public/leaderboard/Rankings"
 
-async function TodaysLeaderboard({ searchParams }: PageProps<"/leaderboard">) {
+type LeaderboardPageProps = {
+  searchParams: Promise<{ category?: string | string[] }>
+}
+
+async function TodaysLeaderboard({ searchParams }: LeaderboardPageProps) {
   await connection()
   const { category } = await searchParams
   return redirect(
@@ -18,7 +22,7 @@ async function TodaysLeaderboard({ searchParams }: PageProps<"/leaderboard">) {
   )
 }
 
-export default function LeaderboardPage(props: PageProps<"/leaderboard">) {
+export default function LeaderboardPage(props: LeaderboardPageProps) {
   return (
     <Suspense fallback={<RankingsSkeleton />}>
       <TodaysLeaderboard {...props} />
