@@ -1,16 +1,14 @@
 import { X } from "lucide-react"
 import type { PublicPlan } from "@/actions/public/plans/actions"
 import type { PositionGroup } from "@/lib/pricing/positions"
-import {
-  formatPricingOfferPrice,
-  getDiscountedPriceCents,
-} from "@/lib/pricing/offer"
+import { formatPricingOfferPrice } from "@/lib/pricing/offer"
 import { planRate, planTerm } from "@/lib/pricing/upgrade"
 
 type Extra = {
   plan: PublicPlan
   positions: string[]
   options: PositionGroup[]
+  amountCents: number
 }
 
 function term(plan: PublicPlan) {
@@ -34,7 +32,6 @@ export function LaunchPackageSummary({
   extras,
   remove,
   total,
-  comparing,
 }: {
   plan: PublicPlan
   current?: string
@@ -43,7 +40,6 @@ export function LaunchPackageSummary({
   extras: Extra[]
   remove: (extra: Extra) => void
   total: number
-  comparing: boolean
 }) {
   const pending = extras.some((extra) => !extra.positions.length)
   const paid = !current && plan.price > 0
@@ -106,22 +102,20 @@ export function LaunchPackageSummary({
                     {positions.length > 1 ? " × " + positions.length : ""}
                   </a>
                   <span className="shrink-0 tabular-nums">
-                    {positions.length
-                      ? formatPricingOfferPrice(
-                          getDiscountedPriceCents(plan) * positions.length,
-                        )
-                      : "—"}
+                    {formatPricingOfferPrice(extra.amountCents)}
                   </span>
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <div className="min-w-0 text-xs text-[#526964]">
                     <p>{term(plan)}</p>
-                    <a
-                      href={"#extra-" + plan.id}
-                      className="block wrap-anywhere text-[#245c4c] underline underline-offset-2"
-                    >
-                      {labels.join(" · ") || "Choose a spot"}
-                    </a>
+                    {labels.length > 0 && (
+                      <a
+                        href={"#extra-" + plan.id}
+                        className="block wrap-anywhere text-[#245c4c] underline underline-offset-2"
+                      >
+                        {labels.join(" · ")}
+                      </a>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -142,13 +136,7 @@ export function LaunchPackageSummary({
           aria-live="polite"
           className="flex items-center justify-between gap-2"
         >
-          <span>
-            {pending
-              ? "Subtotal so far"
-              : comparing
-                ? "Selection total"
-                : "Due today"}
-          </span>
+          <span>{pending ? "Estimated total" : "Due today"}</span>
           <strong className="text-lg tabular-nums">
             {formatPricingOfferPrice(total)}
           </strong>

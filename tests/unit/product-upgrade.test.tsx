@@ -61,7 +61,6 @@ function render(
   currentPlan = free,
   requestedId?: string,
   taken: string[] = [],
-  held: { slot: string; planId: string }[] = [],
   status = "published",
   additional: PublicPlan[] = [],
   activeExtras: string[] = [],
@@ -94,13 +93,7 @@ function render(
         activeExtras={activeExtras}
         inventory={{
           taken,
-          own: held.map((row) => ({
-            ...row,
-            baseId: held[0].planId,
-            partial: false,
-            productId: "sample",
-            grantId: null,
-          })),
+          own: [],
         }}
         currentPlan={currentPlan}
         requestedId={requestedId}
@@ -159,7 +152,7 @@ it("keeps sponsorships visible while preventing duplicate purchases", () => {
   expect(screen.queryByText("Weekly sponsor")).toBeNull()
   act(() =>
     fireEvent.click(
-      screen.getByRole("checkbox", {
+      screen.getByRole("radio", {
         name: "Featured partner · After product 4",
       }),
     ),
@@ -223,7 +216,7 @@ it("combines a launch package, two tags and one side of a partner row at their e
   render(free, featured.id)
   act(() =>
     fireEvent.click(
-      screen.getByRole("checkbox", {
+      screen.getByRole("radio", {
         name: "Featured partner · After product 4",
       }),
     ),
@@ -264,7 +257,7 @@ it("searches tags without losing the checkout selection or enabling booked spots
   act(() => fireEvent.change(input, { target: { value: "#AuDiO" } }))
   expect(screen.queryByRole("checkbox", { name: "music" })).toBeNull()
   expect(
-    screen.getByRole("checkbox", { name: "audio · Booked" }),
+    screen.getByRole("checkbox", { name: "audio · Active" }),
   ).toBeDisabled()
   act(() =>
     fireEvent.click(screen.getByRole("checkbox", { name: "audio tools" })),
@@ -280,35 +273,21 @@ it("searches tags without losing the checkout selection or enabling booked spots
   expect(screen.getByRole("checkbox", { name: "audio tools" })).toBeChecked()
 })
 
-it("shows the full catalog with a held tag selected and only resumes the original cart", () => {
-  render(free, tag.id, ["tag:audio"], [{ slot: "tag:music", planId: tag.id }])
-  expect(screen.getByRole("radio", { name: "Free" })).toBeChecked()
-  expect(screen.getByRole("radio", { name: "Featured" })).toBeEnabled()
-  expect(screen.getByRole("radio", { name: "Pro" })).toBeEnabled()
-  expect(screen.queryByRole("checkbox", { name: "Weekly sponsor" })).toBeNull()
+it("submits the current selection directly and explains shared spots", () => {
+  render(free, tag.id)
+  expect(screen.getByText(/take turns hourly/)).toBeTruthy()
+  act(() => fireEvent.click(screen.getByLabelText("music")))
+  act(() => fireEvent.click(screen.getByLabelText("audio tools")))
   expect(
-    screen.getByRole("checkbox", {
-      name: "Featured partner · After product 4",
-    }),
+    screen.getByRole("button", { name: "Continue to checkout" }),
   ).toBeEnabled()
-  expect(screen.getByRole("checkbox", { name: "Tag sponsor" })).toBeChecked()
-  expect(screen.getByRole("checkbox", { name: "music" })).toBeChecked()
-  expect(
-    screen.getByRole("checkbox", { name: "audio · Booked" }),
-  ).toBeDisabled()
-  expect(screen.getByRole("button", { name: "Resume checkout" })).toBeEnabled()
-  act(() =>
-    fireEvent.click(screen.getByRole("checkbox", { name: "audio tools" })),
-  )
-  expect(node.querySelector("form")).toBeNull()
-  act(() =>
-    fireEvent.click(
-      screen.getByRole("button", { name: "View previous checkout" }),
-    ),
-  )
   expect(new FormData(node.querySelector("form")!).getAll("position")).toEqual([
     "tag:music",
+    "tag:audio tools",
   ])
+  expect(
+    screen.queryByText(/previous checkout|resume checkout|holds your spots/i),
+  ).toBeNull()
 })
 
 it("keeps each billing mode's spots separate when switching back and forth", () => {
@@ -328,20 +307,15 @@ it("keeps each billing mode's spots separate when switching back and forth", () 
   expect(ids()).toEqual([featured.id, tag.id])
 })
 
-it("keeps free publishing primary when leaving a held checkout", () => {
-  render(free, tag.id, [], [{ slot: "tag:music", planId: tag.id }], "draft")
-  act(() => fireEvent.click(screen.getByText("Subscription")))
-  const summary = node.querySelector("#plan-summary")!
-  expect(summary.querySelectorAll(".member-primary")).toHaveLength(1)
+it("keeps free publishing primary when removing the last add-on", () => {
+  render(free, tag.id, [], "draft")
+  act(() => fireEvent.click(screen.getByLabelText("music")))
+  act(() => fireEvent.click(screen.getByText("Remove selection")))
   expect(screen.getByText("Publish for free")).toBeEnabled()
   expect(selected()).toBe(free.id)
-  expect(screen.queryByText("Selection total")).toBeNull()
-  act(() => fireEvent.click(screen.getByText("View previous checkout")))
-  expect(selected()).toBe(tag.id)
-  expect(screen.getByText("Resume checkout")).toBeEnabled()
 })
 
-it("offers every standalone placement in both modes and charges only the chosen recurring rows", () => {
+it("offers every standalone placement in both modes and charges only the last featured row selected", () => {
   const rows = [
     partner,
     ...[2, 3, 4].map((i) =>
@@ -372,19 +346,25 @@ it("offers every standalone placement in both modes and charges only the chosen 
     4900,
     "heroWeeklySpot",
   )
-  render(free, free.id, [], [], "published", [
+  render(free, free.id, [], "published", [
     ...rows.slice(1),
     category,
     ...recurring,
     once,
   ])
-  expect(screen.getAllByRole("checkbox")).toHaveLength(7)
+  expect(screen.getAllByRole("checkbox")).toHaveLength(3)
+  expect(
+    screen.getAllByRole("radio", { name: /Featured partner ·/ }),
+  ).toHaveLength(4)
   act(() => fireEvent.click(screen.getByText("Subscription")))
-  expect(screen.getAllByRole("checkbox")).toHaveLength(7)
+  expect(screen.getAllByRole("checkbox")).toHaveLength(3)
+  expect(
+    screen.getAllByRole("radio", { name: /Featured partner ·/ }),
+  ).toHaveLength(4)
   for (const after of [4, 28]) {
     act(() =>
       fireEvent.click(
-        screen.getByRole("checkbox", {
+        screen.getByRole("radio", {
           name: "Featured partner · After product " + after,
         }),
       ),
@@ -394,14 +374,32 @@ it("offers every standalone placement in both modes and charges only the chosen 
     )
   }
   const data = new FormData(node.querySelector("form")!)
-  expect(data.getAll("planId")).toEqual([
-    "featured-partner-recurring",
-    "featured-partner-row-2-recurring",
-  ])
-  expect(data.getAll("position")).toEqual(["partner:4:2", "partner:28:2"])
-  expect(screen.getAllByText("Renews every week")).toHaveLength(2)
+  expect(data.getAll("planId")).toEqual(["featured-partner-row-2-recurring"])
+  expect(data.getAll("position")).toEqual(["partner:28:2"])
+  expect(screen.getAllByText("Renews every week")).toHaveLength(1)
+  expect(screen.queryByLabelText("After 4 · Right")).toBeNull()
 })
 it("lets a Free listing manage an active sponsorship subscription", () => {
-  render(free, free.id, [], [], "published", [], [weekly.id])
+  render(free, free.id, [], "published", [], [weekly.id])
   expect(screen.getByText("Manage subscription")).toBeEnabled()
+})
+
+it("quotes one weekly card immediately and requires a card before checkout", () => {
+  const once = plan(
+    "weekly-sponsor-once",
+    "Weekly sponsorship",
+    4900,
+    "heroWeeklySpot",
+  )
+  render(free, once.id, [], "draft", [once])
+  const summary = screen.getByRole("region", { name: "Your package" })
+  expect(summary.textContent).toContain("Estimated total$49")
+  expect(screen.getByRole("link", { name: "Choose a card" })).toHaveAttribute(
+    "href",
+    "#extra-" + once.id,
+  )
+  expect(selected()).toBeUndefined()
+  act(() => fireEvent.click(screen.getByLabelText(/2 · Home/)))
+  expect(summary.textContent).toContain("Due today$49")
+  expect(selected()).toBe(once.id)
 })

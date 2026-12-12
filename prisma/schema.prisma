@@ -933,18 +933,19 @@ enum ProductPlanGrantStatus {
 }
 
 model PlacementReservation {
-  slot String @id
+  slot String
   bookingId String
   productId String
   planId String
   grantId String?
-  holdUntil DateTime
+  createdAt DateTime @default(now())
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
   grant ProductPlanGrant? @relation(fields: [grantId], references: [id], onDelete: Cascade)
 
-  @@index([bookingId])
+  @@id([bookingId, slot])
+  @@index([slot])
   @@index([productId])
   @@index([grantId])
 }

@@ -703,7 +703,7 @@ export const PlacementReservationScalarFieldEnum = {
   productId: 'productId',
   planId: 'planId',
   grantId: 'grantId',
-  holdUntil: 'holdUntil'
+  createdAt: 'createdAt'
 } as const
 
 export type PlacementReservationScalarFieldEnum = (typeof PlacementReservationScalarFieldEnum)[keyof typeof PlacementReservationScalarFieldEnum]

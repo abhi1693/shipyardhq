@@ -21,6 +21,7 @@ import { LaunchPackageSummary } from "@/components/molecules/LaunchPackageSummar
 import { SponsorPositionPicker } from "@/components/molecules/SponsorPositionPicker"
 import {
   positionScope,
+  standaloneKind,
   positionGroups,
   type PlacementTargets,
 } from "@/lib/pricing/positions"
@@ -216,27 +217,35 @@ function Placement({
   return (
     <label className="upgrade-slot cursor-pointer">
       {copy}
-      <Checkbox
-        aria-label={name}
-        checked={selected?.id === plan.id}
-        onCheckedChange={() => choose(plan.id)}
-      />
+      {kind === "partner" ? (
+        <Radio
+          name="featured-partner-row"
+          aria-label={name}
+          checked={selected?.id === plan.id}
+          value={plan.id}
+          onChange={() => choose(plan.id)}
+        />
+      ) : (
+        <Checkbox
+          aria-label={name}
+          checked={selected?.id === plan.id}
+          onCheckedChange={() => choose(plan.id)}
+        />
+      )}
     </label>
   )
 }
 
-type Line = { plan: PublicPlan; positions: string[]; quantity: number }
+type Line = { plan: PublicPlan; positions: string[]; amountCents: number }
 function toggle(values: string[], id: string) {
   return values.includes(id) ? values.filter((v) => v !== id) : [...values, id]
 }
 function BasketCheckout({
   lines,
   context,
-  held,
 }: {
   lines: Line[]
   context: React.ComponentProps<typeof PlanCheckoutForm>["context"]
-  held: boolean
 }) {
   const recurring = lines.some((l) => l.plan.type === "recurring_price")
   return (
@@ -250,11 +259,7 @@ function BasketCheckout({
           <input type="hidden" key={id} name="position" value={id} />
         ))}
       <button type="submit" className="member-primary w-full">
-        {held
-          ? "Resume checkout"
-          : recurring
-            ? "Continue to subscription"
-            : "Continue to checkout"}
+        {recurring ? "Continue to subscription" : "Continue to checkout"}
       </button>
     </PlanCheckoutForm>
   )
@@ -299,10 +304,13 @@ export function ProductUpgradeProvisioning({
       !!plan.externalId &&
       plan.price > 0,
   )
-  const heldRows = inventory.own.filter((r) => !r.grantId)
-  const hold = heldRows[0]
   const requestedExtra = allSlots.find(
     (s) => s.plan && s.plan.id === requestedId,
+  )
+  const [extraPicks, setExtraPicks] = useState<string[]>(() =>
+    Array.from(
+      new Map(remaining.map((id) => [positionScope(id), id])).values(),
+    ),
   )
   const resumed = allSlots.flatMap(({ plan }) =>
     plan &&
@@ -311,50 +319,27 @@ export function ProductUpgradeProvisioning({
       plan.slug,
       plan.features.filter((f) => f.enabled).map((f) => f.key),
       { categories, keywords: product.keywords },
-    ).some((g) => g.options.some((o) => remaining.includes(o.id)))
+    ).some((g) => g.options.some((o) => extraPicks.includes(o.id)))
       ? [plan.id]
       : [],
   )
-  const initialId = hold
-    ? (launch.find((p) => p.id === hold.baseId)?.id ??
-      plans.find((p) => p.isDefault)?.id)
-    : requestedExtra || resumed.length
+  const initialId =
+    requestedExtra || resumed.length
       ? plans.find((p) => p.isDefault)?.id
       : requestedId
   const requested = plans.find((p) => p.id === initialId)
   const [extras, setExtras] = useState<string[]>(() =>
-    hold
-      ? heldRows.map((r) => r.planId)
-      : resumed.length
-        ? resumed
-        : requestedExtra?.plan
-          ? [requestedExtra.plan.id]
-          : [],
-  )
-  const [extraPicks, setExtraPicks] = useState<string[]>(() =>
-    Array.from(
-      new Map(
-        (hold ? heldRows.map((r) => r.slot) : remaining).map((id) => [
-          positionScope(id),
-          id,
-        ]),
-      ).values(),
-    ),
-  )
-  const heldPlan =
-    plans.find((p) => p.id === hold?.baseId) ??
-    plans.find((p) => p.id === hold?.planId)
-  const mixedHold = heldRows.some((row) =>
-    plans.some(
-      (plan) => plan.id === row.planId && plan.type !== heldPlan?.type,
-    ),
+    resumed.length
+      ? resumed
+      : requestedExtra?.plan
+        ? [requestedExtra.plan.id]
+        : [],
   )
   const available = [
     ...(locked ? [] : launch),
     ...allSlots.flatMap((s) => (s.plan && s.plan.price > 0 ? [s.plan] : [])),
   ]
   const initialType =
-    heldPlan?.type ??
     requestedExtra?.plan?.type ??
     (resumed.length
       ? "one_time_price"
@@ -367,19 +352,7 @@ export function ProductUpgradeProvisioning({
   const slots = allSlots.filter((slot) => slot.plan?.type === type)
   const options = launchOptions(plans, type)
   const [choice, choose] = useState(initialId)
-  const heldPicks = Object.fromEntries(
-    heldRows
-      .filter((r) => r.planId === initialId)
-      .map((r) => [r.slot.split(":")[0], r.slot]),
-  )
-  const [picks, setPicks] = useState<Record<string, string>>(heldPicks)
-  function restoreCheckout() {
-    choose(initialId)
-    setType(initialType)
-    setPicks(heldPicks)
-    setExtras(heldRows.map((r) => r.planId))
-    setExtraPicks(heldRows.map((r) => r.slot))
-  }
+  const [picks, setPicks] = useState<Record<string, string>>({})
   const selected =
     options.find((p) => p.id === choice) ??
     (published ? options.find((p) => p.price > 0) : null) ??
@@ -443,22 +416,30 @@ export function ProductUpgradeProvisioning({
     )
     return offers.length ? [{ kind, offers }] : []
   })
-  const taken = [
-    ...inventory.taken,
-    ...inventory.own.filter((r) => r.grantId).map((r) => r.slot),
-  ]
+  const taken = inventory.taken
+  const activePartner = plans.find(
+    (p) => activeExtras.includes(p.id) && standaloneKind(p.slug) === "partner",
+  )
   function alreadyActive({ plan, kind }: Slot & { plan: PublicPlan }) {
-    return (
-      plans.some(
+    if (kind === "partner") return !!activePartner
+    if (kind === "weekly")
+      return plans.some(
         (p) =>
-          activeExtras.includes(p.id) &&
-          (p.id === plan.id ||
-            ((kind === "weekly" || kind === "partner") &&
-              placementSlug(p.slug) === placementSlug(plan.slug))),
-      ) &&
-      (plan.type === "recurring_price" ||
-        kind === "weekly" ||
-        kind === "partner")
+          activeExtras.includes(p.id) && standaloneKind(p.slug) === "weekly",
+      )
+    return plan.type === "recurring_price" && activeExtras.includes(plan.id)
+  }
+  function addExtra(id: string, kind: Slot["kind"]) {
+    if (kind !== "partner") {
+      setExtras((prev) => [...prev, id])
+      return
+    }
+    const partnerIds = new Set(
+      allSlots.filter((s) => s.kind === "partner").map((s) => s.plan?.id),
+    )
+    setExtras((prev) => [...prev.filter((other) => !partnerIds.has(other)), id])
+    setExtraPicks((prev) =>
+      prev.filter((slot) => positionScope(slot) !== "partner"),
     )
   }
   const selectedExtras = extrasByKind.flatMap(({ offers }) =>
@@ -475,7 +456,10 @@ export function ProductUpgradeProvisioning({
             .filter((o) => extraPicks.includes(o.id) && !taken.includes(o.id))
             .map((o) => o.id),
         )
-        return { plan, positions, quantity: positions.length, options }
+        // Preview one spot until a selection is made. Checkout still requires exact positions.
+        const amountCents =
+          getDiscountedPriceCents(plan) * Math.max(1, positions.length)
+        return { plan, positions, amountCents, options }
       }),
   )
   function removeExtra({ plan, positions }: Pick<Line, "plan" | "positions">) {
@@ -483,52 +467,27 @@ export function ProductUpgradeProvisioning({
     setExtraPicks((prev) => prev.filter((id) => !positions.includes(id)))
   }
   const chosen = groups.flatMap((g) =>
-    g.options.filter(
-      (o) =>
-        !inventory.taken.includes(o.id) &&
-        (locked
-          ? inventory.own.some((r) => r.planId === active.id && r.slot === o.id)
-          : o.id === picks[g.key]),
+    g.options.filter((o) =>
+      locked
+        ? inventory.own.some((r) => r.planId === active.id && r.slot === o.id)
+        : !taken.includes(o.id) && o.id === picks[g.key],
     ),
   )
   const missing = !locked && chosen.length !== groups.length
-  const incomplete = selectedExtras.find((l) => !l.quantity)
+  const incomplete = selectedExtras.find((l) => !l.positions.length)
   const lines: Line[] = [
     ...(!locked && !isCurrent && active.price
-      ? [{ plan: active, quantity: 1, positions: chosen.map((o) => o.id) }]
+      ? [
+          {
+            plan: active,
+            amountCents: getDiscountedPriceCents(active),
+            positions: chosen.map((o) => o.id),
+          },
+        ]
       : []),
     ...selectedExtras,
   ]
-  const comparing =
-    !!hold &&
-    (type !== initialType ||
-      (!locked && active.id !== initialId) ||
-      !!incomplete ||
-      missing ||
-      lines.reduce((count, line) => count + line.positions.length, 0) !==
-        heldRows.length ||
-      heldRows.some(
-        (row) =>
-          !lines.some(
-            (line) =>
-              line.plan.id === row.planId && line.positions.includes(row.slot),
-          ),
-      ))
-  const processing =
-    hold && ((locked && hold.baseId === active.id) || hold.partial)
-  const restoreLink = comparing && !processing && !mixedHold && (
-    <button
-      type="button"
-      className="member-link block text-left"
-      onClick={restoreCheckout}
-    >
-      View previous checkout
-    </button>
-  )
-  const total = lines.reduce(
-    (sum, l) => sum + getDiscountedPriceCents(l.plan) * l.quantity,
-    0,
-  )
+  const total = lines.reduce((sum, l) => sum + l.amountCents, 0)
   const full =
     !locked &&
     groups.some(
@@ -617,21 +576,9 @@ export function ProductUpgradeProvisioning({
           extras={selectedExtras}
           remove={removeExtra}
           total={total}
-          comparing={comparing}
         />
-        {processing ? (
-          <p role="status">
-            Your payment is being processed. Refresh to check the remaining
-            spots.
-          </p>
-        ) : mixedHold ? (
-          <p role="status">
-            Your previous checkout combined one-time and recurring charges.
-            Finish it in the original payment window or wait for the hold to
-            expire before starting a new checkout.
-          </p>
-        ) : comparing && !lines.length ? null : full ? (
-          <p role="status">All positions for this placement are booked.</p>
+        {full ? (
+          <p role="status">Your product already has this placement.</p>
         ) : unconfigured ? (
           <p role="status">Payment unavailable for a selected placement.</p>
         ) : missing ? (
@@ -643,12 +590,15 @@ export function ProductUpgradeProvisioning({
             className="member-primary w-full"
             href={"#extra-" + incomplete.plan.id}
           >
-            Choose spots for {incomplete.plan.name}
+            {(
+              {
+                weekly: "Choose a card",
+                partner: "Choose a side",
+                category: "Choose categories",
+                tag: "Choose tags",
+              } as Record<string, string>
+            )[incomplete.options[0]?.key] ?? "Choose a spot"}
           </a>
-        ) : comparing ? (
-          <p role="status" className="text-[#526964]">
-            These changes can be purchased once your previous checkout expires.
-          </p>
         ) : lines.length ? (
           <>
             <BasketCheckout
@@ -659,12 +609,8 @@ export function ProductUpgradeProvisioning({
                 redirectPath,
                 errorRedirectPath,
               }}
-              held={!!hold}
             />
             <p className="text-xs text-[#526964]">
-              {!hold &&
-                lines.some((line) => line.positions.length > 0) &&
-                "Checkout holds your spots for up to 25 hours. "}
               Taxes, if applicable, appear at checkout.
             </p>
           </>
@@ -690,7 +636,6 @@ export function ProductUpgradeProvisioning({
             </button>
           </PlanCheckoutForm>
         ) : null}
-        {restoreLink}
         {(subscriptionLocked ||
           plans.some(
             (p) => p.type === "recurring_price" && activeExtras.includes(p.id),
@@ -738,11 +683,11 @@ export function ProductUpgradeProvisioning({
           Back to product
         </Link>
       </header>
-      {remaining.length > 0 && !hold && (
+      {remaining.length > 0 && (
         <p role="status" className="member-panel mb-4 p-4 text-sm">
           Review your remaining spots before paying.{" "}
           {remaining.some((id) => taken.includes(id)) &&
-            "Some spots are no longer available."}
+            "Some spots are already active for this product."}
         </p>
       )}
       <div className="upgrade-layout">
@@ -777,6 +722,12 @@ export function ProductUpgradeProvisioning({
               </div>
             </section>
           )}
+          {(picker || extrasByKind.length > 0) && (
+            <p className="text-sm text-[#526964]">
+              Choose an exact spot. If several products sponsor it, they take
+              turns hourly.
+            </p>
+          )}
           {picker}
           {(extrasByKind.length > 0 || (locked && canToggle)) && (
             <section className="space-y-3">
@@ -800,7 +751,10 @@ export function ProductUpgradeProvisioning({
                 <div key={kind} className="member-panel divide-y">
                   {kind === "partner" && (
                     <h3 className="px-4 py-3 font-semibold">
-                      Featured partner rows
+                      Featured partner rows{" "}
+                      <span className="ml-1 text-xs font-normal text-[#526964]">
+                        Choose one row and one side
+                      </span>
                     </h3>
                   )}
                   {offers.map((slot) => {
@@ -823,14 +777,23 @@ export function ProductUpgradeProvisioning({
                           slot={slot}
                           product={product}
                           selected={selected?.plan}
-                          status={placementActive ? "Active" : undefined}
+                          status={
+                            placementActive
+                              ? kind === "partner" &&
+                                activePartner &&
+                                placementSlug(activePartner.slug) !==
+                                  placementSlug(plan.slug)
+                                ? "Another row is active"
+                                : "Active"
+                              : undefined
+                          }
                           choose={
                             placementActive
                               ? undefined
                               : (id) =>
                                   selected
                                     ? removeExtra(selected)
-                                    : setExtras((prev) => [...prev, id])
+                                    : addExtra(id, kind)
                           }
                         />
                         {booked.length > 0 && (
@@ -940,8 +903,8 @@ export function ProductUpgradeProvisioning({
       {(!locked || lines.length > 0) && !unavailable && (
         <a className="upgrade-review" href="#plan-summary">
           <span className="truncate">
-            {title} ·{" "}
-            {incomplete ? "Choose spots" : formatPricingOfferPrice(total)}
+            {title} · {incomplete ? "Est. " : ""}
+            {formatPricingOfferPrice(total)}
           </span>
           <span className="shrink-0">Review package</span>
         </a>

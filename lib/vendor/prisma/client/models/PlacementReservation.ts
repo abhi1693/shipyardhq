@@ -30,7 +30,7 @@ export type PlacementReservationMinAggregateOutputType = {
   productId: string | null
   planId: string | null
   grantId: string | null
-  holdUntil: Date | null
+  createdAt: Date | null
 }
 
 export type PlacementReservationMaxAggregateOutputType = {
@@ -39,7 +39,7 @@ export type PlacementReservationMaxAggregateOutputType = {
   productId: string | null
   planId: string | null
   grantId: string | null
-  holdUntil: Date | null
+  createdAt: Date | null
 }
 
 export type PlacementReservationCountAggregateOutputType = {
@@ -48,7 +48,7 @@ export type PlacementReservationCountAggregateOutputType = {
   productId: number
   planId: number
   grantId: number
-  holdUntil: number
+  createdAt: number
   _all: number
 }
 
@@ -59,7 +59,7 @@ export type PlacementReservationMinAggregateInputType = {
   productId?: true
   planId?: true
   grantId?: true
-  holdUntil?: true
+  createdAt?: true
 }
 
 export type PlacementReservationMaxAggregateInputType = {
@@ -68,7 +68,7 @@ export type PlacementReservationMaxAggregateInputType = {
   productId?: true
   planId?: true
   grantId?: true
-  holdUntil?: true
+  createdAt?: true
 }
 
 export type PlacementReservationCountAggregateInputType = {
@@ -77,7 +77,7 @@ export type PlacementReservationCountAggregateInputType = {
   productId?: true
   planId?: true
   grantId?: true
-  holdUntil?: true
+  createdAt?: true
   _all?: true
 }
 
@@ -159,7 +159,7 @@ export type PlacementReservationGroupByOutputType = {
   productId: string
   planId: string
   grantId: string | null
-  holdUntil: Date
+  createdAt: Date
   _count: PlacementReservationCountAggregateOutputType | null
   _min: PlacementReservationMinAggregateOutputType | null
   _max: PlacementReservationMaxAggregateOutputType | null
@@ -189,7 +189,7 @@ export type PlacementReservationWhereInput = {
   productId?: Prisma.StringFilter<"PlacementReservation"> | string
   planId?: Prisma.StringFilter<"PlacementReservation"> | string
   grantId?: Prisma.StringNullableFilter<"PlacementReservation"> | string | null
-  holdUntil?: Prisma.DateTimeFilter<"PlacementReservation"> | Date | string
+  createdAt?: Prisma.DateTimeFilter<"PlacementReservation"> | Date | string
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
   plan?: Prisma.XOR<Prisma.PlanScalarRelationFilter, Prisma.PlanWhereInput>
   grant?: Prisma.XOR<Prisma.ProductPlanGrantNullableScalarRelationFilter, Prisma.ProductPlanGrantWhereInput> | null
@@ -201,26 +201,27 @@ export type PlacementReservationOrderByWithRelationInput = {
   productId?: Prisma.SortOrder
   planId?: Prisma.SortOrder
   grantId?: Prisma.SortOrderInput | Prisma.SortOrder
-  holdUntil?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
   product?: Prisma.ProductOrderByWithRelationInput
   plan?: Prisma.PlanOrderByWithRelationInput
   grant?: Prisma.ProductPlanGrantOrderByWithRelationInput
 }
 
 export type PlacementReservationWhereUniqueInput = Prisma.AtLeast<{
-  slot?: string
+  bookingId_slot?: Prisma.PlacementReservationBookingIdSlotCompoundUniqueInput
   AND?: Prisma.PlacementReservationWhereInput | Prisma.PlacementReservationWhereInput[]
   OR?: Prisma.PlacementReservationWhereInput[]
   NOT?: Prisma.PlacementReservationWhereInput | Prisma.PlacementReservationWhereInput[]
+  slot?: Prisma.StringFilter<"PlacementReservation"> | string
   bookingId?: Prisma.StringFilter<"PlacementReservation"> | string
   productId?: Prisma.StringFilter<"PlacementReservation"> | string
   planId?: Prisma.StringFilter<"PlacementReservation"> | string
   grantId?: Prisma.StringNullableFilter<"PlacementReservation"> | string | null
-  holdUntil?: Prisma.DateTimeFilter<"PlacementReservation"> | Date | string
+  createdAt?: Prisma.DateTimeFilter<"PlacementReservation"> | Date | string
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
   plan?: Prisma.XOR<Prisma.PlanScalarRelationFilter, Prisma.PlanWhereInput>
   grant?: Prisma.XOR<Prisma.ProductPlanGrantNullableScalarRelationFilter, Prisma.ProductPlanGrantWhereInput> | null
-}, "slot">
+}, "bookingId_slot">
 
 export type PlacementReservationOrderByWithAggregationInput = {
   slot?: Prisma.SortOrder
@@ -228,7 +229,7 @@ export type PlacementReservationOrderByWithAggregationInput = {
   productId?: Prisma.SortOrder
   planId?: Prisma.SortOrder
   grantId?: Prisma.SortOrderInput | Prisma.SortOrder
-  holdUntil?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
   _count?: Prisma.PlacementReservationCountOrderByAggregateInput
   _max?: Prisma.PlacementReservationMaxOrderByAggregateInput
   _min?: Prisma.PlacementReservationMinOrderByAggregateInput
@@ -243,13 +244,13 @@ export type PlacementReservationScalarWhereWithAggregatesInput = {
   productId?: Prisma.StringWithAggregatesFilter<"PlacementReservation"> | string
   planId?: Prisma.StringWithAggregatesFilter<"PlacementReservation"> | string
   grantId?: Prisma.StringNullableWithAggregatesFilter<"PlacementReservation"> | string | null
-  holdUntil?: Prisma.DateTimeWithAggregatesFilter<"PlacementReservation"> | Date | string
+  createdAt?: Prisma.DateTimeWithAggregatesFilter<"PlacementReservation"> | Date | string
 }
 
 export type PlacementReservationCreateInput = {
   slot: string
   bookingId: string
-  holdUntil: Date | string
+  createdAt?: Date | string
   product: Prisma.ProductCreateNestedOneWithoutReservationsInput
   plan: Prisma.PlanCreateNestedOneWithoutReservationsInput
   grant?: Prisma.ProductPlanGrantCreateNestedOneWithoutReservationsInput
@@ -261,13 +262,13 @@ export type PlacementReservationUncheckedCreateInput = {
   productId: string
   planId: string
   grantId?: string | null
-  holdUntil: Date | string
+  createdAt?: Date | string
 }
 
 export type PlacementReservationUpdateInput = {
   slot?: Prisma.StringFieldUpdateOperationsInput | string
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
-  holdUntil?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   product?: Prisma.ProductUpdateOneRequiredWithoutReservationsNestedInput
   plan?: Prisma.PlanUpdateOneRequiredWithoutReservationsNestedInput
   grant?: Prisma.ProductPlanGrantUpdateOneWithoutReservationsNestedInput
@@ -279,7 +280,7 @@ export type PlacementReservationUncheckedUpdateInput = {
   productId?: Prisma.StringFieldUpdateOperationsInput | string
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   grantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  holdUntil?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type PlacementReservationCreateManyInput = {
@@ -288,13 +289,13 @@ export type PlacementReservationCreateManyInput = {
   productId: string
   planId: string
   grantId?: string | null
-  holdUntil: Date | string
+  createdAt?: Date | string
 }
 
 export type PlacementReservationUpdateManyMutationInput = {
   slot?: Prisma.StringFieldUpdateOperationsInput | string
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
-  holdUntil?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type PlacementReservationUncheckedUpdateManyInput = {
@@ -303,7 +304,7 @@ export type PlacementReservationUncheckedUpdateManyInput = {
   productId?: Prisma.StringFieldUpdateOperationsInput | string
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   grantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  holdUntil?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type PlacementReservationListRelationFilter = {
@@ -316,13 +317,18 @@ export type PlacementReservationOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type PlacementReservationBookingIdSlotCompoundUniqueInput = {
+  bookingId: string
+  slot: string
+}
+
 export type PlacementReservationCountOrderByAggregateInput = {
   slot?: Prisma.SortOrder
   bookingId?: Prisma.SortOrder
   productId?: Prisma.SortOrder
   planId?: Prisma.SortOrder
   grantId?: Prisma.SortOrder
-  holdUntil?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
 }
 
 export type PlacementReservationMaxOrderByAggregateInput = {
@@ -331,7 +337,7 @@ export type PlacementReservationMaxOrderByAggregateInput = {
   productId?: Prisma.SortOrder
   planId?: Prisma.SortOrder
   grantId?: Prisma.SortOrder
-  holdUntil?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
 }
 
 export type PlacementReservationMinOrderByAggregateInput = {
@@ -340,7 +346,7 @@ export type PlacementReservationMinOrderByAggregateInput = {
   productId?: Prisma.SortOrder
   planId?: Prisma.SortOrder
   grantId?: Prisma.SortOrder
-  holdUntil?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
 }
 
 export type PlacementReservationCreateNestedManyWithoutProductInput = {
@@ -472,7 +478,7 @@ export type PlacementReservationUncheckedUpdateManyWithoutGrantNestedInput = {
 export type PlacementReservationCreateWithoutProductInput = {
   slot: string
   bookingId: string
-  holdUntil: Date | string
+  createdAt?: Date | string
   plan: Prisma.PlanCreateNestedOneWithoutReservationsInput
   grant?: Prisma.ProductPlanGrantCreateNestedOneWithoutReservationsInput
 }
@@ -482,7 +488,7 @@ export type PlacementReservationUncheckedCreateWithoutProductInput = {
   bookingId: string
   planId: string
   grantId?: string | null
-  holdUntil: Date | string
+  createdAt?: Date | string
 }
 
 export type PlacementReservationCreateOrConnectWithoutProductInput = {
@@ -520,13 +526,13 @@ export type PlacementReservationScalarWhereInput = {
   productId?: Prisma.StringFilter<"PlacementReservation"> | string
   planId?: Prisma.StringFilter<"PlacementReservation"> | string
   grantId?: Prisma.StringNullableFilter<"PlacementReservation"> | string | null
-  holdUntil?: Prisma.DateTimeFilter<"PlacementReservation"> | Date | string
+  createdAt?: Prisma.DateTimeFilter<"PlacementReservation"> | Date | string
 }
 
 export type PlacementReservationCreateWithoutPlanInput = {
   slot: string
   bookingId: string
-  holdUntil: Date | string
+  createdAt?: Date | string
   product: Prisma.ProductCreateNestedOneWithoutReservationsInput
   grant?: Prisma.ProductPlanGrantCreateNestedOneWithoutReservationsInput
 }
@@ -536,7 +542,7 @@ export type PlacementReservationUncheckedCreateWithoutPlanInput = {
   bookingId: string
   productId: string
   grantId?: string | null
-  holdUntil: Date | string
+  createdAt?: Date | string
 }
 
 export type PlacementReservationCreateOrConnectWithoutPlanInput = {
@@ -568,7 +574,7 @@ export type PlacementReservationUpdateManyWithWhereWithoutPlanInput = {
 export type PlacementReservationCreateWithoutGrantInput = {
   slot: string
   bookingId: string
-  holdUntil: Date | string
+  createdAt?: Date | string
   product: Prisma.ProductCreateNestedOneWithoutReservationsInput
   plan: Prisma.PlanCreateNestedOneWithoutReservationsInput
 }
@@ -578,7 +584,7 @@ export type PlacementReservationUncheckedCreateWithoutGrantInput = {
   bookingId: string
   productId: string
   planId: string
-  holdUntil: Date | string
+  createdAt?: Date | string
 }
 
 export type PlacementReservationCreateOrConnectWithoutGrantInput = {
@@ -612,13 +618,13 @@ export type PlacementReservationCreateManyProductInput = {
   bookingId: string
   planId: string
   grantId?: string | null
-  holdUntil: Date | string
+  createdAt?: Date | string
 }
 
 export type PlacementReservationUpdateWithoutProductInput = {
   slot?: Prisma.StringFieldUpdateOperationsInput | string
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
-  holdUntil?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   plan?: Prisma.PlanUpdateOneRequiredWithoutReservationsNestedInput
   grant?: Prisma.ProductPlanGrantUpdateOneWithoutReservationsNestedInput
 }
@@ -628,7 +634,7 @@ export type PlacementReservationUncheckedUpdateWithoutProductInput = {
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   grantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  holdUntil?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type PlacementReservationUncheckedUpdateManyWithoutProductInput = {
@@ -636,7 +642,7 @@ export type PlacementReservationUncheckedUpdateManyWithoutProductInput = {
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   grantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  holdUntil?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type PlacementReservationCreateManyPlanInput = {
@@ -644,13 +650,13 @@ export type PlacementReservationCreateManyPlanInput = {
   bookingId: string
   productId: string
   grantId?: string | null
-  holdUntil: Date | string
+  createdAt?: Date | string
 }
 
 export type PlacementReservationUpdateWithoutPlanInput = {
   slot?: Prisma.StringFieldUpdateOperationsInput | string
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
-  holdUntil?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   product?: Prisma.ProductUpdateOneRequiredWithoutReservationsNestedInput
   grant?: Prisma.ProductPlanGrantUpdateOneWithoutReservationsNestedInput
 }
@@ -660,7 +666,7 @@ export type PlacementReservationUncheckedUpdateWithoutPlanInput = {
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
   grantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  holdUntil?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type PlacementReservationUncheckedUpdateManyWithoutPlanInput = {
@@ -668,7 +674,7 @@ export type PlacementReservationUncheckedUpdateManyWithoutPlanInput = {
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
   grantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  holdUntil?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type PlacementReservationCreateManyGrantInput = {
@@ -676,13 +682,13 @@ export type PlacementReservationCreateManyGrantInput = {
   bookingId: string
   productId: string
   planId: string
-  holdUntil: Date | string
+  createdAt?: Date | string
 }
 
 export type PlacementReservationUpdateWithoutGrantInput = {
   slot?: Prisma.StringFieldUpdateOperationsInput | string
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
-  holdUntil?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   product?: Prisma.ProductUpdateOneRequiredWithoutReservationsNestedInput
   plan?: Prisma.PlanUpdateOneRequiredWithoutReservationsNestedInput
 }
@@ -692,7 +698,7 @@ export type PlacementReservationUncheckedUpdateWithoutGrantInput = {
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
   planId?: Prisma.StringFieldUpdateOperationsInput | string
-  holdUntil?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type PlacementReservationUncheckedUpdateManyWithoutGrantInput = {
@@ -700,7 +706,7 @@ export type PlacementReservationUncheckedUpdateManyWithoutGrantInput = {
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
   planId?: Prisma.StringFieldUpdateOperationsInput | string
-  holdUntil?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 
@@ -711,7 +717,7 @@ export type PlacementReservationSelect<ExtArgs extends runtime.Types.Extensions.
   productId?: boolean
   planId?: boolean
   grantId?: boolean
-  holdUntil?: boolean
+  createdAt?: boolean
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
   plan?: boolean | Prisma.PlanDefaultArgs<ExtArgs>
   grant?: boolean | Prisma.PlacementReservation$grantArgs<ExtArgs>
@@ -723,7 +729,7 @@ export type PlacementReservationSelectCreateManyAndReturn<ExtArgs extends runtim
   productId?: boolean
   planId?: boolean
   grantId?: boolean
-  holdUntil?: boolean
+  createdAt?: boolean
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
   plan?: boolean | Prisma.PlanDefaultArgs<ExtArgs>
   grant?: boolean | Prisma.PlacementReservation$grantArgs<ExtArgs>
@@ -735,7 +741,7 @@ export type PlacementReservationSelectUpdateManyAndReturn<ExtArgs extends runtim
   productId?: boolean
   planId?: boolean
   grantId?: boolean
-  holdUntil?: boolean
+  createdAt?: boolean
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
   plan?: boolean | Prisma.PlanDefaultArgs<ExtArgs>
   grant?: boolean | Prisma.PlacementReservation$grantArgs<ExtArgs>
@@ -747,10 +753,10 @@ export type PlacementReservationSelectScalar = {
   productId?: boolean
   planId?: boolean
   grantId?: boolean
-  holdUntil?: boolean
+  createdAt?: boolean
 }
 
-export type PlacementReservationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"slot" | "bookingId" | "productId" | "planId" | "grantId" | "holdUntil", ExtArgs["result"]["placementReservation"]>
+export type PlacementReservationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"slot" | "bookingId" | "productId" | "planId" | "grantId" | "createdAt", ExtArgs["result"]["placementReservation"]>
 export type PlacementReservationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
   plan?: boolean | Prisma.PlanDefaultArgs<ExtArgs>
@@ -780,7 +786,7 @@ export type $PlacementReservationPayload<ExtArgs extends runtime.Types.Extension
     productId: string
     planId: string
     grantId: string | null
-    holdUntil: Date
+    createdAt: Date
   }, ExtArgs["result"]["placementReservation"]>
   composites: {}
 }
@@ -1212,7 +1218,7 @@ export interface PlacementReservationFieldRefs {
   readonly productId: Prisma.FieldRef<"PlacementReservation", 'String'>
   readonly planId: Prisma.FieldRef<"PlacementReservation", 'String'>
   readonly grantId: Prisma.FieldRef<"PlacementReservation", 'String'>
-  readonly holdUntil: Prisma.FieldRef<"PlacementReservation", 'DateTime'>
+  readonly createdAt: Prisma.FieldRef<"PlacementReservation", 'DateTime'>
 }
     
 

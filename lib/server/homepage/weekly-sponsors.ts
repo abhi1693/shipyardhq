@@ -1,3 +1,4 @@
+import { rotatingSponsor } from "@/lib/products/sponsorRotation"
 import { sponsorQuery } from "@/lib/server/placementReservations"
 import { weeklySponsorSlots } from "@/lib/homepage/feed-constants"
 import { buildSignedImgproxyResponsiveImage } from "@/lib/images/imgproxy"
@@ -36,7 +37,8 @@ function scheduledOrder(week: string): string[] {
 export async function getWeeklySponsors(week: string) {
   const planIds = await getWeeklySponsorPlanIds()
   if (!planIds.length) return { lead: null, partners: [] }
-  const query = sponsorQuery(planIds, "weekly:", new Date())
+  const now = new Date()
+  const query = sponsorQuery(planIds, "weekly:", now)
   const products = await prisma.product.findMany({
     where: buildPublicDiscoveryProductWhere(query.where),
     orderBy: [{ planAssignedAt: "asc" }, { id: "asc" }],
@@ -61,14 +63,26 @@ export async function getWeeklySponsors(week: string) {
     sponsoredWebsiteUrl: productReferralUrl(product, "sponsored-card"),
   })
   const cards: (ReturnType<typeof card> | null)[] = []
+  const pools = Array.from(
+    { length: weeklySponsorSlots },
+    () => [] as ReturnType<typeof card>[],
+  )
   const remaining = []
   for (const { reservations, ...product } of ordered) {
     if (!reservations?.length) remaining.push(card(product))
-    const fixed = Math.min(
-      ...(reservations ?? []).map((r) => Number(r.slot.split(":")[1])),
-    )
-    if (fixed >= 1 && fixed <= weeklySponsorSlots)
-      cards[fixed - 1] = card(product)
+    for (const { slot } of reservations ?? []) {
+      const index = Number(slot.split(":")[1]) - 1
+      pools[index]?.push(card(product))
+    }
+  }
+  const displayed = new Set<string>()
+  for (let i = 0; i < weeklySponsorSlots; i++) {
+    const pool = pools[i].filter((p) => !displayed.has(p.slug))
+    const selected = rotatingSponsor(pool, (p) => p.slug, now)
+    if (selected) {
+      cards[i] = selected
+      displayed.add(selected.slug)
+    }
   }
   for (let i = 0; i < cards.length; i++) cards[i] ??= remaining.shift() ?? null
   const [lead, ...partners] = cards.concat(remaining)

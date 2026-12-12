@@ -49,7 +49,7 @@ export function SponsorPositionPicker({
           <fieldset key={group.key}>
             <legend className="mb-2 text-sm font-semibold">
               {standalone ? heading : group.title}
-              {full && " · Fully booked"}
+              {full && " · Already active"}
             </legend>
             {searchable && (
               <div className="mb-3 space-y-2">
@@ -107,7 +107,7 @@ export function SponsorPositionPicker({
                     group.key !== "weekly" &&
                     group.key !== "partner" ? (
                       <Checkbox
-                        aria-label={label + (busy ? " · Booked" : "")}
+                        aria-label={label + (busy ? " · Active" : "")}
                         disabled={busy}
                         checked={values.includes(id)}
                         onCheckedChange={() => onChange(group.key, id)}
@@ -119,7 +119,7 @@ export function SponsorPositionPicker({
                             ? "extra-" + group.options[0].id
                             : group.key
                         }
-                        aria-label={label + (busy ? " · Booked" : "")}
+                        aria-label={label + (busy ? " · Active" : "")}
                         value={id}
                         disabled={busy}
                         checked={values.includes(id)}
@@ -145,7 +145,7 @@ export function SponsorPositionPicker({
                       )}
                       {busy && (
                         <span className="block text-xs text-[#526964]">
-                          Booked
+                          Active
                         </span>
                       )}
                     </span>

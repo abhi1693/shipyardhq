@@ -79,12 +79,10 @@ export function positionGroups(
   return groups
 }
 
-// One weekly card and one side of each featured row per product.
+// One weekly card and one featured position across all rows per product.
 export function positionScope(slot: string) {
-  const [kind, row] = slot.split(":")
-  if (kind === "weekly") return kind
-  if (kind === "partner") return "partner:" + row
-  return slot
+  const [kind] = slot.split(":")
+  return kind === "weekly" || kind === "partner" ? kind : slot
 }
 
 export function validPositions(groups: PositionGroup[], slots: string[]) {

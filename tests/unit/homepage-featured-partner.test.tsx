@@ -167,3 +167,17 @@ it("honors a reserved right card without shifting it into a free left card", () 
   expect(rows[1][1]).toBe(selected)
   expect(rows.flat()).toEqual([selected])
 })
+it("alternates paid right-side sponsors without moving the left sponsor", () => {
+  const partner = (id: string, side: number) => ({
+    id,
+    plan: null,
+    position: "partner:28:" + side,
+  })
+  const pool = [partner("b", 2), partner("a", 2), partner("c", 1)]
+  expect(
+    assignFeaturedPartners(pool, "2026-12-13T00")[1].map((p) => p.id),
+  ).toEqual(["c", "a"])
+  expect(
+    assignFeaturedPartners(pool, "2026-12-13T01")[1].map((p) => p.id),
+  ).toEqual(["c", "b"])
+})

@@ -442,11 +442,11 @@ a.member-listing:hover,
   cursor: pointer;
 }
 .upgrade-choice:hover,
-.upgrade-slot:has([data-slot="checkbox"]):hover {
+.upgrade-slot:has(input, [data-slot="checkbox"]):hover {
   background: #f2f8f4;
 }
 .upgrade-choice:has(:checked),
-.upgrade-slot:has([aria-checked="true"]) {
+.upgrade-slot:has(:checked, [aria-checked="true"]) {
   border-color: #31765d;
   box-shadow: inset 0 0 0 1px #31765d;
   background: #eef7f1;

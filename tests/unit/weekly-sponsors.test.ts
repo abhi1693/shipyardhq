@@ -79,3 +79,25 @@ it("keeps the selected weekly card even if earlier positions are empty", async (
     partners: [null, { slug: "chosen", sponsoredWebsiteUrl: null }],
   })
 })
+
+it("rotates only within the purchased weekly card, even with duplicate grants", async () => {
+  findPlans.mockResolvedValue([{ planId: "pro" }])
+  const card = (slug: string, n: number) => ({
+    slug,
+    reservations: [{ slot: "weekly:" + n }],
+  })
+  findProducts.mockResolvedValue([
+    card("b", 1),
+    card("a", 1),
+    card("a", 1),
+    card("c", 3),
+  ])
+  const lead = []
+  for (let i = 0; i < 4; i++) {
+    vi.useFakeTimers().setSystemTime(new Date(Date.UTC(2026, 11, 1, i)))
+    const result = await getWeeklySponsors("2026-11-30")
+    lead.push(result.lead?.slug)
+    expect(result.partners.map((p) => p?.slug)).toEqual([undefined, "c"])
+  }
+  expect(lead).toEqual(["a", "b", "a", "b"])
+})

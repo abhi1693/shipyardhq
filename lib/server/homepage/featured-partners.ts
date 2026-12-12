@@ -1,3 +1,4 @@
+import { rotatingSponsor } from "@/lib/products/sponsorRotation"
 import { sponsorQuery } from "@/lib/server/placementReservations"
 import {
   productReferralSelect,
@@ -19,6 +20,9 @@ import { stableUnitInterval } from "@/lib/stable-random"
 export function assignFeaturedPartners<
   T extends { id: string; position?: string; plan: { slug: string } | null },
 >(products: T[], rotationKey: string) {
+  const at = /^\d{4}-\d\d-\d\dT\d\d$/.test(rotationKey)
+    ? new Date(rotationKey + ":00:00Z")
+    : new Date(0)
   const ranked = products
     .map((product) => ({
       product,
@@ -36,10 +40,11 @@ export function assignFeaturedPartners<
     const row: T[] = []
     for (let index = 0; index < FEATURED_PARTNERS_PER_ROW; index++) {
       const slot = "partner:" + after + ":" + (index + 1)
+      const candidates = ranked.filter(
+        (p) => p.position === slot && !row.some((other) => other.id === p.id),
+      )
       const product =
-        ranked.find(
-          (p) => p.position === slot && !row.some((other) => other.id === p.id),
-        ) ??
+        rotatingSponsor(candidates, (p) => p.id, at) ??
         legacy.shift() ??
         included.shift()
       if (product) row[index] = product

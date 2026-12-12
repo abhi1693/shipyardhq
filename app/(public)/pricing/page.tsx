@@ -265,7 +265,10 @@ export default async function PricingPage() {
             <header className="pricing-section-head">
               <div>
                 <h2>Sponsorships</h2>
-                <p>Choose where your product appears on Shipyard.</p>
+                <p>
+                  Choose an exact spot. Products sponsoring the same spot take
+                  turns hourly.
+                </p>
               </div>
             </header>
             <div className="sponsor-options">

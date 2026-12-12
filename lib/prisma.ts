@@ -1,7 +1,7 @@
 import fs from "fs"
 import path from "path"
 
-import { Prisma, PrismaClient } from "@/lib/vendor/prisma/client"
+import { PrismaClient } from "@/lib/vendor/prisma/client"
 import { IS_PROD } from "@/lib/constants"
 import { PrismaPg } from "@prisma/adapter-pg"
 import { loadEnvConfig } from "@next/env"
@@ -71,22 +71,21 @@ const createPrismaClient = (): PrismaClient => {
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient
-  prismaModels?: string
+  prismaConstructor?: typeof PrismaClient
 }
 
-// Hot reload keeps globalThis alive across Prisma generation. A client created
-// before a model was added has no delegate for that model.
-const models = Object.keys(Prisma.ModelName).join(",")
+// Fast Refresh preserves globalThis. Regeneration replaces the constructor
+// even when only a field or constraint changed on an existing model.
 const cached = globalForPrisma.prisma
 const prisma =
-  cached && globalForPrisma.prismaModels === models
+  cached && globalForPrisma.prismaConstructor === PrismaClient
     ? cached
     : createPrismaClient()
 
 if (!IS_PROD) {
   if (cached && cached !== prisma)
     void cached.$disconnect().catch(console.error)
-  globalForPrisma.prismaModels = models
+  globalForPrisma.prismaConstructor = PrismaClient
   globalForPrisma.prisma = prisma
 }
 

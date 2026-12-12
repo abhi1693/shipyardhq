@@ -1,3 +1,4 @@
+import { rotatingSponsor } from "@/lib/products/sponsorRotation"
 import {
   productReferralSelect,
   productReferralUrl,
@@ -6,6 +7,7 @@ import { getPublicPlans, type PublicPlan } from "@/actions/public/plans/actions"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import {
   CATEGORY_SPONSOR_FEATURE_KEY,
+  placementSlug,
   TAG_SPONSOR_FEATURE_KEY,
 } from "@/lib/constants"
 import {
@@ -30,8 +32,10 @@ export async function getCategorySponsor(categorySlug: string) {
     DEFAULT_TTL.fast,
   )
 
+  const plans = await getPublicPlans()
   return selectSponsor(
-    getCategorySponsorOffer(await getPublicPlans()),
+    getCategorySponsorOffer(plans),
+    plans,
     "category:" + categorySlug,
     {
       OR: [
@@ -54,13 +58,10 @@ export async function getTagSponsor(keyword: string) {
     ],
     DEFAULT_TTL.fast,
   )
-  return selectSponsor(
-    getTagSponsorOffer(await getPublicPlans()),
-    "tag:" + keyword,
-    {
-      keywordIndex: { some: { keyword } },
-    },
-  )
+  const plans = await getPublicPlans()
+  return selectSponsor(getTagSponsorOffer(plans), plans, "tag:" + keyword, {
+    keywordIndex: { some: { keyword } },
+  })
 }
 
 async function selectSponsor(
@@ -69,11 +70,27 @@ async function selectSponsor(
     includedPlans,
     price,
   }: ReturnType<typeof getCategorySponsorOffer<PublicPlan>>,
+  plans: PublicPlan[],
   slot: string,
   match: Prisma.ProductWhereInput,
 ) {
   const planIds = includedPlans.map((plan) => plan.id)
-  if (standalone) planIds.push(standalone.id)
+  const standaloneIds = plans
+    .filter(
+      (p) =>
+        standalone &&
+        placementSlug(p.slug) === placementSlug(standalone.slug) &&
+        p.features.some(
+          (f) =>
+            f.enabled &&
+            f.key ===
+              (slot.startsWith("tag:")
+                ? TAG_SPONSOR_FEATURE_KEY
+                : CATEGORY_SPONSOR_FEATURE_KEY),
+        ),
+    )
+    .map((p) => p.id)
+  planIds.push(...standaloneIds)
   const now = new Date()
   const query = sponsorQuery(planIds, slot, new Date(now))
   const products = planIds.length
@@ -93,17 +110,18 @@ async function selectSponsor(
         },
       })
     : []
-  const reserved = products.find((p) =>
+  const exact = products.filter((p) =>
     p.reservations?.some((r) => r.slot === slot),
   )
-  const booked = products.filter(
-    (product) => standalone && product.planId === standalone.id,
+  const legacy = products.filter((p) => !p.reservations?.length)
+  const booked = legacy.filter(
+    (p) => p.planId && standaloneIds.includes(p.planId),
   )
-  const pool = reserved
-    ? [reserved]
-    : (booked.length ? booked : products).filter((p) => !p.reservations?.length)
-  const hour = Math.floor(now.getTime() / 3_600_000)
-  const product = pool[hour % pool.length]
+  const product = rotatingSponsor(
+    exact.length ? exact : booked.length ? booked : legacy,
+    (p) => p.slug,
+    now,
+  )
   return {
     product: product
       ? {

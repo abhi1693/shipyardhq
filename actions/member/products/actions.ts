@@ -8,8 +8,7 @@ import {
   standaloneKind,
   conflictsWithPlan,
 } from "@/lib/pricing/positions"
-import { placementSlug } from "@/lib/constants"
-import { reservePositions } from "@/lib/server/placementReservations"
+import { recordPositionChoices } from "@/lib/server/placementReservations"
 import { dodoClient } from "@/lib/dodo"
 import {
   checkoutAttemptId,
@@ -115,8 +114,7 @@ async function hasManagedSubscriptionForProduct(args: {
   email: string
   productId: string
 }) {
-  const scope = (slug: string) =>
-    standaloneKind(slug) ? placementSlug(slug) : "listing"
+  const scope = (slug: string) => standaloneKind(slug) ?? "listing"
   const requested = new Set(args.slugs.map(scope))
   const customer = await fetchDodoCustomerByEmail(args.email)
   if (!customer) return false
@@ -459,7 +457,7 @@ async function startPlanCheckoutAction(
           ? existing.filter(
               (e) =>
                 !standaloneKind(e.slug) ||
-                (placementSlug(e.slug) === placementSlug(p.slug) &&
+                (standaloneKind(e.slug) === kind &&
                   (kind === "weekly" || kind === "partner")),
             )
           : existing,
@@ -500,7 +498,13 @@ async function startPlanCheckoutAction(
   const owners = new Map(
     lines.flatMap((l) => l.positions.map((slot) => [slot, l.plan.id] as const)),
   )
-  const bookingId = await reservePositions(productId, planId, slots, owners)
+  const bookingId = await recordPositionChoices(
+    productId,
+    planId,
+    slots,
+    owners,
+    attemptId,
+  )
   if (bookingId === null) return { slotError: "position_taken" }
   const oneTime = lines.filter((l) => l.plan.type === "one_time_price")
   const bundled = lines.length > 1 || lines[0].quantity > 1

@@ -75,7 +75,7 @@ it("derives quantities from distinct positions and rejects overlapping or incomp
   ).toBeNull()
   expect(
     allocateCart([first, second], ["partner:4:1", "partner:28:2"], targets),
-  ).toHaveLength(2)
+  ).toBeNull()
   expect(
     allocateCart([w, c], ["weekly:1", "category:design"], targets),
   ).toBeNull()

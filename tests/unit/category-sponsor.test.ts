@@ -135,3 +135,32 @@ it("only grants the tag slot to enabled tag sponsors whose product carries the m
     }),
   )
 })
+it.each(["tag", "category"])(
+  "rotates exact %s sponsors across both billing types",
+  async (kind) => {
+    const feature = { key: kind + "Sponsor", enabled: true }
+    const base = {
+      id: "once",
+      slug: kind + "-sponsor",
+      features: [feature],
+      price: 900,
+      boostForDays: 7,
+    }
+    plans.mockResolvedValue([
+      base,
+      { ...base, id: "sub", slug: base.slug + "-recurring" },
+    ])
+    const slot = kind + ":music"
+    products.mockResolvedValue([
+      { slug: "b", reservations: [{ slot }] },
+      { slug: "a", reservations: [{ slot }] },
+      { slug: "wrong", reservations: [{ slot: slot + "-tools" }] },
+    ])
+    const get = kind === "tag" ? getTagSponsor : getCategorySponsor
+    vi.useFakeTimers().setSystemTime(new Date("2026-12-13T00:00:00Z"))
+    expect((await get("music")).product?.slug).toBe("a")
+    expect(JSON.stringify(products.mock.calls[0])).toContain('"sub"')
+    vi.setSystemTime(new Date("2026-12-13T01:00:00Z"))
+    expect((await get("music")).product?.slug).toBe("b")
+  },
+)

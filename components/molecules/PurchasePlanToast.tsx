@@ -19,9 +19,9 @@ type BillingStatusResponse = {
 
 function purchaseErrorMessage(error: string) {
   if (error === "placement_price")
-    return "The billing price doesn’t match this offer. No positions were held or charged."
+    return "The billing price doesn’t match this offer. You haven’t been charged."
   if (error === "position_taken")
-    return "That position is no longer available. Choose another spot."
+    return "Your product already sponsors this placement."
   if (error === "choose_positions")
     return "Select one available position for each sponsorship."
   return error === "plan_not_configured"
