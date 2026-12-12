@@ -1,30 +1,70 @@
-import Link from "next/link"
-import type { PropsWithChildren } from "react"
-import { GuideCover } from "@/components/atoms/guide-cover"
-import { guidePath } from "@/lib/routes"
+import { useId, type ReactNode } from "react"
 
-export default function AuthViewShell({ children }: PropsWithChildren) {
+import { BrandWordmark } from "@/components/molecules/BrandWordmark"
+
+type Props = {
+  mode: "login" | "register" | "onboarding"
+  redirectUrl?: string
+  title?: string
+  description?: string
+  verificationEmail?: string
+  children: ReactNode
+}
+
+export default function AuthViewShell({
+  mode,
+  redirectUrl,
+  verificationEmail,
+  title,
+  description,
+  children,
+}: Props) {
+  const headingId = useId()
+  const isLogin = mode === "login"
+  const otherPage = isLogin ? "/register" : "/login"
+  const switchHref = redirectUrl
+    ? otherPage + "?" + new URLSearchParams({ redirect_url: redirectUrl })
+    : otherPage
+
   return (
-    <main className="access-page">
-      <div className="access-layout">
-        <div className="access-form-column">{children}</div>
-        <aside className="access-guide" aria-label="Launch guide">
-          <Link href={guidePath("product-launch-checklist")}>
-            <GuideCover
-              sizes="(max-width: 760px) 78px, 330px"
-              src="/guides/product-launch-checklist.webp"
-            />
-            <div className="access-guide-caption">
-              <h2>Product launch checklist</h2>
+    <main className="access-page" data-mode={mode}>
+      <div className="access-workspace">
+        <div className="access-brand">
+          <BrandWordmark
+            prefetch={false}
+            compact
+            eager
+            aria-label="Shipyard HQ home"
+          />
+        </div>
+        <section className="access-panel" aria-labelledby={headingId}>
+          <header className="access-heading">
+            <h1 id={headingId}>
+              {title ??
+                (verificationEmail
+                  ? "Verify your email"
+                  : isLogin
+                    ? "Sign in to Shipyard"
+                    : "Create your account")}
+            </h1>
+            {description ? (
+              <p>{description}</p>
+            ) : verificationEmail ? (
+              <p role="status">Enter the code sent to {verificationEmail}.</p>
+            ) : mode === "onboarding" ? null : (
               <p>
-                Plan your listing, rehearse the first customer’s journey, and
-                decide when to launch.
+                {isLogin ? "New to Shipyard?" : "Already have an account?"}{" "}
+                {/* Start a new document so an in-flight OAuth request cannot outlive its form. */}
+                <a href={switchHref}>
+                  {isLogin ? "Create an account" : "Sign in"}
+                </a>
               </p>
-              <span>Read the guide</span>
-            </div>
-          </Link>
-        </aside>
+            )}
+          </header>
+          {children}
+        </section>
       </div>
+      <div className="access-art" aria-hidden="true" />
     </main>
   )
 }

@@ -1,7 +1,6 @@
 import { Input } from "@/components/atoms/input"
 import { Button } from "@/components/atoms/button"
 import type { ReactNode } from "react"
-import { Globe2 } from "lucide-react"
 import Link from "next/link"
 import { ANALYTICS_PATH, MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
 
@@ -122,7 +121,6 @@ export function LaunchHero({
         aria-label="Start a product listing"
         className="edition-listing-form"
       >
-        <Globe2 size={18} aria-hidden />
         <Input
           name="websiteUrl"
           type="text"

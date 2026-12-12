@@ -1,15 +1,8 @@
-import type { User as ClerkUser } from "@clerk/backend"
 import { auth } from "@clerk/nextjs/server"
 import { redirect } from "next/navigation"
 import { connection } from "next/server"
-import { syncUserFromClerk } from "@/lib/server/syncUserFromClerk"
-import { requireActiveUserOrRedirect } from "@/lib/server/userStatus"
-import {
-  HOME_PATH,
-  MEMBER_ONBOARDING_PATH,
-  MEMBER_OVERVIEW_PATH,
-} from "@/lib/routes"
-import { getClerkUserByIdCached } from "@/lib/server/clerkUsers"
+import { requireSyncedMember } from "@/lib/server/syncUserFromClerk"
+import { MEMBER_ONBOARDING_PATH, MEMBER_OVERVIEW_PATH } from "@/lib/routes"
 
 type MemberIndexPageSearchParams = {
   redirectTo?: string | string[]
@@ -26,19 +19,7 @@ export default async function MemberIndexPage({
   const resolvedSearchParams = await searchParams
 
   const { userId } = await auth.protect()
-  const signInPath = process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ?? HOME_PATH
-
-  let clerkUser: ClerkUser
-  try {
-    clerkUser = await getClerkUserByIdCached(userId)
-  } catch (error) {
-    console.error("Failed to fetch Clerk user for member index page", error)
-    redirect(signInPath)
-  }
-
-  await syncUserFromClerk(clerkUser)
-
-  const activeUser = await requireActiveUserOrRedirect(userId)
+  const activeUser = await requireSyncedMember(userId)
 
   if (activeUser.onboardedAt) {
     redirect(MEMBER_OVERVIEW_PATH)

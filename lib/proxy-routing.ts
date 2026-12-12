@@ -6,6 +6,7 @@ const CLERK_HANDLED_PATH_PREFIXES = [
   "/login",
   "/register",
   "/sso-callback",
+  "/verify-link",
   "/trpc",
 ] as const
 

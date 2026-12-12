@@ -11,6 +11,10 @@ export const metadata = {
   robots: { index: false, follow: true },
 }
 
+export function generateStaticParams() {
+  return [{ register: [] }]
+}
+
 export default function RegisterPage(props: SignedOutPageProps) {
   return <SignedOutPage {...props} panel={AuthRegisterPanel} />
 }

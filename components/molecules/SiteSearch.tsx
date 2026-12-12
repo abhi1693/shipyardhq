@@ -4,6 +4,7 @@ import { Button } from "@/components/atoms/button"
 import { TopLayerDialog } from "@/components/atoms/top-layer-dialog"
 import { createElement, useEffect, useRef } from "react"
 import { Search } from "lucide-react"
+import { useSelectedLayoutSegments } from "next/navigation"
 import { SiteChat } from "./SiteChat"
 import type { SearchModalSnippet } from "@cloudflare/ai-search-snippet/search"
 import {
@@ -74,6 +75,16 @@ export function SiteSearchButton() {
 }
 
 export function SiteSearchWidgets() {
+  const segments = useSelectedLayoutSegments()
+  if (
+    segments.includes("(account-access)") ||
+    segments.includes("(onboarding)")
+  )
+    return null
+  return <DiscoveryWidgets />
+}
+
+function DiscoveryWidgets() {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const modalRef = useRef<SearchModalSnippet>(null)
 

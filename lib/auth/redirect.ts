@@ -28,9 +28,14 @@ export const sanitizeRedirectUrl = (
   const trimmedUrl = rawUrl.trim()
   if (!trimmedUrl) return undefined
 
-  if (trimmedUrl.startsWith("/")) {
-    return trimmedUrl
-  }
+  // Navigation must stay local even after the browser normalizes the path.
+  const safePath = (path: string) =>
+    path.startsWith("/") &&
+    !path.startsWith("//") &&
+    !path.includes("\\") &&
+    !Array.from(path).some((character) => character.charCodeAt(0) < 32)
+  if (trimmedUrl.startsWith("/"))
+    return safePath(trimmedUrl) ? trimmedUrl : undefined
 
   try {
     const parsed = new URL(trimmedUrl)
@@ -48,7 +53,8 @@ export const sanitizeRedirectUrl = (
       return undefined
     }
 
-    return `${parsed.pathname}${parsed.search}${parsed.hash}`
+    const path = `${parsed.pathname}${parsed.search}${parsed.hash}`
+    return safePath(path) ? path : undefined
   } catch {
     return undefined
   }

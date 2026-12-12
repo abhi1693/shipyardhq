@@ -1,76 +1,85 @@
 "use client"
 
-import { useForm, useWatch } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import {
+  IconBrandX,
+  IconBrandReddit,
+  IconBrandProducthunt,
+  IconBrandYcombinator,
+  IconBrandGoogle,
+  IconBrandOpenai,
+  IconBrandClaude,
+  IconBrandGoogleGemini,
+  IconZoomQuestion,
+  IconBrandWindows,
+  IconSparkles,
+  IconBrandDiscord,
+  IconUsers,
+  IconBrandLinkedin,
+  IconBrandFacebook,
+  IconDots,
+} from "@tabler/icons-react"
+import { useState, useTransition, type FormEvent } from "react"
+import { Compass, LoaderCircle, Rocket } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { completeOnboarding } from "@/actions/member/onboarding/actions"
-import { toast } from "sonner"
-import { useTransition } from "react"
+import { Button } from "@/components/atoms/button"
 import {
-  IconBrandDiscord,
-  IconBrandGoogle,
-  IconBrandProducthunt,
-  IconBrandReddit,
-  IconBrandFacebook,
-  IconBrandLinkedin,
-  IconBrandX,
-  IconCompass,
-  IconDots,
-  IconNews,
-  IconRocket,
-  IconUsers,
-  IconUsersGroup,
-  IconLoader2,
-} from "@tabler/icons-react"
-
-import { SiteSearchButton } from "@/components/molecules/SiteSearch"
-import { BrandLogo } from "@/components/atoms/brand-logo"
-import { BRAND_NAME } from "@/lib/brand"
-import { cn } from "@/lib/utils"
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/atoms/select"
+import AuthViewShell from "@/components/layout/AuthViewShell"
+import { HEARD_FROM_LABELS } from "@/lib/onboardingSources"
+import { sanitizeRedirectUrl } from "@/lib/auth/redirect"
 import {
   MEMBER_ONBOARDING_PATH,
   MEMBER_OVERVIEW_PATH,
   MEMBER_PRODUCTS_ADD_PATH,
 } from "@/lib/routes"
 
+const sourceIcons = {
+  google: IconBrandGoogle,
+  chatgpt: IconBrandOpenai,
+  claude: IconBrandClaude,
+  gemini: IconBrandGoogleGemini,
+  perplexity: IconZoomQuestion,
+  copilot: IconBrandWindows,
+  "other-ai": IconSparkles,
+  twitter: IconBrandX,
+  reddit: IconBrandReddit,
+  producthunt: IconBrandProducthunt,
+  hackernews: IconBrandYcombinator,
+  discord: IconBrandDiscord,
+  friend: IconUsers,
+  linkedin: IconBrandLinkedin,
+  facebook: IconBrandFacebook,
+  other: IconDots,
+} satisfies Record<keyof typeof HEARD_FROM_LABELS, typeof IconBrandX>
+
+const sources = (Object.keys(sourceIcons) as (keyof typeof sourceIcons)[])
+  .map((value) => ({
+    value,
+    label: HEARD_FROM_LABELS[value],
+    Icon: sourceIcons[value],
+  }))
+  .sort((a, b) => a.label.localeCompare(b.label, "en"))
+
 const roleIntentOptions = [
   {
     label: "Launch a product",
     value: "launch-product",
-    icon: IconRocket,
+    description: "List my app and reach new users.",
+    icon: Rocket,
   },
   {
-    label: "Manage a team",
-    value: "manage-team",
-    icon: IconUsersGroup,
-  },
-  {
-    label: "Just exploring",
+    label: "Explore Shipyard",
     value: "explore",
-    icon: IconCompass,
+    description: "Discover new tools and makers.",
+    icon: Compass,
   },
 ]
-
-const heardFromOptions = [
-  { label: "Twitter/X", value: "twitter", icon: IconBrandX },
-  { label: "Reddit", value: "reddit", icon: IconBrandReddit },
-  { label: "Product Hunt", value: "producthunt", icon: IconBrandProducthunt },
-  { label: "Hacker News", value: "hackernews", icon: IconNews },
-  { label: "Google", value: "google", icon: IconBrandGoogle },
-  { label: "Discord", value: "discord", icon: IconBrandDiscord },
-  { label: "Friend or colleague", value: "friend", icon: IconUsers },
-  { label: "LinkedIn", value: "linkedin", icon: IconBrandLinkedin },
-  { label: "Facebook", value: "facebook", icon: IconBrandFacebook },
-  { label: "Other", value: "other", icon: IconDots },
-]
-
-const onboardingSchema = z.object({
-  roleIntent: z.string().min(1, "Please select your intent"),
-  heardFrom: z.string().min(1, "Please select an option"),
-})
-
-type OnboardingFormInput = z.input<typeof onboardingSchema>
 
 export function OnboardingForm({
   firstName,
@@ -82,202 +91,132 @@ export function OnboardingForm({
   redirectSource?: string
 }) {
   const router = useRouter()
-  const [isNavigating, startTransition] = useTransition()
+  const [isBusy, startTransition] = useTransition()
+  const [intent, setIntent] = useState("")
+  const [source, setSource] = useState("")
+  const [error, setError] = useState("")
 
-  const form = useForm<OnboardingFormInput>({
-    resolver: zodResolver(onboardingSchema),
-    defaultValues: {
-      roleIntent: "",
-      heardFrom: "",
-    },
-  })
-
-  const {
-    handleSubmit,
-    register,
-    setValue,
-    control,
-    formState: { errors, isSubmitting },
-  } = form
-
-  const roleIntent =
-    useWatch({
-      control,
-      name: "roleIntent",
-    }) ?? ""
-  const heardFrom =
-    useWatch({
-      control,
-      name: "heardFrom",
-    }) ?? ""
-
-  const sanitizedRedirectTarget =
-    redirectTo &&
-    redirectTo.startsWith("/") &&
-    !redirectTo.startsWith("//") &&
-    !redirectTo.startsWith(MEMBER_ONBOARDING_PATH)
-      ? redirectTo
-      : undefined
-  const fromNavbar = redirectSource === "navbar"
-
-  const onSubmit = async (values: OnboardingFormInput) => {
-    const formData = new FormData()
-    Object.entries(values).forEach(([key, val]) => {
-      if (val !== undefined) {
-        formData.append(key, val.toString())
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (isBusy || !intent || !source) return
+    const data = new FormData(event.currentTarget)
+    setError("")
+    startTransition(async () => {
+      try {
+        const result = await completeOnboarding(data)
+        if (result.error) {
+          setError(result.error)
+          return
+        }
+        const target = sanitizeRedirectUrl(redirectTo, window.location.host)
+        const resume =
+          target &&
+          !target.startsWith(MEMBER_ONBOARDING_PATH) &&
+          (target.startsWith(`${MEMBER_PRODUCTS_ADD_PATH}?websiteUrl=`) ||
+            (redirectSource === "navbar" && intent === "explore"))
+        router.replace(resume ? target : MEMBER_OVERVIEW_PATH)
+        router.refresh()
+      } catch {
+        setError("We couldn’t save your answers. Please try again.")
       }
     })
-    const result = await completeOnboarding(formData)
-    if ("success" in result) {
-      toast.success("Welcome aboard!")
-      const shouldUseRedirectTarget =
-        sanitizedRedirectTarget?.startsWith(
-          `${MEMBER_PRODUCTS_ADD_PATH}?websiteUrl=`,
-        ) ||
-        (Boolean(sanitizedRedirectTarget) &&
-          fromNavbar &&
-          values.roleIntent === "explore")
-      const destination = shouldUseRedirectTarget
-        ? (sanitizedRedirectTarget ?? MEMBER_OVERVIEW_PATH)
-        : MEMBER_OVERVIEW_PATH
-      startTransition(() => {
-        router.replace(destination)
-        router.refresh()
-      })
-    } else {
-      toast.error(result.error)
-    }
   }
 
-  const canSubmit = Boolean(roleIntent && heardFrom)
-  const isBusy = isSubmitting || isNavigating
-
   return (
-    <main
-      className={cn(
-        "relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#F8FAFC] px-4 py-6 font-sans text-[#0b1c30] md:px-6",
-        "before:pointer-events-none before:absolute before:inset-0 before:bg-[linear-gradient(90deg,rgba(0,81,213,0.055)_1px,transparent_1px),linear-gradient(180deg,rgba(0,81,213,0.055)_1px,transparent_1px)] before:bg-[size:48px_48px]",
-        "after:pointer-events-none after:absolute after:inset-0 after:bg-[linear-gradient(135deg,rgba(255,255,255,0.82),rgba(248,249,255,0.68))]",
-      )}
+    <AuthViewShell
+      mode="onboarding"
+      title={
+        firstName?.trim()
+          ? `Welcome, ${firstName.trim()}`
+          : "Welcome to Shipyard"
+      }
     >
-      <section className="relative z-10 w-full max-w-[640px] overflow-hidden rounded-lg border border-[#E2E8F0] bg-white shadow-[0_4px_12px_rgba(15,23,42,0.06)]">
-        <header className="border-b border-[#E2E8F0] bg-white px-6 py-6 md:px-8">
-          <div className="mb-4 flex items-center gap-3">
-            <BrandLogo width={32} height={32} sizes="32px" eager />
-            <span className="text-lg font-semibold tracking-normal text-[#00162a]">
-              {BRAND_NAME}
-            </span>
-            <div className="ml-auto">
-              <SiteSearchButton />
-            </div>
-          </div>
-          <h1 className="text-2xl font-semibold tracking-normal text-[#0b1c30]">
-            {firstName ? `Welcome, ${firstName}` : "Set up your workspace"}
-          </h1>
-          <p className="mt-2 max-w-[520px] text-sm leading-5 text-[#43474c]">
-            Let&apos;s customize your discovery experience to help you find
-            high-performance tools.
-          </p>
-        </header>
-
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="space-y-10 px-6 py-6 md:px-8"
-        >
-          <fieldset>
-            <legend className="mb-6 text-xs font-semibold uppercase tracking-[0.18em] text-[#43474c]">
-              What brings you here?
-            </legend>
-            <input type="hidden" {...register("roleIntent")} />
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-              {roleIntentOptions.map(({ value, label, icon: Icon }) => {
-                const active = roleIntent === value
-
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={active}
-                    className={cn(
-                      "flex min-h-[132px] cursor-pointer flex-col items-center justify-center rounded-lg border p-5 text-center transition-all hover:-translate-y-0.5 hover:border-[#c4c6cd] hover:shadow-[0_4px_12px_rgba(15,23,42,0.05)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051d5]/30 focus-visible:ring-offset-2",
-                      active
-                        ? "border-[#0051d5] bg-[#EFF6FF] text-[#0b1c30]"
-                        : "border-[#E2E8F0] bg-white text-[#0b1c30]",
-                    )}
-                    onClick={() =>
-                      setValue("roleIntent", value, { shouldValidate: true })
-                    }
-                  >
-                    <Icon className="mb-3 size-7 text-[#00162a]" aria-hidden />
-                    <span className="text-xs font-semibold uppercase tracking-[0.08em]">
-                      {label}
+      <form onSubmit={submit} aria-busy={isBusy} className="grid gap-6 text-sm">
+        <fieldset disabled={isBusy} className="min-w-0">
+          <legend className="mb-3 font-semibold">What brings you here?</legend>
+          <div className="grid gap-2.5">
+            {roleIntentOptions.map(
+              ({ value, label, description, icon: Icon }) => (
+                <label key={value} className="onboarding-option">
+                  <Icon aria-hidden />
+                  <span className="grid gap-0.5">
+                    <span className="font-semibold">{label}</span>
+                    <span className="text-[13px] leading-5 text-(--access-muted)">
+                      {description}
                     </span>
-                  </button>
-                )
-              })}
-            </div>
-            {errors.roleIntent ? (
-              <p className="mt-3 text-sm font-medium text-[#ba1a1a]">
-                {errors.roleIntent.message}
-              </p>
-            ) : null}
-          </fieldset>
-
-          <fieldset>
-            <legend className="mb-6 text-xs font-semibold uppercase tracking-[0.18em] text-[#43474c]">
-              How did you find us?
-            </legend>
-            <input type="hidden" {...register("heardFrom")} />
-            <div className="flex flex-wrap gap-2">
-              {heardFromOptions.map(({ value, label, icon: Icon }) => {
-                const active = heardFrom === value
-
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={active}
-                    className={cn(
-                      "inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051d5]/30 focus-visible:ring-offset-2",
-                      active
-                        ? "border-[#00162a] bg-[#00162a] text-white"
-                        : "border-[#E2E8F0] bg-white text-[#43474c] hover:bg-[#F8FAFC] hover:text-[#0b1c30]",
-                    )}
-                    onClick={() =>
-                      setValue("heardFrom", value, { shouldValidate: true })
-                    }
-                  >
-                    <Icon className="size-4" aria-hidden />
-                    {label}
-                  </button>
-                )
-              })}
-            </div>
-            {errors.heardFrom ? (
-              <p className="mt-3 text-sm font-medium text-[#ba1a1a]">
-                {errors.heardFrom.message}
-              </p>
-            ) : null}
-          </fieldset>
-
-          <footer className="pt-2">
-            <button
-              type="submit"
-              className="flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#00162a] px-6 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-white shadow-[0_10px_22px_rgba(0,22,42,0.12)] transition-all hover:bg-[#213145] active:scale-[0.98] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-55"
-              disabled={isBusy || !canSubmit}
+                  </span>
+                  <input
+                    type="radio"
+                    name="roleIntent"
+                    value={value}
+                    checked={intent === value}
+                    onChange={() => setIntent(value)}
+                    required
+                  />
+                </label>
+              ),
+            )}
+          </div>
+        </fieldset>
+        <div className="grid gap-2">
+          <label htmlFor="referral-source" className="font-semibold">
+            How did you hear about us?
+          </label>
+          <Select
+            name="heardFrom"
+            required
+            disabled={isBusy}
+            value={source}
+            onValueChange={setSource}
+          >
+            <SelectTrigger
+              id="referral-source"
+              className="w-full border-(--access-border) shadow-none data-[size=default]:h-11"
             >
-              {isBusy ? (
-                <>
-                  <IconLoader2 className="size-4 animate-spin" aria-hidden />
-                  Finalizing...
-                </>
-              ) : (
-                "Finish setup"
-              )}
-            </button>
-          </footer>
-        </form>
-      </section>
-    </main>
+              <SelectValue placeholder="Select a source" />
+            </SelectTrigger>
+            <SelectContent
+              position="popper"
+              avoidCollisions
+              collisionPadding={12}
+              className="max-h-[min(19rem,var(--radix-select-content-available-height,19rem))]"
+            >
+              {sources.map(({ value, label, Icon }) => (
+                <SelectItem
+                  key={value}
+                  value={value}
+                  textValue={label}
+                  className="min-h-10"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon aria-hidden className="size-4 text-[#245c4c]" />
+                    {label}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {error && (
+          <p role="alert" className="access-message">
+            {error}
+          </p>
+        )}
+        <Button
+          type="submit"
+          className="access-primary"
+          disabled={!intent || !source || isBusy}
+        >
+          {isBusy ? (
+            <>
+              <LoaderCircle className="size-4 animate-spin" aria-hidden />
+              Saving…
+            </>
+          ) : (
+            "Finish setup"
+          )}
+        </Button>
+      </form>
+    </AuthViewShell>
   )
 }

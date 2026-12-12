@@ -5,16 +5,13 @@ import { redirect } from "next/navigation"
 import { auth } from "@clerk/nextjs/server"
 
 import Providers from "@/components/layout/providers"
-import { syncUserFromClerk } from "@/lib/server/syncUserFromClerk"
+import { requireSyncedMember } from "@/lib/server/syncUserFromClerk"
 import {
-  HOME_PATH,
   MEMBER_BASE_PATH,
   MEMBER_ONBOARDING_PATH,
   MEMBER_OVERVIEW_PATH,
 } from "@/lib/routes"
-import { requireActiveUserOrRedirect } from "@/lib/server/userStatus"
-import { getClerkUserByIdCached } from "@/lib/server/clerkUsers"
-import "../../member/member.css"
+import "../../../(auth)/auth.css"
 
 function resolvePostOnboardingDestination(nextUrl: string) {
   if (!nextUrl) {
@@ -60,17 +57,7 @@ async function MemberOnboardingGate({ children }: { children: ReactNode }) {
   await connection()
 
   const { userId } = await auth.protect()
-  const signInPath = process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ?? HOME_PATH
-
-  try {
-    const clerkUser = await getClerkUserByIdCached(userId)
-    await syncUserFromClerk(clerkUser)
-  } catch (error) {
-    console.error("Failed to prepare onboarding user context", error)
-    redirect(signInPath)
-  }
-
-  const activeUser = await requireActiveUserOrRedirect(userId)
+  const activeUser = await requireSyncedMember(userId)
 
   if (activeUser.onboardedAt) {
     const headerList = await headers()

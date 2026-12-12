@@ -84,7 +84,9 @@ export default async function RootLayout({
           )}
         </Suspense>
         <LazyToaster position="top-right" />
-        <SiteSearchWidgets />
+        <Suspense fallback={null}>
+          <SiteSearchWidgets />
+        </Suspense>
         {children}
         {gaId && <DeferredGoogleAnalytics gaId={gaId} />}
       </body>

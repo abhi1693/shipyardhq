@@ -9,11 +9,9 @@ import { auth } from "@clerk/nextjs/server"
 import PageContainer from "@/components/layout/page-container"
 import { canOpenDodoBillingPortalByEmail } from "@/lib/dodoCustomerPortal"
 import MemberFooter from "@/components/layout/footers/member-footer"
-import { requireActiveUserOrRedirect } from "@/lib/server/userStatus"
 import { IS_PROD } from "@/lib/constants"
-import { syncUserFromClerk } from "@/lib/server/syncUserFromClerk"
+import { requireSyncedMember } from "@/lib/server/syncUserFromClerk"
 import { buildSectionMetadata } from "@/lib/metadata"
-import { getClerkUserByIdCached } from "@/lib/server/clerkUsers"
 import {
   HOME_PATH,
   MEMBER_ONBOARDING_PATH,
@@ -63,17 +61,7 @@ async function MemberGate({ children }: { children: React.ReactNode }) {
   await connection()
 
   const { userId } = await auth.protect()
-  const signInPath = process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ?? HOME_PATH
-
-  try {
-    const clerkUser = await getClerkUserByIdCached(userId)
-    await syncUserFromClerk(clerkUser)
-  } catch (error) {
-    console.error("Failed to load active member context", error)
-    redirect(signInPath)
-  }
-
-  const activeUser = await requireActiveUserOrRedirect(userId)
+  const activeUser = await requireSyncedMember(userId)
 
   if (!activeUser.onboardedAt) {
     const headerList = await headers()

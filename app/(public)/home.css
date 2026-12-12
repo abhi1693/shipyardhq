@@ -155,53 +155,42 @@
   color: var(--edition-muted);
 }
 .edition-listing-form {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  max-width: 640px;
-  min-height: 54px;
-  margin: 25px auto 0;
-  padding: 5px 5px 5px 16px;
-  background: white;
-  border: 1px solid #aac4ba;
-  box-shadow:
-    0 0 0 4px #f0f5f1,
-    0 3px 9px #2643380d;
-  border-radius: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  max-width: 28rem;
+  margin: 24px auto 0;
 }
-.edition-listing-form:focus-within {
-  border-color: var(--edition-green);
-  box-shadow: 0 0 0 3px #d9ebe3;
-}
-.edition-listing-form svg {
-  color: #657c72;
-  flex: none;
-}
-.edition-listing-form input:focus-visible {
-  outline: none;
+.edition-listing-form input,
+.edition-listing-form button {
+  height: 44px;
+  border-radius: 8px;
 }
 .edition-listing-form input {
   min-width: 0;
-  flex: 1;
+  padding-inline: 13px;
+  border: 1px solid #abbcb6;
+  background: white;
+  color: var(--edition-ink);
   font-size: 16px;
-  padding: 8px 0;
+  box-shadow: none;
 }
 .edition-listing-form input::placeholder {
-  color: #60726e;
+  color: var(--edition-muted);
 }
 .edition-listing-form button {
-  flex: none;
-  min-height: 44px;
-  border-radius: 9px;
-  padding: 0 19px;
-  background: #205c4f;
+  padding-inline: 16px;
+  background: var(--edition-green);
   color: white;
-  font-size: 14px;
   font-weight: 650;
-  cursor: pointer;
 }
 .edition-listing-form button:hover {
   background: #164a40;
+}
+.edition-listing-form :is(input, button):focus-visible {
+  outline: 2px solid var(--edition-green);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 .edition-maker a:first-child {
   background: var(--edition-green);
@@ -814,9 +803,7 @@
     margin-top: 12px;
   }
   .edition-listing-form {
-    gap: 8px;
     margin-top: 21px;
-    padding-left: 12px;
   }
   .edition-listing-form button {
     padding-inline: 13px;
@@ -835,9 +822,6 @@
   }
 }
 @media (max-width: 370px) {
-  .edition-listing-form svg {
-    display: none;
-  }
   .edition-listing-form button {
     padding-inline: 10px;
     font-size: 13px;

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation"
 import { connection } from "next/server"
 import { Suspense, type ComponentType } from "react"
 
-import Providers from "@/components/layout/providers"
+import { AuthSessionTaskPanel } from "@/components/organisms/AuthSessionTaskPanel"
 import {
   resolveRedirectUrl,
   type AuthRedirectSearchParams,
@@ -23,15 +23,13 @@ async function SignedOutContent({ searchParams, panel: Panel }: Props) {
   const [params, headerList, session] = await Promise.all([
     searchParams,
     headers(),
-    auth(),
+    auth({ treatPendingAsSignedOut: false }),
   ])
   const redirectUrl = resolveRedirectUrl(params, headerList.get("host"))
+  if (session.sessionStatus === "pending")
+    return <AuthSessionTaskPanel redirectUrl={redirectUrl} />
   if (session.userId) redirect(redirectUrl ?? MEMBER_BASE_PATH)
-  return (
-    <Providers>
-      <Panel redirectUrl={redirectUrl} />
-    </Providers>
-  )
+  return <Panel redirectUrl={redirectUrl} />
 }
 
 export function SignedOutPage(props: Props) {

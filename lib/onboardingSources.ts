@@ -1,0 +1,18 @@
+export const HEARD_FROM_LABELS = {
+  twitter: "X (Twitter)",
+  reddit: "Reddit",
+  producthunt: "Product Hunt",
+  hackernews: "Hacker News",
+  google: "Google",
+  chatgpt: "ChatGPT",
+  claude: "Claude",
+  gemini: "Gemini",
+  perplexity: "Perplexity",
+  copilot: "Microsoft Copilot",
+  "other-ai": "Another AI assistant",
+  discord: "Discord",
+  friend: "Friend or colleague",
+  linkedin: "LinkedIn",
+  facebook: "Facebook",
+  other: "Other",
+} as const

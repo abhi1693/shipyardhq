@@ -1,0 +1,161 @@
+"use client"
+
+import { useClerk, useReverification, useSession } from "@clerk/nextjs"
+import { useState } from "react"
+import AuthViewShell from "@/components/layout/AuthViewShell"
+import { AuthPasswordField } from "@/components/molecules/AuthPasswordField"
+import { AccountVerificationDialog } from "@/components/organisms/AccountVerificationDialog"
+import { Button } from "@/components/atoms/button"
+import { Input } from "@/components/atoms/input"
+import { useAccountVerification } from "@/hooks/useAccountVerification"
+import { getErrorMessage } from "@/lib/auth/form-error"
+import { authNavigation } from "@/lib/auth/navigation"
+import { MEMBER_BASE_PATH } from "@/lib/routes"
+
+export function AuthSessionTaskPanel({
+  redirectUrl,
+}: {
+  redirectUrl?: string
+}) {
+  const clerk = useClerk()
+  const { session, isLoaded } = useSession()
+  const verification = useAccountVerification()
+  const [secret, setSecret] = useState("")
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
+  const changePassword = useReverification(
+    (password: string) =>
+      session?.user.updatePassword({ newPassword: password }),
+    verification.options,
+  )
+  const enroll = useReverification(
+    () => session?.user.createTOTP(),
+    verification.options,
+  )
+  const task = session?.currentTask?.key
+  async function finish() {
+    await clerk.setActive({
+      session,
+      navigate: authNavigation(redirectUrl ?? MEMBER_BASE_PATH),
+    })
+  }
+  return (
+    <AuthViewShell
+      mode="login"
+      title={
+        task === "reset-password" ? "Set a new password" : "Verify your account"
+      }
+      description={
+        task === "reset-password"
+          ? "Choose a new password to finish signing in."
+          : "Complete the required security step to continue."
+      }
+    >
+      <form
+        className="access-form"
+        onSubmit={async (event) => {
+          event.preventDefault()
+          if (!session || busy) return
+          const data = new FormData(event.currentTarget)
+          setBusy(true)
+          setError("")
+          try {
+            if (task === "reset-password") {
+              await changePassword(String(data.get("password")))
+              await finish()
+            } else if (task === "setup-mfa") {
+              if (!secret) {
+                const enrollment = await enroll()
+                if (!enrollment?.secret)
+                  throw new Error(
+                    "Authenticator setup couldn’t start. Try again.",
+                  )
+                setSecret(enrollment.secret)
+              } else {
+                await session.user.verifyTOTP({
+                  code: String(data.get("code")).trim(),
+                })
+                setSecret("")
+                await finish()
+              }
+            }
+          } catch (cause) {
+            setError(
+              getErrorMessage(
+                cause,
+                "Unable to verify your account. Please try again.",
+              ),
+            )
+          } finally {
+            setBusy(false)
+          }
+        }}
+      >
+        {!isLoaded && <p role="status">Loading your account…</p>}
+        {task === "reset-password" && (
+          <AuthPasswordField newPassword label="New password" />
+        )}
+        {task === "setup-mfa" &&
+          (secret ? (
+            <>
+              <p className="access-message">
+                Enter this setup key in your authenticator app.
+              </p>
+              <code className="break-all select-all">{secret}</code>
+              <label className="access-label">
+                Authenticator code
+                <Input
+                  name="code"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  className="access-field"
+                  required
+                />
+              </label>
+            </>
+          ) : (
+            <p className="access-message">
+              Connect an authenticator app to generate a code for future
+              sign-ins.
+            </p>
+          ))}
+        {error && (
+          <p role="alert" className="access-message">
+            {error}
+          </p>
+        )}
+        {task === "reset-password" || task === "setup-mfa" ? (
+          <Button disabled={busy} className="access-primary" type="submit">
+            {busy
+              ? "Please wait…"
+              : task === "reset-password"
+                ? "Save new password"
+                : secret
+                  ? "Verify code"
+                  : "Set up authenticator"}
+          </Button>
+        ) : (
+          isLoaded && (
+            <p role="status">
+              Return to sign in to continue with your account.
+            </p>
+          )
+        )}
+        <button
+          type="button"
+          className="access-action"
+          disabled={busy || !isLoaded}
+          onClick={() => void clerk.signOut({ redirectUrl: "/login" })}
+        >
+          Return to sign in
+        </button>
+      </form>
+      {verification.request && (
+        <AccountVerificationDialog
+          request={verification.request}
+          onClose={verification.close}
+        />
+      )}
+    </AuthViewShell>
+  )
+}

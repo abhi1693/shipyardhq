@@ -36,6 +36,7 @@ describe("proxy routing", () => {
     expect(shouldRunClerkMiddleware("/member/products")).toBe(true)
     expect(shouldRunClerkMiddleware("/login")).toBe(true)
     expect(shouldRunClerkMiddleware("/register")).toBe(true)
+    expect(shouldRunClerkMiddleware("/verify-link")).toBe(true)
     expect(shouldRunClerkMiddleware("/auth/suspended")).toBe(true)
     expect(shouldRunClerkMiddleware("/api/products/savefbs/upvote")).toBe(true)
   })
