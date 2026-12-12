@@ -30,6 +30,7 @@ jobs:
       id-token: write
       attestations: write
     with:
+      enable-cache: true
       manifest: .github/images.json
       version-file: release.json
       publish: false
