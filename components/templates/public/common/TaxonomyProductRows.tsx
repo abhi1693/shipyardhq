@@ -1,6 +1,6 @@
 import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import { Fragment, type ReactNode } from "react"
-import { ArrowUp, ImageIcon, Sparkles, TrendingUp } from "lucide-react"
+import { ImageIcon, Sparkles } from "lucide-react"
 
 import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
@@ -140,10 +140,6 @@ function ProductLogo({ product }: { product: HomepageFeedItem }) {
 }
 
 export function TaxonomyProductRow({ product }: { product: HomepageFeedItem }) {
-  const momentum = product.scoreCount
-    ? Math.max(1, Math.round(product.scoreCount / 10))
-    : null
-
   return (
     <article className="group flex items-center gap-4 rounded-lg border border-[#e2e8f0] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-lg">
       <ProductPlacementLink
@@ -173,21 +169,9 @@ export function TaxonomyProductRow({ product }: { product: HomepageFeedItem }) {
               <Sparkles className="h-3 w-3" aria-hidden />
               New launch
             </span>
-          ) : momentum ? (
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#166534]">
-              <TrendingUp className="h-3 w-3" aria-hidden />+{momentum}%
-              momentum
-            </span>
           ) : null}
         </div>
       </div>
-      <ProductPlacementLink
-        product={product}
-        className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#eff6ff] text-[#0051d5] transition hover:bg-[#0051d5] hover:text-white active:scale-95"
-        aria-label={`View ${product.name}`}
-      >
-        <ArrowUp className="h-5 w-5" aria-hidden />
-      </ProductPlacementLink>
     </article>
   )
 }

@@ -3,9 +3,23 @@
 import dynamic from "next/dynamic"
 import type { ComponentType } from "react"
 
-import type { FreeToolSlug } from "@/lib/tools/types"
+import {
+  IMAGE_TOOL_SLUGS,
+  SOURCE_TOOL_SLUGS,
+  type FreeToolSlug,
+} from "@/lib/tools/types"
 
 const TOOL_WORKSPACES = {
+  "launch-url-qr-code": dynamic(() =>
+    import("@/components/organisms/tools/LaunchQrTool").then(
+      (m) => m.LaunchQrTool,
+    ),
+  ),
+  "color-contrast-checker": dynamic(() =>
+    import("@/components/organisms/tools/ContrastTool").then(
+      (m) => m.ContrastTool,
+    ),
+  ),
   "serp-preview-meta-tag-generator": dynamic(() =>
     import("@/components/organisms/tools/SerpPreviewTool").then(
       (module) => module.SerpPreviewTool,
@@ -121,9 +135,29 @@ const TOOL_WORKSPACES = {
       (module) => module.SeoAuditChecklistTool,
     ),
   ),
-} satisfies Record<FreeToolSlug, ComponentType>
+} satisfies Record<Exclude<FreeToolSlug, SourceSlug | ImageSlug>, ComponentType>
+type SourceSlug = (typeof SOURCE_TOOL_SLUGS)[number]
+type ImageSlug = (typeof IMAGE_TOOL_SLUGS)[number]
+function isSource(slug: FreeToolSlug): slug is SourceSlug {
+  return SOURCE_TOOL_SLUGS.some((item) => item === slug)
+}
+function isImage(slug: FreeToolSlug): slug is ImageSlug {
+  return IMAGE_TOOL_SLUGS.some((item) => item === slug)
+}
+const SourceWorkspace = dynamic(() =>
+  import("@/components/organisms/tools/LocalSourceTool").then(
+    (m) => m.LocalSourceTool,
+  ),
+)
+const ImageWorkspace = dynamic(() =>
+  import("@/components/organisms/tools/LaunchImageTool").then(
+    (m) => m.LaunchImageTool,
+  ),
+)
 
 export function ToolWorkspace({ slug }: { slug: FreeToolSlug }) {
+  if (isSource(slug)) return <SourceWorkspace key={slug} slug={slug} />
+  if (isImage(slug)) return <ImageWorkspace key={slug} slug={slug} />
   const Workspace = TOOL_WORKSPACES[slug]
   return <Workspace />
 }

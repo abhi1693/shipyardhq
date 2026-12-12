@@ -1,4 +1,3 @@
-import { Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { JsonLdScript } from "next-seo"
@@ -16,6 +15,9 @@ import { FREE_SEO_TOOLS, getFreeTool } from "@/lib/tools/catalog"
 type ToolPageProps = {
   params: Promise<{ slug: string }>
 }
+
+// Each slug has a complete prerendered document. Keep it visible on direct loads.
+export const instant = false
 
 export function generateStaticParams() {
   return FREE_SEO_TOOLS.map(({ slug }) => ({ slug }))
@@ -36,15 +38,7 @@ export async function generateMetadata({
   })
 }
 
-export default function ToolPage(props: ToolPageProps) {
-  return (
-    <Suspense fallback={null}>
-      <ToolContent {...props} />
-    </Suspense>
-  )
-}
-
-async function ToolContent({ params }: ToolPageProps) {
+export default async function ToolPage({ params }: ToolPageProps) {
   const { slug } = await params
   const tool = getFreeTool(slug)
   if (!tool) notFound()

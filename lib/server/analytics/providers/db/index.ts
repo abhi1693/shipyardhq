@@ -201,27 +201,57 @@ async function getSiteAnalyticsSnapshotFromDb(args?: {
     return null
   }
 
+  return readSiteSnapshot(bounds, args?.topProductLimit ?? 6)
+}
+
+export function getPublicSiteSnapshot(
+  dates: string[],
+  productLimit: number,
+): Promise<SiteAnalyticsSnapshot> {
+  if (!dates.length) return Promise.resolve(emptySiteAnalyticsSnapshot())
+  const bounds = resolveRangeBounds({
+    startDate: dates[0],
+    endDate: dates[dates.length - 1],
+  })!
+  return readSiteSnapshot(
+    bounds,
+    productLimit,
+    dates.map((day) => new Date(day)),
+  )
+}
+
+async function readSiteSnapshot(
+  bounds: RangeBounds,
+  requestedProductLimit: number,
+  coveredDates?: Date[],
+) {
+  const dateFilter =
+    coveredDates && coveredDates.length < bounds.days
+      ? { in: coveredDates }
+      : { gte: bounds.start, lte: bounds.end }
   const dailyRows = await prisma.siteTrafficDaily.findMany({
     where: {
       source: "cloudflare",
-      date: { gte: bounds.start, lte: bounds.end },
+      date: dateFilter,
     },
     orderBy: { date: "asc" },
   })
 
   const dailyByDate = new Map<
     string,
-    { pageViews: number; uniqueVisitors: number }
+    { pageViews: number; uniqueVisitors: number; sessions: number }
   >()
   for (const row of dailyRows) {
     const key = dateKey(row.date)
     const current = dailyByDate.get(key) ?? {
       pageViews: 0,
       uniqueVisitors: 0,
+      sessions: 0,
     }
     dailyByDate.set(key, {
       pageViews: current.pageViews + row.pageViews,
       uniqueVisitors: current.uniqueVisitors + row.uniqueVisitors,
+      sessions: current.sessions + row.sessions,
     })
   }
 
@@ -255,11 +285,13 @@ async function getSiteAnalyticsSnapshotFromDb(args?: {
     const date = addUtcDays(bounds.start, i)
     const key = dateKey(date)
     const row = dailyByDate.get(key)
+    if (coveredDates && !row) continue
     timeseries.push({
       date: date.toISOString(),
       label: format(date, "MMM d"),
       pageViews: row?.pageViews ?? 0,
       uniqueVisitors: row?.uniqueVisitors ?? 0,
+      sessions: row?.sessions ?? 0,
     })
   }
 
@@ -277,7 +309,7 @@ async function getSiteAnalyticsSnapshotFromDb(args?: {
       by: ["browser"],
       where: {
         source: "cloudflare",
-        date: { gte: bounds.start, lte: bounds.end },
+        date: dateFilter,
       },
       _sum: { visitors: true },
       orderBy: { _sum: { visitors: "desc" } },
@@ -287,7 +319,7 @@ async function getSiteAnalyticsSnapshotFromDb(args?: {
       by: ["operatingSystem"],
       where: {
         source: "cloudflare",
-        date: { gte: bounds.start, lte: bounds.end },
+        date: dateFilter,
       },
       _sum: { visitors: true },
       orderBy: { _sum: { visitors: "desc" } },
@@ -297,7 +329,7 @@ async function getSiteAnalyticsSnapshotFromDb(args?: {
       by: ["deviceCategory"],
       where: {
         source: "cloudflare",
-        date: { gte: bounds.start, lte: bounds.end },
+        date: dateFilter,
       },
       _sum: { visitors: true },
       orderBy: { _sum: { visitors: "desc" } },
@@ -307,7 +339,7 @@ async function getSiteAnalyticsSnapshotFromDb(args?: {
       by: ["country", "countryCode"],
       where: {
         source: "cloudflare",
-        date: { gte: bounds.start, lte: bounds.end },
+        date: dateFilter,
       },
       _sum: { visitors: true },
       orderBy: { _sum: { visitors: "desc" } },
@@ -328,7 +360,7 @@ async function getSiteAnalyticsSnapshotFromDb(args?: {
       by: ["segment", "category"],
       where: {
         source: "cloudflare",
-        date: { gte: bounds.start, lte: bounds.end },
+        date: dateFilter,
       },
       _sum: { requests: true },
       orderBy: { _sum: { requests: "desc" } },
@@ -336,7 +368,7 @@ async function getSiteAnalyticsSnapshotFromDb(args?: {
     prisma.siteAiCrawlerStatusDaily.findMany({
       where: {
         source: "cloudflare",
-        date: { gte: bounds.start, lte: bounds.end },
+        date: dateFilter,
       },
       select: {
         category: true,
@@ -349,7 +381,7 @@ async function getSiteAnalyticsSnapshotFromDb(args?: {
       by: ["endpoint"],
       where: {
         source: "cloudflare",
-        date: { gte: bounds.start, lte: bounds.end },
+        date: dateFilter,
       },
       _sum: { requests: true },
       orderBy: { _sum: { requests: "desc" } },
@@ -362,7 +394,7 @@ async function getSiteAnalyticsSnapshotFromDb(args?: {
       ? await prisma.siteAiCrawlerEndpointDaily.findMany({
           where: {
             source: "cloudflare",
-            date: { gte: bounds.start, lte: bounds.end },
+            date: dateFilter,
             endpoint: {
               in: aiCrawlerEndpointRows.map((row) => row.endpoint),
             },
@@ -416,7 +448,11 @@ async function getSiteAnalyticsSnapshotFromDb(args?: {
     }
   })
 
-  const hourlyActivity = buildHourlyActivity(hourlyRows)
+  const hourlyActivity = buildHourlyActivity(
+    coveredDates
+      ? hourlyRows.filter((row) => dailyByDate.has(dateKey(row.timestamp)))
+      : hourlyRows,
+  )
 
   let browserRequests = 0
   let verifiedAutomatedRequests = 0
@@ -488,12 +524,12 @@ async function getSiteAnalyticsSnapshotFromDb(args?: {
     ],
   })
 
-  const topProductLimit = Math.max(1, args?.topProductLimit ?? 6)
+  const topProductLimit = Math.max(1, requestedProductLimit)
   const topProductCandidates = await prisma.productTrafficDaily.groupBy({
     by: ["productId"],
     where: {
       source: "cloudflare",
-      date: { gte: bounds.start, lte: bounds.end },
+      date: dateFilter,
     },
     _sum: { pageViews: true },
     orderBy: { _sum: { pageViews: "desc" } },
@@ -520,7 +556,7 @@ async function getSiteAnalyticsSnapshotFromDb(args?: {
         where: {
           productId: { in: candidateIds },
           source: "cloudflare",
-          date: { gte: bounds.start, lte: bounds.end },
+          date: dateFilter,
         },
       }),
       prisma.product.findMany({

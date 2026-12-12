@@ -16,22 +16,15 @@ import {
   categoryPricingPath,
   categoryProductTypePath,
   editorPickCategoryPath,
-  usecaseCategoryPath,
-  usecasePlatformPath,
-  usecasePricingPath,
   verifiedCategoryPath,
 } from "@/lib/routes"
 
 type DirectoryRow = { owner: string } & (
-  | { kind: "category-platform" | "usecase-platform"; facet: Platform }
-  | { kind: "category-pricing" | "usecase-pricing"; facet: PricingModel }
+  | { kind: "category-platform"; facet: Platform }
+  | { kind: "category-pricing"; facet: PricingModel }
   | { kind: "category-type"; facet: ProductType }
   | {
-      kind:
-        | "alternative-category"
-        | "usecase-category"
-        | "verified"
-        | "editor-picks"
+      kind: "alternative-category" | "verified" | "editor-picks"
       facet: string
     }
 )
@@ -58,15 +51,6 @@ const directories = Prisma.sql`
     SELECT 'category-' || f.kind AS kind, c.slug AS owner, f.facet
     FROM category_facets f JOIN "Category" c ON c.id = f."categoryId"
     UNION ALL
-    SELECT DISTINCT 'usecase-' || f.kind, u.slug, f.facet
-    FROM category_facets f JOIN "UseCaseCategory" uc USING ("categoryId")
-    JOIN "UseCase" u ON u.id = uc."useCaseId" WHERE f.kind IN ('platform', 'pricing')
-    UNION ALL
-    SELECT 'usecase-category', u.slug, c.slug
-    FROM "UseCaseCategory" uc JOIN "UseCase" u ON u.id = uc."useCaseId"
-    JOIN "Category" c ON c.id = uc."categoryId"
-    WHERE EXISTS (SELECT 1 FROM "ProductCategory" pc JOIN published p ON p.id = pc."productId" WHERE pc."categoryId" = c.id)
-    UNION ALL
     SELECT DISTINCT 'alternative-category', a.slug, c.slug FROM memberships m
     JOIN "_ProductAlternativeProducts" pa ON pa."B" = m."productId"
     JOIN "AlternativeProduct" a ON a.id = pa."A" JOIN "Category" c ON c.id = m."categoryId"
@@ -83,7 +67,6 @@ const directories = Prisma.sql`
 const cacheTags = [
   TAGS.products,
   TAGS.categories,
-  TAGS.useCases,
   TAGS.alternativeProducts,
   TAGS.badges,
 ]
@@ -107,24 +90,14 @@ export async function getDirectorySitemapPaths(offset: number, limit: number) {
   const paths: string[] = []
   for (const row of rows) {
     switch (row.kind) {
-      case "category-platform":
-      case "usecase-platform": {
+      case "category-platform": {
         const platform = getPlatformMetaByValue(row.facet)
-        const path =
-          row.kind === "category-platform"
-            ? categoryPlatformPath
-            : usecasePlatformPath
-        if (platform) paths.push(path(row.owner, platform.slug))
+        if (platform) paths.push(categoryPlatformPath(row.owner, platform.slug))
         break
       }
-      case "category-pricing":
-      case "usecase-pricing": {
+      case "category-pricing": {
         const pricing = pricingModelSlugFromValue(row.facet)
-        const path =
-          row.kind === "category-pricing"
-            ? categoryPricingPath
-            : usecasePricingPath
-        if (pricing) paths.push(path(row.owner, pricing))
+        if (pricing) paths.push(categoryPricingPath(row.owner, pricing))
         break
       }
       case "category-type": {
@@ -132,9 +105,6 @@ export async function getDirectorySitemapPaths(offset: number, limit: number) {
         if (type) paths.push(categoryProductTypePath(row.owner, type))
         break
       }
-      case "usecase-category":
-        paths.push(usecaseCategoryPath(row.owner, row.facet))
-        break
       case "alternative-category":
         paths.push(alternativeCategoryPath(row.owner, row.facet))
         break

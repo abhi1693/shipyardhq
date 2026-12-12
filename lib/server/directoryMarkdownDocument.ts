@@ -36,14 +36,6 @@ const cleanText = (value?: string | null) =>
 const markdownList = (items: string[]) =>
   items.map((item) => `- ${item}`).join("\n")
 
-const productUpvotes = (product: DirectoryMarkdownProduct) => {
-  if (typeof product.upvoteCount === "number") return product.upvoteCount
-  if (typeof product.analytics?.upvotes === "number") {
-    return product.analytics.upvotes
-  }
-  return null
-}
-
 const productCategories = (product: DirectoryMarkdownProduct) => {
   const primary =
     typeof product.category === "string"
@@ -59,12 +51,10 @@ const productCategories = (product: DirectoryMarkdownProduct) => {
 }
 
 function productLine(product: DirectoryMarkdownProduct) {
-  const upvotes = productUpvotes(product)
   const categories = productCategories(product)
   const details = [
     cleanText(product.tagline),
     categories.length ? `Categories: ${categories.join(", ")}` : null,
-    upvotes !== null ? `Upvotes: ${upvotes}` : null,
     product.isVerified ? "Verified" : null,
     product.isSponsored || product.sponsored ? "Promoted" : null,
   ].filter((item): item is string => Boolean(item))
@@ -92,7 +82,7 @@ export function buildDirectoryMarkdownDocument({
       ...facts.filter(Boolean),
     ])}`,
     "## What This Page Lists\n\nThis markdown alternate summarizes the public Shipyard directory page without navigation, cards, filters, or browser-only interface chrome. Use it for concise retrieval of the page topic, filters, product count, and representative product listings.",
-    "## Freshness and Ranking\n\nShipyard directory pages revalidate frequently. Default ordering favors recent eligible launches, while trending and vote-based views use public Shipyard discovery signals. Promoted placements and verification status may appear as additional product context.",
+    "## Freshness and Ranking\n\nShipyard directory pages revalidate frequently. Default ordering favors recent eligible launches, while trending views reflect product activity. Promoted placements and verification status may appear as additional product context.",
   ]
 
   if (topProducts.length) {

@@ -4,14 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
 import { getUserProductsPage } from "@/actions/public/users/server-actions"
-import { UserProductGrid } from "./UserProductFeed"
+import { UserProductList } from "./UserProductFeed"
 
 interface UserFeedClientProps {
   userId: string
   initialItems: HomepageFeedItem[]
   initialPage: number
   pageSize: number
-  referenceDateIso: string
   initialHasMore: boolean
 }
 
@@ -107,7 +106,7 @@ export function UserFeedClient({
 
   return (
     <div className="space-y-4">
-      {items.length ? <UserProductGrid items={items} /> : null}
+      {items.length ? <UserProductList items={items} /> : null}
 
       {hasMore ? (
         <div

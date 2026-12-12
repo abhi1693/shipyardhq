@@ -1,11 +1,9 @@
-import { Suspense } from "react"
 import { JsonLdScript } from "next-seo"
 
 import {
   LeaderboardGuidePageContent,
   LEADERBOARD_FAQ,
 } from "@/components/templates/public/leaderboard/about/page-content"
-import { LeaderboardGuideSkeleton } from "@/components/templates/public/leaderboard/about/skeleton"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { buildFaqStructuredData } from "@/lib/seo/faq"
 import { buildPageMetadata } from "@/lib/metadata"
@@ -16,11 +14,11 @@ import {
 } from "@/lib/routes"
 import { BRAND_NAME } from "@/lib/brand"
 
-const PAGE_TITLE = `Leaderboard Playbook | ${BRAND_NAME}`
+const PAGE_TITLE = `How rankings work | ${BRAND_NAME}`
 
 export const metadata = buildPageMetadata({
   title: PAGE_TITLE,
-  description: `Understand ${BRAND_NAME} leaderboard scoring, ranking cadence, performance signals, and visibility boosts for product launches.`,
+  description: `Understand ${BRAND_NAME} daily, weekly, and monthly product rankings.`,
   canonical: LEADERBOARD_GUIDE_PATH,
 })
 
@@ -50,9 +48,7 @@ export default function LeaderboardGuidePage() {
           scriptKey="leaderboard-guide-faq-jsonld"
         />
       ) : null}
-      <Suspense fallback={<LeaderboardGuideSkeleton />}>
-        <LeaderboardGuidePageContent />
-      </Suspense>
+      <LeaderboardGuidePageContent />
     </>
   )
 }

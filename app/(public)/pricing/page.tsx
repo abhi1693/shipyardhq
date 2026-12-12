@@ -1,13 +1,10 @@
 import Link from "next/link"
-import { Suspense } from "react"
 import { JsonLdScript } from "next-seo"
-import { BarChart3, Megaphone, Pin, Sparkles } from "lucide-react"
+import { LayoutGrid, PanelsTopLeft, Tags, Layers } from "lucide-react"
 
-import {
-  PRICING_FAQS,
-  PricingPlansList,
-  PricingPlansSkeleton,
-} from "@/components/templates/public/pricing/page-content"
+import { PRICING_FAQS } from "@/components/templates/public/pricing/page-content"
+import { PricingTable } from "@/components/organisms/PricingTable"
+import { Button } from "@/components/atoms/button"
 import { getPublicPlans } from "@/actions/public/plans/actions"
 import {
   Accordion,
@@ -15,49 +12,37 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/atoms/accordion"
-import { Button } from "@/components/atoms/button"
-import { Image } from "@/components/atoms/image"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
-import { PublicBuilderCountMessage } from "@/components/templates/public/common/PublicBuilderCountMessage"
-import {
-  FreeLaunchDeliverable,
-  PricingFinalCta,
-  PricingMobileStickyCta,
-} from "@/components/organisms/PricingConversionJourney"
 import { buildFaqStructuredData } from "@/lib/seo/faq"
 import { buildPageMetadata } from "@/lib/metadata"
-import { HOME_PATH, MEMBER_PRODUCTS_ADD_PATH, PRICING_PATH } from "@/lib/routes"
+import {
+  HOME_PATH,
+  MEMBER_PRODUCTS_ADD_PATH,
+  MEMBER_PRODUCTS_PATH,
+  PRICING_PATH,
+} from "@/lib/routes"
+import {
+  CATEGORY_SPONSOR_PLAN_SLUG,
+  TAG_SPONSOR_PLAN_SLUG,
+  isStandalonePlacementPlan,
+} from "@/lib/constants"
+import {
+  getCategorySponsorOffer,
+  getTagSponsorOffer,
+  getFeaturedPartnerOffers,
+  getWeeklySponsorOffer,
+  getDiscountedPriceCents,
+  selectPricingOfferPlans,
+} from "@/lib/pricing/offer"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 import { BRAND_NAME } from "@/lib/brand"
 
 const PAGE_TITLE = "Pricing"
-const PRICING_DASHBOARD_IMAGE_URL =
-  "https://media.shipyardhq.dev/global/pricing/dashboard-preview.webp"
-const PRICING_DASHBOARD_IMAGE_SIZES =
-  "(min-width: 1024px) 560px, calc(100vw - 32px)"
 export const metadata = buildPageMetadata({
   title: PAGE_TITLE,
   description: `Transparent pricing to list, launch, promote, and measure your product on ${BRAND_NAME}.`,
   canonical: PRICING_PATH,
 })
-
-const PLACEMENT_POINTS = [
-  {
-    icon: Megaphone,
-    title: "Partner Spotlights",
-    body: "Spotlight placements keep your product visible while builders browse active categories.",
-  },
-  {
-    icon: Pin,
-    title: "Priority Placements",
-    body: "Stay near the top of launch feeds during the window that matters most.",
-  },
-  {
-    icon: BarChart3,
-    title: "AI traffic intelligence",
-    body: "See AI crawler attention alongside device, browser, operating-system, and location insights.",
-  },
-] as const
 
 type PricingSchemaPlan = Awaited<ReturnType<typeof getPublicPlans>>[number]
 
@@ -65,7 +50,7 @@ function buildPricingStructuredData(plans: PricingSchemaPlan[]) {
   const siteUrl = resolveSiteUrl()
   const pricingUrl = `${siteUrl}${PRICING_PATH}`
   const startUrl = `${siteUrl}${MEMBER_PRODUCTS_ADD_PATH}`
-  const normalizedPlans = plans.length
+  const normalizedPlans: PricingSchemaPlan[] = plans.length
     ? plans
     : [
         {
@@ -90,17 +75,8 @@ function buildPricingStructuredData(plans: PricingSchemaPlan[]) {
       ]
 
   const offerNodes = normalizedPlans.map((plan, index) => {
-    const discount =
-      typeof plan.discount === "number" && plan.discount > 0
-        ? Math.min(plan.discount, 100)
-        : 0
-    const discountedCents = Math.max(
-      0,
-      Math.round((plan.price ?? 0) * (1 - discount / 100)),
-    )
-    const planUrl = plan.slug
-      ? `${pricingUrl}#${plan.slug}`
-      : `${pricingUrl}#plans`
+    const discountedCents = getDiscountedPriceCents(plan)
+    const planUrl = `${pricingUrl}#${isStandalonePlacementPlan(plan.slug) ? plan.slug : "plans"}`
 
     return {
       "@type": "Offer",
@@ -112,7 +88,10 @@ function buildPricingStructuredData(plans: PricingSchemaPlan[]) {
       url: planUrl,
       price: (discountedCents / 100).toFixed(2),
       priceCurrency: "USD",
-      availability: "https://schema.org/InStock",
+      availability:
+        plan.price > 0 && !plan.externalId
+          ? "https://schema.org/OutOfStock"
+          : "https://schema.org/InStock",
       itemOffered: { "@id": `${pricingUrl}#service` },
       seller: { "@id": `${siteUrl}#organization` },
       ...(plan.type === "recurring_price" && plan.paymentFrequencyInterval
@@ -187,7 +166,37 @@ function buildPricingStructuredData(plans: PricingSchemaPlan[]) {
 
 export default async function PricingPage() {
   const plans = await getPublicPlans()
-  const pricingStructuredData = buildPricingStructuredData(plans)
+  const {
+    plan: weeklyPlan,
+    price: weeklyPrice,
+    includedInPro,
+  } = getWeeklySponsorOffer(plans)
+  const featuredPartner = getFeaturedPartnerOffers(plans)
+  const directoryOffers = [
+    {
+      kind: "category",
+      Icon: Layers,
+      title: "Category sponsorship",
+      slug: CATEGORY_SPONSOR_PLAN_SLUG,
+      offer: getCategorySponsorOffer(plans),
+    },
+    {
+      kind: "tag",
+      Icon: Tags,
+      title: "Tag sponsorship",
+      slug: TAG_SPONSOR_PLAN_SLUG,
+      offer: getTagSponsorOffer(plans),
+    },
+  ]
+  const launchPlans = plans.filter(
+    (plan) => !isStandalonePlacementPlan(plan.slug),
+  )
+  const catalog = new Set([
+    ...selectPricingOfferPlans(launchPlans, "one_time_price"),
+    ...selectPricingOfferPlans(launchPlans, "recurring_price"),
+    ...plans.filter((plan) => isStandalonePlacementPlan(plan.slug)),
+  ])
+  const pricingStructuredData = buildPricingStructuredData([...catalog])
   const faqStructuredData = buildFaqStructuredData(
     PRICING_FAQS.map((faq) => ({ question: faq.question, answer: faq.answer })),
     { pageUrl: PRICING_PATH },
@@ -214,155 +223,188 @@ export default async function PricingPage() {
         <JsonLdScript data={faqStructuredData} scriptKey="pricing-faq-jsonld" />
       ) : null}
 
-      <main className="overflow-hidden bg-[#f8f9ff] text-[#0b1c30]">
-        <section className="relative mx-auto max-w-[1200px] px-4 pb-12 pt-12 text-center sm:px-6 sm:pb-16 sm:pt-20">
-          <div
-            className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-80 bg-[radial-gradient(ellipse_at_top,#dce9ff_0%,rgba(248,249,255,0)_68%)] opacity-80"
-            aria-hidden
-          />
-
-          <div className="relative z-10">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#0051d5]/10 bg-[#EFF6FF] px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-[#0051d5] sm:mb-6">
-              <Sparkles className="size-4" aria-hidden />
-              <PublicBuilderCountMessage />
-            </div>
-
-            <h1 className="mx-auto max-w-3xl text-3xl font-bold leading-10 text-black sm:text-5xl sm:leading-[1.1] md:text-[56px]">
-              Turn your launch into measurable discovery.
-            </h1>
-            <p className="mx-auto mt-4 max-w-2xl text-base leading-6 text-[#43474c] sm:text-lg sm:leading-7">
-              Publish free, earn product visits, track website clicks, and buy
-              extra reach only when the timing is right.
+      <div className="pricing-sales">
+        <header className="pricing-mast">
+          <div className="pricing-width">
+            <h1>Launch plans &amp; pricing</h1>
+            <p>
+              List your product for free. Add a launch boost or sponsor a spot
+              where people discover their next tool.
             </p>
-
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:flex sm:items-center sm:justify-center">
-              <Button
-                asChild
-                className="h-auto w-full rounded-lg border-0 bg-black px-3 py-3 text-base font-semibold text-white shadow-none hover:bg-black/90 sm:w-auto sm:px-8 sm:text-lg"
-              >
-                <Link href={MEMBER_PRODUCTS_ADD_PATH} prefetch={false}>
-                  Launch free
-                </Link>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                className="h-auto w-full rounded-lg border-[#E2E8F0] bg-white px-3 py-3 text-base font-semibold text-black shadow-none hover:bg-[#eff4ff] sm:w-auto sm:px-8 sm:text-lg"
-              >
-                <Link href="#plans">Compare plans</Link>
-              </Button>
-            </div>
-
-            <FreeLaunchDeliverable />
+            <nav aria-label="Pricing sections">
+              <a href="#plans">Launch plans</a>
+              <a href="#sponsorships">Sponsorships</a>
+              <a href="#faq">Billing questions</a>
+            </nav>
           </div>
-        </section>
-
-        <section
-          id="plans"
-          className="bg-[#eff4ff] px-4 py-20 sm:px-6 md:py-24"
-        >
-          <div className="mx-auto max-w-[1200px]">
-            <div className="mb-12 text-center md:mb-16">
-              <h2 className="text-3xl font-bold leading-10 text-black">
-                Launch placements
-              </h2>
-              <p className="mt-3 text-sm leading-5 text-[#43474c]">
-                Compare Free, Featured, and Pro together. Pay once by default,
-                or keep your placement running.
-              </p>
-            </div>
-
-            <Suspense
-              fallback={<PricingPlansSkeleton withSectionWrapper={false} />}
-            >
-              <PricingPlansList
+        </header>
+        <div className="pricing-width">
+          <section
+            id="plans"
+            aria-label="Launch plans"
+            className="pricing-section"
+          >
+            {launchPlans.length ? (
+              <PricingTable
+                plans={launchPlans}
                 disableSectionWrapper
                 showTypeToggle
                 cardVariant="placement"
               />
-            </Suspense>
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6 md:py-24">
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2">
-            <div>
-              <h2 className="text-3xl font-bold leading-10 text-black">
-                Where does the budget go?
-              </h2>
-              <p className="mt-4 max-w-xl text-base leading-6 text-[#43474c]">
-                We prioritize ROI for makers. Every placement is designed to put
-                your product in front of discovery-ready builders and
-                operator-fans.
-              </p>
-
-              <div className="mt-10 space-y-8">
-                {PLACEMENT_POINTS.map((point) => {
-                  const Icon = point.icon
-
-                  return (
-                    <div key={point.title} className="flex gap-4">
-                      <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-[#dce9ff] text-black">
-                        <Icon className="size-5" aria-hidden />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold leading-5 text-black">
-                          {point.title}
-                        </h3>
-                        <p className="mt-1 text-[11px] font-medium leading-[16px] text-[#43474c]">
-                          {point.body}
-                        </p>
-                      </div>
-                    </div>
-                  )
-                })}
+            ) : (
+              <>
+                <h2>Free listing</h2>
+                <p className="my-3">Create a public page for your product.</p>
+                <Button asChild>
+                  <Link href={MEMBER_PRODUCTS_ADD_PATH}>Submit for free</Link>
+                </Button>
+              </>
+            )}
+          </section>
+          <section id="sponsorships" className="pricing-section">
+            <header className="pricing-section-head">
+              <div>
+                <h2>Sponsorships</h2>
+                <p>Choose where your product appears on Shipyard.</p>
               </div>
-            </div>
-
-            <div className="relative overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl">
-              <Image
-                src={PRICING_DASHBOARD_IMAGE_URL}
-                alt="Product analytics dashboard preview with line charts and launch growth metrics."
-                width={900}
-                height={650}
-                sizes={PRICING_DASHBOARD_IMAGE_SIZES}
-                className="h-full min-h-[320px] w-full object-cover"
-              />
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-[#eff4ff] px-4 py-20 sm:px-6 md:py-24">
-          <div className="mx-auto max-w-2xl">
-            <div className="mb-12 text-center md:mb-16">
-              <h2 className="text-3xl font-bold leading-10 text-black">FAQ</h2>
-              <p className="mt-2 text-sm leading-5 text-[#43474c]">
-                Quick answers about plans, upgrades, and credits.
-              </p>
-            </div>
-
-            <Accordion type="multiple" className="space-y-4" id="faq">
-              {PRICING_FAQS.map((faq, index) => (
-                <AccordionItem
-                  key={faq.question}
-                  value={`pricing-faq-${index}`}
-                  className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white px-6"
+            </header>
+            <div className="sponsor-options">
+              <article
+                id="weekly-sponsor"
+                className="sponsor-option weekly-option"
+              >
+                <LayoutGrid aria-hidden className="sponsor-icon" />
+                <h3>Weekly sponsor</h3>
+                <p>
+                  One of four sponsor cards on the homepage and in Guides. The
+                  lead card also appears on Browse.
+                </p>
+                {weeklyPlan && (
+                  <div className="sponsor-rate">
+                    <strong>{weeklyPrice}</strong>{" "}
+                    {weeklyPlan.priceSuffix ||
+                      (weeklyPlan.type === "recurring_price"
+                        ? "recurring"
+                        : "one-time")}
+                  </div>
+                )}
+                {weeklyPlan?.type === "recurring_price" && (
+                  <p>Renews until canceled.</p>
+                )}
+                <div className="sponsor-footer">
+                  <BookingLink plan={weeklyPlan} label="Book a weekly spot" />
+                  {includedInPro && <span>Included with active Pro</span>}
+                </div>
+              </article>
+              <article className="sponsor-option">
+                <PanelsTopLeft aria-hidden className="sponsor-icon" />
+                <h3>Featured partner</h3>
+                <p>
+                  Two partner cards share a row in the homepage launch grid.
+                  Each row appears when the feed reaches that many products.
+                </p>
+                <ul className="partner-rates">
+                  {featuredPartner.positions.map(
+                    ({ after, slug, plan, price }) =>
+                      plan && (
+                        <li key={slug} id={slug}>
+                          <span>After product {after}</span>
+                          <strong>
+                            {price} <small>/ {plan.boostForDays} days</small>
+                          </strong>
+                          {plan.externalId && (
+                            <BookingLink
+                              plan={plan}
+                              label={`Book row after product ${after}`}
+                            />
+                          )}
+                        </li>
+                      ),
+                  )}
+                </ul>
+                <div className="sponsor-footer">
+                  {featuredPartner.pro?.externalId ? (
+                    <BookingLink
+                      plan={featuredPartner.pro}
+                      label="Choose Pro for available rows"
+                    />
+                  ) : (
+                    featuredPartner.pro && (
+                      <span>
+                        Active Pro placements qualify for available rows.
+                      </span>
+                    )
+                  )}
+                </div>
+              </article>
+              {directoryOffers.map(({ kind, title, slug, offer, Icon }) => (
+                <article
+                  key={slug}
+                  id={slug}
+                  className="sponsor-option directory-option"
                 >
-                  <AccordionTrigger className="text-left text-sm font-bold text-black hover:no-underline">
-                    {faq.question}
-                  </AccordionTrigger>
-                  <AccordionContent className="text-sm leading-6 text-[#43474c]">
-                    {faq.answer}
-                  </AccordionContent>
+                  <Icon className="sponsor-icon" aria-hidden />
+                  <h3>{title}</h3>
+                  <p>
+                    A single sponsored product in the sidebar of a matching{" "}
+                    {kind} page.
+                  </p>
+                  {offer.standalone && (
+                    <div className="sponsor-rate">
+                      <strong>{offer.price}</strong>{" "}
+                      {offer.standalone.priceSuffix ??
+                        `for ${offer.standalone.boostForDays} days`}
+                    </div>
+                  )}
+                  <div className="sponsor-footer">
+                    <BookingLink
+                      plan={offer.standalone}
+                      label={`Book a ${kind} spot`}
+                    />
+                    {offer.includedPlans.length > 0 && (
+                      <span>
+                        Included with active{" "}
+                        {Array.from(
+                          new Set(offer.includedPlans.map((plan) => plan.name)),
+                        ).join(" and ")}{" "}
+                        placements
+                      </span>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section id="faq" className="pricing-section pricing-faq">
+            <h2>Billing &amp; placement questions</h2>
+            <Accordion type="multiple">
+              {PRICING_FAQS.map((faq, i) => (
+                <AccordionItem key={faq.question} value={`faq-${i}`}>
+                  <AccordionTrigger>{faq.question}</AccordionTrigger>
+                  <AccordionContent>{faq.answer}</AccordionContent>
                 </AccordionItem>
               ))}
             </Accordion>
-          </div>
-        </section>
-
-        <PricingFinalCta />
-        <PricingMobileStickyCta />
-      </main>
+          </section>
+        </div>
+      </div>
     </>
   )
+}
+
+function BookingLink({
+  plan,
+  label,
+}: {
+  plan?: PricingSchemaPlan
+  label: string
+}) {
+  return plan?.externalId ? (
+    <Link
+      href={`${MEMBER_PRODUCTS_PATH}?planId=${encodeURIComponent(plan.id)}`}
+      prefetch={false}
+    >
+      {label}
+    </Link>
+  ) : null
 }

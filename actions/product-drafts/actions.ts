@@ -3,6 +3,7 @@
 import { auth } from "@clerk/nextjs/server"
 
 import { createProductAction } from "@/actions/products/actions"
+import { normalizePublicUrl } from "@/lib/server/public-html"
 import prisma from "@/lib/prisma"
 import {
   mergeDraftPayload,
@@ -50,9 +51,29 @@ async function getCurrentDraftUser() {
   return { error: null, user }
 }
 
-export async function createProductDraft(mode: ProductDraftMode) {
+export async function createProductDraft(
+  mode: ProductDraftMode,
+  websiteUrl?: string,
+) {
   const { error, user } = await getCurrentDraftUser()
   if (error || !user) return { error }
+
+  const payload: { websiteUrl?: string } = {}
+  if (websiteUrl !== undefined) {
+    const invalidWebsite = {
+      error: "Enter a valid product website to start your listing.",
+    }
+    if (typeof websiteUrl !== "string" || websiteUrl.length > 2048)
+      return invalidWebsite
+    try {
+      const url = websiteUrl.trim()
+      payload.websiteUrl = normalizePublicUrl(
+        /^[^/:?#]+:\d+(?:[/?#]|$)/.test(url) ? `https://${url}` : url,
+      ).href
+    } catch {
+      return invalidWebsite
+    }
+  }
 
   const draft = await prisma.productDraft.create({
     data: {
@@ -60,7 +81,7 @@ export async function createProductDraft(mode: ProductDraftMode) {
       mode,
       productId: makeDraftProductId(),
       currentStep: "configuration",
-      payload: {},
+      payload,
     },
     select: { id: true },
   })

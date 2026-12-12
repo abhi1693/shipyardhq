@@ -5,7 +5,7 @@ import { Suspense } from "react"
 import { JsonLdScript } from "next-seo"
 
 import { UserProfilePageContent } from "@/components/templates/public/users/detail/page-content"
-import { UserProfileSkeleton } from "@/components/templates/public/users/detail/skeleton"
+import { MakersSkeleton } from "@/components/templates/public/users/MakersLayout"
 import { getPublicUsersWithCounts } from "@/actions/public/users/actions"
 import { getUserProfilePayload } from "@/lib/users/page-cache"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
@@ -69,7 +69,7 @@ export default function MakerProfilePage(
   props: Parameters<typeof UserProfilePageContent>[0],
 ) {
   return (
-    <Suspense fallback={<UserProfileSkeleton />}>
+    <Suspense fallback={<MakersSkeleton />}>
       <ProfileStructuredData {...props} />
       <UserProfilePageContent {...props} />
     </Suspense>

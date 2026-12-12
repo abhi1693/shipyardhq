@@ -4,13 +4,15 @@ import { GUIDES, GUIDE_SLUGS, getGuide } from "@/lib/guides/catalog"
 
 function guideWordCount(guide: (typeof GUIDES)[number]) {
   return [
-    guide.title,
     guide.lede,
+    guide.example.title,
+    ...guide.example.rows.flatMap((row) => [row.label, row.text]),
     guide.directAnswer,
     ...guide.sections.flatMap((section) => [
       section.title,
+      section.summary,
       ...section.paragraphs,
-      ...("bullets" in section ? section.bullets : []),
+      ...(section.bullets ?? []),
     ]),
     ...guide.faqs.flatMap((faq) => [faq.question, faq.answer]),
   ]
@@ -21,15 +23,34 @@ function guideWordCount(guide: (typeof GUIDES)[number]) {
 
 describe("founder guide catalog", () => {
   it("publishes substantial, uniquely routed guides", () => {
-    expect(GUIDES).toHaveLength(3)
+    expect(GUIDES).toHaveLength(12)
     expect(new Set(GUIDE_SLUGS).size).toBe(GUIDE_SLUGS.length)
 
     for (const guide of GUIDES) {
-      expect(guideWordCount(guide)).toBeGreaterThanOrEqual(700)
+      expect(guideWordCount(guide)).toBeGreaterThanOrEqual(1600)
+      expect(guide.wordCount).toBe(guideWordCount(guide))
+      expect(guide.readingMinutes).toBe(Math.round(guide.wordCount / 200))
       expect(guide.sections.length).toBeGreaterThanOrEqual(6)
       expect(guide.faqs.length).toBeGreaterThanOrEqual(4)
       expect(getGuide(guide.slug)).toBe(guide)
     }
+  })
+
+  it("has one dated edition per month from January 4 through December 10", () => {
+    const dates = GUIDES.map((guide) => guide.editionDate)
+    const sorted = dates.toSorted()
+    expect(dates).toEqual(sorted.toReversed())
+    expect(sorted[0]).toBe("2026-01-04")
+    expect(sorted.at(-1)).toBe("2026-12-10")
+    expect(sorted.map((date) => date.slice(0, 7))).toEqual(
+      Array.from(
+        { length: 12 },
+        (_, i) => `2026-${String(i + 1).padStart(2, "0")}`,
+      ),
+    )
+    expect(new Set(sorted.map((date) => date.slice(-2))).size).toBeGreaterThan(
+      1,
+    )
   })
 
   it("keeps every related-guide link valid and non-recursive", () => {

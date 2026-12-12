@@ -11,6 +11,7 @@ import {
   DownloadTextButton,
   ToolField,
   ToolMetric,
+  ToolInputPanel,
   ToolPanel,
   ToolStatusBadge,
   ToolWorkspaceGrid,
@@ -51,10 +52,8 @@ function parseEntries(raw: string) {
 }
 
 export function DisavowFileGeneratorTool() {
-  const [entries, setEntries] = useState(
-    "domain:spam-example.com\nhttps://bad-links.example/page.html",
-  )
-  const [site, setSite] = useState("example.com")
+  const [entries, setEntries] = useState("")
+  const [site, setSite] = useState("")
   const parsed = useMemo(() => parseEntries(entries), [entries])
   const domains = parsed.valid.filter((item) =>
     item.startsWith("domain:"),
@@ -85,11 +84,7 @@ export function DisavowFileGeneratorTool() {
         </div>
       </div>
       <ToolWorkspaceGrid>
-        <ToolPanel
-          id="disavow-input"
-          title="Links to review"
-          description="Use domain:example.com for an entire domain, or enter one absolute URL per line."
-        >
+        <ToolInputPanel>
           <div className="space-y-5">
             <ToolField
               htmlFor="disavow-site"
@@ -98,6 +93,7 @@ export function DisavowFileGeneratorTool() {
             >
               <Input
                 id="disavow-site"
+                placeholder="example.com"
                 value={site}
                 onChange={(event) => setSite(event.target.value)}
                 className="h-10 border-slate-300 bg-white"
@@ -106,6 +102,7 @@ export function DisavowFileGeneratorTool() {
             <ToolField
               htmlFor="disavow-entries"
               label="Domain or URL entries"
+              hint="One URL or domain:example.com per line"
               error={
                 parsed.invalid.length
                   ? `${parsed.invalid.length} invalid entr${parsed.invalid.length === 1 ? "y" : "ies"} will be skipped.`
@@ -114,6 +111,9 @@ export function DisavowFileGeneratorTool() {
             >
               <Textarea
                 id="disavow-entries"
+                placeholder={
+                  "domain:spam-example.com\nhttps://bad-links.example/page.html"
+                }
                 value={entries}
                 onChange={(event) => setEntries(event.target.value)}
                 className="min-h-72 resize-y border-slate-300 bg-white font-mono text-xs leading-6"
@@ -121,7 +121,7 @@ export function DisavowFileGeneratorTool() {
               />
             </ToolField>
           </div>
-        </ToolPanel>
+        </ToolInputPanel>
         <div className="space-y-6">
           <ToolPanel
             id="disavow-summary"
@@ -136,7 +136,7 @@ export function DisavowFileGeneratorTool() {
               </ToolStatusBadge>
             }
           >
-            <div className="grid grid-cols-3 gap-3">
+            <div className="tool-metrics">
               <ToolMetric label="Domains" value={domains} />
               <ToolMetric label="URLs" value={urls} />
               <ToolMetric label="Invalid" value={parsed.invalid.length} />

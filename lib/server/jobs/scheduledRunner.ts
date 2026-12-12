@@ -47,6 +47,8 @@ const TRENDING_TTL_MS = DAY_MS
 const CLOUDFLARE_INGESTION_REFRESH_DAYS = 7
 
 const ANALYTICS_SYNC_JOBS: IngestionJobKey[] = [
+  "category_page_traffic_daily",
+  "tag_page_traffic_daily",
   "product_traffic_daily",
   "product_traffic_breakdowns",
   "site_traffic_daily",

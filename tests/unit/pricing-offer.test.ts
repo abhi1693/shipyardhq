@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest"
 
 import {
   getDiscountedPriceCents,
+  getCategorySponsorOffer,
+  getWeeklySponsorOffer,
+  getFeaturedPartnerOffers,
   getPricingPlanBenefits,
   getPricingUpgradeHighlights,
   getPricingPlanCtaLabel,
@@ -107,6 +110,102 @@ const proRecurring = buildPlan({
 })
 
 describe("pricing offer packaging", () => {
+  it("requires the category feature on standalone and bundled offers", () => {
+    const standalone = buildPlan({
+      name: "Category sponsor",
+      type: "one_time_price",
+      price: 1500,
+      boostForDays: 7,
+      featureKeys: ["categorySponsor"],
+    })
+    const bundled = {
+      ...pro,
+      features: [...pro.features, ...standalone.features],
+    }
+    const disabled = {
+      ...standalone,
+      features: standalone.features.map((f) => ({ ...f, enabled: false })),
+    }
+    expect(
+      getCategorySponsorOffer([disabled, featured]).standalone,
+    ).toBeUndefined()
+    const plans = [free, standalone, featured, bundled]
+    expect(getCategorySponsorOffer(plans)).toEqual({
+      standalone,
+      price: "$15",
+      includedPlans: [bundled],
+    })
+    expect(selectPricingOfferPlans(plans, "one_time_price")).toEqual([
+      free,
+      featured,
+      bundled,
+    ])
+  })
+
+  it("keeps the standalone weekly subscription separate from the launch tiers", () => {
+    const weekly = buildPlan({
+      name: "Weekly sponsorship",
+      slug: "weekly-sponsor",
+      type: "recurring_price",
+      price: 4900,
+      boostForDays: 7,
+      featureKeys: ["heroWeeklySpot"],
+    })
+    const weeklyPro = {
+      ...proRecurring,
+      features: [...proRecurring.features, ...weekly.features],
+    }
+    const plans = [free, weekly, weeklyPro]
+    expect(getWeeklySponsorOffer(plans)).toEqual({
+      plan: weekly,
+      price: "$49",
+      includedInPro: true,
+    })
+    expect(selectPricingOfferPlans(plans, "recurring_price")).toEqual([
+      free,
+      weeklyPro,
+    ])
+    expect(resolveRecommendedPlanId(plans)).toBe(proRecurring.id)
+    expect(getPricingPlanBenefits(weekly).map((item) => item.label)).toEqual([
+      "Weekly sponsor card on the homepage and Guides, with the lead spot also shown on Browse",
+    ])
+  })
+
+  it("offers the seven-day grid placements independently of the launch tiers and weekly hero", () => {
+    const standalone = buildPlan({
+      name: "Featured partner",
+      type: "one_time_price",
+      price: 2499,
+      boostForDays: 7,
+      featureKeys: ["homepageFeaturedPartner"],
+    })
+    const eligiblePro = {
+      ...pro,
+      features: [...pro.features, ...standalone.features],
+    }
+    const plans = [free, standalone, eligiblePro]
+    const offers = getFeaturedPartnerOffers(plans)
+    expect(offers.pro).toBe(eligiblePro)
+    expect(offers.positions[0]).toMatchObject({
+      plan: standalone,
+      price: "$24.99",
+      after: 4,
+    })
+    expect(
+      offers.positions.slice(1).every((slot) => !slot.plan && !slot.price),
+    ).toBe(true)
+    expect(getFeaturedPartnerOffers([pro]).pro).toBeUndefined()
+    expect(getWeeklySponsorOffer([standalone]).plan).toBeUndefined()
+    expect(selectPricingOfferPlans(plans, "one_time_price")).toEqual([
+      free,
+      eligiblePro,
+    ])
+    expect(resolveRecommendedPlanId(plans)).toBe(pro.id)
+    expect(
+      getPricingPlanBenefits(standalone).map((item) => item.label),
+    ).toEqual(["Featured partner card in the homepage launch grid"])
+  })
+
   it("defaults to a paid one-time offer when both cadences exist", () => {
     expect(
       resolveInitialPricingPlanType([
@@ -196,14 +295,14 @@ describe("pricing offer packaging", () => {
       "Public Shipyard product page",
       "Direct website link with aggregate click tracking",
       "Included in Shipyard’s product sitemap",
-      "Views, visits, traffic trends & upvotes in your dashboard",
+      "Views, visits & traffic trends in your dashboard",
     ]
     const standardHomepage = "Standard card in the homepage launch feed"
     const standardDirectory =
       "Standard listing in Browse and matching directory results"
     const sponsored = "Sponsored card in the homepage launch feed"
     const priority =
-      "Priority position in Browse, alternatives, use-case, platform, pricing-model & product-type results"
+      "Priority position in Browse, alternatives, platform, pricing-model & product-type results"
     const advanced = [
       "AI crawler, device, browser & location insights",
       "AI-search ready badge + dedicated Markdown profile",
@@ -237,9 +336,7 @@ describe("pricing offer packaging", () => {
       featureKeys: ["analytics.advanced", "priorityPlacement"],
     })
     const labels = getPricingPlanBenefits(plan).map((item) => item.label)
-    expect(labels).toContain(
-      "Views, visits, traffic trends & upvotes in your dashboard",
-    )
+    expect(labels).toContain("Views, visits & traffic trends in your dashboard")
     expect(labels).toContain("Sponsored card in the homepage launch feed")
     expect(labels).not.toContain("Standard card in the homepage launch feed")
   })

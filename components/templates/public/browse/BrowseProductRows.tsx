@@ -1,120 +1,115 @@
 import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
-import { ArrowUp, BadgeCheck, ImageIcon, Sparkles } from "lucide-react"
+import Link from "next/link"
+import { BadgeCheck } from "lucide-react"
 
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
-import { ProductCategoryPills } from "@/components/molecules/ProductCategoryPills"
+import { ProductPrice } from "@/components/atoms/product-price"
 import type {
   ProductCardBase,
   ProductCardItem,
 } from "@/components/molecules/ProductCard"
 import { toProductCardItem } from "@/lib/products/card-item"
+import { categoryPath } from "@/lib/routes"
+import { trackDiscovery } from "@/lib/analytics/discoveryEvents"
 
-function ProductLogo({ product }: { product: ProductCardItem }) {
-  if (!product.logo) {
-    return (
-      <div className="flex h-full w-full items-center justify-center bg-[#eff4ff] text-[#43474c]">
-        <ImageIcon className="h-6 w-6" aria-hidden />
-      </div>
-    )
+export function BrowseProductRow({
+  product,
+  searchPosition,
+  showCategory = true,
+}: {
+  showCategory?: boolean
+  product: Pick<
+    ProductCardItem,
+    | "name"
+    | "slug"
+    | "logo"
+    | "tagline"
+    | "isVerified"
+    | "isSponsored"
+    | "sponsoredWebsiteUrl"
+    | "sponsored"
+    | "categories"
+    | "pricingModel"
+    | "startingPriceCents"
+    | "currencyCode"
+  >
+  searchPosition?: number
+}) {
+  const isSponsored = Boolean(product.sponsored ?? product.isSponsored)
+  const category = product.categories?.[0]
+  function trackSearchClick() {
+    if (searchPosition)
+      trackDiscovery({
+        name: "ai_search_result_click",
+        params: {
+          result_type: "product",
+          result_position: searchPosition,
+          placement: isSponsored ? "sponsored" : "organic",
+        },
+      })
   }
 
   return (
-    <ProductLogoImage
-      src={product.logo}
-      name={product.name}
-      fill
-      sizes="56px"
-      className="object-cover"
-    />
-  )
-}
-
-export function BrowseProductRow({ product }: { product: ProductCardItem }) {
-  const isSponsored = Boolean(product.sponsored ?? product.isSponsored)
-  const score =
-    typeof product.scoreCount === "number" &&
-    Number.isFinite(product.scoreCount)
-      ? product.scoreCount
-      : null
-  const badges = product.badges ?? []
-
-  return (
-    <article className="group flex items-center gap-4 rounded-lg border border-[#e2e8f0] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#10b981] hover:shadow-lg">
-      <ProductPlacementLink
-        product={product}
-        className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#eff4ff]"
-      >
-        <ProductLogo product={product} />
-      </ProductPlacementLink>
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <ProductPlacementLink
-            product={product}
-            className="truncate text-lg font-semibold text-[#061d31] transition group-hover:text-[#0051d5]"
-          >
-            {product.name}
-          </ProductPlacementLink>
-          {product.isVerified ? (
-            <span className="inline-flex items-center gap-1 rounded bg-[#eff6ff] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#0051d5]">
-              <BadgeCheck className="h-3 w-3" aria-hidden />
-              Verified
-            </span>
-          ) : null}
-          {isSponsored ? (
-            <span className="inline-flex items-center gap-1 rounded bg-[#ffedd5] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#9a3412]">
-              <Sparkles className="h-3 w-3" aria-hidden />
-              Sponsored
-            </span>
-          ) : badges.length ? (
-            <span className="rounded bg-[#10b981]/10 px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#047857]">
-              {badges[0]}
-            </span>
-          ) : null}
-        </div>
-        <p className="line-clamp-1 text-sm text-[#43474c]">
-          {product.tagline ||
-            "Discover launch-ready tools from indie makers worldwide."}
-        </p>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <ProductCategoryPills
-            categories={product.categories}
-            className="gap-1.5"
-            pillClassName="rounded border-0 bg-[#f8fafc] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#43474c]"
-            linkClassName="hover:bg-[#0051d5]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051d5] focus-visible:ring-offset-2"
+    <article className="browse-row" data-sponsored={isSponsored || undefined}>
+      <div className="browse-product">
+        <span className="browse-logo" aria-hidden="true">
+          <ProductLogoImage
+            src={product.logo}
+            name={product.name}
+            fill
+            sizes="44px"
+            optimizationWidth={88}
+            className="object-cover"
           />
+        </span>
+        <div className="min-w-0">
+          <div className="browse-product-title">
+            <ProductPlacementLink
+              product={product}
+              onClick={searchPosition ? trackSearchClick : undefined}
+              onAuxClick={
+                searchPosition
+                  ? (event) => {
+                      if (event.button === 1) trackSearchClick()
+                    }
+                  : undefined
+              }
+            >
+              {product.name}
+            </ProductPlacementLink>
+            {product.isVerified && (
+              <BadgeCheck size={15} role="img" aria-label="Verified" />
+            )}
+            {isSponsored && <span className="browse-sponsored">Sponsored</span>}
+          </div>
+          {product.tagline && <p>{product.tagline}</p>}
         </div>
       </div>
-      <ProductPlacementLink
-        product={product}
-        className="flex shrink-0 cursor-pointer flex-col items-center gap-1 rounded-lg bg-[#f8fafc] px-4 py-2 text-[#43474c] transition group-hover:bg-[#eff6ff] group-hover:text-[#0051d5] active:scale-95"
-        aria-label={
-          score !== null
-            ? `View ${product.name}, score ${score.toLocaleString("en-US")}`
-            : `View ${product.name}`
-        }
-      >
-        <ArrowUp className="h-5 w-5" aria-hidden />
-        {score !== null ? (
-          <span className="text-sm font-bold leading-none">
-            {score.toLocaleString("en-US")}
-          </span>
-        ) : null}
-      </ProductPlacementLink>
+      {showCategory && category?.slug && (
+        <Link className="browse-category" href={categoryPath(category.slug)}>
+          {category.name}
+        </Link>
+      )}
+      <ProductPrice className="browse-price" product={product} />
     </article>
   )
 }
 
 export function BrowseProductRows({
   products,
+  searchActive = false,
 }: {
   products: ProductCardBase[]
+  searchActive?: boolean
 }) {
-  const items = products.map((product) => toProductCardItem(product))
-
   return (
-    <div className="space-y-3" data-product-feed-section="fresh-finds">
-      {items.map((item) => (
-        <BrowseProductRow key={item.id} product={item} />
+    <div className="browse-list" data-product-feed-section="fresh-finds">
+      {products.map((product, index) => (
+        <BrowseProductRow
+          key={product.id}
+          product={toProductCardItem(product)}
+          searchPosition={searchActive ? index + 1 : undefined}
+        />
       ))}
     </div>
   )

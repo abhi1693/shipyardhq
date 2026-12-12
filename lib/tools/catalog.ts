@@ -3,13 +3,14 @@ import {
   type FreeToolDefinition,
   type FreeToolSlug,
 } from "@/lib/tools/types"
+import { localToolPages } from "./local-catalog"
 import { TOOLS_PATH } from "@/lib/routes"
 
 export const FREE_TOOLS_PATH = TOOLS_PATH
 
-export const FREE_TOOLS_PAGE_TITLE = "23 Free SEO Tools for Startups"
+export const FREE_TOOLS_PAGE_TITLE = `${FREE_TOOL_SLUGS.length} Free SEO Tools for Startups`
 export const FREE_TOOLS_PAGE_DESCRIPTION =
-  "Audit pages, check Core Web Vitals, compare competitors, analyze content, and generate metadata, schema, redirects, sitemaps, robots rules, and UTM URLs."
+  "Audit public URLs, review PageSpeed reports, optimize images and generate launch metadata, structured data, sitemaps and campaign links for free."
 
 export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
   {
@@ -608,7 +609,8 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
       "Compare the on-page and technical SEO signals of up to five public URLs side by side with Shipyard's free comparison tool.",
     category: "SEO auditing",
     icon: "compare",
-    resultLabel: "A side-by-side evidence table that reveals meaningful gaps",
+    resultLabel:
+      "An audit score, issue counts and content metrics for each page",
     features: [
       "Five-page comparison",
       "Consistent metrics across every URL",
@@ -697,14 +699,14 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     name: "Core Web Vitals Checker",
     shortName: "Web Vitals Checker",
     description:
-      "Check mobile or desktop performance with field data when available and Lighthouse lab diagnostics from Google's PageSpeed service.",
+      "Test a public URL on mobile or desktop with Google PageSpeed. Review performance scores and see which changes could reduce load time.",
     metaDescription:
-      "Check LCP, INP, CLS, performance, accessibility, best practices, and SEO for a public URL with a free PageSpeed-powered report.",
+      "Check Core Web Vitals for a public URL on mobile or desktop. Review Lighthouse lab results, available real-user measurements and estimated time savings.",
     category: "Technical SEO",
     icon: "speed",
-    resultLabel: "Field and lab performance metrics with clear thresholds",
+    resultLabel: "Lab measurements and available real-user data",
     features: [
-      "Mobile and desktop strategies",
+      "Live mobile and desktop PageSpeed checks",
       "Field data clearly separated from lab data",
       "Actionable Lighthouse opportunities",
     ],
@@ -722,7 +724,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
       {
         question: "Why is field data unavailable?",
         answer:
-          "New or low-traffic URLs may not have enough Chrome user data. The tool still shows a lab report when the service returns one.",
+          "Google needs enough visits to publish real-user measurements for a page. You can still use the Lighthouse lab results to investigate performance.",
       },
       {
         question: "Why do scores change?",
@@ -730,9 +732,9 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
           "Networks, servers, third parties, test location, and page state vary. Compare several runs and real-user data before drawing conclusions.",
       },
       {
-        question: "Is PageSpeed data free here?",
+        question: "How do I compare mobile and desktop performance?",
         answer:
-          "Yes. Shipyard does not charge for this tool; upstream public-service quotas can still temporarily limit requests.",
+          "Run the check with Mobile selected, then choose Desktop and run it again for the same URL. Compare the loading times and recommendations from each run.",
       },
     ],
     relatedTools: ["seo-audit", "bulk-seo-audit", "seo-audit-checklist"],
@@ -847,7 +849,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     features: [
       "One-, two-, and three-word phrases",
       "Optional stop-word filtering",
-      "Runs entirely in your browser",
+      "Filter out common words",
     ],
     guide: [
       {
@@ -984,10 +986,10 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     description:
       "Measure words, characters, sentences, paragraphs, reading time, speaking time, average word length, and frequent terms as you type.",
     metaDescription:
-      "Count words, characters, sentences, paragraphs, reading time, speaking time, and frequent terms instantly in your browser.",
+      "Count words, characters, sentences and paragraphs as you edit your copy. Estimate reading and speaking time and find frequently used words.",
     category: "Content analysis",
     icon: "counter",
-    resultLabel: "A live content summary with no upload or account required",
+    resultLabel: "Word counts, reading time and frequently used terms",
     features: [
       "Live text metrics",
       "Reading and speaking estimates",
@@ -1079,15 +1081,15 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     name: "SEO Audit Checklist",
     shortName: "SEO Checklist",
     description:
-      "Work through a practical 50-point on-page, technical, content, authority, and measurement review with local progress saving.",
+      "Work through a practical 50-point on-page, technical, content, authority, and measurement review and track completed checks.",
     metaDescription:
-      "Use a free 50-point SEO audit checklist with category progress, browser-only saving, reset, filtering, and Markdown export.",
+      "Use a free 50-point SEO audit checklist with category progress, saved progress, completion filters and a downloadable Markdown report.",
     category: "SEO auditing",
     icon: "checklist",
-    resultLabel: "A 50-point review with local progress and Markdown export",
+    resultLabel: "A 50-point review with saved progress and Markdown export",
     features: [
       "50 concrete checks in five categories",
-      "Progress saved only in your browser",
+      "Resume a previous review",
       "Filter and Markdown export",
     ],
     guide: [
@@ -1119,6 +1121,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     ],
     relatedTools: ["seo-audit", "bulk-seo-audit", "core-web-vitals-checker"],
   },
+  ...localToolPages,
 ]
 
 export const FREE_SEO_TOOL_BY_SLUG = Object.fromEntries(

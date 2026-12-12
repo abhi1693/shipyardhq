@@ -5,8 +5,12 @@ import PublicFooter from "@/components/layout/footers/public-footer"
 import { getPartnerSpotlightProduct } from "@/actions/public/products/featured"
 import { PartnerSpotlight } from "@/components/templates/public/common/PartnerSpotlight"
 import { buildSectionMetadata } from "@/lib/metadata"
+import { SEARCH_PAGE_TYPE } from "@/lib/site-search"
 
-export const metadata = buildSectionMetadata()
+export const metadata = {
+  ...buildSectionMetadata(),
+  other: { [SEARCH_PAGE_TYPE]: "Directory" },
+}
 // Public navigation must not run database or session work just to prefetch.
 export const ensureStatic = "prefetch"
 
@@ -35,5 +39,9 @@ async function PublicPartnerSpotlight() {
   const product = await getPartnerSpotlightProduct("public-layout").catch(
     () => null,
   )
-  return <PartnerSpotlight product={product} />
+  return product ? (
+    <div className="public-spotlight-boundary contents">
+      <PartnerSpotlight product={product} />
+    </div>
+  ) : null
 }

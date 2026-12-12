@@ -23,8 +23,8 @@ import { BRAND_NAME } from "@/lib/brand"
 import { seedAlternatives } from "./seed.alternatives"
 import { seedCategories } from "./seed.categories"
 import { seedPlanFeatures } from "./seed.plan-features"
+import { seedLeaderboardShowcase } from "./seed.leaderboard"
 import { seedPlans } from "./seed.plans"
-import { seedUseCases } from "./seed.use-cases"
 
 const prismaPromise = import("@/lib/prisma").then(
   (module) => module.default as PrismaClient,
@@ -262,7 +262,6 @@ async function upsertProduct(
 async function main() {
   prisma = await prismaPromise
   await seedCategories(prisma)
-  await seedUseCases(prisma)
   await seedPlanFeatures(prisma)
   await seedPlans(prisma)
 
@@ -496,9 +495,7 @@ async function main() {
         videoUrl: `${product.websiteUrl}/video`,
         contactEmail: `hello@${product.slug}.dev`,
       },
-      analytics: {
-        upvotes: 40 + index * 15,
-      },
+      analytics: {},
     }
   })
 
@@ -509,6 +506,20 @@ async function main() {
   }
 
   console.table(productRows)
+
+  const trafficBase = new Map(
+    productSeeds.map((product, index) => [product.slug, 35 + 13 * index]),
+  )
+  await seedLeaderboardShowcase(
+    prisma,
+    [...trafficBase.keys()],
+    now,
+    (slug, day) => {
+      const baseline = trafficBase.get(slug)!
+      const browserVisits = baseline + ((day.getUTCDate() + baseline) % 7) * 12
+      return { browserVisits, browserRequests: browserVisits * 3 }
+    },
+  )
 
   const products = await prisma.product.findMany({
     select: { id: true, slug: true },

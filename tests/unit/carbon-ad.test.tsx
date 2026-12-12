@@ -84,15 +84,17 @@ describe("Standard Carbon embed", () => {
     expect(container.querySelectorAll("script")).toHaveLength(1)
   })
 
-  it.each(["/member/overview", "/member/products/shipyard-hq"])(
-    "loads one responsive ad on %s",
-    async (pathname) => {
-      history.replaceState(null, "", pathname)
-      await render(<CarbonAd pathname={pathname} variant="banner" />)
-      expect(container.querySelectorAll("script")).toHaveLength(1)
-      expect(container.firstElementChild).not.toHaveClass("hidden")
-    },
-  )
+  it.each([
+    "/tools/image-format-converter",
+    "/guides/product-launch-checklist",
+    "/member/overview",
+    "/member/products/shipyard-hq",
+  ])("loads one responsive ad on %s", async (pathname) => {
+    history.replaceState(null, "", pathname)
+    await render(<CarbonAd pathname={pathname} variant="banner" />)
+    expect(container.querySelectorAll("script")).toHaveLength(1)
+    expect(container.firstElementChild).not.toHaveClass("hidden")
+  })
 
   it("does not load an overview ad on another member page", async () => {
     history.replaceState(null, "", "/member/products")
@@ -198,16 +200,13 @@ describe("Standard Carbon embed", () => {
     expect(document.documentElement.dataset.adDocumentPath).toBeUndefined()
   })
 
-  it("rejects guides, tools, and stale discovery paths", async () => {
-    for (const path of [
-      "/guides/product-launch-checklist",
-      "/tools/seo-audit",
-    ]) {
+  it("rejects the tools index, unknown tools and stale discovery paths", async () => {
+    for (const path of ["/tools", "/tools/unknown"]) {
       history.replaceState(null, "", path)
       await render(<CarbonAd pathname={path} />)
       expect(container.innerHTML).toBe("")
     }
-    history.replaceState(null, "", "/guides/product-launch-checklist")
+    history.replaceState(null, "", "/tools")
     await render()
     expect(container.querySelector("script")).toBeNull()
     expect(document.documentElement.dataset.carbonAdRequested).toBeUndefined()

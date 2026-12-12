@@ -75,7 +75,7 @@ export function createArchivePage(period: keyof typeof periodNames) {
     return {
       ...buildPageMetadata({
         title: `${periodNames[period]} leaderboard — ${leaderboard.periodLabel}`,
-        description: `Top Shipyard products for ${leaderboard.periodLabel}, ranked by points.`,
+        description: `Top Shipyard products for ${leaderboard.periodLabel} in rank order.`,
         canonical,
       }),
       robots: category

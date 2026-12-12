@@ -9,7 +9,6 @@
 @source "./product-types/**/*.{js,ts,jsx,tsx,mdx}";
 @source "./tags/**/*.{js,ts,jsx,tsx,mdx}";
 @source "./trends/**/*.{js,ts,jsx,tsx,mdx}";
-@source "./use-cases/**/*.{js,ts,jsx,tsx,mdx}";
 @source "../../components/molecules/CategoryIcons.tsx";
 @source "../../components/molecules/InfiniteProductGrid.tsx";
 @source "../../components/molecules/InlineSelect.tsx";
@@ -17,15 +16,14 @@
 @source "../../components/molecules/ProductFeedCard*.tsx";
 @source "../../components/molecules/ProductGrid*.tsx";
 @source "../../components/molecules/ProductList.skeleton.tsx";
-@source "../../components/molecules/ProductScore.tsx";
-@source "../../components/molecules/ProductUpvoteBadge.tsx";
 @source "../../components/molecules/TrafficTimeseriesChart.tsx";
 @source "../../components/molecules/directory/**/*.{js,ts,jsx,tsx}";
 @source "../../components/organisms/directory/**/*.{js,ts,jsx,tsx}";
 @source "../../components/templates/public/categories/**/*.{js,ts,jsx,tsx}";
 @source "../../components/templates/public/common/Taxonomy*.tsx";
-@source "../../components/templates/public/common/Traffic*.tsx";
 @source "../../components/templates/public/common/taxonomy-sponsors.ts";
 @source "../../components/templates/public/platforms/**/*.{js,ts,jsx,tsx}";
 @source "../../components/templates/public/product-types/**/*.{js,ts,jsx,tsx}";
-@source "../../components/templates/public/use-cases/**/*.{js,ts,jsx,tsx}";
+
+@source "../../components/templates/public/common/Directory*.tsx";
+@source "../../components/templates/public/tags/**/*.{js,ts,jsx,tsx}";

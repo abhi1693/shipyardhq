@@ -11,8 +11,10 @@ import {
 
 export default function ProductDraftStarter({
   mode,
+  websiteUrl,
 }: {
   mode: ProductDraftMode
+  websiteUrl?: string
 }) {
   const router = useRouter()
   const startedRef = useRef(false)
@@ -22,7 +24,7 @@ export default function ProductDraftStarter({
     if (startedRef.current) return
     startedRef.current = true
 
-    createProductDraft(mode)
+    createProductDraft(mode, websiteUrl)
       .then((result) => {
         if (result.draftId) {
           router.replace(
@@ -35,7 +37,7 @@ export default function ProductDraftStarter({
       .catch(() => {
         setError("Unable to start product draft")
       })
-  }, [mode, router])
+  }, [mode, router, websiteUrl])
 
   if (error) {
     return <div className="mt-12 text-center text-destructive">{error}</div>

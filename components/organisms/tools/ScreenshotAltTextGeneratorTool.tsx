@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, type ChangeEvent } from "react"
-import { ImageIcon } from "lucide-react"
 
 import { Checkbox } from "@/components/atoms/checkbox"
 import { Image } from "@/components/atoms/image"
@@ -22,6 +21,7 @@ import {
   DownloadTextButton,
   ToolField,
   ToolMetric,
+  ToolInputPanel,
   ToolPanel,
   ToolStatusBadge,
   ToolWorkspaceGrid,
@@ -113,14 +113,10 @@ export function ScreenshotAltTextGeneratorTool() {
   const [fileError, setFileError] = useState("")
   const [screenshotType, setScreenshotType] =
     useState<ScreenshotType>("product")
-  const [subject, setSubject] = useState("Shipyard launch analytics dashboard")
-  const [detail, setDetail] = useState(
-    "displaying weekly product views, clicks, and referral sources",
-  )
-  const [context, setContext] = useState("after a product launch")
-  const [visibleText, setVisibleText] = useState(
-    "1,248 views and 326 website clicks",
-  )
+  const [subject, setSubject] = useState("")
+  const [detail, setDetail] = useState("")
+  const [context, setContext] = useState("")
+  const [visibleText, setVisibleText] = useState("")
   const [includeVisibleText, setIncludeVisibleText] = useState(true)
   const [decorative, setDecorative] = useState(false)
 
@@ -189,11 +185,7 @@ export function ScreenshotAltTextGeneratorTool() {
 
   return (
     <ToolWorkspaceGrid>
-      <ToolPanel
-        id="alt-input"
-        title="Describe the screenshot"
-        description="Your image stays in this browser. The tool structures the details you provide; it does not send the image to an AI service."
-      >
+      <ToolInputPanel>
         <div className="space-y-5">
           <ToolField
             htmlFor="alt-image"
@@ -226,27 +218,16 @@ export function ScreenshotAltTextGeneratorTool() {
                 />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
-                <span className="max-w-full truncate">{preview.name}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {preview.name}
+                </span>
                 <span className="shrink-0 tabular-nums">
                   {preview.width} × {preview.height} ·{" "}
                   {formatFileSize(preview.size)}
                 </span>
               </div>
             </div>
-          ) : (
-            <div className="flex min-h-28 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 text-center">
-              <div>
-                <ImageIcon
-                  className="mx-auto size-5 text-slate-400"
-                  aria-hidden="true"
-                />
-                <p className="mt-2 text-pretty text-xs text-slate-500">
-                  Uploading a reference helps you review your wording beside the
-                  image.
-                </p>
-              </div>
-            </div>
-          )}
+          ) : null}
 
           <ToolField htmlFor="alt-type" label="Image type">
             <Select
@@ -259,7 +240,7 @@ export function ScreenshotAltTextGeneratorTool() {
               <SelectTrigger id="alt-type" className="w-full">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="tool-select-menu">
                 <SelectItem value="product">
                   Desktop product screenshot
                 </SelectItem>
@@ -278,7 +259,7 @@ export function ScreenshotAltTextGeneratorTool() {
             label="Main subject"
             required={!decorative}
             error={
-              !decorative && !subject.trim()
+              !decorative && Boolean(subject) && !subject.trim()
                 ? "Describe the product screen or visual."
                 : undefined
             }
@@ -289,9 +270,11 @@ export function ScreenshotAltTextGeneratorTool() {
               onChange={(event) => setSubject(event.target.value)}
               placeholder="Acme project analytics dashboard"
               disabled={decorative}
-              aria-invalid={!decorative && !subject.trim()}
+              aria-invalid={!decorative && Boolean(subject) && !subject.trim()}
               aria-describedby={
-                !decorative && !subject.trim() ? "alt-subject-error" : undefined
+                !decorative && Boolean(subject) && !subject.trim()
+                  ? "alt-subject-error"
+                  : undefined
               }
               maxLength={160}
             />
@@ -378,73 +361,74 @@ export function ScreenshotAltTextGeneratorTool() {
             </div>
           </fieldset>
         </div>
-      </ToolPanel>
+      </ToolInputPanel>
+      {Boolean(decorative || subject.trim()) && (
+        <div className="space-y-6">
+          <ToolPanel
+            id="alt-result"
+            title="Generated alt text"
+            description="Describe the image’s purpose in this page context, not every visual detail."
+            action={
+              <ToolStatusBadge tone={lengthState.tone}>
+                {lengthState.label}
+              </ToolStatusBadge>
+            }
+          >
+            <div aria-live="polite" className="space-y-4">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                {decorative ? (
+                  <p className="font-mono text-sm text-slate-800">
+                    alt=&quot;&quot;
+                  </p>
+                ) : altText ? (
+                  <p className="text-pretty text-sm leading-6 text-slate-800">
+                    {altText}
+                  </p>
+                ) : (
+                  <p className="text-pretty text-sm text-slate-500">
+                    Add a main subject to generate the description.
+                  </p>
+                )}
+              </div>
 
-      <div className="space-y-6">
-        <ToolPanel
-          id="alt-result"
-          title="Generated alt text"
-          description="Describe the image’s purpose in this page context, not every visual detail."
-          action={
-            <ToolStatusBadge tone={lengthState.tone}>
-              {lengthState.label}
-            </ToolStatusBadge>
-          }
-        >
-          <div aria-live="polite" className="space-y-4">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              {decorative ? (
-                <p className="font-mono text-sm text-slate-800">
-                  alt=&quot;&quot;
-                </p>
-              ) : altText ? (
-                <p className="text-pretty text-sm leading-6 text-slate-800">
-                  {altText}
-                </p>
-              ) : (
-                <p className="text-pretty text-sm text-slate-500">
-                  Add a main subject to generate the description.
-                </p>
-              )}
+              <div className="flex flex-wrap gap-2">
+                <CopyTextButton
+                  text={decorative ? 'alt=""' : altText}
+                  label={decorative ? "Copy attribute" : "Copy alt text"}
+                  disabled={!decorative && !altText}
+                />
+                <DownloadTextButton
+                  content={decorative ? 'alt=""' : altText}
+                  filename="product-screenshot-alt-text.txt"
+                  label="Download"
+                  disabled={!decorative && !altText}
+                />
+              </div>
+
+              <div className="tool-metrics">
+                <ToolMetric
+                  label="Characters"
+                  value={altText.length}
+                  detail="There is no universal hard limit"
+                />
+                <ToolMetric
+                  label="Words"
+                  value={altText ? altText.split(/\s+/).length : 0}
+                  detail="Keep only contextually useful detail"
+                />
+              </div>
             </div>
+          </ToolPanel>
 
-            <div className="flex flex-wrap gap-2">
-              <CopyTextButton
-                text={decorative ? 'alt=""' : altText}
-                label={decorative ? "Copy attribute" : "Copy alt text"}
-                disabled={!decorative && !altText}
-              />
-              <DownloadTextButton
-                content={decorative ? 'alt=""' : altText}
-                filename="product-screenshot-alt-text.txt"
-                label="Download"
-                disabled={!decorative && !altText}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <ToolMetric
-                label="Characters"
-                value={altText.length}
-                detail="There is no universal hard limit"
-              />
-              <ToolMetric
-                label="Words"
-                value={altText ? altText.split(/\s+/).length : 0}
-                detail="Keep only contextually useful detail"
-              />
-            </div>
-          </div>
-        </ToolPanel>
-
-        <ToolPanel
-          id="alt-html"
-          title="HTML example"
-          description="Replace the example source path with your actual optimized image URL."
-        >
-          <CopyableCode code={htmlSnippet} label="HTML" />
-        </ToolPanel>
-      </div>
+          <ToolPanel
+            id="alt-html"
+            title="HTML example"
+            description="Replace the example source path with your actual optimized image URL."
+          >
+            <CopyableCode code={htmlSnippet} label="HTML" />
+          </ToolPanel>
+        </div>
+      )}
     </ToolWorkspaceGrid>
   )
 }

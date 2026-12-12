@@ -185,12 +185,16 @@ function addAgentDiscoveryHeaders(req: NextRequest, response: NextResponse) {
 const handleClerkMiddleware = clerkMiddleware()
 
 export default async function proxy(req: NextRequest, event: NextFetchEvent) {
+  const url = new URL(req.url)
+  if (url.pathname === "/browse" && url.searchParams.has("useCase")) {
+    return NextResponse.redirect(new URL("/", url), 308)
+  }
+
   const mediaImageRedirect = await redirectMediaImageOptimizationRequest(req)
   if (mediaImageRedirect) {
     return mediaImageRedirect
   }
 
-  const url = new URL(req.url)
   const shardPath = resolveSitemapChunkRewritePath(url.pathname)
   if (shardPath) {
     url.pathname = shardPath

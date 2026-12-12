@@ -47,7 +47,7 @@ const footerColumns = [
       { label: "Privacy Policy", href: LEGAL_PRIVACY_PATH },
       { label: "About Shipyard", href: ABOUT_PATH },
       { label: "Editorial Standards", href: EDITORIAL_POLICY_PATH },
-      { label: "Cookie Policy", href: LEGAL_PRIVACY_PATH },
+      { label: "Cookie Policy", href: `${LEGAL_PRIVACY_PATH}#cookies` },
       { label: "Contact", href: `${LEGAL_PRIVACY_PATH}#contact` },
     ],
   },
@@ -57,7 +57,10 @@ export default function PublicFooter() {
   return (
     <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-16 text-[#0b1c30] sm:px-6">
       <div className="mx-auto max-w-[1200px]">
-        <div className="mb-12 grid grid-cols-1 gap-6 md:grid-cols-4">
+        <div
+          data-footer-links
+          className="mb-12 grid grid-cols-1 gap-6 md:grid-cols-4"
+        >
           <div>
             <Link href="/" className="mb-4 block text-lg font-black text-black">
               {BRAND_NAME}

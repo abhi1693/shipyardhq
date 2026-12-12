@@ -1,3 +1,4 @@
+import { seedLeaderboardShowcase } from "./seed.leaderboard"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 
@@ -5,7 +6,6 @@ import {
   AnalyticsDataSource,
   AnalyticsIngestionJob,
   AnalyticsIngestionStatus,
-  LeaderboardRunStatus,
   Platform,
   Prisma,
   ProductStatus,
@@ -15,16 +15,12 @@ import {
 } from "@/lib/vendor/prisma/client"
 import type { PrismaClient } from "@/lib/vendor/prisma/client"
 import { generateVerificationTxtFromWebsite } from "@/lib/products/verification"
-import {
-  capDailyLeaderboardTraffic,
-  scoreLeaderboardMetrics,
-} from "@/lib/server/leaderboard/scoring"
-
+import { CLOUDFLARE_ANALYTICS_DATASET } from "@/lib/server/analytics/cloudflareAnalytics"
 import { seedAlternatives } from "./seed.alternatives"
 import { seedCategories } from "./seed.categories"
 import { seedPlanFeatures } from "./seed.plan-features"
 import { seedPlans } from "./seed.plans"
-import { seedUseCases } from "./seed.use-cases"
+import { seedDevSiteBreakdowns } from "./seed.site-analytics"
 
 const prismaPromise = import("@/lib/prisma").then(
   (module) => module.default as PrismaClient,
@@ -69,7 +65,7 @@ type DevProductSeed = {
   planSlug: string | null
   createdDaysAgo: number
   publishedDaysAgo?: number
-  upvoteBase: number
+  trafficBase: number
   verified: boolean
 }
 
@@ -103,16 +99,6 @@ function addUtcDays(date: Date, days: number): Date {
 
 function daysAgo(today: Date, days: number): Date {
   return addUtcDays(today, -days)
-}
-
-function startOfUtcMonth(date: Date): Date {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1))
-}
-
-function addUtcMonths(date: Date, months: number): Date {
-  return new Date(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1),
-  )
 }
 
 function round(value: number, precision = 2): number {
@@ -194,7 +180,7 @@ const baseDevProducts: DevProductSeed[] = [
     planSlug: "pro",
     createdDaysAgo: 4,
     publishedDaysAgo: 0,
-    upvoteBase: 78,
+    trafficBase: 78,
     verified: true,
   },
   {
@@ -219,7 +205,7 @@ const baseDevProducts: DevProductSeed[] = [
     planSlug: "featured",
     createdDaysAgo: 11,
     publishedDaysAgo: 0,
-    upvoteBase: 54,
+    trafficBase: 54,
     verified: true,
   },
   {
@@ -242,9 +228,9 @@ const baseDevProducts: DevProductSeed[] = [
       process.env.DEV_MEMBER_EMAIL?.trim() || DEV_SEED_DEFAULTS.memberEmail,
     categorySlug: "customer-support",
     planSlug: "free",
-    createdDaysAgo: 18,
-    publishedDaysAgo: 4,
-    upvoteBase: 42,
+    createdDaysAgo: 45,
+    publishedDaysAgo: 42,
+    trafficBase: 168,
     verified: false,
   },
   {
@@ -267,9 +253,9 @@ const baseDevProducts: DevProductSeed[] = [
       process.env.DEV_MEMBER_EMAIL?.trim() || DEV_SEED_DEFAULTS.memberEmail,
     categorySlug: "ecommerce",
     planSlug: "pro",
-    createdDaysAgo: 29,
-    publishedDaysAgo: 1,
-    upvoteBase: 35,
+    createdDaysAgo: 55,
+    publishedDaysAgo: 52,
+    trafficBase: 160,
     verified: true,
   },
   {
@@ -293,7 +279,7 @@ const baseDevProducts: DevProductSeed[] = [
     planSlug: null,
     createdDaysAgo: 5,
     publishedDaysAgo: 0,
-    upvoteBase: 31,
+    trafficBase: 31,
     verified: true,
   },
   {
@@ -318,7 +304,7 @@ const baseDevProducts: DevProductSeed[] = [
     planSlug: null,
     createdDaysAgo: 6,
     publishedDaysAgo: 1,
-    upvoteBase: 29,
+    trafficBase: 29,
     verified: true,
   },
   {
@@ -343,7 +329,7 @@ const baseDevProducts: DevProductSeed[] = [
     planSlug: null,
     createdDaysAgo: 7,
     publishedDaysAgo: 1,
-    upvoteBase: 27,
+    trafficBase: 27,
     verified: false,
   },
   {
@@ -367,7 +353,7 @@ const baseDevProducts: DevProductSeed[] = [
     planSlug: null,
     createdDaysAgo: 8,
     publishedDaysAgo: 2,
-    upvoteBase: 25,
+    trafficBase: 25,
     verified: true,
   },
   {
@@ -390,9 +376,9 @@ const baseDevProducts: DevProductSeed[] = [
       process.env.DEV_ADMIN_EMAIL?.trim() || DEV_SEED_DEFAULTS.adminEmail,
     categorySlug: "apis-and-integrations",
     planSlug: null,
-    createdDaysAgo: 9,
-    publishedDaysAgo: 1,
-    upvoteBase: 23,
+    createdDaysAgo: 39,
+    publishedDaysAgo: 36,
+    trafficBase: 175,
     verified: true,
   },
   {
@@ -415,9 +401,9 @@ const baseDevProducts: DevProductSeed[] = [
       process.env.DEV_MEMBER_EMAIL?.trim() || DEV_SEED_DEFAULTS.memberEmail,
     categorySlug: "sales",
     planSlug: null,
-    createdDaysAgo: 10,
-    publishedDaysAgo: 3,
-    upvoteBase: 22,
+    createdDaysAgo: 43,
+    publishedDaysAgo: 40,
+    trafficBase: 164,
     verified: false,
   },
   {
@@ -441,7 +427,7 @@ const baseDevProducts: DevProductSeed[] = [
     planSlug: null,
     createdDaysAgo: 12,
     publishedDaysAgo: 0,
-    upvoteBase: 20,
+    trafficBase: 20,
     verified: true,
   },
   {
@@ -466,7 +452,7 @@ const baseDevProducts: DevProductSeed[] = [
     planSlug: null,
     createdDaysAgo: 13,
     publishedDaysAgo: 5,
-    upvoteBase: 19,
+    trafficBase: 19,
     verified: true,
   },
   {
@@ -491,7 +477,7 @@ const baseDevProducts: DevProductSeed[] = [
     planSlug: null,
     createdDaysAgo: 14,
     publishedDaysAgo: 6,
-    upvoteBase: 17,
+    trafficBase: 17,
     verified: false,
   },
   {
@@ -515,7 +501,7 @@ const baseDevProducts: DevProductSeed[] = [
     planSlug: null,
     createdDaysAgo: 15,
     publishedDaysAgo: 2,
-    upvoteBase: 16,
+    trafficBase: 16,
     verified: true,
   },
   {
@@ -538,7 +524,7 @@ const baseDevProducts: DevProductSeed[] = [
     categorySlug: "design-and-ui",
     planSlug: null,
     createdDaysAgo: 2,
-    upvoteBase: 0,
+    trafficBase: 0,
     verified: false,
   },
   {
@@ -562,7 +548,7 @@ const baseDevProducts: DevProductSeed[] = [
     planSlug: "featured",
     createdDaysAgo: 37,
     publishedDaysAgo: 3,
-    upvoteBase: 26,
+    trafficBase: 26,
     verified: true,
   },
 ]
@@ -701,7 +687,7 @@ function generatedDevProducts(): DevProductSeed[] {
       planSlug: null,
       createdDaysAgo: publishedDaysAgo + 7 + (index % 21),
       publishedDaysAgo,
-      upvoteBase: 5 + ((index * 7) % 95),
+      trafficBase: 5 + ((index * 7) % 95),
       verified: index % 3 !== 0,
     }
   })
@@ -714,7 +700,6 @@ const devProducts: DevProductSeed[] = [
 
 async function seedReferenceData(prisma: PrismaClient) {
   await seedCategories(prisma)
-  await seedUseCases(prisma)
   await seedPlanFeatures(prisma)
   await seedPlans(prisma)
 }
@@ -907,8 +892,8 @@ async function upsertDevProducts(
 
     await prisma.productAnalytics.upsert({
       where: { productId: product.id },
-      create: { productId: product.id, upvotes: seed.upvoteBase },
-      update: { upvotes: seed.upvoteBase },
+      create: { productId: product.id },
+      update: {},
     })
 
     rows.push({
@@ -995,64 +980,10 @@ async function resetProductDecorations(
   })
 }
 
-async function seedUpvotes(
-  prisma: PrismaClient,
-  ctx: SeedContext,
-  productIdBySlug: Map<string, string>,
-  today: Date,
-) {
-  const devUserIds = Array.from(ctx.usersByEmail.values()).map(
-    (user) => user.id,
-  )
-  const productIds = Array.from(productIdBySlug.values())
-
-  await prisma.productUpvote.deleteMany({
-    where: {
-      productId: { in: productIds },
-      userId: { in: devUserIds },
-    },
-  })
-
-  const productSeeds = devProducts.filter(
-    (product) => product.status === ProductStatus.published,
-  )
-  const upvotes = productSeeds.flatMap((product, productIndex) => {
-    const productId = productIdBySlug.get(product.slug)
-    if (!productId) return []
-    return devUserIds
-      .filter((_, userIndex) => (productIndex + userIndex) % 2 === 0)
-      .map((userId, userIndex) => ({
-        productId,
-        userId,
-        createdAt: daysAgo(today, (productIndex + userIndex) % 13),
-      }))
-  })
-
-  if (upvotes.length) {
-    await prisma.productUpvote.createMany({
-      data: upvotes,
-      skipDuplicates: true,
-    })
-  }
-
-  for (const product of devProducts) {
-    const productId = productIdBySlug.get(product.slug)
-    if (!productId) continue
-    const liveUpvotes = await prisma.productUpvote.count({
-      where: { productId },
-    })
-    await prisma.productAnalytics.upsert({
-      where: { productId },
-      create: { productId, upvotes: product.upvoteBase + liveUpvotes },
-      update: { upvotes: product.upvoteBase + liveUpvotes },
-    })
-  }
-}
-
 function productTrafficForDay(seed: DevProductSeed, index: number) {
   const base =
-    seed.status === ProductStatus.published ? seed.upvoteBase + 60 : 8
-  const wave = (index % 7) * 9
+    seed.status === ProductStatus.published ? seed.trafficBase + 60 : 8
+  const wave = ((index + seed.trafficBase) % 7) * 9
   const decay = Math.max(0, 60 - index)
   const pageViews = Math.max(3, base + wave + Math.floor(decay / 2))
   const uniqueVisitors = Math.max(2, Math.round(pageViews * 0.58))
@@ -1085,6 +1016,11 @@ async function seedIngestionCoverage(
     AnalyticsIngestionJob.site_traffic_daily,
     AnalyticsIngestionJob.site_traffic_breakdowns,
   ]
+  const stats = json({
+    seeded: true,
+    days: 60,
+    dataset: CLOUDFLARE_ANALYTICS_DATASET,
+  })
 
   for (const job of jobs) {
     await prisma.analyticsIngestionRun.upsert({
@@ -1104,12 +1040,12 @@ async function seedIngestionCoverage(
         windowEnd,
         startedAt: windowStart,
         finishedAt: new Date(),
-        stats: json({ seeded: true, days: 60 }),
+        stats,
       },
       update: {
         status: AnalyticsIngestionStatus.completed,
         finishedAt: new Date(),
-        stats: json({ seeded: true, days: 60 }),
+        stats,
         error: null,
       },
     })
@@ -1165,18 +1101,6 @@ async function seedTraffic(
       },
     }),
     prisma.siteTrafficDaily.deleteMany({
-      where: { date: { gte: windowStart, lte: windowEnd } },
-    }),
-    prisma.siteTrafficBrowserDaily.deleteMany({
-      where: { date: { gte: windowStart, lte: windowEnd } },
-    }),
-    prisma.siteTrafficOperatingSystemDaily.deleteMany({
-      where: { date: { gte: windowStart, lte: windowEnd } },
-    }),
-    prisma.siteTrafficDeviceDaily.deleteMany({
-      where: { date: { gte: windowStart, lte: windowEnd } },
-    }),
-    prisma.siteTrafficCountryDaily.deleteMany({
       where: { date: { gte: windowStart, lte: windowEnd } },
     }),
     prisma.siteTrafficRegionDaily.deleteMany({
@@ -1412,74 +1336,9 @@ async function seedTraffic(
   )
 
   await prisma.siteTrafficDaily.createMany({ data: siteDaily })
+  await seedDevSiteBreakdowns(prisma, siteDaily)
 
   await Promise.all([
-    prisma.siteTrafficBrowserDaily.createMany({
-      data: siteDaily.flatMap((row) => [
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          browser: "Chrome",
-          visitors: Math.round(row.uniqueVisitors * 0.59),
-        },
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          browser: "Safari",
-          visitors: Math.round(row.uniqueVisitors * 0.26),
-        },
-      ]),
-    }),
-    prisma.siteTrafficOperatingSystemDaily.createMany({
-      data: siteDaily.flatMap((row) => [
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          operatingSystem: "macOS",
-          visitors: Math.round(row.uniqueVisitors * 0.41),
-        },
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          operatingSystem: "Windows",
-          visitors: Math.round(row.uniqueVisitors * 0.34),
-        },
-      ]),
-    }),
-    prisma.siteTrafficDeviceDaily.createMany({
-      data: siteDaily.flatMap((row) => [
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          deviceCategory: "desktop",
-          visitors: Math.round(row.uniqueVisitors * 0.64),
-        },
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          deviceCategory: "mobile",
-          visitors: Math.round(row.uniqueVisitors * 0.31),
-        },
-      ]),
-    }),
-    prisma.siteTrafficCountryDaily.createMany({
-      data: siteDaily.flatMap((row) => [
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          country: "United States",
-          countryCode: "US",
-          visitors: Math.round(row.uniqueVisitors * 0.43),
-        },
-        {
-          date: row.date,
-          source: AnalyticsDataSource.cloudflare,
-          country: "India",
-          countryCode: "IN",
-          visitors: Math.round(row.uniqueVisitors * 0.24),
-        },
-      ]),
-    }),
     prisma.siteTrafficRegionDaily.createMany({
       data: siteDaily.flatMap((row) => [
         {
@@ -1527,122 +1386,125 @@ async function seedTraffic(
   console.table([{ metric: "traffic_days", count: siteDaily.length }])
 }
 
-async function seedLeaderboard(
+export async function seedDevLeaderboard(
   prisma: PrismaClient,
-  productIdBySlug: Map<string, string>,
-  today: Date,
+  now = new Date(),
 ) {
-  const periodStart = startOfUtcMonth(today)
-  const periodEnd = addUtcMonths(periodStart, 1)
-
-  const run = await prisma.leaderboardRun.upsert({
-    where: {
-      periodStart_periodEnd: { periodStart, periodEnd },
-    },
-    create: {
-      periodStart,
-      periodEnd,
-      status: LeaderboardRunStatus.finalized,
-    },
-    update: { status: LeaderboardRunStatus.finalized },
-    select: { id: true },
-  })
-
-  const productIds = Array.from(productIdBySlug.values())
-  const [trafficRows, upvotes] = await Promise.all([
-    prisma.productTrafficDaily.findMany({
-      where: {
-        productId: { in: productIds },
-        date: { gte: periodStart, lt: periodEnd },
-      },
-      select: {
-        productId: true,
-        browserRequests: true,
-        browserVisits: true,
-      },
-    }),
-    prisma.productUpvote.groupBy({
-      by: ["productId"],
-      where: {
-        productId: { in: productIds },
-        createdAt: { gte: periodStart, lt: periodEnd },
-      },
-      _count: { productId: true },
-    }),
-  ])
-
-  const upvotesByProduct = new Map(
-    upvotes.map((row) => [row.productId, row._count.productId]),
+  const fixtures = new Map(
+    devProducts.map((product) => [product.slug, product]),
   )
-  const trafficByProduct = new Map<
-    string,
-    {
-      browserRequests: number
-      browserVisits: number
-      scoredBrowserRequests: number
-      scoredBrowserVisits: number
-    }
-  >()
-  for (const row of trafficRows) {
-    const current = trafficByProduct.get(row.productId) ?? {
-      browserRequests: 0,
-      browserVisits: 0,
-      scoredBrowserRequests: 0,
-      scoredBrowserVisits: 0,
-    }
-    const capped = capDailyLeaderboardTraffic(row)
-    current.browserRequests += row.browserRequests
-    current.browserVisits += row.browserVisits
-    current.scoredBrowserRequests += capped.browserRequests
-    current.scoredBrowserVisits += capped.browserVisits
-    trafficByProduct.set(row.productId, current)
-  }
+  const firstTrafficDay = daysAgo(utcStartOfDay(now), 59)
+  await seedLeaderboardShowcase(
+    prisma,
+    [...fixtures.keys()],
+    now,
+    (slug, day) =>
+      productTrafficForDay(
+        fixtures.get(slug)!,
+        Math.max(0, (day.getTime() - firstTrafficDay.getTime()) / MS_PER_DAY),
+      ),
+  )
+}
 
-  const scores = productIds
-    .map((productId) => {
-      const traffic = trafficByProduct.get(productId) ?? {
-        browserRequests: 0,
-        browserVisits: 0,
-        scoredBrowserRequests: 0,
-        scoredBrowserVisits: 0,
-      }
-      const productUpvotes = upvotesByProduct.get(productId) ?? 0
-      const scored = scoreLeaderboardMetrics({
-        browserRequests: traffic.scoredBrowserRequests,
-        browserVisits: traffic.scoredBrowserVisits,
-        upvotes: productUpvotes,
-      })
-      return {
-        productId,
-        browserRequests: traffic.browserRequests,
-        browserVisits: traffic.browserVisits,
-        upvotes: productUpvotes,
-        score: scored.score,
-        scoreComponents: {
-          browserRequests: traffic.browserRequests,
-          browserVisits: traffic.browserVisits,
-          ...scored.components,
+export async function seedDevAgentCenter(
+  prisma: PrismaClient,
+  today = utcStartOfDay(new Date()),
+) {
+  const websiteUrl = "https://agentcenter.sh"
+  const assets =
+    "https://media.shipyardhq.dev/user_374b4hopKjnPKg6Q8ZwdyE27dkq/products/prod_mxcinkya_so82sho3_n5ht7pi4"
+  const publishedAt = new Date("2026-12-07T00:23:08.724Z")
+  return prisma.$transaction(async (tx) => {
+    const plan = await tx.plan.findUniqueOrThrow({
+      where: { slug: "featured" },
+      select: { id: true, boostForDays: true },
+    })
+    const fields = {
+      name: "AgentCenter",
+      tagline:
+        "A Mac app to monitor and manage coding agents like Claude Code, Codex, and Cursor",
+      description:
+        "AgentCenter tracks local coding-agent sessions on macOS, including their CPU and memory use. Developers can stop leftover dev servers, clean up stale worktrees and check agent configurations. Scanning and monitoring are free, with a one-time Pro purchase for additional features.",
+      websiteUrl,
+      logo: assets + "/logos/1796602565856-apple-touch-icon.webp",
+      bannerImage: assets + "/banners/1796602601917-og.webp",
+      type: ProductType.desktop_app,
+      platforms: [Platform.mac],
+      pricingModel: PricingModel.one_time,
+      startingPriceCents: 1200,
+      currencyCode: "USD",
+      status: ProductStatus.published,
+      publishedAt,
+      keywords: [
+        "coding agents",
+        "mac app",
+        "dev server management",
+        "disk cleanup",
+        "agent configuration",
+        "session monitoring",
+      ],
+      category: { connect: { slug: "developer-tools" } },
+      plan: { connect: { id: plan.id } },
+      planAssignedAt: today,
+      user: {
+        connectOrCreate: {
+          where: { clerkId: "dev_clerk_agentcenter" },
+          create: {
+            clerkId: "dev_clerk_agentcenter",
+            email: "dev.agentcenter@shipyard.local",
+            firstName: "Jon-C.",
+            lastName: "Phillips",
+          },
         },
-      }
+      },
+    }
+    const product = await tx.product.upsert({
+      where: { slug: "agentcenter" },
+      create: { ...fields, slug: "agentcenter", createdAt: publishedAt },
+      update: fields,
+      select: { id: true },
     })
-    .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score)
-
-  await prisma.productLeaderboardScore.deleteMany({ where: { runId: run.id } })
-  if (scores.length) {
-    await prisma.productLeaderboardScore.createMany({
-      data: scores.map((score, index) => ({
-        runId: run.id,
-        productId: score.productId,
-        views: score.browserRequests,
-        uniqueVisitors: score.browserVisits,
-        upvotes: score.upvotes,
-        score: score.score,
-        scoreComponents: json(score.scoreComponents),
-        rank: index + 1,
+    const categories = await tx.category.findMany({
+      where: {
+        slug: {
+          in: ["developer-tools", "productivity", "automation-and-workflow"],
+        },
+      },
+      select: { id: true },
+    })
+    await tx.productCategory.createMany({
+      data: categories.map((category) => ({
+        productId: product.id,
+        categoryId: category.id,
       })),
+      skipDuplicates: true,
     })
-  }
+    const verification = {
+      verificationTxt: generateVerificationTxtFromWebsite(websiteUrl),
+      verifiedAt: publishedAt,
+      isVerified: true,
+    }
+    await tx.productVerification.upsert({
+      where: { productId: product.id },
+      create: { productId: product.id, ...verification },
+      update: verification,
+    })
+    const grant = {
+      productId: product.id,
+      planId: plan.id,
+      source: "dodo_payment",
+      status: "active",
+      startsAt: today,
+      expiresAt: addUtcDays(today, plan.boostForDays),
+      metadata: { fixture: "dev-agentcenter-featured" },
+    } as const
+    await tx.productPlanGrant.upsert({
+      where: { id: "dev-agentcenter-featured" },
+      create: { id: "dev-agentcenter-featured", ...grant },
+      update: grant,
+    })
+    return product
+  })
 }
 
 async function main() {
@@ -1654,6 +1516,7 @@ async function main() {
   const ctx = await loadContext(prisma)
 
   await upsertDevProducts(prisma, ctx, today)
+  await seedDevAgentCenter(prisma, today)
 
   const products = await prisma.product.findMany({
     where: { slug: { in: devProducts.map((product) => product.slug) } },
@@ -1664,9 +1527,8 @@ async function main() {
   )
 
   await resetProductDecorations(prisma, productIdBySlug, today)
-  await seedUpvotes(prisma, ctx, productIdBySlug, today)
   await seedTraffic(prisma, productIdBySlug, today)
-  await seedLeaderboard(prisma, productIdBySlug, today)
+  await seedDevLeaderboard(prisma, today)
 
   await seedAlternatives(prisma, {
     categoryIdBySlug: ctx.categoryIdBySlug,

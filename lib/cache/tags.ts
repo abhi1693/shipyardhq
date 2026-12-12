@@ -6,8 +6,6 @@ export const TAGS = {
   categories: "categories",
   category: (idOrSlug: string) => `category:${idOrSlug}`,
   leaderboardPage: "leaderboard:page",
-  useCases: "use-cases",
-  usecase: (idOrSlug: string) => `use-case:${idOrSlug}`,
   users: "users",
   user: (id: string) => `user:${id}`,
   badges: "badges",

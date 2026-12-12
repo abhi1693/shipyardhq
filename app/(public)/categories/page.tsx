@@ -1,15 +1,22 @@
+import Link from "next/link"
 import { Suspense } from "react"
+import { Shapes } from "lucide-react"
 
 import { CategoryIcon } from "@/components/molecules/CategoryIcons"
-import {
-  TaxonomyIndexPage,
-  type TaxonomyIndexItem,
-} from "@/components/templates/public/common/TaxonomyIndexPage"
+import { CarbonAd } from "@/components/molecules/CarbonAd"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
-import { CATEGORIES_PATH, HOME_PATH, categoryPath } from "@/lib/routes"
+import { DirectoryList } from "@/components/templates/public/common/DirectoryList"
+import styles from "@/components/templates/public/categories/category-directory.module.css"
+import {
+  BROWSE_PATH,
+  CATEGORIES_PATH,
+  HOME_PATH,
+  categoryPath,
+} from "@/lib/routes"
 import { getCategoriesPagePayload } from "@/lib/categories/cache"
 import { buildPageMetadata } from "@/lib/metadata"
 import { BRAND_NAME } from "@/lib/brand"
+import { pluralize } from "@/lib/pluralize"
 
 const PAGE_TITLE = "Categories"
 
@@ -21,78 +28,94 @@ export const metadata = buildPageMetadata({
 
 export default function CategoriesPage() {
   return (
-    <Suspense fallback={null}>
-      <CategoriesPageContent />
-    </Suspense>
+    <div className={styles.page}>
+      <CoreStructuredData
+        scriptKeyPrefix="categories"
+        webPage={{ path: CATEGORIES_PATH, name: PAGE_TITLE }}
+        breadcrumbs={{
+          items: [
+            { name: "Home", path: HOME_PATH },
+            { name: PAGE_TITLE, path: CATEGORIES_PATH },
+          ],
+        }}
+      />
+      <div className={styles.shell}>
+        <h1 className={styles.title}>
+          Browse categories<span aria-hidden="true">.</span>
+        </h1>
+        <Suspense
+          fallback={
+            <p className={styles.intro} role="status">
+              Loading categories…
+            </p>
+          }
+        >
+          <DirectoryContent />
+        </Suspense>
+      </div>
+    </div>
   )
 }
 
-async function CategoriesPageContent() {
-  const {
-    categories,
-    highlightCategories,
-    categoryCount,
-    totalProducts,
-    averagePerCategory,
-    busiestCategory,
-  } = await getCategoriesPagePayload()
-
-  const items: TaxonomyIndexItem[] = categories.map((category, index) => ({
-    key: category.id,
-    title: category.name,
-    description: category.description,
-    href: categoryPath(category.slug),
-    count: category.count ?? 0,
-    icon: (
-      <CategoryIcon icon={category.icon} size={20} className="text-current" />
-    ),
-    momentum: 4.8 + (index % 4) * 1.9,
-    tone: index % 3 === 0 ? "blue" : index % 3 === 1 ? "green" : "orange",
-  }))
-
-  const highlightIds = new Set(
-    highlightCategories.map((category) => category.id),
-  )
-  const trendingItems = items.filter((item) => highlightIds.has(item.key))
+async function DirectoryContent() {
+  const { categories, totalProducts } = await getCategoriesPagePayload()
+  const largest = categories
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "en"))
+    .slice(0, 5)
 
   return (
-    <TaxonomyIndexPage
-      carbonPathname={CATEGORIES_PATH}
-      title="Discover categories built for every launch"
-      description="Browse the launch lanes where founders, operators, and builder-fans discover products by market and workflow."
-      searchPlaceholder={`Search ${categoryCount.toLocaleString()} categories...`}
-      itemsHeading="All Categories"
-      items={items}
-      totalItems={categoryCount}
-      trendingItems={trendingItems}
-      pulseTitle="Category Pulse"
-      pulseStats={[
-        { label: "Active categories", value: categoryCount.toLocaleString() },
-        { label: "Mapped products", value: totalProducts.toLocaleString() },
-        {
-          label: "Average per category",
-          value: averagePerCategory.toLocaleString(),
-        },
-        {
-          label: "Busiest category",
-          value: busiestCategory?.name ?? "No categories yet",
-        },
-      ]}
-      quickLinksTitle="Popular Categories"
-      emptyTitle="No categories yet"
-      emptyDescription="Once products are assigned to categories, this directory will populate automatically."
-      structuredData={
-        <CoreStructuredData
-          scriptKeyPrefix="categories"
-          webPage={{ path: CATEGORIES_PATH, name: PAGE_TITLE }}
-          breadcrumbs={{
-            items: [
-              { name: "Home", path: HOME_PATH },
-              { name: PAGE_TITLE, path: CATEGORIES_PATH },
-            ],
-          }}
-        />
-      }
-    />
+    <>
+      <p className={styles.intro}>
+        Explore{" "}
+        <Link href={BROWSE_PATH}>
+          {totalProducts.toLocaleString("en-US")} published{" "}
+          {pluralize(totalProducts, "product")}
+        </Link>{" "}
+        by what they help you do.
+      </p>
+      <DirectoryList
+        kind="categories"
+        entries={categories.map(({ icon, ...category }) => ({
+          ...category,
+          icon: (
+            <CategoryIcon
+              icon={icon}
+              size={21}
+              className="text-current"
+              fallback={<Shapes size={21} />}
+            />
+          ),
+        }))}
+      />
+      <aside aria-label="Category directory sidebar" className={styles.rail}>
+        {largest.length > 0 && (
+          <section className={styles.ranking}>
+            <h2>Largest categories</h2>
+            <p>By published products</p>
+            <ol>
+              {largest.map(({ slug, name, count }) => (
+                <li key={slug}>
+                  <Link href={categoryPath(slug)}>
+                    <span>{name}</span>
+                    <strong>{count.toLocaleString("en-US")}</strong>
+                    <span aria-hidden="true" className={styles.track}>
+                      <span
+                        style={{
+                          width: `${(count / largest[0].count) * 100}%`,
+                        }}
+                      />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+        <div className={styles.ad} data-public-ad-slot>
+          <CarbonAd pathname={CATEGORIES_PATH} />
+        </div>
+      </aside>
+    </>
   )
 }

@@ -9,15 +9,14 @@ import { auth } from "@clerk/nextjs/server"
 import PageContainer from "@/components/layout/page-container"
 import { canOpenDodoBillingPortalByEmail } from "@/lib/dodoCustomerPortal"
 import MemberFooter from "@/components/layout/footers/member-footer"
-import { requireActiveUserOrRedirect } from "@/lib/server/userStatus"
 import { IS_PROD } from "@/lib/constants"
-import { syncUserFromClerk } from "@/lib/server/syncUserFromClerk"
+import { requireSyncedMember } from "@/lib/server/syncUserFromClerk"
 import { buildSectionMetadata } from "@/lib/metadata"
-import { getClerkUserByIdCached } from "@/lib/server/clerkUsers"
 import {
   HOME_PATH,
   MEMBER_ONBOARDING_PATH,
   MEMBER_OVERVIEW_PATH,
+  MEMBER_PRODUCTS_ADD_PATH,
   MEMBER_PRODUCTS_PATH,
 } from "@/lib/routes"
 import { redirect } from "next/navigation"
@@ -62,23 +61,18 @@ async function MemberGate({ children }: { children: React.ReactNode }) {
   await connection()
 
   const { userId } = await auth.protect()
-  const signInPath = process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ?? HOME_PATH
-
-  try {
-    const clerkUser = await getClerkUserByIdCached(userId)
-    await syncUserFromClerk(clerkUser)
-  } catch (error) {
-    console.error("Failed to load active member context", error)
-    redirect(signInPath)
-  }
-
-  const activeUser = await requireActiveUserOrRedirect(userId)
+  const activeUser = await requireSyncedMember(userId)
 
   if (!activeUser.onboardedAt) {
     const headerList = await headers()
     const nextUrl = headerList.get("next-url") ?? ""
-    const safeRedirectTarget =
+    const requestUrl = URL.parse(headerList.get("x-clerk-clerk-url") ?? "")
+    const websiteUrl = requestUrl?.searchParams.get("websiteUrl")
+    let safeRedirectTarget =
       nextUrl.startsWith("/") && !nextUrl.startsWith("//") ? nextUrl : ""
+    if (requestUrl?.pathname === MEMBER_PRODUCTS_ADD_PATH && websiteUrl) {
+      safeRedirectTarget = `${MEMBER_PRODUCTS_ADD_PATH}?${new URLSearchParams({ websiteUrl })}`
+    }
     const isOnboardingUrl = safeRedirectTarget.startsWith(
       MEMBER_ONBOARDING_PATH,
     )

@@ -13,6 +13,7 @@ import {
   ToolEmptyState,
   ToolField,
   ToolMetric,
+  ToolInputPanel,
   ToolPanel,
   ToolStatusBadge,
   ToolWorkspaceGrid,
@@ -173,10 +174,8 @@ function scoreLabel(score: number) {
 }
 
 export function ProductDescriptionSeoGraderTool() {
-  const [description, setDescription] = useState(
-    "Shipyard is a product launch platform built for startup founders and indie makers. Create a polished launch page, reach early users, and learn which channels drive attention without juggling multiple tools. Join makers launching SaaS, AI, app, and developer products, then get started with your first launch in under 10 minutes.",
-  )
-  const [focusKeyword, setFocusKeyword] = useState("product launch platform")
+  const [description, setDescription] = useState("")
+  const [focusKeyword, setFocusKeyword] = useState("")
 
   const analysis = analyzeDescription(description, focusKeyword)
   const scoreState = scoreLabel(analysis.score)
@@ -195,11 +194,7 @@ export function ProductDescriptionSeoGraderTool() {
 
   return (
     <ToolWorkspaceGrid>
-      <ToolPanel
-        id="description-input"
-        title="Product copy"
-        description="Paste the main description from your launch or landing page. Analysis stays in your browser."
-      >
+      <ToolInputPanel>
         <div className="space-y-5">
           <ToolField
             htmlFor="product-description"
@@ -207,7 +202,9 @@ export function ProductDescriptionSeoGraderTool() {
             hint={`${analysis.wordCount} words`}
             required
             error={
-              !description.trim() ? "Add a description to grade it." : undefined
+              Boolean(description) && !description.trim()
+                ? "Add a description to grade it."
+                : undefined
             }
           >
             <Textarea
@@ -216,9 +213,11 @@ export function ProductDescriptionSeoGraderTool() {
               onChange={(event) => setDescription(event.target.value)}
               placeholder="What does your product do, who is it for, and why is it useful?"
               className="min-h-64 resize-y"
-              aria-invalid={!description.trim()}
+              aria-invalid={Boolean(description) && !description.trim()}
               aria-describedby={
-                !description.trim() ? "product-description-error" : undefined
+                Boolean(description) && !description.trim()
+                  ? "product-description-error"
+                  : undefined
               }
               maxLength={3000}
             />
@@ -230,7 +229,7 @@ export function ProductDescriptionSeoGraderTool() {
             hint="One phrase"
             required
             error={
-              !focusKeyword.trim()
+              Boolean(focusKeyword) && !focusKeyword.trim()
                 ? "Add the main phrase this page should answer."
                 : undefined
             }
@@ -240,9 +239,11 @@ export function ProductDescriptionSeoGraderTool() {
               value={focusKeyword}
               onChange={(event) => setFocusKeyword(event.target.value)}
               placeholder="product launch platform"
-              aria-invalid={!focusKeyword.trim()}
+              aria-invalid={Boolean(focusKeyword) && !focusKeyword.trim()}
               aria-describedby={
-                !focusKeyword.trim() ? "description-keyword-error" : undefined
+                Boolean(focusKeyword) && !focusKeyword.trim()
+                  ? "description-keyword-error"
+                  : undefined
               }
               maxLength={100}
             />
@@ -268,76 +269,77 @@ export function ProductDescriptionSeoGraderTool() {
             matter.
           </p>
         </div>
-      </ToolPanel>
+      </ToolInputPanel>
+      {Boolean(description.trim()) && (
+        <ToolPanel
+          id="description-results"
+          title="SEO writing checklist"
+          description="Each check maps to a visible rule so you can decide which suggestions fit your product."
+          action={
+            description.trim() ? (
+              <ToolStatusBadge tone={scoreState.tone}>
+                {scoreState.label}
+              </ToolStatusBadge>
+            ) : null
+          }
+        >
+          {!description.trim() ? (
+            <ToolEmptyState
+              title="Paste your product description"
+              description="Your score, content metrics, and specific improvements will appear here."
+            />
+          ) : (
+            <div aria-live="polite" className="space-y-5">
+              <div className="tool-metrics">
+                <ToolMetric
+                  label="Checklist score"
+                  value={`${analysis.score}/100`}
+                />
+                <ToolMetric label="Words" value={analysis.wordCount} />
+                <ToolMetric label="Sentences" value={analysis.sentenceCount} />
+                <ToolMetric
+                  label="Focus phrase"
+                  value={`${analysis.keywordCount}×`}
+                />
+              </div>
 
-      <ToolPanel
-        id="description-results"
-        title="SEO writing checklist"
-        description="Each check maps to a visible rule so you can decide which suggestions fit your product."
-        action={
-          description.trim() ? (
-            <ToolStatusBadge tone={scoreState.tone}>
-              {scoreState.label}
-            </ToolStatusBadge>
-          ) : null
-        }
-      >
-        {!description.trim() ? (
-          <ToolEmptyState
-            title="Paste your product description"
-            description="Your score, content metrics, and specific improvements will appear here."
-          />
-        ) : (
-          <div aria-live="polite" className="space-y-5">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <ToolMetric
-                label="Checklist score"
-                value={`${analysis.score}/100`}
-              />
-              <ToolMetric label="Words" value={analysis.wordCount} />
-              <ToolMetric label="Sentences" value={analysis.sentenceCount} />
-              <ToolMetric
-                label="Focus phrase"
-                value={`${analysis.keywordCount}×`}
-              />
-            </div>
-
-            <div className="space-y-3">
-              {analysis.checks.map((check) => (
-                <div
-                  key={check.label}
-                  className="flex gap-3 rounded-lg border border-slate-200 p-4"
-                >
-                  {check.passed ? (
-                    <CheckCircle2
-                      className="mt-0.5 size-5 shrink-0 text-emerald-600"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <CircleAlert
-                      className="mt-0.5 size-5 shrink-0 text-amber-600"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p className="text-sm font-medium text-slate-950">
-                        {check.label}
+              <div className="space-y-3">
+                {analysis.checks.map((check) => (
+                  <div
+                    key={check.label}
+                    className="flex gap-3 rounded-lg border border-slate-200 p-4"
+                  >
+                    {check.passed ? (
+                      <CheckCircle2
+                        className="mt-0.5 size-5 shrink-0 text-emerald-600"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <CircleAlert
+                        className="mt-0.5 size-5 shrink-0 text-amber-600"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="text-sm font-medium text-slate-950">
+                          {check.label}
+                        </p>
+                        <span className="shrink-0 text-xs text-slate-500 tabular-nums">
+                          {check.points}/{check.maximum}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-pretty text-sm leading-5 text-slate-600">
+                        {check.detail}
                       </p>
-                      <span className="shrink-0 text-xs text-slate-500 tabular-nums">
-                        {check.points}/{check.maximum}
-                      </span>
                     </div>
-                    <p className="mt-1 text-pretty text-sm leading-5 text-slate-600">
-                      {check.detail}
-                    </p>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-      </ToolPanel>
+          )}
+        </ToolPanel>
+      )}
     </ToolWorkspaceGrid>
   )
 }

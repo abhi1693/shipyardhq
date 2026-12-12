@@ -142,7 +142,9 @@ const productionPlans: PublicPlan[] = [
     type: "recurring_price",
     price: 2499,
     boostForDays: 30,
-    enabledFeatureKeys: proFeatures,
+    enabledFeatureKeys: proFeatures.filter(
+      (key) => key !== "product.aiSearchReady",
+    ),
     priceSuffix: "per month",
   }),
 ]
@@ -176,68 +178,85 @@ describe("PricingTable", () => {
       )
     })
 
-    const oneTimeTab = container.querySelector<HTMLButtonElement>(
-      '[role="tab"][aria-selected="true"]',
+    const [oneTime, recurring] = container.querySelectorAll<HTMLButtonElement>(
+      "button[aria-pressed]",
     )
-    const recurringTab = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
-    ).find((button) => button.textContent === "Keep my placement running")
+    expect(oneTime).toHaveAttribute("aria-pressed", "true")
+    expect(recurring).toHaveAttribute("aria-pressed", "false")
+    expect(container).not.toHaveTextContent("Spotlight plan")
 
-    expect(oneTimeTab).toHaveTextContent("One-time launch boost")
-    expect(recurringTab).toHaveAttribute("aria-selected", "false")
-    expect(container).toHaveTextContent("Launch free")
-    expect(container).toHaveTextContent("Boost my launch for 14 days — $9.99")
-    expect(container).toHaveTextContent(
-      "Get 30 days + advanced insights — $24.99",
-    )
-    const proCta = Array.from(container.querySelectorAll("a")).find((link) =>
-      link.textContent?.includes("advanced insights"),
-    )
-    expect(proCta).toHaveClass("whitespace-normal", "has-[>svg]:px-4")
-    expect(proCta?.querySelector("span")).toHaveTextContent(
-      "Get 30 days + advanced insights — $24.99",
-    )
-    expect(container).not.toHaveTextContent(
-      "Boost my launch for 7 days — $4.99",
-    )
-    expect(container).toHaveTextContent("Recommended")
-    expect(container).not.toHaveTextContent(/Most Popular/i)
-    function expectCompleteCards() {
+    function checkCards(recurringBilling: boolean) {
       const cards = container!.querySelectorAll('[data-slot="card"]')
       expect(cards).toHaveLength(3)
-      expect(container).not.toHaveTextContent(/everything in .+, plus/i)
-      for (const card of cards) {
-        expect(card).toHaveTextContent("Public Shipyard product page")
-        expect(card).toHaveTextContent(
-          "Direct website link with aggregate click tracking",
-        )
-        expect(card).toHaveTextContent(
-          "Views, visits, traffic trends & upvotes in your dashboard",
-        )
-        expect(card).toHaveTextContent("Included in Shipyard’s product sitemap")
-      }
-      expect(cards[0]).toHaveTextContent(
-        "Standard card in the homepage launch feed",
+      const [free, featured, pro] = cards
+      expect(free.querySelector("a")).toHaveAttribute(
+        "href",
+        "/member/products/add",
       )
-      for (const card of [cards[1], cards[2]]) {
-        expect(card).toHaveTextContent(
-          "Sponsored card in the homepage launch feed",
+      expect(featured).toHaveTextContent(recurringBilling ? "$8.99" : "$9.99")
+      expect(featured.querySelector("a")).toHaveAttribute(
+        "href",
+        `/member/products?planId=featured${recurringBilling ? "-recurring" : ""}`,
+      )
+      expect(pro.querySelector("a")).toHaveAttribute(
+        "href",
+        `/member/products?planId=pro${recurringBilling ? "-recurring" : ""}`,
+      )
+      expect(container!.querySelectorAll(".plan-disclosure")).toHaveLength(0)
+      const comparison = container!.querySelector("table")!
+      const rows = Array.from(comparison.rows)
+      function valuesFor(label: string) {
+        const row = rows.find((row) => row.cells[0].textContent === label)
+        return (
+          row &&
+          Array.from(row.cells)
+            .slice(1)
+            .map((cell) => cell.textContent)
         )
-        expect(card).toHaveTextContent("Priority position in Browse")
       }
-      expect(cards[1]).not.toHaveTextContent("Partner Spotlight eligibility")
-      expect(cards[2]).toHaveTextContent("Partner Spotlight eligibility")
+      expect(valuesFor("Homepage launch feed")).toEqual([
+        "Standard",
+        "Sponsored",
+        "Sponsored",
+      ])
+      expect(valuesFor("Browse and directory results")).toEqual([
+        "Standard",
+        "Priority",
+        "Priority",
+      ])
+      expect(valuesFor("Sitewide Partner Spotlight eligibility")).toEqual([
+        "Not included",
+        "Not included",
+        "Included",
+      ])
+      expect(valuesFor("AI-search badge and Markdown profile")).toEqual(
+        recurringBilling
+          ? undefined
+          : ["Not included", "Not included", "Included"],
+      )
+      expect(valuesFor("Public product page")).toBeUndefined()
+      const proOnly = Array.from(
+        container!.querySelectorAll(".comparison-tier"),
+      ).find((group) => group.querySelector("h4")?.textContent === "Pro only")
+      expect(proOnly).toHaveTextContent(
+        "Sitewide Partner Spotlight eligibility",
+      )
+      if (recurringBilling)
+        expect(proOnly).not.toHaveTextContent("Markdown profile")
+      else
+        expect(proOnly).toHaveTextContent(
+          "AI-search badge and Markdown profile",
+        )
+      const shared = container!.querySelector(".comparison-shared")
+      expect(shared).toHaveTextContent("Public product page")
+      expect(shared).toHaveTextContent("Website link with click tracking")
+      expect(shared).toHaveTextContent("Product sitemap inclusion")
+      expect(shared).toHaveTextContent("Views, visits, and traffic trends")
     }
-    expectCompleteCards()
-
-    act(() => recurringTab?.click())
-
-    expectCompleteCards()
-    expect(recurringTab).toHaveAttribute("aria-selected", "true")
-    expect(container).toHaveTextContent("Launch free")
-    expect(container).toHaveTextContent("Boost my launch for 14 days — $8.99")
-    expect(container).not.toHaveTextContent(
-      "Boost my launch for 14 days — $9.99",
-    )
+    checkCards(false)
+    act(() => recurring.click())
+    expect(recurring).toHaveAttribute("aria-pressed", "true")
+    expect(container).toHaveTextContent("Subscriptions renew until you cancel")
+    checkCards(true)
   })
 })

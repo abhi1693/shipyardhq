@@ -22,10 +22,7 @@ const baseItem: HomepageFeedItem = {
   category: null,
   categorySlug: null,
   categories: [],
-  upvoteCount: 0,
-  scoreCount: 0,
   isSponsored: false,
-  isVoted: false,
   isVerified: false,
   shuffleRank: 0,
 }

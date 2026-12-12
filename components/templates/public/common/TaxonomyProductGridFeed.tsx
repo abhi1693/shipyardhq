@@ -5,7 +5,6 @@ import { TaxonomyProductRowsClient } from "@/components/templates/public/common/
 import { BROWSE_PATH } from "@/lib/routes"
 
 type ProductGridSearchParams = {
-  useCase?: string
   category?: string
   verified?: boolean
   sort?: string

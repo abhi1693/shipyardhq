@@ -15,7 +15,6 @@ const browseParams = [
   "q",
   "sort",
   "tag",
-  "useCase",
   "verified",
 ] as const
 
@@ -31,8 +30,7 @@ export function browsePathFromParams(input: BrowseSearchParams) {
     if (!value) continue
     if (key === "page" && value === "1") continue
     if (key === "sort" && value === "new") continue
-    if ((key === "category" || key === "useCase") && value === "__all__")
-      continue
+    if (key === "category" && value === "__all__") continue
     if ((key === "verified" || key === "backlinkVerified") && value === "false")
       continue
     params.set(key, value)

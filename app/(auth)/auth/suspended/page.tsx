@@ -1,27 +1,34 @@
 import Link from "next/link"
+import { LockKeyhole } from "lucide-react"
 import { buildPageMetadata } from "@/lib/metadata"
+import { BROWSE_PATH } from "@/lib/routes"
+import { siteConfig } from "@/lib/siteConfig"
 
-export const metadata = buildPageMetadata({
-  title: "Account Suspended",
-})
+export const metadata = buildPageMetadata({ title: "Account Suspended" })
 
 export default function SuspendedAccountPage() {
   return (
-    <main className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center gap-6 px-4 text-center">
-      <h1 className="text-3xl font-bold">
-        Your account is currently suspended
-      </h1>
-      <p className="text-muted-foreground">
-        Please contact support if you believe this is a mistake. You no longer
-        have access to member features while your account is suspended or
-        terminated.
-      </p>
-      <Link
-        href="mailto:support@shipyardhq.dev"
-        className="text-primary underline-offset-4 hover:underline"
-      >
-        Contact support
-      </Link>
+    <main className="access-status">
+      <article>
+        <LockKeyhole aria-hidden />
+        <h1>Your account is suspended</h1>
+        <p>
+          Member features are unavailable for this account. If you think this is
+          a mistake, contact support and include the email address you use to
+          sign in.
+        </p>
+        <div className="access-status-actions">
+          <a
+            className="access-status-action"
+            href={`mailto:${siteConfig.adminEmail}?subject=Account%20suspension`}
+          >
+            Contact support
+          </a>
+          <Link className="access-status-link" href={BROWSE_PATH}>
+            Browse products
+          </Link>
+        </div>
+      </article>
     </main>
   )
 }

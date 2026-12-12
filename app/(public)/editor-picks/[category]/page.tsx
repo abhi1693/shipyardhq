@@ -1,3 +1,4 @@
+import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
 import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -83,7 +84,7 @@ export default function EditorPickCategoryPage(props: {
   searchParams: Promise<PseoSearchParams>
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<TaxonomyDetailSkeleton />}>
       <EditorPickCategoryPageContent {...props} />
     </Suspense>
   )
@@ -120,7 +121,6 @@ async function EditorPickCategoryPageContent({
     <ProductSlicePage
       title={title}
       description={description}
-      intro={`Editor's picks for ${category.name.toLowerCase()} highlight products with stronger curation signals than the default category feed. This slice is useful when buyers want a shorter research list before checking product fit, pricing, verification, and launch activity.`}
       pagePath={pagePath}
       scriptKeyPrefix={`editor-picks-category-${categorySlug}`}
       breadcrumbs={[
@@ -150,7 +150,6 @@ async function EditorPickCategoryPageContent({
         category: categorySlug,
         badge: EDITOR_PICK_BADGE,
       }}
-      chips={[category.name, "Editor's Pick"]}
       itemListName={title}
       itemListDescription={description}
       faqQualifier={`editor-picked ${lowerCategoryNounPhrase(category.name, "tools")}`}

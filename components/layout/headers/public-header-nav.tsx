@@ -5,7 +5,7 @@ import { publicHeaderLinks } from "./public-header-links"
 
 export default function PublicHeaderNav() {
   return (
-    <nav className="hidden items-center gap-6 lg:flex">
+    <nav className="public-desktop-nav items-center gap-6">
       {publicHeaderLinks.map((link) => {
         return (
           <Button

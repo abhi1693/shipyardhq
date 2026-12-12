@@ -158,7 +158,7 @@ export async function getCurrentLeaderboardRun(now: Date = new Date()) {
   })
 }
 
-export async function getProductScoreForCurrentWindow(
+export async function getProductRankForCurrentWindow(
   productId: string,
   now: Date = new Date(),
 ) {
@@ -176,16 +176,7 @@ export async function getProductScoreForCurrentWindow(
       },
     },
     select: {
-      id: true,
-      runId: true,
-      productId: true,
-      score: true,
       rank: true,
-      views: true,
-      uniqueVisitors: true,
-      upvotes: true,
-      scoreComponents: true,
-      updatedAt: true,
     },
   })
 }

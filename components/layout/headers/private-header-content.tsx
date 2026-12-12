@@ -3,6 +3,7 @@
 import { useMemo } from "react"
 import { usePathname } from "next/navigation"
 
+import { SiteSearchButton } from "@/components/molecules/SiteSearch"
 import { SidebarTrigger } from "@/components/atoms/sidebar"
 import { UserNav } from "@/components/layout/user-nav"
 import { usePrivateHeaderSlot } from "@/components/layout/headers/private-header-slot"
@@ -61,6 +62,7 @@ export function PrivateHeaderContent() {
       </div>
 
       <div className="flex shrink-0 items-center gap-3">
+        <SiteSearchButton />
         <UserNav />
       </div>
     </header>

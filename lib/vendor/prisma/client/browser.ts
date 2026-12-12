@@ -103,6 +103,11 @@ export type ProductTrafficCountryDaily = Prisma.ProductTrafficCountryDailyModel
  */
 export type ProductTrafficCityDaily = Prisma.ProductTrafficCityDailyModel
 /**
+ * Model CategoryPageTrafficDaily
+ * 
+ */
+export type CategoryPageTrafficDaily = Prisma.CategoryPageTrafficDailyModel
+/**
  * Model SiteTrafficDaily
  * 
  */

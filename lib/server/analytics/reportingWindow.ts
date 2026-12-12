@@ -1,3 +1,6 @@
+import prisma from "@/lib/prisma"
+import { Prisma } from "@/lib/vendor/prisma/client"
+import { CLOUDFLARE_ANALYTICS_DATASET } from "@/lib/server/analytics/cloudflareAnalytics"
 import {
   ANALYTICS_REPORTING_WINDOW_DAYS,
   getCompletedAnalyticsWindow,
@@ -85,4 +88,22 @@ export function getAvailableProductAnalyticsReportingWindow(args?: {
     maxDays: args?.maxDays,
     referenceDate: args?.referenceDate,
   })
+}
+
+// A day is reportable only when the site total exists and all three supporting jobs completed.
+export async function getPublicReportDates() {
+  const { end } = getCompletedAnalyticsWindow(1)
+  const dates = await prisma.$queryRaw<{ date: Date }[]>`
+    SELECT d.date FROM "SiteTrafficDaily" d
+    WHERE d.source = 'cloudflare' AND d.date <= ${end}
+      AND (
+        SELECT count(DISTINCT r.job) FROM "AnalyticsIngestionRun" r
+        WHERE r.source = d.source AND r.status = 'completed'
+          AND r.job::text IN (${Prisma.join(SITE_ANALYTICS_REPORTING_JOBS)})
+          AND r.stats->>'dataset' = ${CLOUDFLARE_ANALYTICS_DATASET}
+          AND d.date BETWEEN r."windowStart" AND r."windowEnd"
+      ) = ${SITE_ANALYTICS_REPORTING_JOBS.length}
+    ORDER BY d.date
+  `
+  return dates.map(({ date }) => date.toISOString().slice(0, 10))
 }

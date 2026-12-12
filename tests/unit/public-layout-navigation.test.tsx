@@ -1,4 +1,5 @@
 import { Suspense, type ReactElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
@@ -16,9 +17,6 @@ vi.mock("@/components/layout/headers/public-header", () => ({
 vi.mock("@/components/layout/footers/public-footer", () => ({
   default: () => null,
 }))
-vi.mock("@/components/templates/public/common/PartnerSpotlight", () => ({
-  PartnerSpotlight: () => null,
-}))
 vi.mock("@/lib/metadata", () => ({ buildSectionMetadata: () => ({}) }))
 
 import PublicLayout from "@/app/(public)/layout"
@@ -29,9 +27,7 @@ function renderSpotlight() {
     (child: ReactElement) => child.type === Suspense,
   )
   expect(boundary.props.fallback).toBeNull()
-  return boundary.props.children.type() as Promise<
-    ReactElement<{ product: unknown }>
-  >
+  return boundary.props.children.type() as Promise<ReactElement | null>
 }
 
 describe("public layout navigation", () => {
@@ -47,14 +43,21 @@ describe("public layout navigation", () => {
         navigate = resolve
       }),
     )
-    const product = { id: "partner", slug: "partner", name: "Partner" }
+    const product = {
+      id: "partner",
+      slug: "partner",
+      sponsoredWebsiteUrl: "https://partner.example/launch",
+      name: "Partner",
+    }
     mocks.getPartnerSpotlightProduct.mockResolvedValue(product)
 
     const spotlight = renderSpotlight()
     expect(mocks.getPartnerSpotlightProduct).not.toHaveBeenCalled()
     navigate()
 
-    expect((await spotlight).props.product).toEqual(product)
+    expect(renderToStaticMarkup(await spotlight)).toContain(
+      'href="https://partner.example/launch"',
+    )
     expect(mocks.getPartnerSpotlightProduct).toHaveBeenCalledWith(
       "public-layout",
     )
@@ -62,6 +65,6 @@ describe("public layout navigation", () => {
 
   it("keeps placement failures from failing the public page", async () => {
     mocks.getPartnerSpotlightProduct.mockRejectedValue(new Error("Unavailable"))
-    expect((await renderSpotlight()).props.product).toBeNull()
+    expect(renderToStaticMarkup(await renderSpotlight())).toBe("")
   })
 })

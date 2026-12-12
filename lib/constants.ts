@@ -83,6 +83,41 @@ export const BADGE_OPTIONS = [
 
 export const AI_SEARCH_READY_PLAN_FEATURE_KEY = "product.aiSearchReady"
 export const BACKLINK_PLAN_FEATURE_KEY = "backlink"
+export const HERO_WEEKLY_SPOT_FEATURE_KEY = "heroWeeklySpot"
+export const WEEKLY_SPONSOR_PLAN_SLUG = "weekly-sponsor"
+export const CATEGORY_SPONSOR_FEATURE_KEY = "categorySponsor"
+export const CATEGORY_SPONSOR_PLAN_SLUG = "category-sponsor"
+
+export const TAG_SPONSOR_FEATURE_KEY = "tagSponsor"
+export const TAG_SPONSOR_PLAN_SLUG = "tag-sponsor"
+
+export const HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY = "homepageFeaturedPartner"
+export const FEATURED_PARTNER_PLAN_SLUG = "featured-partner"
+
+export const FEATURED_PARTNERS_PER_ROW = 2
+export const FEATURED_PARTNER_INTERVAL = 24
+export const FEATURED_PARTNER_POSITIONS = [
+  { slug: FEATURED_PARTNER_PLAN_SLUG, priceCents: 2499 },
+  { slug: "featured-partner-row-2", priceCents: 1999 },
+  { slug: "featured-partner-row-3", priceCents: 999 },
+  { slug: "featured-partner-row-4", priceCents: 499 },
+].map((tier, index) => ({
+  ...tier,
+  after: 4 + index * FEATURED_PARTNER_INTERVAL,
+}))
+
+export function isFeaturedPartnerPlan(slug?: string) {
+  return FEATURED_PARTNER_POSITIONS.some((position) => position.slug === slug)
+}
+
+export function isStandalonePlacementPlan(slug?: string) {
+  return (
+    slug === WEEKLY_SPONSOR_PLAN_SLUG ||
+    slug === CATEGORY_SPONSOR_PLAN_SLUG ||
+    slug === TAG_SPONSOR_PLAN_SLUG ||
+    isFeaturedPartnerPlan(slug)
+  )
+}
 
 export const PLAN_FEATURE_KEYS = [
   "analytics.basic",
@@ -94,6 +129,10 @@ export const PLAN_FEATURE_KEYS = [
   "sponsoredProducts",
   "partnerSpotlight",
   "homepageLaunch",
+  HERO_WEEKLY_SPOT_FEATURE_KEY,
+  HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
+  CATEGORY_SPONSOR_FEATURE_KEY,
+  TAG_SPONSOR_FEATURE_KEY,
 ] as const
 
 export type PlanFeatureKey = (typeof PLAN_FEATURE_KEYS)[number]

@@ -25,7 +25,6 @@ const baseProduct = {
   currencyCode: "USD",
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
   updatedAt: new Date("2026-01-02T00:00:00.000Z"),
-  analytics: { upvotes: 0 },
   verification: { isVerified: false },
   category: { name: "Developer Tools", slug: "developer-tools" },
   categories: [],
@@ -56,6 +55,10 @@ describe("mapProductCardRecordToBase", () => {
       placementNow: now,
     })
     expect(card.sponsored).toBe(true)
+    const feed = toDiscoveryFeedItem(card)
+    for (const field of ["scoreCount", "upvoteCount", "isVoted"]) {
+      expect(feed).not.toHaveProperty(field)
+    }
     expect(
       toDiscoveryFeedItem({ ...card, badges: ["editor-pick"] }),
     ).toMatchObject({
@@ -71,13 +74,11 @@ describe("mapProductCardRecordToBase", () => {
       ...mapProductCardRecordToBase(baseProduct),
       sponsored: true,
       isVerified: true,
-      scoreCount: 7,
     }
     const card = toProductCardItem(base, {
       categoryName: null,
       isSponsored: false,
       isVerified: false,
-      scoreCount: undefined,
     })
     expect(card).toMatchObject({
       categoryName: null,
@@ -85,7 +86,6 @@ describe("mapProductCardRecordToBase", () => {
       isSponsored: false,
       isVerified: false,
       variant: "default",
-      scoreCount: 7,
       createdAt: baseProduct.createdAt.toISOString(),
     })
   })
@@ -96,13 +96,12 @@ describe("mapProductCardRecordToBase", () => {
       badges: ["editor-pick"],
     }
     expect(
-      toProductFeedItem({ ...card, categoryName: null, isVoted: true }, 0.25),
+      toProductFeedItem({ ...card, categoryName: null }, 0.25),
     ).toMatchObject({
       category: null,
       categorySlug: "developer-tools",
       createdAt: baseProduct.createdAt.toISOString(),
       variant: "default",
-      isVoted: true,
       shuffleRank: 0.25,
     })
     expect(toDiscoveryFeedItem(card)).toMatchObject({

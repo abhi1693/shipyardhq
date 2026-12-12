@@ -86,7 +86,9 @@ export const AnalyticsIngestionJob = {
   product_traffic_daily: 'product_traffic_daily',
   product_traffic_breakdowns: 'product_traffic_breakdowns',
   site_traffic_daily: 'site_traffic_daily',
-  site_traffic_breakdowns: 'site_traffic_breakdowns'
+  site_traffic_breakdowns: 'site_traffic_breakdowns',
+  category_page_traffic_daily: 'category_page_traffic_daily',
+  tag_page_traffic_daily: 'tag_page_traffic_daily'
 } as const
 
 export type AnalyticsIngestionJob = (typeof AnalyticsIngestionJob)[keyof typeof AnalyticsIngestionJob]

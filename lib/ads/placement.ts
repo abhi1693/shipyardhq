@@ -1,14 +1,16 @@
+import { toolPath } from "@/lib/routes"
+import { FREE_TOOL_SLUGS } from "@/lib/tools/types"
+
+const toolPaths = new Set(FREE_TOOL_SLUGS.map(toolPath))
+
 export function isCarbonTaxonomyPath(pathname: string) {
   const path = pathname.replace(/\/+$/, "") || "/"
   return (
-    /^\/(?:categories|use-cases|alternatives|tags|platforms|product-types)(?:\/[^/]+)?$/.test(
+    /^\/(?:categories|alternatives|tags|platforms|product-types)(?:\/[^/]+)?$/.test(
       path,
     ) ||
     /^\/pricing\/[^/]+$/.test(path) ||
     /^\/categories\/[^/]+\/(?:pricing|platforms|product-types)\/[^/]+$/.test(
-      path,
-    ) ||
-    /^\/use-cases\/[^/]+\/(?:categories|pricing|platforms)\/[^/]+$/.test(
       path,
     ) ||
     /^\/alternatives\/[^/]+\/categories\/[^/]+$/.test(path) ||
@@ -22,6 +24,9 @@ export function isCarbonDiscoveryPath(pathname: string) {
   return (
     path === "/" ||
     path === "/browse" ||
+    toolPaths.has(path) ||
+    /^\/guides\/[a-z0-9-]+$/.test(path) ||
+    /^\/users(?:\/[^/]+)?$/.test(path) ||
     isCarbonTaxonomyPath(path) ||
     /^\/products\/[^/]+$/.test(path) ||
     path === "/leaderboard" ||

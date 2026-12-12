@@ -70,8 +70,8 @@ export const BrandWordmark = forwardRef<HTMLAnchorElement, BrandWordmarkProps>(
         {!hideLabel && (
           <span
             className={clsx(
-              "text-base font-semibold tracking-tight text-foreground whitespace-nowrap transition-opacity duration-150 group-data-[collapsible=icon]/sidebar-wrapper:pointer-events-none group-data-[collapsible=icon]/sidebar-wrapper:opacity-0",
-              compact ? "text-[15px]" : null,
+              "font-semibold tracking-tight text-foreground whitespace-nowrap transition-opacity duration-150 group-data-[collapsible=icon]/sidebar-wrapper:pointer-events-none group-data-[collapsible=icon]/sidebar-wrapper:opacity-0",
+              compact ? "text-[15px]" : "text-base",
             )}
           >
             {BRAND_NAME}

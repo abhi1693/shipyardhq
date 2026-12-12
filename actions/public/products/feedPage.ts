@@ -11,7 +11,6 @@ import { getTopRankedProducts } from "@/actions/public/leaderboard/actions"
 import { getPlatformMeta } from "@/lib/platforms/config"
 import { productTypeValueFromSlug } from "@/lib/product-types/models"
 import { pricingModelValueFromSlug } from "@/lib/pricing/models"
-import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
 import { getPriorityPlacementPlanIds } from "@/lib/products/priority-plans"
 import { getProductInterestSignalsMap } from "@/lib/server/analytics/productInterest"
 
@@ -19,7 +18,6 @@ export type ProductFeedPageRequest =
   | {
       kind: "browse"
       page: number
-      useCase?: string
       category?: string
       sort?: string
       q?: string
@@ -77,7 +75,6 @@ export async function getProductFeedPage(
       const productTypeEnum = productTypeValueFromSlug(request.productType)
       const result = await getBrowseProducts({
         page: request.page,
-        useCaseSlug: request.useCase,
         categorySlug: request.category,
         tagSlug: request.tag,
         backlinkVerified: request.backlinkVerified,
@@ -120,19 +117,8 @@ export async function getProductFeedPage(
     case "tag": {
       const result = await getKeywordTagProducts(request.slug, request.page)
 
-      const tagProducts: ProductCardBase[] = result?.products ?? []
-      const interestMap = await getProductInterestSignalsMap({
-        products: tagProducts.map((product) => ({
-          id: product.id,
-          slug: product.slug,
-        })),
-      })
-
       return {
-        items: tagProducts.map((product) => ({
-          ...product,
-          interest: interestMap.get(product.id) ?? null,
-        })),
+        items: result?.products ?? [],
         hasMore: result?.hasMore ?? false,
         total: result?.total ?? 0,
       }
@@ -178,15 +164,11 @@ export async function getProductFeedPage(
       }
 
       const now = new Date()
-      const [scoreMap, priorityPlanIds] = await Promise.all([
-        getCurrentScoreMap(records.map((r) => r.id)),
-        getPriorityPlacementPlanIds(),
-      ])
+      const priorityPlanIds = await getPriorityPlacementPlanIds()
       const pager = createStaticProductPager(records, {
         pageSize,
         mapItem: (record) =>
           mapProductCardRecordToBase(record, now, {
-            scoreByProductId: scoreMap,
             priorityPlanIds,
             placementNow: now,
           }),

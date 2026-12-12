@@ -1,9 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { preconnect, preload } from "react-dom"
+import { CarbonResourceHints } from "@/components/atoms/carbon-resource-hints"
 
-import { CARBON_SCRIPT_URL, CARBON_SERVING_ORIGIN } from "@/lib/ads/config"
+import { CARBON_SCRIPT_URL } from "@/lib/ads/config"
 import { claimAdDocument } from "@/lib/ads/document"
 import { isCarbonAdPath } from "@/lib/ads/placement"
 import { cn } from "@/lib/utils"
@@ -84,27 +84,21 @@ export function CarbonAd({
 
   if (!eligible || duplicate) return null
 
-  // Fetch the runtime and warm its serving connection from the initial HTML.
-  // Execution stays in the client effect, after visibility and document checks.
-  if (typeof window === "undefined" && pathname !== "/") {
-    preconnect(CARBON_SERVING_ORIGIN, { crossOrigin: "anonymous" })
-    preload(CARBON_SCRIPT_URL, {
-      as: "script",
-      fetchPriority: "low",
-    })
-  }
-
   return (
-    <div
-      ref={containerRef}
-      style={{ minHeight: 155 }}
-      className={cn(
-        "w-full max-w-[400px] text-left",
-        variant === "standard" && "mx-auto lg:mx-0",
-        className,
-      )}
-      data-carbon-placement
-      aria-label="Advertisement via Carbon"
-    />
+    <>
+      {pathname !== "/" && <CarbonResourceHints />}
+      <div
+        ref={containerRef}
+        style={pathname === "/" ? undefined : { minHeight: 155 }}
+        className={cn(
+          "w-full max-w-[400px] text-left",
+          variant === "standard" && "mx-auto lg:mx-0",
+          className,
+        )}
+        data-carbon-placement
+        role="group"
+        aria-label="Advertisement via Carbon"
+      />
+    </>
   )
 }

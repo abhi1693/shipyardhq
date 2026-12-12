@@ -1,4 +1,4 @@
-import { GUIDE_SLUGS } from "@/lib/guides/catalog"
+import { GUIDES } from "@/lib/guides/catalog"
 import {
   ALTERNATIVES_PATH,
   ANALYTICS_PATH,
@@ -13,7 +13,6 @@ import {
   PRICING_PATH,
   PRODUCT_TYPES_PATH,
   TAGS_PATH,
-  USE_CASES_PATH,
   USERS_PATH,
   WHY_SHIPYARD_PATH,
   categoryPath,
@@ -21,7 +20,6 @@ import {
   platformPath,
   pricingModelPath,
   productTypePath,
-  usecasePath,
 } from "@/lib/routes"
 import { PLATFORM_SLUGS, platformValueFromSlug } from "@/lib/platforms/config"
 import {
@@ -47,7 +45,6 @@ const STATIC_ENTRIES = [
   { path: BROWSE_PATH, changefreq: "daily", priority: "0.9" },
   { path: LEADERBOARD_PATH, changefreq: "daily", priority: "0.8" },
   { path: CATEGORIES_PATH, changefreq: "weekly", priority: "0.7" },
-  { path: USE_CASES_PATH, changefreq: "weekly", priority: "0.65" },
   { path: ALTERNATIVES_PATH, changefreq: "weekly", priority: "0.65" },
   { path: PLATFORMS_PATH, changefreq: "weekly", priority: "0.6" },
   { path: PRODUCT_TYPES_PATH, changefreq: "weekly", priority: "0.6" },
@@ -76,7 +73,7 @@ export async function GET() {
   const base = resolveSiteUrl()
   const now = new Date()
 
-  const { categories, useCases, platforms, pricingModels, productTypes } =
+  const { categories, platforms, pricingModels, productTypes } =
     await getMainSitemapData()
 
   const entries: SitemapUrlEntry[] = [
@@ -85,7 +82,8 @@ export async function GET() {
       changefreq,
       priority,
     })),
-    ...GUIDE_SLUGS.map((slug) => ({
+    ...GUIDES.map(({ slug, updatedAt }) => ({
+      lastmod: updatedAt,
       loc: `${base}${guidePath(slug)}`,
       changefreq: "monthly" as const,
       priority: "0.65",
@@ -132,18 +130,6 @@ export async function GET() {
             priority: "0.5",
           },
         ]
-      }),
-    ...useCases
-      .filter((useCase) => useCase.productCount >= MIN_INDEXABLE_PRODUCTS)
-      .map((useCase): SitemapUrlEntry => {
-        const updatedAt = new Date(useCase.updatedAt)
-        const age = daysSince(updatedAt, now)
-        return {
-          loc: `${base}${usecasePath(useCase.slug)}`,
-          lastmod: updatedAt,
-          changefreq: sitemapChangefreqForAge(age),
-          priority: age <= 60 ? "0.6" : "0.5",
-        }
       }),
   ]
 

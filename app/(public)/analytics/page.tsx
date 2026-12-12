@@ -1,6 +1,5 @@
 import { Suspense } from "react"
 import { connection } from "next/server"
-import { format } from "date-fns"
 
 import {
   AnalyticsPublicDashboard,
@@ -11,20 +10,59 @@ import prisma from "@/lib/prisma"
 import { buildPageMetadata } from "@/lib/metadata"
 import { ANALYTICS_PATH, HOME_PATH, productPath } from "@/lib/routes"
 import { cacheGetOrSet } from "@/lib/server/cache"
-import { getAnalyticsProvider } from "@/lib/server/analytics/store"
+import { getPublicSiteSnapshot } from "@/lib/server/analytics/providers/db"
+import { createHash } from "node:crypto"
+import { ReportFilters } from "./report-filters"
 import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
+import {
+  normalizedTrafficShares,
+  trafficShare,
+} from "@/lib/analytics/publicDisplay"
 import { BRAND_NAME } from "@/lib/brand"
-import { getPreviousAnalyticsReportingWindow } from "@/lib/analytics/reportingWindow"
-import { getAvailableSiteAnalyticsReportingWindow } from "@/lib/server/analytics/reportingWindow"
+import {
+  dailyVisitPoints,
+  publicReportRange,
+  type ReportQuery,
+} from "@/lib/analytics/publicReportRange"
+import { getPublicReportDates } from "@/lib/server/analytics/reportingWindow"
 
 const PAGE_TITLE = "Analytics"
 const ANALYTICS_PAGE_TOP_PRODUCT_LIMIT = 8
 const ANALYTICS_PAGE_CACHE_TTL_SECONDS = 60 * 60 * 24
 
-function computeDelta(current: number, previous: number) {
-  if (!Number.isFinite(previous) || previous === 0) return null
-  return ((current - previous) / previous) * 100
+const dayLabel = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+})
+
+function rankedShares<T>(
+  current: T[],
+  item: (row: T) => {
+    key: string
+    label: string
+    value: number
+    code?: string | null
+    href?: string
+  },
+): PublicAnalyticsRankedItem[] {
+  const entries = current.map(item)
+  const shares = normalizedTrafficShares(entries.map((entry) => entry.value))
+  return entries.map(({ key, label, code, href }, index) => ({
+    key,
+    label,
+    code,
+    href,
+    share: shares[index],
+  }))
 }
+
+const periodFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+})
 
 export const metadata = buildPageMetadata({
   title: PAGE_TITLE,
@@ -32,55 +70,21 @@ export const metadata = buildPageMetadata({
   canonical: ANALYTICS_PATH,
 })
 
-async function getCachedAnalyticsPageData({
-  rangeDays,
-  rangeStartDate,
-  rangeEndDate,
-  prevRangeDays,
-  prevRangeStartDate,
-  prevRangeEndDate,
-}: {
-  rangeDays: number
-  rangeStartDate: string
-  rangeEndDate: string
-  prevRangeDays: number
-  prevRangeStartDate: string
-  prevRangeEndDate: string
-}) {
+async function getCachedAnalyticsPageData(dates: string[]) {
   return cacheGetOrSet({
     key: [
-      "analytics:page:traffic-snapshot:v7",
-      `${rangeDays}d`,
-      rangeStartDate,
-      rangeEndDate,
-      `${prevRangeDays}d`,
-      prevRangeStartDate,
-      prevRangeEndDate,
-      `top${ANALYTICS_PAGE_TOP_PRODUCT_LIMIT}`,
+      "analytics:page:traffic-snapshot:v10",
+      createHash("sha256").update(dates.join(",")).digest("hex"),
     ],
     ttlSeconds: ANALYTICS_PAGE_CACHE_TTL_SECONDS,
     onError: (error) => {
       console.error("[analytics] failed to read/write page cache", { error })
     },
     loader: async () => {
-      const analyticsProvider = getAnalyticsProvider("cache")
-      const [snapshot, previousSnapshot] = await Promise.all([
-        analyticsProvider.getSiteAnalyticsSnapshot({
-          topProductLimit: ANALYTICS_PAGE_TOP_PRODUCT_LIMIT,
-          dateRange: {
-            startDate: rangeStartDate,
-            endDate: rangeEndDate,
-          },
-        }),
-        analyticsProvider.getSiteAnalyticsSnapshot({
-          topProductLimit: ANALYTICS_PAGE_TOP_PRODUCT_LIMIT,
-          dateRange: {
-            startDate: prevRangeStartDate,
-            endDate: prevRangeEndDate,
-          },
-        }),
-      ])
-
+      const snapshot = await getPublicSiteSnapshot(
+        dates,
+        ANALYTICS_PAGE_TOP_PRODUCT_LIMIT,
+      )
       const productSlugs = snapshot.topProductPages
         .map((page) => page.slug?.toLowerCase())
         .filter((slug): slug is string => Boolean(slug))
@@ -103,68 +107,76 @@ async function getCachedAnalyticsPageData({
         return [{ ...page, slug: product.slug, name: product.name }]
       })
 
-      return { snapshot, previousSnapshot, topProducts }
+      return { snapshot, topProducts }
     },
   })
 }
 
-function PageFallback() {
+export default function AnalyticsPage({
+  searchParams,
+}: {
+  searchParams: Promise<ReportQuery>
+}) {
   return (
-    <div className="min-h-[720px] bg-[#f5f6f8]">
-      <div className="mx-auto max-w-[1480px] animate-pulse px-3 py-5 sm:px-5 lg:px-6">
-        <div className="mb-4 h-12 w-56 rounded-md bg-[#e6e9ed]" />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {Array.from({ length: 3 }, (_, index) => (
-            <div
-              key={index}
-              className="h-[158px] rounded-lg border border-[#dfe3e8] bg-white"
-            />
-          ))}
-        </div>
-        <div className="mt-3 h-[375px] rounded-lg border border-[#dfe3e8] bg-white" />
+    <div className="traffic-report">
+      <div className="traffic-wrap">
+        <header className="traffic-heading">
+          <h1>Shipyard traffic</h1>
+          <p>
+            Visit trends, leading product pages, and where Shipyard traffic
+            comes from.
+          </p>
+        </header>
+        <Suspense
+          fallback={
+            <div className="traffic-loading" role="status">
+              Loading traffic report…
+            </div>
+          }
+        >
+          <AnalyticsPageContent searchParams={searchParams} />
+        </Suspense>
       </div>
     </div>
   )
 }
 
-export default function AnalyticsPage() {
-  return (
-    <Suspense fallback={<PageFallback />}>
-      <AnalyticsPageContent />
-    </Suspense>
-  )
-}
-
-async function AnalyticsPageContent() {
+async function AnalyticsPageContent({
+  searchParams,
+}: {
+  searchParams: Promise<ReportQuery>
+}) {
   await connection()
-
-  const reportingWindow = await getAvailableSiteAnalyticsReportingWindow()
-  const previousReportingWindow =
-    getPreviousAnalyticsReportingWindow(reportingWindow)
-
-  const { snapshot, previousSnapshot, topProducts } =
-    await getCachedAnalyticsPageData({
-      rangeDays: reportingWindow.days,
-      rangeStartDate: reportingWindow.startDate,
-      rangeEndDate: reportingWindow.endDate,
-      prevRangeDays: previousReportingWindow.days,
-      prevRangeStartDate: previousReportingWindow.startDate,
-      prevRangeEndDate: previousReportingWindow.endDate,
-    })
-
-  const currentRatio =
-    snapshot.sessions > 0 ? snapshot.pageViews / snapshot.sessions : 0
-  const previousRatio =
-    previousSnapshot.sessions > 0
-      ? previousSnapshot.pageViews / previousSnapshot.sessions
-      : 0
-  const products: PublicAnalyticsRankedItem[] = topProducts.map((product) => ({
-    key: product.path,
+  const [available, query] = await Promise.all([
+    getPublicReportDates(),
+    searchParams,
+  ])
+  const latest = available.at(-1)
+  if (!latest)
+    return (
+      <p className="traffic-empty traffic-panel">
+        No completed traffic reports are available yet.
+      </p>
+    )
+  const { preset, window: reportingWindow } = publicReportRange(query, latest)
+  const dates = available.filter(
+    (day) => day >= reportingWindow.startDate && day <= reportingWindow.endDate,
+  )
+  const { snapshot, topProducts } = await getCachedAnalyticsPageData(dates)
+  const currentTotal = snapshot.pageViews
+  const products = rankedShares(topProducts, (product) => ({
+    key: product.slug,
     label: product.name,
-    value: product.pageViews,
     href: productPath(product.slug),
+    value: product.pageViews,
   }))
-
+  const calendar = dailyVisitPoints(reportingWindow, snapshot.timeseries)
+  const mix = snapshot.trafficComposition
+  const [browserShare, verifiedShare, otherShare] = normalizedTrafficShares([
+    mix.browserRequests,
+    mix.verifiedAutomatedRequests,
+    mix.otherRequests,
+  ])
   return (
     <>
       <CoreStructuredData
@@ -177,54 +189,76 @@ async function AnalyticsPageContent() {
           ],
         }}
       />
+      <div className="traffic-filters">
+        <ReportFilters preset={preset} />
+        <p className="traffic-coverage">
+          Cloudflare · Updated through {periodFormat.format(new Date(latest))}{" "}
+          (UTC)
+        </p>
+      </div>
       <AnalyticsPublicDashboard
-        rangeLabel={`${format(reportingWindow.start, "MMM d")} - ${format(
+        rangeLabel={periodFormat.formatRange(
+          reportingWindow.start,
           reportingWindow.end,
-          "MMM d, yyyy",
-        )}`}
-        updatedAt={format(new Date(), "MMM d, h:mm a")}
-        requests={snapshot.pageViews}
-        visits={snapshot.sessions}
-        requestsDelta={computeDelta(
-          snapshot.pageViews,
-          previousSnapshot.pageViews,
         )}
-        visitsDelta={computeDelta(snapshot.sessions, previousSnapshot.sessions)}
-        ratioDelta={computeDelta(currentRatio, previousRatio)}
-        points={snapshot.timeseries.map((point) => ({
-          date: point.date,
-          label: point.label,
-          requests: point.pageViews,
-          visits: point.uniqueVisitors,
+        visits={snapshot.sessions}
+        leadingPagesShare={trafficShare(
+          topProducts.reduce((sum, row) => sum + row.pageViews, 0),
+          currentTotal,
+        )}
+        points={calendar.map((point) => ({
+          label: dayLabel.format(point.date),
+          visits: point.visits,
         }))}
-        hourlyActivity={snapshot.hourlyActivity}
+        crawlerShare={trafficShare(
+          snapshot.aiCrawlerAttention.totalRequests,
+          currentTotal,
+        )}
+        crawlerResponses={rankedShares(
+          snapshot.aiCrawlerAttention.responseStatuses,
+          (row) => ({ key: row.key, label: row.label, value: row.requests }),
+        )}
+        hourlyActivity={snapshot.hourlyActivity.map(
+          ({ weekday, weekdayLabel, hour, visits }) => ({
+            weekday,
+            weekdayLabel,
+            hour,
+            visits,
+          }),
+        )}
         products={products}
-        countries={snapshot.countries.map((country) => ({
-          key: `${country.code ?? ""}:${country.country}`,
-          label: country.country,
-          value: country.visitors,
-          code: country.code,
+        countries={rankedShares(snapshot.countries, (row) => ({
+          key: `${row.code ?? ""}:${row.country}`,
+          label: row.country,
+          code: row.code,
+          value: row.visitors,
         }))}
         trafficComposition={{
-          ...snapshot.trafficComposition,
-          verifiedCategories:
-            snapshot.trafficComposition.verifiedCategories.map((category) => ({
+          browser: browserShare,
+          verified: verifiedShare,
+          other: otherShare,
+          unclassifiedOnly:
+            mix.totalRequests > 0 && mix.otherRequests === mix.totalRequests,
+          verifiedCategories: rankedShares(
+            snapshot.trafficComposition.verifiedCategories,
+            (category) => ({
               key: category.category,
               label: category.category,
               value: category.requests,
-            })),
+            }),
+          ),
         }}
-        browsers={snapshot.browsers.map((browser) => ({
+        browsers={rankedShares(snapshot.browsers, (browser) => ({
           key: browser.browser,
           label: browser.browser,
           value: browser.visitors,
         }))}
-        operatingSystems={snapshot.operatingSystems.map((os) => ({
+        operatingSystems={rankedShares(snapshot.operatingSystems, (os) => ({
           key: os.os,
           label: os.os,
           value: os.visitors,
         }))}
-        devices={snapshot.devices.map((device) => ({
+        devices={rankedShares(snapshot.devices, (device) => ({
           key: device.deviceCategory,
           label: device.deviceCategory,
           value: device.visitors,

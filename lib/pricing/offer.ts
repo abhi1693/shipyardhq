@@ -1,3 +1,15 @@
+import {
+  CATEGORY_SPONSOR_FEATURE_KEY,
+  CATEGORY_SPONSOR_PLAN_SLUG,
+  TAG_SPONSOR_FEATURE_KEY,
+  TAG_SPONSOR_PLAN_SLUG,
+  FEATURED_PARTNER_POSITIONS,
+  HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
+  isStandalonePlacementPlan,
+  HERO_WEEKLY_SPOT_FEATURE_KEY,
+  WEEKLY_SPONSOR_PLAN_SLUG,
+} from "@/lib/constants"
+
 export const PRICING_PLAN_TYPES = ["one_time_price", "recurring_price"] as const
 
 export type PricingPlanType = (typeof PRICING_PLAN_TYPES)[number]
@@ -23,6 +35,7 @@ export type OfferPlan = {
 }
 
 export type PricingOfferItem = {
+  placement?: "Standard" | "Sponsored" | "Priority"
   id: string
   label: string
 }
@@ -34,16 +47,19 @@ const SPOTLIGHT_PLAN_PATTERN = /spotlight/i
 const OMITTED_FEATURE_KEYS = new Set(["featured", "backlink"])
 
 const FEATURE_COPY: Record<string, string> = {
-  "analytics.basic":
-    "Views, visits, traffic trends & upvotes in your dashboard",
+  "analytics.basic": "Views, visits & traffic trends in your dashboard",
   "analytics.advanced": "AI crawler, device, browser & location insights",
   "product.sitemap": "Included in Shipyard’s product sitemap",
   "product.aiSearchReady": "AI-search ready badge + dedicated Markdown profile",
   priorityPlacement:
-    "Priority position in Browse, alternatives, use-case, platform, pricing-model & product-type results",
+    "Priority position in Browse, alternatives, platform, pricing-model & product-type results",
   sponsoredProducts: "Sponsored card in the homepage launch feed",
   partnerSpotlight:
     "Partner Spotlight eligibility in the sitewide bar and product, leaderboard & directory sponsor panels",
+  [HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY]:
+    "Featured partner card in the homepage launch grid",
+  [HERO_WEEKLY_SPOT_FEATURE_KEY]:
+    "Weekly sponsor card on the homepage and Guides, with the lead spot also shown on Browse",
   homepageLaunch: "Launch of the Day homepage slot eligibility",
 }
 
@@ -64,6 +80,85 @@ export function isFreeOfferPlan(plan: OfferPlan) {
 
 export function isProOfferPlan(plan: OfferPlan) {
   return PRO_PLAN_PATTERN.test(`${plan.name} ${plan.slug ?? ""}`)
+}
+
+export function getWeeklySponsorOffer<T extends OfferPlan>(plans: T[]) {
+  const eligiblePlans = plans.filter((plan) =>
+    plan.features.some(
+      (feature) =>
+        feature.key === HERO_WEEKLY_SPOT_FEATURE_KEY && feature.enabled,
+    ),
+  )
+  const plan = eligiblePlans.find(
+    (plan) => plan.slug === WEEKLY_SPONSOR_PLAN_SLUG,
+  )
+  return {
+    plan,
+    price: plan ? formatPricingOfferPrice(getDiscountedPriceCents(plan)) : null,
+    includedInPro: eligiblePlans.some(isProOfferPlan),
+  }
+}
+
+export function getFeaturedPartnerOffers<T extends OfferPlan>(plans: T[]) {
+  const eligible = plans.filter((p) =>
+    p.features.some(
+      (f) => f.enabled && f.key === HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
+    ),
+  )
+  const pro =
+    eligible.find((p) => isProOfferPlan(p) && p.type === "one_time_price") ??
+    eligible.find(isProOfferPlan)
+  const positions = FEATURED_PARTNER_POSITIONS.map(({ after, slug }) => {
+    const plan = eligible.find(
+      (p) => p.slug === slug && p.type === "one_time_price" && p.price > 0,
+    )
+    return {
+      after,
+      slug,
+      plan,
+      price: plan
+        ? formatPricingOfferPrice(getDiscountedPriceCents(plan))
+        : null,
+    }
+  })
+  return { positions, pro }
+}
+
+export function getCategorySponsorOffer<T extends OfferPlan>(plans: T[]) {
+  return getDirectorySponsorOffer(
+    plans,
+    CATEGORY_SPONSOR_FEATURE_KEY,
+    CATEGORY_SPONSOR_PLAN_SLUG,
+  )
+}
+
+export function getTagSponsorOffer<T extends OfferPlan>(plans: T[]) {
+  return getDirectorySponsorOffer(
+    plans,
+    TAG_SPONSOR_FEATURE_KEY,
+    TAG_SPONSOR_PLAN_SLUG,
+  )
+}
+
+function getDirectorySponsorOffer<T extends OfferPlan>(
+  plans: T[],
+  key: string,
+  slug: string,
+) {
+  const eligible = plans.filter((plan) =>
+    plan.features.some((feature) => feature.enabled && feature.key === key),
+  )
+  const standalone = eligible.find((plan) => plan.slug === slug)
+  const includedPlans = eligible.filter(
+    (plan) => !isStandalonePlacementPlan(plan.slug),
+  )
+  return {
+    standalone,
+    price: standalone
+      ? formatPricingOfferPrice(getDiscountedPriceCents(standalone))
+      : null,
+    includedPlans,
+  }
 }
 
 function compareMiddlePlans(a: OfferPlan, b: OfferPlan) {
@@ -94,7 +189,12 @@ function chooseFreePlan(plans: OfferPlan[]) {
 
 function chooseMiddlePlan(plans: OfferPlan[]) {
   return [...plans]
-    .filter((plan) => !isFreeOfferPlan(plan) && !isProOfferPlan(plan))
+    .filter(
+      (plan) =>
+        !isFreeOfferPlan(plan) &&
+        !isProOfferPlan(plan) &&
+        !isStandalonePlacementPlan(plan.slug),
+    )
     .sort(compareMiddlePlans)[0]
 }
 
@@ -196,6 +296,7 @@ function enabledFeatureItems(plan: OfferPlan): PricingOfferItem[] {
 }
 
 export function getPricingPlanBenefits(plan: OfferPlan): PricingOfferItem[] {
+  if (isStandalonePlacementPlan(plan.slug)) return enabledFeatureItems(plan)
   const benefits = new Map(STANDARD_LISTING_BENEFITS)
   for (const { id, label } of enabledFeatureItems(plan)) {
     if (id === "analytics.advanced") {
@@ -206,7 +307,17 @@ export function getPricingPlanBenefits(plan: OfferPlan): PricingOfferItem[] {
     }
     benefits.set(id, label)
   }
-  return Array.from(benefits, ([id, label]) => ({ id, label }))
+  return Array.from(benefits, ([id, label]): PricingOfferItem => {
+    if (id === "priorityPlacement" || id === "sponsoredProducts") {
+      const upgrade = id === "priorityPlacement" ? "Priority" : "Sponsored"
+      return {
+        id,
+        label,
+        placement: label === FEATURE_COPY[id] ? upgrade : "Standard",
+      }
+    }
+    return { id, label }
+  })
 }
 
 export function getPricingUpgradeHighlights(

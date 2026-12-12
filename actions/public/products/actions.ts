@@ -2,8 +2,6 @@ import prisma from "@/lib/prisma"
 import { connection } from "next/server"
 import { Prisma } from "@/lib/vendor/prisma/client"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
-import { getActiveUserByClerkId } from "@/lib/server/userStatus"
-import { resolveVoteState } from "@/lib/server/productVotesStore"
 import { safelyReadStaticParams } from "@/lib/staticParams"
 import {
   buildActivePlacementPlanFilter,
@@ -57,20 +55,7 @@ const publicProductSelect = {
   publishedAt: true,
   createdAt: true,
   updatedAt: true,
-  category: {
-    include: {
-      useCases: {
-        include: {
-          useCase: {
-            select: {
-              slug: true,
-              label: true,
-            },
-          },
-        },
-      },
-    },
-  },
+  category: true,
   categories: {
     orderBy: [{ createdAt: "asc" }, { categoryId: "asc" }],
     take: 3,
@@ -109,16 +94,6 @@ const publicProductSelect = {
       utmCampaign: true,
     },
   },
-  analytics: {
-    select: {
-      upvotes: true,
-    },
-  },
-  _count: {
-    select: {
-      ProductUpvote: true,
-    },
-  },
   verification: {
     select: {
       isVerified: true,
@@ -150,10 +125,6 @@ const publicProductSelect = {
     take: 6,
     select: {
       rank: true,
-      score: true,
-      views: true,
-      uniqueVisitors: true,
-      upvotes: true,
       run: {
         select: {
           periodStart: true,
@@ -205,7 +176,6 @@ const publicProductMetaSelect = {
     },
   },
   user: { select: { id: true, firstName: true, lastName: true } },
-  analytics: { select: { upvotes: true } },
   metadata: { select: { videoUrl: true, utmCampaign: true } },
   ProductMedia: {
     select: {
@@ -623,11 +593,6 @@ export async function getProductStaticParams() {
 }
 
 const compactProductInclude = {
-  analytics: {
-    select: {
-      upvotes: true,
-    },
-  },
   category: {
     select: {
       name: true,
@@ -656,47 +621,6 @@ const compactProductInclude = {
 type CompactProduct = Prisma.ProductGetPayload<{
   include: typeof compactProductInclude
 }>
-
-export async function getPublicProductsByUseCase(
-  useCaseSlug: string,
-  excludeId: string,
-  limit = 6,
-): Promise<CompactProduct[]> {
-  "use cache"
-  applyCache(
-    [TAGS.products, TAGS.category(String(useCaseSlug))],
-    DEFAULT_TTL.medium,
-  )
-
-  const effectiveLimit = Math.max(1, Math.min(limit, 12))
-
-  const randomProductIds = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT p.id
-      FROM "Product" AS p
-      INNER JOIN "ProductCategory" AS pc ON pc."productId" = p.id
-      INNER JOIN "UseCaseCategory" AS uc ON uc."categoryId" = pc."categoryId"
-      INNER JOIN "UseCase" AS u ON u.id = uc."useCaseId"
-      WHERE u.slug = ${useCaseSlug}
-        AND p.status = 'published'
-        ${buildPublicDiscoverySqlFilter("p")}
-        AND p.id <> ${excludeId}
-      ORDER BY RANDOM()
-      LIMIT ${effectiveLimit}
-    `
-
-  if (!randomProductIds.length) {
-    return []
-  }
-
-  return prisma.product.findMany({
-    where: buildPublicDiscoveryProductWhere({
-      id: {
-        in: randomProductIds.map(({ id }: { id: string }) => id),
-      },
-    }),
-    include: compactProductInclude,
-  })
-}
 
 export async function getPublicProductsByCategory(
   categorySlug: string,
@@ -746,11 +670,4 @@ export async function getPublicProductsByCategory(
     }),
     include: compactProductInclude,
   })
-}
-
-export async function hasUserUpvoted(productId: string, clerkId: string) {
-  const user = await getActiveUserByClerkId(clerkId)
-  if (!user) return false
-  const { currentState } = await resolveVoteState(productId, user.id)
-  return currentState === "upvoted"
 }

@@ -1,0 +1,222 @@
+.about-page {
+  --ink: #192f36;
+  --muted: #475f65;
+  --green: #285e4e;
+  --rule: #d6e1db;
+  color: var(--ink);
+  background: #fbfdfb;
+}
+.about-wrap {
+  width: min(100% - clamp(32px, 7vw, 100px), 74rem);
+  margin-inline: auto;
+  padding-block: clamp(24px, 3.8vw, 58px);
+}
+.about-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: stretch;
+  background: #f4f4eb;
+  border: 1px solid #dcded2;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.about-intro {
+  align-self: center;
+  padding: clamp(24px, 3.6vw, 52px);
+}
+.about-intro h1 {
+  font-weight: 720;
+  font-size: clamp(2.25rem, 4vw, 3.55rem);
+  text-wrap: balance;
+  letter-spacing: -0.055em;
+  line-height: 1.03;
+}
+.about-lead {
+  font-size: clamp(1.22rem, 1.75vw, 1.65rem);
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+  margin-top: 18px;
+  max-width: 32ch;
+  font-weight: 580;
+}
+.about-intro > p:not(.about-lead),
+.about-contact p,
+.about-resources p,
+.about-standards dd {
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+.about-intro > p:not(.about-lead) {
+  margin-top: 12px;
+  max-width: 49ch;
+}
+.about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+  margin-top: 24px;
+}
+.about-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  background: var(--green);
+  color: white;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-weight: 650;
+}
+.about-button:hover {
+  background: #204d40;
+}
+.about-link {
+  color: var(--green);
+  font-weight: 650;
+  font-size: 0.95rem;
+  text-decoration: underline;
+  text-decoration-color: #9ab4a8;
+  text-underline-offset: 4px;
+}
+.about-link:hover {
+  text-decoration-color: currentColor;
+}
+.about-hero-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-height: 0;
+}
+.about-listings {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+  gap: clamp(24px, 6vw, 96px);
+  margin-block: clamp(36px, 5vw, 72px);
+}
+.about-page h2 {
+  font-size: clamp(1.7rem, 2.7vw, 2.55rem);
+  font-weight: 680;
+  line-height: 1.14;
+  letter-spacing: -0.042em;
+  text-wrap: balance;
+}
+.about-section-intro > a {
+  display: inline-block;
+  margin-top: 18px;
+}
+.about-standards > div {
+  padding-block: 18px;
+  border-top: 1px solid var(--rule);
+}
+.about-standards > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.about-standards > div:last-child {
+  padding-bottom: 0;
+}
+.about-standards dt,
+.about-resources h3 {
+  font-size: 1.17rem;
+  font-weight: 670;
+  letter-spacing: -0.02em;
+}
+.about-standards dd,
+.about-contact p,
+.about-resources p {
+  margin-top: 6px;
+}
+.about-standards dd .about-link {
+  display: table;
+  margin-top: 6px;
+}
+.about-work {
+  border-top: 1px solid var(--rule);
+  padding-top: clamp(26px, 3vw, 44px);
+}
+.about-resources {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 24px;
+  gap: clamp(18px, 3vw, 48px);
+}
+.about-resources > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.about-resources > div + div {
+  border-left: 1px solid var(--rule);
+  padding-left: clamp(18px, 3vw, 48px);
+}
+.about-resources svg {
+  width: 22px;
+  height: 22px;
+  color: var(--green);
+  margin-bottom: 12px;
+}
+.about-resources p {
+  flex-grow: 1;
+}
+.about-resources .about-link {
+  margin-top: 16px;
+}
+.about-contact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 40px;
+  padding: clamp(22px, 3.5vw, 44px);
+  margin-top: clamp(32px, 5vw, 72px);
+  background: #eaf2eb;
+  border: 1px solid #d0e0d2;
+  border-radius: 14px;
+}
+.about-contact p {
+  max-width: 63ch;
+}
+.about-contact h2 {
+  font-size: clamp(1.4rem, 2.1vw, 2rem);
+}
+.about-contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--green);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+.about-page a:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 4px;
+}
+@media (max-width: 760px) {
+  .about-hero,
+  .about-listings,
+  .about-resources {
+    grid-template-columns: 1fr;
+  }
+  .about-hero-art {
+    aspect-ratio: 2.65;
+    height: auto;
+  }
+  .about-listings {
+    gap: 24px;
+  }
+  .about-resources {
+    gap: 20px;
+  }
+  .about-resources > div + div {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--rule);
+    padding-top: 20px;
+  }
+  .about-contact {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

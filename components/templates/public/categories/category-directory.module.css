@@ -1,0 +1,315 @@
+.page {
+  color: #142e3c;
+  background: #f8fafb;
+  min-height: 65vh;
+}
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(252px, 22vw, 320px);
+  grid-template-rows: auto auto auto 1fr;
+  grid-template-areas: "title rail" "intro rail" "search rail" "directory rail";
+  align-content: start;
+  column-gap: clamp(24px, 2.2vw, 36px);
+  max-width: 1700px;
+  margin-inline: auto;
+  padding: 30px clamp(18px, 3vw, 54px) 44px;
+}
+.title {
+  grid-area: title;
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+}
+.title span {
+  color: #d97832;
+}
+.intro {
+  grid-area: intro;
+  margin-top: 8px;
+  color: #52656a;
+  line-height: 1.5;
+}
+.intro a {
+  color: #205e53;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: #b3c9c3;
+  text-underline-offset: 3px;
+}
+.search {
+  grid-area: search;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  margin-top: 20px;
+  padding: 5px 12px;
+  background: white;
+  border: 1px solid #cbd7dd;
+  border-radius: 8px;
+  color: #52656a;
+}
+.search input {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  background: transparent;
+  color: #142e3c;
+  font-size: 1rem;
+  outline: none;
+}
+.search svg {
+  flex: none;
+}
+.search:focus-within,
+.page :is(a, button, input[type="checkbox"]):focus-visible {
+  outline: 2px solid #327387;
+  outline-offset: 2px;
+}
+.directory {
+  grid-area: directory;
+  min-width: 0;
+}
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 16px 2px 8px;
+  font-size: 0.875rem;
+  color: #344e59;
+}
+.toolbar p {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 14px;
+}
+.list li {
+  display: flex;
+  min-width: 0;
+}
+.row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  min-height: 74px;
+  background: #fff;
+  border: 1px solid #dce5e3;
+  border-radius: 10px;
+  color: inherit;
+}
+.row:hover,
+.row:focus-visible {
+  background: #f0f6f3;
+}
+.row:hover strong,
+.row:focus-visible strong,
+.ranking a:hover > span:first-child {
+  color: #185649;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #edf3ef;
+  color: #34675a;
+}
+.copy {
+  min-width: 0;
+}
+.copy strong {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.25;
+  font-weight: 680;
+}
+.copy > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 4px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: #52656a;
+}
+.count {
+  text-align: right;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: #344e59;
+}
+.count b,
+.count small {
+  display: block;
+}
+.count small {
+  color: #52656a;
+  font-size: 0.73rem;
+}
+.rail {
+  grid-area: rail;
+  display: grid;
+  align-self: start;
+  gap: 18px;
+  min-width: 0;
+}
+.ranking {
+  background: #f0f5ef;
+  color: #203e34;
+  border: 1px solid #d2dfd4;
+  border-radius: 12px;
+  padding: 20px;
+}
+.ranking h2 {
+  font-weight: 700;
+  font-size: 1.18rem;
+  letter-spacing: -0.025em;
+}
+.ranking p {
+  margin-top: 2px;
+  color: #51665b;
+  font-size: 0.84rem;
+}
+.ranking ol {
+  margin-top: 12px;
+}
+.ranking a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 10px;
+  padding-block: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.ranking strong {
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  grid-column: 1 / -1;
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: #dce7de;
+  overflow: hidden;
+}
+.track > span {
+  display: block;
+  height: 100%;
+  background: #83aa96;
+}
+.empty {
+  background: white;
+  border: 1px solid #dce5e3;
+  border-radius: 10px;
+  padding: 32px 16px;
+  text-align: center;
+}
+.empty h2 {
+  font-weight: 650;
+}
+.empty button {
+  margin-top: 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: #205e53;
+  cursor: pointer;
+}
+@media (max-width: 1100px) and (min-width: 761px), (max-width: 630px) {
+  .list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: "title" "intro" "search" "ad" "directory" "ranking";
+    padding-top: 22px;
+  }
+  .rail {
+    display: contents;
+  }
+  /* Use the ad reservation for category links until Carbon supplies a creative. */
+  .ranking,
+  .ad {
+    grid-area: ad;
+    margin-top: 14px;
+  }
+  .ranking {
+    align-self: start;
+    min-height: 155px;
+    padding: 12px 14px;
+    z-index: 1;
+  }
+  .shell:has(.ad :global(#carbonads)) .ranking {
+    grid-area: ranking;
+    margin-top: 24px;
+  }
+  .shell:has(.ranking):has(.search input:not(:placeholder-shown)):not(
+      :has(.ad :global(#carbonads))
+    ) {
+    grid-template-areas: "title" "intro" "search" "directory" "ad" "ranking";
+  }
+  .ranking h2 {
+    font-size: 1rem;
+  }
+  .ranking p,
+  .track {
+    display: none;
+  }
+  .ranking ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 14px;
+    margin-top: 6px;
+  }
+  .ranking a {
+    padding: 8px 0;
+    font-size: 0.8rem;
+    gap: 4px;
+  }
+  .ranking strong {
+    font-weight: 500;
+  }
+  .ad > :first-child {
+    margin-inline: auto;
+  }
+  .row {
+    padding: 13px 12px;
+    gap: 10px;
+  }
+}
+
+.more {
+  margin-top: 16px;
+  text-align: center;
+}
+.more button {
+  border: 1px solid #cbd7dd;
+  border-radius: 8px;
+  background: white;
+  padding: 9px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}

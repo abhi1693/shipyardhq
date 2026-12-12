@@ -1,0 +1,30 @@
+.date-picker-trigger {
+  width: 100%;
+  justify-content: space-between;
+  border-radius: 0.5rem;
+  color: #203c35;
+  border-color: #cad9d0;
+  box-shadow: none;
+}
+.date-picker-dialog {
+  --brand-1: #285e4e;
+  --ring: #297468;
+  max-width: min(23rem, calc(100vw - 2rem));
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: white;
+  color: #192f36;
+}
+.date-picker-dialog .rdp-root {
+  --rdp-accent-color: #285e4e;
+  --rdp-accent-background-color: #eaf1ec;
+  --rdp-day-height: 2.2rem;
+  --rdp-day-width: min(2.4rem, calc((100vw - 5.5rem) / 7));
+  --rdp-day_button-height: var(--rdp-day-height);
+  --rdp-day_button-width: var(--rdp-day-width);
+  margin: auto;
+}
+.date-picker-dialog .rdp-selected .rdp-day_button {
+  background: #285e4e;
+  color: white;
+}

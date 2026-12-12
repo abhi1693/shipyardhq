@@ -1,6 +1,10 @@
 "use client"
 
 import { useEffect } from "react"
+import {
+  DISCOVERY_USAGE_EVENT,
+  type DiscoveryUsage,
+} from "@/lib/analytics/discoveryEvents"
 
 type GtagCommand = [string, ...unknown[]]
 type Gtag = (...args: GtagCommand) => void
@@ -55,6 +59,19 @@ export function DeferredGoogleAnalytics({ gaId }: { gaId: string }) {
       }
     }
 
+    function handleDiscoveryUsage(event: Event) {
+      if ((window as unknown as Record<string, unknown>)[`ga-disable-${gaId}`])
+        return
+      loadOnce()
+      const usage = (event as CustomEvent<DiscoveryUsage>).detail
+      const params = "params" in usage ? usage.params : {}
+      ;(window as AnalyticsWindow).gtag?.("event", usage.name, {
+        ...params,
+        send_to: gaId,
+      })
+    }
+    window.addEventListener(DISCOVERY_USAGE_EVENT, handleDiscoveryUsage)
+
     const events: Array<keyof WindowEventMap> = [
       "pointerdown",
       "keydown",
@@ -72,6 +89,7 @@ export function DeferredGoogleAnalytics({ gaId }: { gaId: string }) {
     window.addEventListener("pagehide", loadOnce, { once: true })
 
     return () => {
+      window.removeEventListener(DISCOVERY_USAGE_EVENT, handleDiscoveryUsage)
       events.forEach((eventName) => {
         window.removeEventListener(eventName, loadOnce)
       })

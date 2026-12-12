@@ -30,8 +30,6 @@ type CategoryMetrics = {
   totalProducts: number
   totalFeatured: number
   totalPriority: number
-  totalUpvotes: number
-  averageUpvotes: number
   latestLaunchName: string | null
   latestLaunchDate: string | null
 }
@@ -43,7 +41,10 @@ export type CategoryDetailPayload = {
   metrics: CategoryMetrics
 }
 
-export const CATEGORY_DETAIL_INITIAL_PAGE_SIZE = 12
+const CATEGORY_DETAIL_INITIAL_PAGE_SIZE = 50
+export function getCategoryDetailListing(slug: string, page = 1) {
+  return getCategoryWithProducts(slug, page, CATEGORY_DETAIL_INITIAL_PAGE_SIZE)
+}
 
 const formatLatestLaunchDate = (value?: string) => {
   if (!value) return null
@@ -71,8 +72,6 @@ const buildCategoryMetrics = async (
       totalProducts: 0,
       totalFeatured: featuredCount,
       totalPriority: 0,
-      totalUpvotes: 0,
-      averageUpvotes: 0,
       latestLaunchName: latestLaunch?.name ?? null,
       latestLaunchDate,
     }
@@ -85,33 +84,19 @@ const buildCategoryMetrics = async (
   const priorityPlanIds = await getPriorityPlacementPlanIds()
   const now = new Date()
 
-  const [priorityCount, upvotes] = await Promise.all([
-    prisma.product.count({
-      where: {
-        AND: [
-          productCategoryWhere,
-          buildActivePlacementPlanFilter(priorityPlanIds, now),
-        ],
-      },
-    }),
-    prisma.productAnalytics.aggregate({
-      _sum: { upvotes: true },
-      where: {
-        product: productCategoryWhere,
-      },
-    }),
-  ])
-
-  const totalUpvotes = Number(upvotes._sum?.upvotes ?? 0)
-  const averageUpvotes =
-    totalProducts > 0 ? Math.round(totalUpvotes / totalProducts) : 0
+  const priorityCount = await prisma.product.count({
+    where: {
+      AND: [
+        productCategoryWhere,
+        buildActivePlacementPlanFilter(priorityPlanIds, now),
+      ],
+    },
+  })
 
   return {
     totalProducts,
     totalFeatured: featuredCount,
     totalPriority: priorityCount,
-    totalUpvotes,
-    averageUpvotes,
     latestLaunchName: latestLaunch?.name ?? null,
     latestLaunchDate,
   }

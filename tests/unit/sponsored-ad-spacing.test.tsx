@@ -1,3 +1,4 @@
+import { EditionCategoryNav } from "@/components/templates/public/DiscoverySidebar"
 import { act, type ReactNode } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -7,15 +8,23 @@ import { getProductFeedPage } from "@/actions/public/products/feedPage"
 import { getPartnerSpotlightProducts } from "@/actions/public/products/featured"
 import { BrowseProductRows } from "@/components/templates/public/browse/BrowseProductRows"
 import { BrowseProductRowsClient } from "@/components/templates/public/browse/BrowseProductRowsClient"
-import { BrowseRisingStars } from "@/components/templates/public/browse/BrowseRisingStars"
-import { TaxonomyProductGridFeed } from "@/components/templates/public/common/TaxonomyProductGridFeed"
+import { BrowseSidebar } from "@/components/templates/public/browse/BrowseSidebar"
 import { TaxonomyDetailPage } from "@/components/templates/public/common/TaxonomyDetailPage"
 import { PublicAdLayout } from "@/components/templates/public/common/PublicAdLayout"
-import { HomepageDropsInfiniteList } from "@/components/templates/public/homepage/homepage-client"
+import {
+  WeeklySponsorShelf,
+  WeeklySponsorOverflow,
+} from "@/components/templates/public/homepage/WeeklySponsorShelf"
+import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdition"
+import { HomepageDiscoveryLayout } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
+import { ProductProfileLayout } from "@/components/templates/public/products/detail/ProductProfileLayout"
 import { DetailPromotionSlot } from "@/components/templates/public/products/detail/server-components"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 
-vi.mock("next/navigation", () => ({ usePathname: () => location.pathname }))
+vi.mock("next/navigation", () => ({
+  usePathname: () => location.pathname,
+  useRouter: () => ({ push: vi.fn() }),
+}))
 vi.mock("@/actions/public/products/feedPage", () => ({
   getProductFeedPage: vi.fn(),
 }))
@@ -24,13 +33,9 @@ vi.mock("@/actions/public/products/featured", () => ({
 }))
 vi.mock("@/actions/public/products/actions", () => ({
   getPublicProductsByCategory: vi.fn(),
-  getPublicProductsByUseCase: vi.fn(),
 }))
 vi.mock("@/lib/server/analytics/productInterest", () => ({
   getProductInterestSignalsMap: vi.fn(),
-}))
-vi.mock("@/components/molecules/ProductUpvoteBadge", () => ({
-  default: () => null,
 }))
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -40,13 +45,12 @@ const product = (id: string, sponsored = false) =>
   ({
     id,
     slug: id,
-    sponsoredWebsiteUrl: sponsored ? "https://paid.example/launch" : null,
+    sponsoredWebsiteUrl: `https://${id}.example/launch`,
     name: id,
     tagline: "A useful product",
     logo: "",
     sponsored,
     createdAt: "2026-09-08T00:00:00Z",
-    scoreCount: 10,
     categories: [],
   }) satisfies ProductCardBase
 describe("Single Carbon placement with sponsored products", () => {
@@ -111,22 +115,6 @@ describe("Single Carbon placement with sponsored products", () => {
       await vi.advanceTimersByTimeAsync(0)
     })
   }
-  async function loadNextPage() {
-    const target = container.querySelector(
-      '[data-testid="browse-infinite-scroll-trigger"]',
-    )!
-    expect(target).not.toBeNull()
-    await act(async () =>
-      intersections.get(target)?.(
-        [{ target, isIntersecting: true } as IntersectionObserverEntry],
-        {} as IntersectionObserver,
-      ),
-    )
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(0)
-    })
-  }
-
   it.each([
     "/",
     "/browse",
@@ -183,8 +171,7 @@ describe("Single Carbon placement with sponsored products", () => {
     ]
     await render(
       <>
-        <CarbonAd pathname="/browse" />
-        <BrowseRisingStars products={products} />
+        <BrowseSidebar lead={null} />
         <BrowseProductRows products={products} />
       </>,
     )
@@ -192,6 +179,11 @@ describe("Single Carbon placement with sponsored products", () => {
       1,
     )
     expect(container.querySelectorAll("script")).toHaveLength(1)
+    expect(
+      container.querySelector(
+        ".browse-weekly + .browse-carbon [data-carbon-placement]",
+      ),
+    ).not.toBeNull()
     expect(
       container.querySelector('a[href="https://paid.example/launch"]'),
     ).not.toBeNull()
@@ -210,32 +202,52 @@ describe("Single Carbon placement with sponsored products", () => {
         hasMore: false,
       })
       const initialProducts = [product("organic")]
-      await render(
-        <>
-          <CarbonAd pathname="/browse" />
-          {kind === "browse" ? (
-            <BrowseProductRowsClient
-              initialProducts={initialProducts}
-              initialHasMore
-              initialPage={2}
-              pageSize={1}
-              searchParams={{}}
-            />
-          ) : (
-            <TaxonomyProductGridFeed
-              products={initialProducts}
-              hasMore
-              initialPage={2}
-              pageSize={1}
-              searchParams={{}}
-              emptyTitle="Empty"
-            />
-          )}
-        </>,
+      const scope =
+        kind === "taxonomy"
+          ? { alternative: "other", pricingModel: "free" }
+          : {}
+      const rows = (
+        <BrowseProductRowsClient
+          initialProducts={initialProducts}
+          initialHasMore
+          initialPage={2}
+          pageSize={1}
+          searchParams={scope}
+        />
       )
+      if (kind === "taxonomy") {
+        history.replaceState(null, "", "/alternatives/other")
+        await render(
+          <TaxonomyDetailPage
+            title="Other alternatives"
+            description="Tools"
+            icon={null}
+            total={2}
+            feed={rows}
+            feedTestId="feed"
+            carbonPathname="/alternatives/other"
+          />,
+        )
+      } else {
+        await render(
+          <>
+            <CarbonAd pathname="/browse" />
+            {rows}
+          </>,
+        )
+      }
       const script = container.querySelector("script")
       expect(script).not.toBeNull()
-      await loadNextPage()
+      const button = container.querySelector<HTMLButtonElement>(
+        ".browse-pagination button",
+      )!
+      await act(async () => button.click())
+      expect(getProductFeedPage).toHaveBeenCalledWith({
+        kind: "browse",
+        page: 2,
+        pageSize: 1,
+        ...scope,
+      })
       expect(
         container.querySelector('a[href="https://paid.example/launch"]'),
       ).not.toBeNull()
@@ -251,35 +263,155 @@ describe("Single Carbon placement with sponsored products", () => {
     },
   )
 
-  it("keeps multiple homepage launch sections free of Carbon placements", async () => {
+  it("keeps every booked weekly sponsor reachable after the first four slots", async () => {
+    const sponsors = ["lead", "two", "three", "four", "five"].map((id) =>
+      product(id),
+    )
+    await render(
+      <HomepageDiscoveryLayout
+        categories={[]}
+        sponsors={<WeeklySponsorShelf sponsors={sponsors} />}
+        sponsorOverflow={<WeeklySponsorOverflow sponsors={sponsors} />}
+      >
+        Launch feed
+      </HomepageDiscoveryLayout>,
+    )
+    const cards = [...container.querySelectorAll(".edition-sponsor-card")]
+    expect(cards.map((card) => card.getAttribute("href"))).toEqual(
+      sponsors.map((p) => `https://${p.slug}.example/launch`),
+    )
+    expect(
+      cards.filter((card) => card.closest(".edition-first-screen")),
+    ).toHaveLength(4)
+    expect(cards.filter((card) => !card.closest("details"))).toHaveLength(4)
+    expect(
+      cards.every((card) => card.getAttribute("rel")?.includes("sponsored")),
+    ).toBe(true)
+    expect(container.querySelector("summary")).toHaveTextContent(
+      "1 more partner",
+    )
+  })
+  it.each([0, 1, 2, 3, 4])(
+    "displays four slots when %i sponsors are booked",
+    async (count) => {
+      const sponsors = Array.from({ length: count }, (_, index) =>
+        product(`booked-${index}`),
+      )
+      await render(
+        <WeeklySponsorShelf
+          sponsors={sponsors}
+          offer={{ price: "$49", includedInPro: true }}
+        />,
+      )
+      const slots = container.querySelector(".edition-sponsor-grid")!
+      expect(slots.children).toHaveLength(4)
+      expect(slots.querySelectorAll(".edition-sponsor-card")).toHaveLength(
+        count,
+      )
+      const openSlots = slots.querySelectorAll(
+        'a[href="/pricing#weekly-sponsor"]',
+      )
+      expect(openSlots).toHaveLength(4 - count)
+      for (const slot of openSlots) {
+        expect(slot).toHaveAccessibleName(/\$49 per week/)
+      }
+      expect(slots.querySelectorAll(".edition-open-price")).toHaveLength(
+        4 - count,
+      )
+      expect(container.querySelector("details")).toBeNull()
+    },
+  )
+
+  it("shows tools from different launch days in one weekly list with Carbon in the sidebar", async () => {
     history.replaceState(null, "", "/")
     await render(
-      <>
-        <CarbonAd pathname="/" />
-        <HomepageDropsInfiniteList
-          initialItems={[
-            { ...product("paid", true), isSponsored: true, categories: [] },
-            ...Array.from({ length: 6 }, (_, i) => ({
-              ...product(`today-${i}`),
-              categories: [],
-            })),
+      <HomepageDiscoveryLayout
+        categories={
+          <EditionCategoryNav
+            categories={[
+              { name: "Design", slug: "design", icon: "palette" },
+              { name: "Other tools", slug: "other-tools", icon: "legacy-key" },
+            ]}
+          />
+        }
+        sponsors={<aside>Weekly sponsors</aside>}
+      >
+        <LaunchEdition
+          items={[
+            ...Array.from({ length: 24 }, (_, i) => product(`today-${i}`)),
             {
               ...product("yesterday"),
               createdAt: "2026-09-07T00:00:00Z",
-              categories: [],
+              isEditorPick: true,
+            },
+            {
+              ...product("paid"),
+              createdAt: "2026-09-07T00:00:00Z",
+              isSponsored: true,
             },
           ]}
-          initialHasMore={false}
-          initialNextPage={null}
-          pageSize={12}
-          launchPeriod={null}
-          referenceDateIso="2026-09-08T12:00:00Z"
+          week="2026-09-07"
+          currentWeek="2026-09-07"
+          promoted={[
+            product("today-22"),
+            product("partner"),
+            product("partner"),
+          ]}
         />
-      </>,
+      </HomepageDiscoveryLayout>,
+    )
+    const sidebar = container.querySelector(".edition-left")!
+    const ad = container.querySelector(
+      ".edition-right > [data-public-ad-slot]:last-child",
+    )!
+    expect(ad.querySelector("[data-carbon-placement]")).not.toBeNull()
+    expect(sidebar.querySelector("[data-carbon-placement]")).toBeNull()
+    const categories = sidebar.querySelector(
+      '[aria-label="Discover by category"]',
+    )!
+    expect(categories.previousElementSibling).toHaveTextContent("Explore")
+    for (const link of categories.querySelectorAll("a")) {
+      expect(link).toHaveAccessibleName(link.textContent!)
+      expect(link.querySelector('[aria-hidden="true"] svg')).not.toBeNull()
+    }
+    expect(sidebar).not.toHaveTextContent("Launching a product?")
+    expect(container.querySelector(".edition-row button")).toBeNull()
+    expect(container.querySelector(".edition-row")).not.toHaveTextContent(
+      /points|score/i,
+    )
+    const list = container.querySelector(
+      '[data-product-feed-section="weekly"]',
+    )!
+    const rows = [...list.children]
+    expect(rows).toHaveLength(27)
+    expect(
+      rows
+        .slice(0, 3)
+        .map((row) => row.querySelector(".edition-copy > a")?.textContent),
+    ).toEqual(["today-22", "paid", "partner"])
+    expect(
+      rows.slice(0, 3).every((row) => row.hasAttribute("data-sponsored")),
+    ).toBe(true)
+    expect(
+      rows.slice(3).some((row) => row.hasAttribute("data-sponsored")),
+    ).toBe(false)
+    expect(rows[3].id).toBe("day-2026-09-08")
+    expect(rows.at(-1)?.id).toBe("day-2026-09-07")
+    expect(rows.at(-1)?.querySelector(".edition-pick")).toHaveTextContent(
+      "Editor’s pick",
     )
     expect(
-      container.querySelectorAll("[data-product-feed-section]").length,
-    ).toBeGreaterThan(1)
+      list.querySelectorAll('.edition-copy > a[href^="/products/"]'),
+    ).toHaveLength(26)
+    expect(list.querySelector("#launch-yesterday")).toHaveTextContent(
+      "yesterday",
+    )
+    expect(
+      list.querySelectorAll('a[href="https://partner.example/launch"]'),
+    ).toHaveLength(1)
+    expect(list).toHaveAccessibleName("New on Shipyard")
+    expect(container).toHaveTextContent("26 tools this week")
+    expect(container.querySelector('a[href*="#day-"]')).toBeNull()
     expect(container.querySelectorAll("[data-carbon-placement]")).toHaveLength(
       1,
     )
@@ -294,6 +426,51 @@ describe("Single Carbon placement with sponsored products", () => {
     ).not.toBeNull()
   })
 
+  it("keeps a booked placement visible during a week with no launches", async () => {
+    await render(
+      <LaunchEdition
+        items={[]}
+        week="2026-09-07"
+        currentWeek="2026-09-07"
+        promoted={[product("partner")]}
+      />,
+    )
+    expect(container).toHaveTextContent("0 tools this week")
+    expect(container).toHaveTextContent("No launches for this week yet.")
+    expect(container.querySelectorAll(".edition-row")).toHaveLength(1)
+    expect(
+      container.querySelector(".edition-row[data-sponsored] a"),
+    ).toHaveAttribute("href", "https://partner.example/launch")
+  })
+
+  it.each([
+    { current: "current", expected: "weekly", label: "Weekly sponsor" },
+    { current: "weekly", expected: "partner", label: "Partner spotlight" },
+  ])(
+    "shows the booked sponsor without promoting a product on its own page ($current)",
+    async ({ current, expected, label }) => {
+      vi.mocked(getPartnerSpotlightProducts).mockResolvedValue([
+        product("weekly"),
+        product("partner"),
+      ])
+      await render(
+        await DetailPromotionSlot({
+          currentProductSlug: current,
+          weeklyLead: {
+            ...product("weekly"),
+            websiteUrl: "https://weekly.example",
+            metadata: null,
+            bannerImage: null,
+          },
+        }),
+      )
+      const placement = container.querySelector("section")
+      expect(placement?.getAttribute("aria-label")).toBe(label)
+      expect(placement?.querySelector("a")?.getAttribute("href")).toBe(
+        `https://${expected}.example/launch`,
+      )
+    },
+  )
   it.each([true, false])(
     "keeps one product-page Carbon ad outside the optional spotlight sidebar (sponsor=%s)",
     async (sponsored) => {
@@ -305,9 +482,9 @@ describe("Single Carbon placement with sponsored products", () => {
         currentProductSlug: "current",
       })
       await render(
-        <PublicAdLayout pathname="/products/current">
+        <ProductProfileLayout pathname="/products/current">
           <aside data-product-sidebar>{spotlightContent}</aside>
-        </PublicAdLayout>,
+        </ProductProfileLayout>,
       )
       const spotlight = container
         .querySelector('a[href="https://paid.example/launch"]')
@@ -330,40 +507,31 @@ describe("Single Carbon placement with sponsored products", () => {
     },
   )
 
-  it.each([true, false])(
-    "keeps one taxonomy Carbon ad outside the optional sponsors sidebar (sponsor=%s)",
-    async (sponsored) => {
-      await render(
-        <TaxonomyDetailPage
-          title="Directory"
-          description="Tools"
-          icon={null}
-          primaryCta={{ href: "/browse", label: "Browse" }}
-          secondaryCta={{ href: "/browse", label: "More" }}
-          tertiaryCta={{ href: "/browse", label: "All" }}
-          stats={[]}
-          feed={<span>Products</span>}
-          feedTestId="feed"
-          carbonPathname="/browse"
-          sponsorProducts={sponsored ? [product("paid", true)] : []}
-        />,
-      )
-      const sponsors = container
-        .querySelector('aside a[href="https://paid.example/launch"]')
-        ?.closest("section")
-      expect(Boolean(sponsors)).toBe(sponsored)
-      expect(
-        container.querySelectorAll("aside [data-carbon-placement]"),
-      ).toHaveLength(1)
-      expect(container.querySelectorAll("script")).toHaveLength(1)
-      expect(
-        container.querySelector(
-          "[data-public-ad-slot] [data-carbon-placement]",
-        ),
-      ).not.toBeNull()
-      expect(
-        sponsors?.parentElement?.querySelector("[data-carbon-placement]"),
-      ).toBeFalsy()
-    },
-  )
+  it("shows Carbon and filter controls in the taxonomy sidebar", async () => {
+    history.replaceState(null, "", "/platforms/web")
+    await render(
+      <TaxonomyDetailPage
+        title="Web products"
+        description="Tools"
+        icon={null}
+        total={5}
+        feed={<span>Products</span>}
+        filters={
+          <fieldset>
+            <legend>Sort by</legend>
+          </fieldset>
+        }
+        feedTestId="feed"
+        carbonPathname="/platforms/web"
+      />,
+    )
+    expect(
+      container.querySelectorAll(
+        "aside [data-public-ad-slot] [data-carbon-placement]",
+      ),
+    ).toHaveLength(1)
+    expect(container.querySelector("aside legend")).toHaveTextContent("Sort by")
+    expect(container.querySelector("aside [rel~=sponsored]")).toBeNull()
+    expect(container.querySelectorAll("script")).toHaveLength(1)
+  })
 })

@@ -1,15 +1,16 @@
+import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
 import { notFound } from "next/navigation"
 import { directoryPath } from "@/lib/directory-url"
-import { parsePseoSearchParams } from "@/lib/pseo/product-slices"
+import {
+  getProductSlicePayload,
+  parsePseoSearchParams,
+} from "@/lib/pseo/product-slices"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
 import { PlatformPageContent } from "@/components/templates/public/platforms/page-content"
 import { getPlatformMeta } from "@/lib/platforms/config"
-import {
-  getPlatformPagePayload,
-  getPlatformStaticParams,
-} from "@/lib/platforms/page-cache"
+import { getPlatformStaticParams } from "@/lib/platforms/page-cache"
 import { buildPageMetadata } from "@/lib/metadata"
 import {
   canonicalForInventoryCount,
@@ -28,7 +29,10 @@ export async function generateMetadata(
   if (!platformMeta) notFound()
 
   const parsed = parsePseoSearchParams(await props.searchParams)
-  const payload = await getPlatformPagePayload(platformMeta.slug, parsed)
+  const payload = await getProductSlicePayload({
+    filters: { platform: platformMeta.value },
+    parsed,
+  })
 
   if (parsed.page > 1 && !payload?.products.length) notFound()
   const metadata = buildPageMetadata({
@@ -55,7 +59,7 @@ export default function PlatformPage(
   props: Parameters<typeof PlatformPageContent>[0],
 ) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<TaxonomyDetailSkeleton />}>
       <PlatformPageContent {...props} />
     </Suspense>
   )

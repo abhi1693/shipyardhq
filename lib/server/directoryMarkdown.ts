@@ -22,7 +22,7 @@ async function renderCategoryMarkdown(slug: string) {
   const { category, productsPage, metrics } = payload
   const title = `${category.name} Products`
   const description = category.description?.trim()
-    ? `${category.description.trim()} This Shipyard category page lists public launches, makers, verification signals, upvotes, and promoted placements for ${category.name.toLowerCase()} products.`
+    ? `${category.description.trim()} This Shipyard category page lists public launches, makers, verification signals, and promoted placements for ${category.name.toLowerCase()} products.`
     : `Shipyard lists launch-ready ${category.name.toLowerCase()} products from makers shipping apps, SaaS tools, APIs, and startup software.`
 
   return buildDirectoryMarkdownDocument({
@@ -37,7 +37,6 @@ async function renderCategoryMarkdown(slug: string) {
       metrics.latestLaunchDate
         ? `Latest launch date: ${metrics.latestLaunchDate}`
         : "",
-      `Total upvotes: ${metrics.totalUpvotes}`,
     ],
     products: productsPage.products,
   })

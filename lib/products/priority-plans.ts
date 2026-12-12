@@ -1,5 +1,15 @@
 import prisma from "@/lib/prisma"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
+import {
+  HERO_WEEKLY_SPOT_FEATURE_KEY,
+  HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
+} from "@/lib/constants"
+import { Prisma } from "@/lib/vendor/prisma/client"
+import {
+  buildActivePlacementPlanFilter,
+  buildRegularPlacementPlanFilter,
+} from "@/lib/products/placement-grants"
+
 export {
   buildActivePlacementPlanFilter,
   buildRegularPlacementPlanFilter,
@@ -60,18 +70,38 @@ export async function getSponsoredPlacementPlanIds() {
   return getEnabledPlanIdsForFeatureKeys(SPONSORED_PLACEMENT_FEATURE_KEYS)
 }
 
-export async function getPartnerSpotlightPlanIds() {
+export async function getSponsoredProductsPlanIds() {
+  "use cache"
+  applyCache(
+    [
+      "products:sponsored-products-plan-ids",
+      TAGS.plans,
+      TAGS.planFeature(SPONSORED_PRODUCTS_FEATURE_KEY),
+    ],
+    DEFAULT_TTL.slow,
+  )
+
+  return getEnabledPlanIdsForFeatureKeys([SPONSORED_PRODUCTS_FEATURE_KEY])
+}
+
+export type PartnerSpotlightFeature =
+  | typeof PARTNER_SPOTLIGHT_FEATURE_KEY
+  | typeof HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY
+
+export async function getPartnerSpotlightPlanIds(
+  feature: PartnerSpotlightFeature = PARTNER_SPOTLIGHT_FEATURE_KEY,
+) {
   "use cache"
   applyCache(
     [
       "products:partner-spotlight-plan-ids",
       TAGS.plans,
-      TAGS.planFeature(PARTNER_SPOTLIGHT_FEATURE_KEY),
+      TAGS.planFeature(feature),
     ],
     DEFAULT_TTL.slow,
   )
 
-  return getEnabledPlanIdsForFeatureKeys([PARTNER_SPOTLIGHT_FEATURE_KEY])
+  return getEnabledPlanIdsForFeatureKeys([feature])
 }
 
 export async function getHomepageLaunchPlanIds() {
@@ -86,4 +116,27 @@ export async function getHomepageLaunchPlanIds() {
   )
 
   return getEnabledPlanIdsForFeatureKeys([HOMEPAGE_LAUNCH_FEATURE_KEY])
+}
+
+export async function getWeeklySponsorPlanIds() {
+  "use cache"
+  applyCache(
+    [TAGS.plans, TAGS.planFeature(HERO_WEEKLY_SPOT_FEATURE_KEY)],
+    DEFAULT_TTL.slow,
+  )
+  return getEnabledPlanIdsForFeatureKeys([HERO_WEEKLY_SPOT_FEATURE_KEY])
+}
+
+export function buildPriorityPlanFilter(
+  priorityPlanIds: string[],
+  now: Date,
+): Prisma.ProductWhereInput {
+  return buildActivePlacementPlanFilter(priorityPlanIds, now)
+}
+
+export function buildRegularPlanFilter(
+  priorityPlanIds: string[],
+  now: Date,
+): Prisma.ProductWhereInput {
+  return buildRegularPlacementPlanFilter(priorityPlanIds, now)
 }

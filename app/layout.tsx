@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import Script from "next/script"
 import { Suspense } from "react"
+import { SiteSearchWidgets } from "@/components/molecules/SiteSearch"
 import { AdDocumentBoundary } from "@/components/molecules/AdDocumentBoundary"
 import { OpenAiAdsPixel } from "@/components/analytics/OpenAiAdsPixel"
 import { DeferredGoogleAnalytics } from "@/components/analytics/DeferredGoogleAnalytics"
@@ -83,6 +84,9 @@ export default async function RootLayout({
           )}
         </Suspense>
         <LazyToaster position="top-right" />
+        <Suspense fallback={null}>
+          <SiteSearchWidgets />
+        </Suspense>
         {children}
         {gaId && <DeferredGoogleAnalytics gaId={gaId} />}
       </body>

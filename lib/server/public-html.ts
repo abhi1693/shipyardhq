@@ -1,6 +1,7 @@
 import "server-only"
 
-import { lookup } from "node:dns/promises"
+import { lookup } from "node:dns"
+import { Agent, fetch as fetchPublic } from "undici"
 import { isIP } from "node:net"
 
 const MAX_BYTES = 2_000_000
@@ -31,15 +32,9 @@ function isPrivateIpv4(address: string) {
 
 function isPrivateIpv6(address: string) {
   const normalized = address.toLowerCase().split("%")[0]
-  if (normalized.startsWith("::ffff:"))
-    return isPrivateIpv4(normalized.slice(7))
   return (
-    normalized === "::" ||
-    normalized === "::1" ||
-    normalized.startsWith("fc") ||
-    normalized.startsWith("fd") ||
-    /^fe[89ab]/.test(normalized) ||
-    normalized.startsWith("2001:db8")
+    !/^[23]/.test(normalized) ||
+    /^(?:2002:|2001:0*:|2001:db8:)/.test(normalized)
   )
 }
 
@@ -70,31 +65,43 @@ export function normalizePublicUrl(raw: string) {
     url.hostname.endsWith(".local")
   )
     throw new Error("Private and local network URLs are not supported.")
-  if (isIP(url.hostname) && isPrivateAddress(url.hostname))
+  const hostname = url.hostname.replace(/^\[|\]$/g, "")
+  if (isIP(hostname) && isPrivateAddress(hostname))
     throw new Error("Private and local network URLs are not supported.")
   return url
 }
 
-async function assertPublicHost(url: URL) {
-  if (isIP(url.hostname)) {
-    if (isPrivateAddress(url.hostname))
-      throw new Error("Private and local network URLs are not supported.")
-    return
-  }
-  const addresses = await lookup(url.hostname, { all: true, verbatim: true })
-  if (
-    !addresses.length ||
-    addresses.some(({ address }) => isPrivateAddress(address))
-  )
-    throw new Error(
-      "The hostname resolves to a private or unsupported network.",
-    )
-}
+// Check the address used by the socket, including each redirect hop.
+const publicAgent = new Agent({
+  connect: {
+    lookup(host, options, callback) {
+      lookup(host, { ...options, all: true }, (error, addresses) => {
+        if (
+          error ||
+          !addresses.length ||
+          addresses.some(({ address }) => isPrivateAddress(address))
+        ) {
+          callback(
+            error ??
+              new Error("The hostname does not resolve to a public address."),
+            "",
+            0,
+          )
+          return
+        }
+        if (options.all) callback(null, addresses)
+        else callback(null, addresses[0].address, addresses[0].family)
+      })
+    },
+  },
+})
 
-async function readLimited(response: Response) {
+async function readLimited(response: Awaited<ReturnType<typeof fetchPublic>>) {
   const length = Number(response.headers.get("content-length"))
-  if (Number.isFinite(length) && length > MAX_BYTES)
+  if (Number.isFinite(length) && length > MAX_BYTES) {
+    await response.body?.cancel()
     throw new Error("The response is larger than the 2 MB audit limit.")
+  }
   if (!response.body) return ""
   const reader = response.body.getReader()
   const chunks: Uint8Array[] = []
@@ -118,6 +125,16 @@ async function readLimited(response: Response) {
   return new TextDecoder().decode(bytes)
 }
 
+export class PublicHttpError extends Error {
+  constructor(status: number) {
+    super(
+      status === 404
+        ? "Page not found (HTTP 404)."
+        : `The page returned HTTP ${status}.`,
+    )
+  }
+}
+
 export type PublicFetchResult = {
   requestedUrl: string
   finalUrl: string
@@ -131,13 +148,14 @@ export type PublicFetchResult = {
 export async function fetchPublicResource(
   rawUrl: string,
   accept = "text/html,application/xhtml+xml",
+  allowedTypes?: readonly string[],
 ): Promise<PublicFetchResult> {
   const requested = normalizePublicUrl(rawUrl)
   let current = requested
   const started = performance.now()
   for (let redirect = 0; redirect <= MAX_REDIRECTS; redirect += 1) {
-    await assertPublicHost(current)
-    const response = await fetch(current, {
+    const response = await fetchPublic(current, {
+      dispatcher: publicAgent,
       redirect: "manual",
       signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: {
@@ -148,13 +166,28 @@ export async function fetchPublicResource(
       cache: "no-store",
     })
     if ([301, 302, 303, 307, 308].includes(response.status)) {
+      await response.body?.cancel()
       const location = response.headers.get("location")
       if (!location)
         throw new Error("The server returned a redirect without a destination.")
-      current = new URL(location, current)
-      if (!["http:", "https:"].includes(current.protocol))
-        throw new Error("The page redirects to an unsupported protocol.")
+      current = normalizePublicUrl(new URL(location, current).href)
       continue
+    }
+    if (!response.ok) {
+      await response.body?.cancel()
+      throw new PublicHttpError(response.status)
+    }
+    if (
+      allowedTypes &&
+      !allowedTypes.includes(
+        (response.headers.get("content-type") ?? "")
+          .split(";")[0]
+          .trim()
+          .toLowerCase(),
+      )
+    ) {
+      await response.body?.cancel()
+      throw new Error("The URL did not return the expected text document.")
     }
     const body = await readLimited(response)
     return {
@@ -171,11 +204,6 @@ export async function fetchPublicResource(
 }
 
 export async function fetchPublicHtml(rawUrl: string) {
-  const result = await fetchPublicResource(rawUrl)
-  if (
-    !result.contentType.toLowerCase().includes("text/html") &&
-    !result.contentType.toLowerCase().includes("application/xhtml+xml")
-  )
-    throw new Error("The URL did not return an HTML document.")
-  return result
+  const types = ["text/html", "application/xhtml+xml"]
+  return fetchPublicResource(rawUrl, types.join(","), types)
 }

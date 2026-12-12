@@ -1,3 +1,4 @@
+import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
 import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { connection } from "next/server"
@@ -111,7 +112,7 @@ export default function AlternativeCategoryPage(props: {
   searchParams: Promise<PseoSearchParams>
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<TaxonomyDetailSkeleton />}>
       <AlternativeCategoryPageContent {...props} />
     </Suspense>
   )
@@ -152,7 +153,6 @@ async function AlternativeCategoryPageContent({
     <ProductSlicePage
       title={title}
       description={description}
-      intro={`This alternatives slice compares ${category.name.toLowerCase()} products positioned around ${alternative.name}. It keeps the category constraint visible so buyers can separate true functional substitutes from broader competitors and then sort by freshness, traction, or name.`}
       pagePath={pagePath}
       scriptKeyPrefix={`alternative-${slug}-category-${categorySlug}`}
       breadcrumbs={[
@@ -188,7 +188,6 @@ async function AlternativeCategoryPageContent({
         alternative: slug,
         category: categorySlug,
       }}
-      chips={[alternative.name, category.name]}
       itemListName={title}
       itemListDescription={description}
       faqQualifier={`${category.name.toLowerCase()} alternatives to ${alternative.name}`}

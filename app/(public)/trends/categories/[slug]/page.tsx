@@ -9,45 +9,28 @@ import {
   ANALYTICS_REPORTING_WINDOW_LABEL,
 } from "@/lib/analytics/reportingWindow"
 import { getCategoryStaticParams } from "@/lib/categories/page-cache"
+import { getTrendingCategoryProductSnapshot } from "@/lib/server/analytics/productInterest"
+import { browseFilterGroups } from "@/lib/browse/filters"
+import { BrowseToolbar } from "@/components/templates/public/browse/BrowseToolbar"
+import { BrowseSearch } from "@/components/templates/public/browse/BrowseSearch"
+import { BrowseProductRows } from "@/components/templates/public/browse/BrowseProductRows"
 import {
-  getProductInterestSignalsMap,
-  getTrendingCategoryProductSnapshot,
-} from "@/lib/server/analytics/productInterest"
-import {
-  mapProductCardRecordToBase,
-  productCardSelect,
-  type ProductCardRecord,
-} from "@/lib/products/selects"
-import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
-import { getPriorityPlacementPlanIds } from "@/lib/products/priority-plans"
-import { toProductCardItem } from "@/lib/products/card-item"
+  getProductSlicePayload,
+  parsePseoSearchParams,
+  type PseoSearchParams,
+} from "@/lib/pseo/product-slices"
 import { buildMetaDescription, buildPageMetadata } from "@/lib/metadata"
-import {
-  BROWSE_PATH,
-  CATEGORIES_PATH,
-  HOME_PATH,
-  MEMBER_PRODUCTS_ADD_PATH,
-  categoryPath,
-} from "@/lib/routes"
+import { CATEGORIES_PATH, HOME_PATH, categoryPath } from "@/lib/routes"
 import { buildProductListItem } from "@/lib/seo/product-list"
-import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
 import { CategoryIcon } from "@/components/molecules/CategoryIcons"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { TaxonomyDetailPage } from "@/components/templates/public/common/TaxonomyDetailPage"
 import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
-import { TaxonomyTrafficStatsSidebar } from "@/components/templates/public/common/TaxonomyTrafficStatsSidebar"
-import { getTaxonomySponsorProducts } from "@/components/templates/public/common/taxonomy-sponsors"
-import {
-  mapProductCardBaseToTaxonomyFeedItem,
-  resolveTaxonomyReferenceDateIso,
-  TaxonomyProductRow,
-} from "@/components/templates/public/common/TaxonomyProductRows"
 import { pluralize } from "@/lib/pluralize"
-import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
 
 interface CategoryTrendsPageProps {
   params: Promise<{ slug: string }>
-  searchParams?: Promise<Record<string, string | undefined>>
+  searchParams: Promise<PseoSearchParams>
 }
 
 export const generateStaticParams = getCategoryStaticParams
@@ -105,24 +88,14 @@ export default function TrendingToolsInCategoryPage(
 
 async function TrendingToolsInCategoryPageContent({
   params,
+  searchParams,
 }: CategoryTrendsPageProps) {
   const { slug } = await params
   await connection()
-  const [category, taxonomySponsors, trafficStats] = await Promise.all([
-    prisma.category.findUnique({
-      where: { slug },
-      select: {
-        name: true,
-        description: true,
-        slug: true,
-        icon: true,
-      },
-    }),
-    getTaxonomySponsorProducts(),
-    // Resolve this before revealing the page so the stats do not create a
-    // nested resumed segment with a conflicting React stream identifier.
-    TaxonomyTrafficStatsSidebar(),
-  ])
+  const category = await prisma.category.findUnique({
+    where: { slug },
+    select: { name: true, slug: true, icon: true, description: true },
+  })
 
   if (!category) notFound()
 
@@ -141,61 +114,34 @@ async function TrendingToolsInCategoryPageContent({
     { name: "Trending", path },
   ]
 
-  const records: ProductCardRecord[] = ids.length
-    ? ((await prisma.product.findMany({
-        where: buildPublicDiscoveryProductWhere({
-          id: { in: ids },
-          OR: [
-            { category: { is: { slug: category.slug } } },
-            {
-              categories: {
-                some: { category: { is: { slug: category.slug } } },
-              },
-            },
-          ],
-        }),
-        select: productCardSelect,
-      })) as unknown as ProductCardRecord[])
-    : []
-
-  const recordMap = new Map<string, ProductCardRecord>(
-    records.map((record) => [record.id, record]),
+  const raw = await searchParams
+  const parsed = parsePseoSearchParams(raw)
+  const requestedSort = Array.isArray(raw.sort) ? raw.sort[0] : raw.sort
+  parsed.sort =
+    requestedSort === "az" || requestedSort === "new"
+      ? requestedSort
+      : "trending"
+  // This route ranks the full snapshot by measured views, including when a facet is selected.
+  const result = await getProductSlicePayload({
+    filters: { categorySlug: category.slug, productIds: ids },
+    parsed: { ...parsed, page: 1 },
+    pageSize: 60,
+  })
+  const rank = new Map(ids.map((id, i) => [id, i]))
+  const items =
+    parsed.sort === "trending"
+      ? [...result.products].sort((a, b) => rank.get(a.id)! - rank.get(b.id)!)
+      : result.products
+  const groups = browseFilterGroups([]).filter(
+    (group) => group.name !== "category",
   )
-  const ordered = ids
-    .map((id) => recordMap.get(id))
-    .filter((record): record is ProductCardRecord => Boolean(record))
-
-  const [interestMap, priorityPlanIds, scoreMap] = await Promise.all([
-    ordered.length
-      ? getProductInterestSignalsMap({
-          products: ordered.map((record) => ({
-            id: record.id,
-            slug: record.slug,
-          })),
-        })
-      : Promise.resolve(new Map()),
-    getPriorityPlacementPlanIds(),
-    getCurrentScoreMap(ordered.map((record) => record.id)),
-  ])
-
-  const referenceDateIso = resolveTaxonomyReferenceDateIso(ordered)
-  const badgeReferenceDate = referenceDateIso
-    ? new Date(referenceDateIso)
-    : (ordered[0]?.updatedAt ?? ordered[0]?.createdAt)
-  const placementNow = new Date(trendsSnapshot.generatedAt)
-  const items = ordered.map((record) =>
-    toProductCardItem({
-      ...mapProductCardRecordToBase(record, badgeReferenceDate, {
-        priorityPlanIds,
-        scoreByProductId: scoreMap,
-        placementNow,
-      }),
-      interest: interestMap.get(record.id) ?? null,
-    }),
-  )
-  const feedItems = items.map((item) =>
-    mapProductCardBaseToTaxonomyFeedItem(item),
-  )
+  const canReset =
+    parsed.sort !== "trending" ||
+    parsed.verified ||
+    parsed.query ||
+    parsed.minPrice != null ||
+    parsed.maxPrice != null ||
+    groups.some(({ name }) => parsed[name])
 
   const baseUrl = (
     process.env.NEXT_PUBLIC_APP_URL || "https://shipyardhq.dev"
@@ -205,7 +151,10 @@ async function TrendingToolsInCategoryPageContent({
     "@type": "ItemList",
     name: `Trending tools in ${category.name}`,
     description: `Browse ${items.length} trending ${pluralize(items.length, "tool")} in ${category.name}.`,
-    itemListOrder: "https://schema.org/ItemListOrderDescending",
+    itemListOrder:
+      parsed.sort === "az"
+        ? "https://schema.org/ItemListOrderAscending"
+        : "https://schema.org/ItemListOrderDescending",
     itemListElement: items.slice(0, 20).map((product, index) =>
       buildProductListItem({
         product,
@@ -232,68 +181,36 @@ async function TrendingToolsInCategoryPageContent({
 
   return (
     <TaxonomyDetailPage
-      carbonPathname={`/trends/categories/${category.slug}`}
+      carbonPathname={path}
       title={`Trending tools in ${category.name}`}
-      description={buildTrendingCategoryDescription(
-        category.name,
-        category.description,
-      )}
-      icon={
-        <CategoryIcon
-          icon={category.icon}
-          size={40}
-          className="text-[#c0ff00]"
+      description={`Products with the most views in ${category.name} over the ${ANALYTICS_REPORTING_WINDOW_LABEL.toLowerCase()}.`}
+      icon={<CategoryIcon icon={category.icon} size={25} />}
+      search={
+        <BrowseSearch query={parsed.query} visibleResults={items.length} />
+      }
+      filters={
+        <BrowseToolbar
+          pathname={path}
+          defaultSort="trending"
+          filters={parsed}
+          groups={groups}
+          total={items.length}
+          verification={parsed.verified}
         />
       }
-      primaryCta={{
-        href: MEMBER_PRODUCTS_ADD_PATH,
-        label: "Launch in this category",
-      }}
-      secondaryCta={{
-        href: categoryPath(category.slug),
-        label: "View category",
-      }}
-      tertiaryCta={{
-        href: `${BROWSE_PATH}?category=${encodeURIComponent(category.slug)}`,
-        label: "Browse category",
-      }}
-      stats={[
-        { label: "Trending Tools", value: items.length },
-        { label: "Window", value: `${ANALYTICS_REPORTING_WINDOW_DAYS}D` },
-      ]}
-      feed={<TrendingCategoryFeed products={feedItems} />}
+      resetHref={canReset ? path : undefined}
+      total={items.length}
+      feed={
+        items.length ? (
+          <BrowseProductRows products={items} />
+        ) : (
+          <div className="browse-empty">
+            <h2>{canReset ? "No matching products" : "No trend data yet"}</h2>
+          </div>
+        )
+      }
       feedTestId="trending-category-feed-section"
       structuredData={structuredData}
-      sponsorProducts={taxonomySponsors}
-      trafficStats={trafficStats}
     />
-  )
-}
-
-function TrendingCategoryFeed({ products }: { products: HomepageFeedItem[] }) {
-  if (!products.length) {
-    return (
-      <div className="rounded-lg border border-[#e2e8f0] bg-white p-8 text-center text-sm text-[#43474c]">
-        No trend data yet. Check back soon.
-      </div>
-    )
-  }
-
-  return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-4">
-        <h2 className="text-2xl font-semibold tracking-tight text-black">
-          Most viewed, {ANALYTICS_REPORTING_WINDOW_LABEL.toLowerCase()}
-        </h2>
-        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#43474c]">
-          {products.length} {pluralize(products.length, "tool")}
-        </span>
-      </div>
-      <div className="space-y-3">
-        {products.map((product) => (
-          <TaxonomyProductRow key={product.id} product={product} />
-        ))}
-      </div>
-    </section>
   )
 }

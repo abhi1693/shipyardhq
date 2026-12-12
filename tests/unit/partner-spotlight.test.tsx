@@ -41,11 +41,11 @@ describe("PartnerSpotlight", () => {
     })
   }
 
-  it("renders the partner name and CTA as direct sponsored links before hydration", () => {
+  it("renders the partner name as a direct sponsored link before hydration", () => {
     const html = renderToStaticMarkup(<PartnerSpotlight product={product} />)
     const doc = new DOMParser().parseFromString(html, "text/html")
     const links = Array.from(doc.querySelectorAll("a"))
-    expect(links).toHaveLength(2)
+    expect(links).toHaveLength(1)
     for (const link of links) {
       expect(link.getAttribute("href")).toBe(product.sponsoredWebsiteUrl)
       expect(link.relList.contains("sponsored")).toBe(true)

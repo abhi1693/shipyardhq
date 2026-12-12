@@ -25,6 +25,7 @@ import {
   selectPricingOfferPlans,
 } from "@/lib/pricing/offer"
 import { cn } from "@/lib/utils"
+import { isStandalonePlacementPlan } from "@/lib/constants"
 
 type PlanType = PublicPlan["type"]
 type ProductUpgradeProductStatus = "draft" | "published" | "archived"
@@ -159,7 +160,9 @@ function planMetrics(
   return {
     score,
     reach: formatCompactCount(estimatedReach),
-    label: "Featured Injection",
+    label: isStandalonePlacementPlan(plan.slug)
+      ? plan.name
+      : "Featured Injection",
     features: offerFeatures,
   }
 }
@@ -257,7 +260,7 @@ export function ProductUpgradeProvisioning({
   )
   const pinnedPlans = plans.filter(
     (plan) =>
-      pinnedPlanIds.has(plan.id) &&
+      (pinnedPlanIds.has(plan.id) || isStandalonePlacementPlan(plan.slug)) &&
       ((plan.price || 0) === 0 || plan.type === effectiveSelectedType),
   )
   const visiblePlans =
@@ -281,7 +284,7 @@ export function ProductUpgradeProvisioning({
     visiblePlans.find((plan) => plan.id === currentPlanId) ??
     (preferFreePlan
       ? visiblePlans.find((plan) => planRank(plan) === 0)
-      : visiblePlans.find((plan) => planRank(plan) === 1)) ??
+      : visiblePlans.find((plan) => plan.id === recommendedPlanId)) ??
     visiblePlans[0] ??
     null
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(
