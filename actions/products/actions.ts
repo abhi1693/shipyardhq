@@ -31,6 +31,7 @@ import { refreshHomepageFeedCache } from "@/lib/server/homepage/feed"
 import { invalidateSearchSuggestionsCache } from "@/lib/server/search/suggestions-cache"
 import { invalidateProductAnalyticsRecordCache } from "@/lib/server/analytics/productAnalytics"
 import { resolveTxtRecords } from "@/lib/server/dns"
+import { isStandalonePlacementPlan } from "@/lib/constants"
 import { resolveEffectivePlanGrant } from "@/lib/products/effective-plan-grants"
 
 async function refreshHomepageFeedCacheAfterProductChange(
@@ -134,12 +135,14 @@ export async function getProductById(id: string) {
           select: {
             id: true,
             source: true,
+            expiresAt: true,
             startsAt: true,
             createdAt: true,
             plan: {
               select: {
                 id: true,
                 name: true,
+                slug: true,
                 price: true,
                 type: true,
                 boostForDays: true,
@@ -163,12 +166,24 @@ export async function getProductById(id: string) {
     if (!product) return null
 
     const { planGrants, ...productRecord } = product
-    const effectiveGrant = resolveEffectivePlanGrant(planGrants)
+    const sponsorships = planGrants.filter(({ plan }) =>
+      isStandalonePlacementPlan(plan.slug),
+    )
+    const effectiveGrant = resolveEffectivePlanGrant(
+      planGrants.filter(({ plan }) => !isStandalonePlacementPlan(plan.slug)),
+    )
     const defaultPlan = effectiveGrant
       ? null
       : await getDefaultPlanWithFeatures()
     return {
       ...productRecord,
+      planExpiresAt: effectiveGrant?.expiresAt,
+      sponsorships: sponsorships.map(({ id, plan, expiresAt }) => ({
+        id,
+        name: plan.name,
+        type: plan.type,
+        expiresAt,
+      })),
       plan: effectiveGrant?.plan ?? defaultPlan ?? null,
     }
   } catch (error) {

@@ -158,3 +158,22 @@ describe("member referral campaign edits", () => {
     },
   )
 })
+
+it("keeps a standalone sponsorship separate from the free listing plan", async () => {
+  mocks.protect.mockResolvedValue({ userId: "clerk-owner" })
+  mocks.activeUser.mockResolvedValue({ id: "owner" })
+  mocks.defaultPlan.mockResolvedValue({ id: "free" })
+  mocks.findUnique.mockResolvedValueOnce({
+    ...ownerProduct,
+    planGrants: [
+      {
+        id: "spot",
+        plan: { slug: "weekly-sponsor", name: "Weekly sponsor", price: 4900 },
+      },
+    ],
+  })
+  expect(await getProductById(ownerProduct.id)).toMatchObject({
+    plan: { id: "free" },
+    sponsorships: [{ id: "spot", name: "Weekly sponsor" }],
+  })
+})
