@@ -1,3 +1,5 @@
+import { getTagSponsor } from "@/lib/products/directory-sponsor"
+import { DirectorySponsorSlot } from "@/components/templates/public/common/DirectorySponsorSlot"
 import {
   directoryPageNumber,
   directoryPath,
@@ -106,6 +108,7 @@ async function TagDetailPageContent({ params, searchParams }: TagPageProps) {
     permanentRedirect(directoryPath(tagPath(summary.slug), { page }))
   }
 
+  const sponsor = await getTagSponsor(summary.keyword)
   const tagLabel = formatTagLabel(summary.canonical || summary.keyword)
   const totalTaggedProducts = summary.productCount
   if (page > 1 && !products.products.length) notFound()
@@ -199,6 +202,11 @@ async function TagDetailPageContent({ params, searchParams }: TagPageProps) {
           />
         </section>
         <aside aria-label="Tag sidebar" className={styles.rail}>
+          {(sponsor.product || sponsor.price) && (
+            <div className={styles.sponsor}>
+              <DirectorySponsorSlot kind="tag" {...sponsor} />
+            </div>
+          )}
           <div className={styles.ad} data-public-ad-slot>
             <CarbonAd pathname={pagePath} />
           </div>

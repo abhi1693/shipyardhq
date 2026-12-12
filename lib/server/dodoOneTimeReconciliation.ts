@@ -25,8 +25,18 @@ function metadataRecord(value: unknown): Record<string, unknown> | null {
 function belongsToProductPlanPayment(payment: {
   metadata?: unknown
   subscription_id?: string | null
+  charge_type?: string | null
+  is_multi_subscription?: boolean
 }) {
-  if (payment.subscription_id) return false
+  if (
+    payment.is_multi_subscription ||
+    (payment.subscription_id &&
+      !(
+        payment.charge_type === "new" &&
+        metadataRecord(payment.metadata)?.oneTimeCart
+      ))
+  )
+    return false
   const metadata = metadataRecord(payment.metadata)
   return Boolean(
     readMetadataString(metadata, "productId", "product_id") &&

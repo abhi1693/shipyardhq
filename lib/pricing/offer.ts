@@ -8,6 +8,7 @@ import {
   isStandalonePlacementPlan,
   HERO_WEEKLY_SPOT_FEATURE_KEY,
   WEEKLY_SPONSOR_PLAN_SLUG,
+  placementSlug,
 } from "@/lib/constants"
 
 export const PRICING_PLAN_TYPES = ["one_time_price", "recurring_price"] as const
@@ -89,9 +90,11 @@ export function getWeeklySponsorOffer<T extends OfferPlan>(plans: T[]) {
         feature.key === HERO_WEEKLY_SPOT_FEATURE_KEY && feature.enabled,
     ),
   )
-  const plan = eligiblePlans.find(
-    (plan) => plan.slug === WEEKLY_SPONSOR_PLAN_SLUG,
-  )
+  const plan =
+    eligiblePlans.find((p) => p.slug === WEEKLY_SPONSOR_PLAN_SLUG) ??
+    eligiblePlans.find(
+      (p) => placementSlug(p.slug ?? "") === WEEKLY_SPONSOR_PLAN_SLUG,
+    )
   return {
     plan,
     price: plan ? formatPricingOfferPrice(getDiscountedPriceCents(plan)) : null,
@@ -109,9 +112,9 @@ export function getFeaturedPartnerOffers<T extends OfferPlan>(plans: T[]) {
     eligible.find((p) => isProOfferPlan(p) && p.type === "one_time_price") ??
     eligible.find(isProOfferPlan)
   const positions = FEATURED_PARTNER_POSITIONS.map(({ after, slug }) => {
-    const plan = eligible.find(
-      (p) => p.slug === slug && p.type === "one_time_price" && p.price > 0,
-    )
+    const plan =
+      eligible.find((p) => p.slug === slug && p.price > 0) ??
+      eligible.find((p) => placementSlug(p.slug ?? "") === slug && p.price > 0)
     return {
       after,
       slug,
@@ -148,7 +151,9 @@ function getDirectorySponsorOffer<T extends OfferPlan>(
   const eligible = plans.filter((plan) =>
     plan.features.some((feature) => feature.enabled && feature.key === key),
   )
-  const standalone = eligible.find((plan) => plan.slug === slug)
+  const standalone =
+    eligible.find((plan) => plan.slug === slug) ??
+    eligible.find((p) => placementSlug(p.slug ?? "") === slug)
   const includedPlans = eligible.filter(
     (plan) => !isStandalonePlacementPlan(plan.slug),
   )

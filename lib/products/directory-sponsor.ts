@@ -14,7 +14,7 @@ import {
 } from "@/lib/pricing/offer"
 import type { Prisma } from "@/lib/vendor/prisma/client"
 import prisma from "@/lib/prisma"
-import { buildActivePlacementPlanFilter } from "@/lib/products/placement-grants"
+import { sponsorQuery } from "@/lib/server/placementReservations"
 import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
 
 export async function getCategorySponsor(categorySlug: string) {
@@ -30,12 +30,16 @@ export async function getCategorySponsor(categorySlug: string) {
     DEFAULT_TTL.fast,
   )
 
-  return selectSponsor(getCategorySponsorOffer(await getPublicPlans()), {
-    OR: [
-      { category: { slug: categorySlug } },
-      { categories: { some: { category: { slug: categorySlug } } } },
-    ],
-  })
+  return selectSponsor(
+    getCategorySponsorOffer(await getPublicPlans()),
+    "category:" + categorySlug,
+    {
+      OR: [
+        { category: { slug: categorySlug } },
+        { categories: { some: { category: { slug: categorySlug } } } },
+      ],
+    },
+  )
 }
 
 export async function getTagSponsor(keyword: string) {
@@ -50,9 +54,13 @@ export async function getTagSponsor(keyword: string) {
     ],
     DEFAULT_TTL.fast,
   )
-  return selectSponsor(getTagSponsorOffer(await getPublicPlans()), {
-    keywordIndex: { some: { keyword } },
-  })
+  return selectSponsor(
+    getTagSponsorOffer(await getPublicPlans()),
+    "tag:" + keyword,
+    {
+      keywordIndex: { some: { keyword } },
+    },
+  )
 }
 
 async function selectSponsor(
@@ -61,18 +69,21 @@ async function selectSponsor(
     includedPlans,
     price,
   }: ReturnType<typeof getCategorySponsorOffer<PublicPlan>>,
+  slot: string,
   match: Prisma.ProductWhereInput,
 ) {
   const planIds = includedPlans.map((plan) => plan.id)
   if (standalone) planIds.push(standalone.id)
   const now = new Date()
+  const query = sponsorQuery(planIds, slot, new Date(now))
   const products = planIds.length
     ? await prisma.product.findMany({
         where: buildPublicDiscoveryProductWhere({
-          AND: [buildActivePlacementPlanFilter(planIds, now), match],
+          AND: [query.where, match],
         }),
         orderBy: { id: "asc" },
         select: {
+          ...query.select,
           ...productReferralSelect,
           planId: true,
           slug: true,
@@ -82,10 +93,15 @@ async function selectSponsor(
         },
       })
     : []
+  const reserved = products.find((p) =>
+    p.reservations?.some((r) => r.slot === slot),
+  )
   const booked = products.filter(
     (product) => standalone && product.planId === standalone.id,
   )
-  const pool = booked.length ? booked : products
+  const pool = reserved
+    ? [reserved]
+    : (booked.length ? booked : products).filter((p) => !p.reservations?.length)
   const hour = Math.floor(now.getTime() / 3_600_000)
   const product = pool[hour % pool.length]
   return {

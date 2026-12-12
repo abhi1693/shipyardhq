@@ -266,6 +266,8 @@ const nextConfig: NextConfig = {
   },
   allowedDevOrigins: ["localhost", "192.168.1.101"],
   images: {
+    // The development loader serves originals, so width variants would all be identical.
+    unoptimized: isDev,
     loader: "custom",
     loaderFile: "./imageLoader.ts",
     deviceSizes: [360, 414, 640, 768, 1024, 1280, 1536, 1920],

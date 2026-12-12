@@ -4,8 +4,11 @@ const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   activeUser: vi.fn(),
   create: vi.fn(),
+  remove: vi.fn(),
+  revalidate: vi.fn(),
 }))
 
+vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }))
 vi.mock("server-only", () => ({}))
 vi.mock("@clerk/nextjs/server", () => ({ auth: mocks.auth }))
 vi.mock("@/lib/server/userStatus", () => ({
@@ -13,11 +16,14 @@ vi.mock("@/lib/server/userStatus", () => ({
   INACTIVE_ACCOUNT_MESSAGE: "Inactive account",
 }))
 vi.mock("@/lib/prisma", () => ({
-  default: { productDraft: { create: mocks.create } },
+  default: { productDraft: { create: mocks.create, deleteMany: mocks.remove } },
 }))
 vi.mock("@/actions/products/actions", () => ({ createProductAction: vi.fn() }))
 
-import { createProductDraft } from "@/actions/product-drafts/actions"
+import {
+  createProductDraft,
+  deleteProductDraftAction,
+} from "@/actions/product-drafts/actions"
 
 describe("starting a product listing", () => {
   beforeEach(() => {
@@ -64,5 +70,37 @@ describe("starting a product listing", () => {
       "error",
     )
     expect(mocks.create).not.toHaveBeenCalled()
+  })
+})
+
+describe("deleting a draft", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.auth.mockResolvedValue({ userId: "clerk-user" })
+    mocks.activeUser.mockResolvedValue({ id: "member" })
+  })
+  it("requires a single id and an active member", async () => {
+    expect(
+      (await deleteProductDraftAction(undefined as unknown as string)).error,
+    ).toBeTruthy()
+    mocks.auth.mockResolvedValueOnce({ userId: null })
+    expect((await deleteProductDraftAction("draft")).error).toBeTruthy()
+    expect(mocks.remove).not.toHaveBeenCalled()
+  })
+  it("deletes only the current member's draft and refreshes both lists", async () => {
+    mocks.remove.mockResolvedValueOnce({ count: 1 })
+    expect((await deleteProductDraftAction("draft")).error).toBeNull()
+    expect(mocks.remove).toHaveBeenCalledWith({
+      where: { id: "draft", mode: "member", userId: "member" },
+    })
+    expect(mocks.revalidate).toHaveBeenCalledWith("/member/overview")
+    expect(mocks.revalidate).toHaveBeenCalledWith("/member/products/add")
+  })
+  it("handles unavailable drafts without redirecting or disclosing ownership", async () => {
+    mocks.remove.mockResolvedValueOnce({ count: 0 })
+    expect((await deleteProductDraftAction("other", true)).error).toMatch(
+      /no longer available/,
+    )
+    expect(mocks.revalidate).not.toHaveBeenCalled()
   })
 })

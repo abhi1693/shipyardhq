@@ -14,7 +14,9 @@ import {
 
 export default async function MemberProductDraftStepPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ start?: string }>
   params: Promise<{ draftId: string; step: string }>
 }) {
   await connection()
@@ -28,16 +30,18 @@ export default async function MemberProductDraftStepPage({
   const draft = await getProductDraftForCurrentUser(draftId, "member")
   if (!draft) return notFound()
 
-  const [categories, alternatives] = await Promise.all([
-    getCategories({ orderBy: { name: "asc" } }).catch(() => []),
+  const [categories, alternatives, query] = await Promise.all([
+    getCategories({ orderBy: { name: "asc" } }),
     getAlternativeProducts({
       select: { id: true, slug: true, name: true, websiteUrl: true },
       orderBy: { name: "asc" },
-    }).catch(() => []),
+    }),
+    searchParams,
   ])
-
   return (
     <ProductDraftStepForm
+      key={draft.id}
+      start={query.start === "1"}
       mode="member"
       draftId={draft.id}
       productId={draft.productId}

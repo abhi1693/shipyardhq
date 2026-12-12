@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const { enqueueBoundaryJob, prismaMock, txMock } = vi.hoisted(() => {
   const tx = {
+    $executeRaw: vi.fn(),
+    placementReservation: { updateMany: vi.fn() },
     plan: {
+      findUniqueOrThrow: vi.fn(),
       findFirst: vi.fn(),
       findUnique: vi.fn(),
     },
@@ -183,6 +186,55 @@ describe("product plan grant boundary projection", () => {
       data: {
         planId: PLAN_ID,
         planAssignedAt: NOW,
+        subscriptionId: null,
+        status: "published",
+        publishedAt: NOW,
+      },
+    })
+  })
+
+  it("keeps a standalone booking on the Free listing plan", async () => {
+    const expiresAt = new Date("2026-07-20T12:00:00.000Z")
+    txMock.productPlanGrant.updateMany.mockResolvedValueOnce({ count: 0 })
+    txMock.product.findUnique.mockResolvedValueOnce({
+      id: PRODUCT_ID,
+      planId: "plan_free",
+      planAssignedAt: null,
+      subscriptionId: null,
+      status: "draft",
+      publishedAt: null,
+    })
+    txMock.plan.findFirst.mockResolvedValueOnce({ id: "plan_free" })
+    txMock.productPlanGrant.findMany.mockResolvedValueOnce([
+      {
+        id: "grant_starting",
+        planId: PLAN_ID,
+        startsAt: NOW,
+        expiresAt,
+        createdAt: NOW,
+        source: "dodo_payment",
+        externalSubscriptionId: null,
+        plan: { price: 499, slug: "weekly-sponsor" },
+        reservations: [{ slot: "weekly:3" }],
+      },
+    ])
+    txMock.product.update.mockResolvedValueOnce({ id: PRODUCT_ID })
+
+    const projection = await recomputeProductPlanGrantProjectionAtBoundary(
+      PRODUCT_ID,
+      NOW,
+    )
+
+    expect(projection).toEqual({
+      productId: PRODUCT_ID,
+      grantsExpired: 0,
+      projectionChanged: true,
+    })
+    expect(txMock.product.update).toHaveBeenCalledWith({
+      where: { id: PRODUCT_ID },
+      data: {
+        planId: "plan_free",
+        planAssignedAt: null,
         subscriptionId: null,
         status: "published",
         publishedAt: NOW,
@@ -535,6 +587,65 @@ describe("Dodo one-time grant fulfillment", () => {
     txMock.productPlanGrant.updateMany.mockResolvedValue({ count: 0 })
   })
 
+  it.each([1, 2])(
+    "checks cart quantities before granting a package with %i paid tags",
+    async (quantity) => {
+      const extra = {
+        ...paidPlan,
+        id: "tag",
+        slug: "tag-sponsor",
+        externalId: "pdt_tag",
+        boostForDays: 3,
+      }
+      txMock.plan.findUniqueOrThrow.mockResolvedValueOnce(extra)
+      txMock.product.findUnique.mockResolvedValueOnce(ownerProduct)
+      txMock.plan.findUnique.mockResolvedValueOnce(paidPlan)
+      txMock.productPlanGrant.findUnique.mockResolvedValueOnce(null)
+      if (quantity === 2) {
+        txMock.product.findUnique.mockResolvedValueOnce(null)
+        txMock.productPlanGrant.create
+          .mockResolvedValueOnce({ id: "parent" })
+          .mockResolvedValueOnce({ id: "child" })
+        txMock.placementReservation.updateMany.mockResolvedValueOnce({
+          count: 2,
+        })
+      }
+      const result = await fulfillDodoOneTimePayment(
+        {
+          ...payment,
+          metadata: {
+            ...payment.metadata,
+            bookingId: "basket",
+            reservedPlans: '["tag"]',
+            oneTimeCart: JSON.stringify([
+              [PLAN_ID, 1],
+              ["tag", 2],
+            ]),
+          },
+          product_cart: [
+            ...payment.product_cart,
+            { product_id: "pdt_tag", quantity },
+          ],
+        },
+        { now: NOW },
+      )
+      if (quantity === 1) {
+        expect(result.outcome).toBe("invalid")
+        expect(txMock.productPlanGrant.create).not.toHaveBeenCalled()
+      } else {
+        expect(result.outcome).toBe("applied")
+        expect(txMock.productPlanGrant.create).toHaveBeenCalledTimes(2)
+        expect(
+          txMock.productPlanGrant.create.mock.calls[1][0].data,
+        ).toMatchObject({
+          planId: "tag",
+          metadata: { parentGrantId: "parent" },
+          expiresAt: new Date("2026-07-16T10:00:00Z"),
+        })
+        expect(txMock.placementReservation.updateMany).toHaveBeenCalledTimes(1)
+      }
+    },
+  )
   it("commits the grant and outbox before Redis delivery despite owner email drift", async () => {
     const createdGrant = {
       id: "grant_1",

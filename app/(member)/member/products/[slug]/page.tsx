@@ -6,11 +6,10 @@ import { auth } from "@clerk/nextjs/server"
 
 import { notFound, redirect } from "next/navigation"
 import { formatDate } from "@/lib/ui/formatters"
-import { VerifyDomainButton } from "@/components/molecules/VerifyDomainButton"
+import { DomainVerificationPanel } from "@/components/molecules/DomainVerificationPanel"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
 import { getProductById } from "@/actions/products/actions"
 import { requireManageableProduct } from "@/lib/server/productAccess"
-import CopyButton from "@/components/molecules/CopyButton"
 import Link from "next/link"
 import { Badge } from "@/components/atoms/badge"
 import { Button } from "@/components/atoms/button"
@@ -24,7 +23,6 @@ import {
   productPath,
 } from "@/lib/routes"
 import {
-  ArrowUp,
   CheckCircle2,
   ExternalLink,
   Megaphone,
@@ -43,16 +41,14 @@ import MemberProductHeaderActions from "@/components/molecules/MemberProductHead
 import { getProductTrafficSummary } from "@/lib/server/analytics/productTrafficSummary"
 import { Image } from "@/components/atoms/image"
 import { cn } from "@/lib/utils"
-import { PrivateHeaderSlot } from "@/components/layout/headers/private-header-slot"
 import {
   ANALYTICS_REPORTING_WINDOW_DAYS,
   formatAnalyticsReportingWindowLabel,
 } from "@/lib/analytics/reportingWindow"
 
-const panelClass =
-  "rounded-lg border border-[#E2E8F0] bg-white p-5 shadow-[0_4px_12px_rgba(15,23,42,0.04)]"
-const panelTitleClass = "text-base font-semibold text-[#0b1c30]"
-const mutedTextClass = "text-sm text-[#43474c]"
+const panelClass = "member-panel p-5"
+const panelTitleClass = "text-base font-semibold text-[#182e33]"
+const mutedTextClass = "text-sm text-[#526964]"
 
 function initials(value: string) {
   const parts = value.trim().split(/\s+/).filter(Boolean)
@@ -315,7 +311,7 @@ export default async function ViewUserProductPage({
       complete: product.status === "published",
     },
   ]
-  const upvoteCount = product.analytics?.upvotes ?? 0
+
   const publishPrereqsComplete = listingChecklistItems
     .filter((item) => item.key !== "publish")
     .every((item) => item.complete)
@@ -331,17 +327,13 @@ export default async function ViewUserProductPage({
       ? publishPrereqsComplete
         ? "Ready for review — set up your boost"
         : "Boost once you're live"
-      : upvoteCount === 0
-        ? "Want more impressions? Boost to get featured"
-        : "Want more visibility? Boost your listing"
+      : "Promote your listing"
   const boostCtaLabel =
     boostMode === "setup_before_publish"
       ? "Set up boost"
       : boostMode === "finish_setup"
         ? "View upgrade options"
-        : upvoteCount === 0
-          ? "Boost to get featured"
-          : "Boost listing"
+        : "Boost listing"
   const boostCtaHint =
     boostMode === "setup_before_publish"
       ? "Checkout runs now; placement starts after Shipyard publishes."
@@ -359,26 +351,16 @@ export default async function ViewUserProductPage({
   const trafficBars = trafficSummary?.viewsOverTime.slice(-8) ?? []
   const trafficBarMax = Math.max(1, ...trafficBars.map((point) => point.views))
   const publicUrl = `shipyardhq.dev${publicPath}`
-  const verificationStatus = product.verification?.isVerified
-    ? "Verified"
-    : product.verification
-      ? "Pending"
-      : "Not configured"
-  const verificationTone = product.verification?.isVerified
-    ? "text-emerald-700"
-    : product.verification
-      ? "text-amber-700"
-      : "text-slate-500"
   return (
     <>
       <ProductBadgeCelebrationGate
         initialOpen={celebrate}
         productPublicPath={publicPath}
       />
-      <PrivateHeaderSlot>
+      <header className="member-panel mb-6 p-4 md:mb-8 md:p-5">
         <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded bg-[#061d31] text-xs font-semibold text-white">
+            <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded bg-[#193e36] text-xs font-semibold text-white">
               {product.logo ? (
                 <Image
                   src={product.logo}
@@ -394,18 +376,23 @@ export default async function ViewUserProductPage({
             </div>
             <div className="min-w-0">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h1 className="truncate text-lg font-semibold text-[#00162a]">
+                <h1 className="truncate text-lg font-semibold text-[#182e33]">
                   {product.name}
                 </h1>
-                <span className="rounded border border-[#F97316]/20 bg-[#F97316]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#F97316]">
+                <span className="member-status" data-status={product.status}>
                   {humanize(product.status)}
                 </span>
               </div>
-              <p className="truncate text-xs text-[#71869e]">
+              <p className="truncate text-xs text-[#526964]">
                 {product.tagline || websiteHost}
               </p>
             </div>
           </div>
+          {hasPaidPlan && (
+            <Link href={upgradePath} className="member-link">
+              Add sponsorships
+            </Link>
+          )}
           <MemberProductHeaderActions
             status={product.status as any}
             publicPath={publicPath}
@@ -420,8 +407,8 @@ export default async function ViewUserProductPage({
             className="justify-start lg:justify-end"
           />
         </div>
-      </PrivateHeaderSlot>
-      <main className="-m-4 bg-[#F8FAFC] text-[#0b1c30] md:-m-6">
+      </header>
+      <div className="-m-4 bg-[#f7faf8] text-[#182e33] md:-m-6">
         <div className="w-full p-4 md:p-6">
           {recoveryNotice && (
             <SubscriptionRecoveryNotice message={recoveryNotice} />
@@ -431,7 +418,7 @@ export default async function ViewUserProductPage({
               <section className={panelClass}>
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className={panelTitleClass}>Live Performance Pulse</h2>
+                    <h2 className={panelTitleClass}>Listing traffic</h2>
                     <p className={mutedTextClass}>{trafficWindowLabel}</p>
                   </div>
                   <div
@@ -446,28 +433,25 @@ export default async function ViewUserProductPage({
                     {formatSignedPercent(viewsDelta)}
                   </div>
                 </div>
-                <div className="grid gap-5 md:grid-cols-[1fr_1fr_1.4fr]">
+                <div className="grid grid-cols-2 gap-5 md:grid-cols-[1fr_1fr_1.4fr]">
                   <div>
-                    <p className="text-xs font-semibold text-[#71869e]">
-                      Total Upvotes
+                    <p className="text-xs font-semibold text-[#526964]">
+                      Visitors
                     </p>
-                    <p className="mt-1 text-4xl font-semibold text-[#00162a]">
-                      {formatCompactNumber(upvoteCount)}
+                    <p className="mt-1 text-3xl font-semibold text-[#182e33]">
+                      {formatCompactNumber(visitors)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-[#71869e]">
+                    <p className="text-xs font-semibold text-[#526964]">
                       Page Views
                     </p>
-                    <p className="mt-1 text-4xl font-semibold text-[#00162a]">
+                    <p className="mt-1 text-3xl font-semibold text-[#182e33]">
                       {formatCompactNumber(pageViews)}
                     </p>
-                    <p className="mt-1 text-xs text-[#71869e]">
-                      {formatFullNumber(visitors)} visitors
-                    </p>
                   </div>
-                  <div className="flex min-h-24 flex-col justify-end">
-                    <div className="mb-2 flex items-center justify-between text-xs text-[#0051d5]">
+                  <div className="col-span-2 flex min-h-24 flex-col justify-end md:col-span-1">
+                    <div className="mb-2 flex items-center justify-between text-xs text-[#245c4c]">
                       <span className="font-semibold">Traffic trend</span>
                       <Link
                         href={canViewAnalytics ? analyticsPath : upgradePath}
@@ -488,7 +472,7 @@ export default async function ViewUserProductPage({
                         return (
                           <div
                             key={point?.date ?? index}
-                            className="min-w-0 flex-1 rounded-t bg-[#0051d5]"
+                            className="min-w-0 flex-1 rounded-t bg-[#245c4c]"
                             style={{
                               height: `${height}%`,
                               opacity: views ? 0.35 + index * 0.07 : 0.12,
@@ -509,7 +493,7 @@ export default async function ViewUserProductPage({
               <section className={panelClass}>
                 <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className={panelTitleClass}>Public Listing Preview</h2>
+                    <h2 className={panelTitleClass}>Public listing</h2>
                     <p className={mutedTextClass}>{publicUrl}</p>
                   </div>
                   <Link
@@ -517,13 +501,13 @@ export default async function ViewUserProductPage({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Open public listing"
-                    className="rounded-md p-2 text-[#71869e] transition-colors hover:bg-[#F8FAFC] hover:text-[#0b1c30]"
+                    className="rounded-md p-2 text-[#526964] transition-colors hover:bg-[#f7faf8] hover:text-[#182e33]"
                   >
                     <ExternalLink className="size-5" aria-hidden />
                   </Link>
                 </div>
-                <div className="flex flex-col gap-5 border-t border-[#E2E8F0] pt-5 md:flex-row md:items-center">
-                  <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#061d31] text-2xl font-semibold text-white">
+                <div className="flex flex-col gap-5 border-t border-[#dbe5df] pt-5 md:flex-row md:items-center">
+                  <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#193e36] text-2xl font-semibold text-white">
                     {product.logo ? (
                       <Image
                         src={product.logo}
@@ -538,12 +522,12 @@ export default async function ViewUserProductPage({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate text-lg font-semibold text-[#0b1c30]">
+                      <h3 className="truncate text-lg font-semibold text-[#182e33]">
                         {product.name}
                       </h3>
                       <Badge variant="outline">{product.category.name}</Badge>
                     </div>
-                    <p className="mt-1 text-sm text-[#43474c]">
+                    <p className="mt-1 text-sm text-[#526964]">
                       {product.tagline || "Add a concise tagline."}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
@@ -553,18 +537,12 @@ export default async function ViewUserProductPage({
                       ).map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-md bg-[#F8FAFC] px-2 py-1 text-xs font-semibold text-[#43474c]"
+                          className="rounded-md bg-[#f7faf8] px-2 py-1 text-xs font-semibold text-[#526964]"
                         >
                           {tag}
                         </span>
                       ))}
                     </div>
-                  </div>
-                  <div className="flex w-fit shrink-0 flex-col items-center rounded-lg border border-[#0051d5]/20 bg-[#EFF6FF] px-4 py-3 text-[#0051d5]">
-                    <ArrowUp className="size-5 fill-current" aria-hidden />
-                    <span className="text-lg font-semibold">
-                      {formatCompactNumber(upvoteCount)}
-                    </span>
                   </div>
                 </div>
               </section>
@@ -577,8 +555,8 @@ export default async function ViewUserProductPage({
 
             <aside className="col-span-12 space-y-6 xl:col-span-4">
               {canPromoteProduct ? (
-                <section className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white shadow-[0_4px_12px_rgba(15,23,42,0.04)]">
-                  <div className="bg-[#061d31] p-5 text-white">
+                <section className="overflow-hidden rounded-lg border border-[#dbe5df] bg-white shadow-[0_4px_12px_rgba(15,23,42,0.04)]">
+                  <div className="bg-[#193e36] p-5 text-white">
                     <div className="flex items-center gap-2">
                       <Megaphone className="size-5" aria-hidden />
                       <h2 className="text-base font-semibold">
@@ -590,7 +568,7 @@ export default async function ViewUserProductPage({
                     </p>
                   </div>
                   <div className="space-y-4 p-5">
-                    <div className="rounded-lg border border-[#E2E8F0] p-4">
+                    <div className="rounded-lg border border-[#dbe5df] p-4">
                       <div className="mb-3 flex items-start justify-between gap-3">
                         <div>
                           <div className="flex items-center gap-2">
@@ -598,11 +576,11 @@ export default async function ViewUserProductPage({
                               className="size-4 text-[#F97316]"
                               aria-hidden
                             />
-                            <h3 className="text-sm font-semibold text-[#0b1c30]">
+                            <h3 className="text-sm font-semibold text-[#182e33]">
                               {boostCardTitle}
                             </h3>
                           </div>
-                          <p className="mt-1 text-xs text-[#43474c]">
+                          <p className="mt-1 text-xs text-[#526964]">
                             {nextPlan.name} · Featured for{" "}
                             {nextPlan.boostForDays ?? 1} day(s) ·{" "}
                             {boostTimingText}
@@ -613,7 +591,7 @@ export default async function ViewUserProductPage({
                           return (
                             <div className="shrink-0 text-right">
                               {pricing.original ? (
-                                <div className="text-xs text-[#71869e] line-through">
+                                <div className="text-xs text-[#526964] line-through">
                                   {pricing.original}
                                 </div>
                               ) : null}
@@ -625,7 +603,7 @@ export default async function ViewUserProductPage({
                         })()}
                       </div>
                       {nextPlanHighlights.length ? (
-                        <ul className="mb-4 space-y-1 text-xs text-[#43474c]">
+                        <ul className="mb-4 space-y-1 text-xs text-[#526964]">
                           {nextPlanHighlights.map((feature) => (
                             <li key={feature.id} className="flex gap-2">
                               <CheckCircle2
@@ -637,7 +615,7 @@ export default async function ViewUserProductPage({
                           ))}
                           {nextPlanHighlightCount >
                           nextPlanHighlights.length ? (
-                            <li className="text-[#71869e]">
+                            <li className="text-[#526964]">
                               +{" "}
                               {nextPlanHighlightCount -
                                 nextPlanHighlights.length}{" "}
@@ -646,13 +624,31 @@ export default async function ViewUserProductPage({
                           ) : null}
                         </ul>
                       ) : nextPlan.description ? (
-                        <p className="mb-4 text-xs text-[#43474c]">
+                        <p className="mb-4 text-xs text-[#526964]">
                           {nextPlan.description}
                         </p>
                       ) : null}
-                      {boostMode === "finish_setup" ? (
+                      {boostMode === "finish_setup" ||
+                      nextPlan.features.some(
+                        (f) =>
+                          f.enabled &&
+                          [
+                            "heroWeeklySpot",
+                            "homepageFeaturedPartner",
+                            "categorySponsor",
+                            "tagSponsor",
+                          ].includes(f.key),
+                      ) ? (
                         <Button className="w-full" asChild>
-                          <Link href={upgradePath}>
+                          <Link
+                            href={
+                              boostMode === "finish_setup"
+                                ? upgradePath
+                                : upgradePath +
+                                  "?" +
+                                  new URLSearchParams({ planId: nextPlan.id })
+                            }
+                          >
                             <Sparkles className="size-4" aria-hidden />
                             {boostCtaLabel}
                           </Link>
@@ -671,7 +667,7 @@ export default async function ViewUserProductPage({
                         </PlanCheckoutForm>
                       )}
                       {boostCtaHint ? (
-                        <p className="mt-2 text-xs text-[#71869e]">
+                        <p className="mt-2 text-xs text-[#526964]">
                           {boostCtaHint}
                         </p>
                       ) : null}
@@ -686,73 +682,30 @@ export default async function ViewUserProductPage({
                     className="size-5 text-emerald-700"
                     aria-hidden
                   />
-                  <h2 className={panelTitleClass}>System Health</h2>
+                  <h2 className={panelTitleClass}>Domain verification</h2>
                 </div>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-4 border-b border-[#E2E8F0] pb-3">
-                    <span className={mutedTextClass}>Domain status</span>
-                    <span
-                      className={cn("text-xs font-semibold", verificationTone)}
-                    >
-                      {verificationStatus}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-4 border-b border-[#E2E8F0] pb-3">
-                    <span className={mutedTextClass}>Primary domain</span>
-                    <code className="truncate text-xs text-[#0051d5]">
-                      {websiteHost}
-                    </code>
-                  </div>
-                  {product.verification ? (
-                    <div className="space-y-3">
-                      <div>
-                        <div className="mb-2 text-xs font-semibold text-[#71869e]">
-                          TXT record
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <code className="min-w-0 flex-1 truncate rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-xs text-[#43474c]">
-                            {product.verification.verificationTxt}
-                          </code>
-                          <CopyButton
-                            text={product.verification.verificationTxt}
-                            label="Copy"
-                            size="sm"
-                          />
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="text-xs text-[#71869e]">
-                          {product.verification.verifiedAt ? (
-                            <>
-                              Verified{" "}
-                              {formatDate(product.verification.verifiedAt)}
-                            </>
-                          ) : (
-                            "DNS check pending"
-                          )}
-                        </div>
-                        <VerifyDomainButton
-                          productId={product.id}
-                          label={
-                            product.verification.isVerified
-                              ? "Re-check"
-                              : "Verify"
-                          }
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <p className={mutedTextClass}>
-                      No verification record has been generated for this
-                      product.
-                    </p>
-                  )}
-                </div>
+                {product.verification ? (
+                  <DomainVerificationPanel
+                    website={product.websiteUrl}
+                    productId={product.id}
+                    record={product.verification.verificationTxt}
+                    verified={product.verification.isVerified}
+                    verifiedDate={
+                      product.verification.verifiedAt
+                        ? formatDate(product.verification.verifiedAt)
+                        : undefined
+                    }
+                  />
+                ) : (
+                  <p className={mutedTextClass}>
+                    No verification record has been generated for this product.
+                  </p>
+                )}
               </section>
             </aside>
           </div>
         </div>
-      </main>
+      </div>
     </>
   )
 }

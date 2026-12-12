@@ -43,7 +43,7 @@ export async function POST(req: Request) {
     return Response.json({ url: uploaded.url })
   } catch (err: any) {
     console.error("Generic upload error:", err)
-    return new Response(err?.message || "Upload failed", { status: 500 })
+    return new Response("Upload failed", { status: 500 })
   }
 }
 
@@ -92,6 +92,6 @@ export async function DELETE(req: Request) {
     return new Response(null, { status: 204 })
   } catch (err: any) {
     console.error("Generic delete upload error:", err)
-    return new Response(err?.message || "Delete failed", { status: 500 })
+    return new Response("Delete failed", { status: 500 })
   }
 }

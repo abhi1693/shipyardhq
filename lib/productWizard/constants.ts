@@ -1,3 +1,5 @@
+export const MAX_DESCRIPTION_LENGTH = 4800
+
 export const PRODUCT_TYPES = [
   "saas",
   "browser_extension",

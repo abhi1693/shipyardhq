@@ -1,10 +1,13 @@
 import { beforeEach, expect, it, vi } from "vitest"
 
-const { create, cache } = vi.hoisted(() => ({
+const { retrieve, create, cache } = vi.hoisted(() => ({
+  retrieve: vi.fn(),
   create: vi.fn(),
   cache: new Map<string, string>(),
 }))
-vi.mock("@/lib/dodo", () => ({ dodoClient: { checkoutSessions: { create } } }))
+vi.mock("@/lib/dodo", () => ({
+  dodoClient: { products: { retrieve }, checkoutSessions: { create } },
+}))
 vi.mock("@/lib/server/redis", () => ({
   getRedisClient: async () => ({
     get: async (key: string) => cache.get(key) ?? null,
@@ -13,6 +16,7 @@ vi.mock("@/lib/server/redis", () => ({
 }))
 
 import {
+  matchesPlacementPrice,
   checkoutAttemptId,
   createPlanCheckout,
 } from "@/lib/server/dodoCheckout"
@@ -86,4 +90,29 @@ it("replays the same provider key after a lost response and scopes new purchases
     expect(result.url).not.toBe("https://checkout.example/1")
   }
   expect(sessions.size).toBe(5)
+})
+
+it("checks the price and cadence against Dodo before taking a hold", async () => {
+  const plan = {
+    externalId: "pdt_week",
+    type: "recurring_price",
+    price: 4900,
+    discount: null,
+    paymentFrequencyInterval: "week",
+    paymentFrequencyCount: 1,
+  }
+  retrieve.mockResolvedValue({
+    price: {
+      type: plan.type,
+      price: 4900,
+      currency: "USD",
+      payment_frequency_interval: "Week",
+      payment_frequency_count: 1,
+    },
+  })
+  expect(await matchesPlacementPrice(plan)).toBe(true)
+  expect(await matchesPlacementPrice({ ...plan, price: 1900 })).toBe(false)
+  expect(
+    await matchesPlacementPrice({ ...plan, paymentFrequencyInterval: "month" }),
+  ).toBe(false)
 })

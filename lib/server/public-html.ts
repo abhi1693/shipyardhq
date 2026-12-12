@@ -149,6 +149,7 @@ export async function fetchPublicResource(
   rawUrl: string,
   accept = "text/html,application/xhtml+xml",
   allowedTypes?: readonly string[],
+  signal?: AbortSignal,
 ): Promise<PublicFetchResult> {
   const requested = normalizePublicUrl(rawUrl)
   let current = requested
@@ -157,7 +158,9 @@ export async function fetchPublicResource(
     const response = await fetchPublic(current, {
       dispatcher: publicAgent,
       redirect: "manual",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)])
+        : AbortSignal.timeout(TIMEOUT_MS),
       headers: {
         Accept: accept,
         "User-Agent":

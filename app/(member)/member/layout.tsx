@@ -1,10 +1,9 @@
 import { headers } from "next/headers"
 import { Suspense } from "react"
 import { SidebarInset, SidebarProvider } from "@/components/atoms/sidebar"
-import Providers from "@/components/layout/providers"
+import { AppClerkProvider } from "@/components/layout/clerk-provider"
 import PrivateHeader from "@/components/layout/headers/private-header"
 import AppSidebar from "@/components/layout/sidebar"
-import { NavItem } from "@/types"
 import { auth } from "@clerk/nextjs/server"
 import PageContainer from "@/components/layout/page-container"
 import { canOpenDodoBillingPortalByEmail } from "@/lib/dodoCustomerPortal"
@@ -12,38 +11,13 @@ import MemberFooter from "@/components/layout/footers/member-footer"
 import { IS_PROD } from "@/lib/constants"
 import { requireSyncedMember } from "@/lib/server/syncUserFromClerk"
 import { buildSectionMetadata } from "@/lib/metadata"
-import {
-  HOME_PATH,
-  MEMBER_ONBOARDING_PATH,
-  MEMBER_OVERVIEW_PATH,
-  MEMBER_PRODUCTS_ADD_PATH,
-  MEMBER_PRODUCTS_PATH,
-} from "@/lib/routes"
+import { MEMBER_ONBOARDING_PATH, MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
 import { redirect } from "next/navigation"
 import { connection } from "next/server"
 import PurchasePlanToast from "@/components/molecules/PurchasePlanToast"
 import "./member.css"
 
 export const metadata = buildSectionMetadata({ section: "Member" })
-
-const navItems: NavItem[] = [
-  {
-    title: "Overview",
-    url: MEMBER_OVERVIEW_PATH,
-    icon: "dashboard",
-    isActive: false,
-  },
-  {
-    title: "Products",
-    url: MEMBER_PRODUCTS_PATH,
-    icon: "product",
-  },
-  {
-    title: "Homepage",
-    url: HOME_PATH,
-    icon: "dashboard",
-  },
-]
 
 export default function MemberLayout({
   children,
@@ -87,7 +61,6 @@ async function MemberGate({ children }: { children: React.ReactNode }) {
 
     redirect(onboardingDestination)
   }
-  const items: NavItem[] = [...navItems]
 
   const isBillingPortalEnvEnabled = !(
     IS_PROD && (process.env.DODO_ENV?.trim() || "") === "test_mode"
@@ -101,21 +74,23 @@ async function MemberGate({ children }: { children: React.ReactNode }) {
   const shouldShowBillingPortal = isBillingPortalEnvEnabled && hasBillingPortal
 
   return (
-    <Providers>
+    <AppClerkProvider>
       <PurchasePlanToast />
-      <SidebarProvider defaultOpen>
-        <AppSidebar
-          navItems={items}
-          showBillingPortal={shouldShowBillingPortal}
-        />
-        <SidebarInset>
-          <PrivateHeader />
+      <SidebarProvider className="member-shell">
+        <AppSidebar showBillingPortal={shouldShowBillingPortal} />
+        <SidebarInset className="member-workspace min-w-0">
+          <PrivateHeader
+            email={activeUser.email}
+            displayName={[activeUser.firstName, activeUser.lastName]
+              .filter(Boolean)
+              .join(" ")}
+          />
           <div className="flex-1">
             <PageContainer>{children}</PageContainer>
           </div>
           <MemberFooter />
         </SidebarInset>
       </SidebarProvider>
-    </Providers>
+    </AppClerkProvider>
   )
 }

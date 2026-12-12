@@ -142,7 +142,23 @@ export async function GET(request: Request) {
         resolvedProductId
       expectedPlanId =
         readMetadataString(metadata, "planId", "plan_id") ?? expectedPlanId
-      if (enrollment && payment.subscription_id) {
+      if (payment.is_multi_subscription) {
+        for (const id of payment.subscription_ids) {
+          const sub = await dodoClient.subscriptions.retrieve(id)
+          grantResult = await syncDodoSubscriptionGrant(sub, {
+            expectedUserId: user.id,
+            providerObservedAt: new Date(),
+          })
+          await refreshChangedProjection(grantResult, "dodo.return.cart")
+        }
+      } else if (enrollment && payment.subscription_id) {
+        if (payment.charge_type === "new" && metadata?.oneTimeCart)
+          await refreshChangedProjection(
+            await fulfillDodoOneTimePayment(payment, {
+              expectedUserId: user.id,
+            }),
+            "dodo.return.cart-payment",
+          )
         subscriptionId = payment.subscription_id
       } else {
         grantResult = await fulfillDodoOneTimePayment(payment, {
@@ -224,19 +240,24 @@ export async function GET(request: Request) {
       ? provisioningFailed
       : grantResult.outcome !== "invalid" && grantResult.outcome !== "ignored"),
   )
-  return NextResponse.redirect(
-    redirectUrl(destination.path, billing, {
-      token: randomUUID(),
-      subscriptionEventId:
-        enrollment && subscriptionId && canPollOwnedGrant
-          ? subscriptionMeasurementId(subscriptionId)
-          : undefined,
-      orderEventId:
-        paymentId && !enrollment && canPollOwnedGrant
-          ? orderMeasurementId(paymentId)
-          : undefined,
-      productId: canPollOwnedGrant ? destination.productId : undefined,
-      planId: canPollOwnedGrant ? expectedPlanId : undefined,
-    }),
-  )
+  const url = redirectUrl(destination.path, billing, {
+    token: randomUUID(),
+    subscriptionEventId:
+      enrollment && subscriptionId && canPollOwnedGrant
+        ? subscriptionMeasurementId(subscriptionId)
+        : undefined,
+    orderEventId:
+      paymentId && !enrollment && canPollOwnedGrant
+        ? orderMeasurementId(paymentId)
+        : undefined,
+    productId: canPollOwnedGrant ? destination.productId : undefined,
+    planId: canPollOwnedGrant ? expectedPlanId : undefined,
+  })
+  const next = requestUrl.searchParams.getAll("nextPosition")
+  if (destination.productId && next.length) {
+    url.pathname += "/upgrade"
+    for (const id of next.slice(0, 24))
+      if (id.length <= 100) url.searchParams.append("nextPosition", id)
+  }
+  return NextResponse.redirect(url)
 }

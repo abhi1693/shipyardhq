@@ -11,8 +11,8 @@ export default function ProductAnalyticsLoading() {
         <Skeleton className="h-7 w-64" />
         <Skeleton className="h-4 w-28" tone="soft" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
+      <div className="grid gap-4 lg:grid-cols-3">
+        {Array.from({ length: 3 }, (_, index) => (
           <Skeleton key={index} className="h-32" />
         ))}
       </div>

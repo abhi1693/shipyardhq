@@ -159,3 +159,11 @@ describe("homepage weekly leaders", () => {
     )
   })
 })
+
+it("honors a reserved right card without shifting it into a free left card", () => {
+  const selected = { id: "p", plan: { slug: "pro" }, position: "partner:28:2" }
+  const rows = assignFeaturedPartners([selected], "week")
+  expect(rows[1][0]).toBeUndefined()
+  expect(rows[1][1]).toBe(selected)
+  expect(rows.flat()).toEqual([selected])
+})

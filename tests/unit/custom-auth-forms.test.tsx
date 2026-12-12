@@ -8,6 +8,9 @@ import { AccountVerificationDialog } from "@/components/organisms/AccountVerific
 import { sanitizeRedirectUrl } from "@/lib/auth/redirect"
 
 const sdk = vi.hoisted(() => ({
+  sessionId: undefined as string | undefined,
+  reload: vi.fn(),
+  setActive: vi.fn(),
   userSettings: {} as Record<string, unknown>,
   signIn: {
     status: "needs_identifier",
@@ -57,12 +60,16 @@ const sdk = vi.hoisted(() => ({
 vi.mock("@clerk/nextjs", () => ({
   useClerk: () => ({
     loaded: true,
-    client: { signIn: sdk.signIn },
+    client: { signIn: sdk.signIn, reload: sdk.reload },
+    session: sdk.sessionId ? { id: sdk.sessionId } : null,
+    setActive: sdk.setActive,
     __internal_environment: { userSettings: sdk.userSettings },
   }),
   useSignIn: () => ({ signIn: sdk.signIn }),
   useSignUp: () => ({ signUp: sdk.signUp }),
-  useSession: () => ({ session: sdk.session }),
+  useSession: () => ({
+    session: sdk.sessionId ? { id: sdk.sessionId } : sdk.session,
+  }),
   ClerkFailed: () => null,
 }))
 vi.mock("@/components/molecules/BrandWordmark", () => ({
@@ -74,6 +81,8 @@ let container: HTMLDivElement
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
   vi.resetAllMocks()
+  sdk.sessionId = undefined
+  sessionStorage.clear()
   sdk.userSettings = {
     attributes: {
       email_address: {
@@ -198,6 +207,84 @@ describe("Shipyard authentication forms", () => {
       )
     },
   )
+  it.each(["login", "register"])(
+    "resumes a browser session discovered after rendering %s",
+    async (mode) => {
+      const form = () =>
+        mode === "login" ? <AuthLoginPanel /> : <AuthRegisterPanel />
+      await render(form())
+      sdk.sessionId = "active"
+      await render(form())
+      expect(sdk.setActive).toHaveBeenCalledTimes(1)
+      expect(sdk.setActive).toHaveBeenCalledWith({
+        session: "active",
+        navigate: expect.any(Function),
+      })
+      expect(screen.queryByLabelText("Password")).toBeNull()
+    },
+  )
+
+  it("refreshes an existing Google session and preserves the submission destination", async () => {
+    sdk.userSettings.socialProviderStrategies = ["oauth_google"]
+    sdk.signIn.create.mockRejectedValue({
+      errors: [
+        { code: "session_exists", longMessage: "You're already signed in." },
+      ],
+    })
+    sdk.reload.mockResolvedValue({ signedInSessions: [{ id: "google" }] })
+    const destination =
+      "/member/products/add?websiteUrl=https%3A%2F%2Fexample.com"
+    await render(<AuthLoginPanel redirectUrl={destination} />)
+    await click("Continue with Google")
+    expect(sdk.reload).toHaveBeenCalledTimes(1)
+    expect(sdk.setActive).toHaveBeenCalledWith({
+      session: "google",
+      navigate: expect.any(Function),
+    })
+    const decorateUrl = vi.fn(() => "#resumed")
+    sdk.setActive.mock.calls[0][0].navigate({ session: {}, decorateUrl })
+    expect(decorateUrl).toHaveBeenCalledWith(destination)
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("offers a retry instead of redirecting repeatedly when cookies do not stick", async () => {
+    sessionStorage.setItem("shipyard:session-resume", String(Date.now()))
+    sdk.sessionId = "active"
+    await render(<AuthLoginPanel />)
+    expect(sdk.setActive).not.toHaveBeenCalled()
+    await click("Continue to Shipyard")
+    expect(sdk.setActive).toHaveBeenCalledTimes(1)
+  })
+
+  it("never picks between multiple sessions on a password conflict", async () => {
+    sdk.signIn.password.mockResolvedValue({ error: { code: "session_exists" } })
+    sdk.reload.mockResolvedValue({
+      signedInSessions: [{ id: "a" }, { id: "b" }],
+    })
+    await render(<AuthLoginPanel />)
+    fill("Email address", "test@example.com")
+    fill("Password", "example-password")
+    await click("Sign in")
+    expect(sdk.setActive).not.toHaveBeenCalled()
+    expect(screen.getByText("Sign out and start over")).toBeTruthy()
+  })
+
+  it("keeps a product listing return URL through Google sign-in", async () => {
+    sdk.userSettings.socialProviderStrategies = ["oauth_google"]
+    const destination =
+      "/member/products/add?websiteUrl=https%3A%2F%2Fshipyardhq.dev%2F"
+    await render(<AuthLoginPanel redirectUrl={destination} />)
+    await click("Continue with Google")
+    expect(sdk.signIn.create).toHaveBeenCalledWith({
+      strategy: "oauth_google",
+      redirectUrl:
+        window.location.origin +
+        "/sso-callback?redirect_url=" +
+        encodeURIComponent(destination),
+      actionCompleteRedirectUrl: window.location.origin + destination,
+    })
+  })
+
   it("offers the current Google redirect if navigation stalls and never reuses it on retry", async () => {
     vi.useFakeTimers()
     try {
@@ -216,8 +303,9 @@ describe("Shipyard authentication forms", () => {
       expect(sdk.signIn.create).toHaveBeenCalledWith({
         strategy: "oauth_google",
         redirectUrl:
-          window.location.origin + "/sso-callback?redirect_url=%2Fmember",
-        actionCompleteRedirectUrl: window.location.origin + "/member",
+          window.location.origin +
+          "/sso-callback?redirect_url=%2Fmember%2Foverview",
+        actionCompleteRedirectUrl: window.location.origin + "/member/overview",
       })
       sdk.signIn.firstFactorVerification = verification
       await act(async () => {

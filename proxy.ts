@@ -7,7 +7,7 @@ import {
 } from "next/server"
 import { dualmarkConfig, DUALMARK_INTERNAL_NAMESPACE } from "@/lib/dualmark"
 import { parseManagedMediaImageUrl } from "@/lib/images/managed-media"
-import { MEMBER_BASE_PATH } from "@/lib/routes"
+import { MEMBER_BASE_PATH, MEMBER_OVERVIEW_PATH } from "@/lib/routes"
 import {
   isDocumentRequest,
   isMemberPath,
@@ -181,8 +181,23 @@ function addAgentDiscoveryHeaders(req: NextRequest, response: NextResponse) {
   return response
 }
 
-// Resource-level checks in member pages and actions enforce authentication.
-const handleClerkMiddleware = clerkMiddleware()
+// Redirect guests before Next starts rendering the protected layout.
+// Pages and actions still enforce their own resource-level checks.
+const handleClerkMiddleware = clerkMiddleware(async (auth, request) => {
+  const { pathname } = request.nextUrl
+  if (!isMemberPath(pathname) || !["GET", "HEAD"].includes(request.method))
+    return
+
+  if (pathname === MEMBER_BASE_PATH) {
+    const overview = MEMBER_OVERVIEW_PATH + request.nextUrl.search
+    const session = await auth()
+    return session.userId
+      ? NextResponse.redirect(new URL(overview, request.url))
+      : session.redirectToSignIn({ returnBackUrl: overview })
+  }
+
+  await auth.protect()
+})
 
 export default async function proxy(req: NextRequest, event: NextFetchEvent) {
   const url = new URL(req.url)

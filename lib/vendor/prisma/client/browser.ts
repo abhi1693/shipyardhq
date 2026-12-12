@@ -203,6 +203,11 @@ export type PlanFeatureAssignment = Prisma.PlanFeatureAssignmentModel
  */
 export type UserPlanPurchase = Prisma.UserPlanPurchaseModel
 /**
+ * Model PlacementReservation
+ *
+ */
+export type PlacementReservation = Prisma.PlacementReservationModel
+/**
  * Model ProductPlanGrant
  * 
  */

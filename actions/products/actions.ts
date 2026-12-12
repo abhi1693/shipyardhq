@@ -795,11 +795,10 @@ export async function verifyProductDomainAction(productId: string) {
       return { error: "Unable to derive root domain for verification." }
     }
 
-    const txtRecords = await resolveTxtRecords(domain)
-    const flattened = txtRecords.flat()
-    const expected = product.verification.verificationTxt
-
-    const matched = flattened.some((txt) => txt.trim() === expected.trim())
+    const matched = await hasVerificationRecord(
+      domain,
+      product.verification.verificationTxt,
+    )
 
     await prisma.productVerification.update({
       where: { productId },
@@ -809,39 +808,39 @@ export async function verifyProductDomainAction(productId: string) {
       },
     })
 
-    return matched
-      ? { success: true }
-      : { error: "Verification TXT record not found in DNS." }
+    return { success: matched }
   } catch (error: unknown) {
     console.error("DNS verification failed:", error)
-    await prisma.productVerification.update({
-      where: { productId },
-      data: {
-        isVerified: false,
-        verifiedAt: null,
-      },
-    })
-
-    const code = (error as { code?: string })?.code ?? "UNKNOWN"
-    return { error: `DNS check failed: ${code}` }
+    return {
+      error:
+        "We couldn’t confirm and save the domain status. Try again in a few minutes.",
+    }
   }
 }
 
-export async function checkDomainTxtAction(websiteUrl: string) {
-  // Stateless DNS check for add-flow verification
-  if (!websiteUrl) return { error: "Missing website URL" }
+async function hasVerificationRecord(domain: string, expected: string) {
   try {
-    const domain = getRootDomain(websiteUrl)
-    if (!domain)
-      return { error: "Unable to derive root domain for verification." }
+    const records = await resolveTxtRecords(domain)
+    return records.some((parts) => parts.join("").trim() === expected.trim())
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENODATA") return false
+    throw error
+  }
+}
 
-    const txtRecords = await resolveTxtRecords(domain)
-    const flattened = txtRecords.flat().map((t) => t.trim())
+export async function getVerificationRecordAction(websiteUrl: string) {
+  const { userId } = await auth()
+  if (!userId || !websiteUrl || !getRootDomain(websiteUrl)) return null
+  return generateVerificationTxtFromWebsite(websiteUrl)
+}
+
+export async function checkDomainTxtAction(websiteUrl: string) {
+  const domain = getRootDomain(websiteUrl)
+  if (!domain) return { error: "Enter a valid product website first." }
+  try {
     const expected = generateVerificationTxtFromWebsite(websiteUrl)
-    const matched = flattened.some((txt) => txt === expected.trim())
-    return { success: matched, expected }
-  } catch (error: unknown) {
-    const code = (error as { code?: string })?.code ?? "UNKNOWN"
-    return { error: `DNS check failed: ${code}` }
+    return { success: await hasVerificationRecord(domain, expected), expected }
+  } catch {
+    return { error: "We couldn’t reach DNS. Try again in a few minutes." }
   }
 }

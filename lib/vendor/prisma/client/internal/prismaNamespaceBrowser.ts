@@ -88,6 +88,7 @@ export const ModelName = {
   PlanFeature: 'PlanFeature',
   PlanFeatureAssignment: 'PlanFeatureAssignment',
   UserPlanPurchase: 'UserPlanPurchase',
+  PlacementReservation: 'PlacementReservation',
   ProductPlanGrant: 'ProductPlanGrant',
   ProductBadge: 'ProductBadge',
   UseCase: 'UseCase',
@@ -694,6 +695,18 @@ export const UserPlanPurchaseScalarFieldEnum = {
 } as const
 
 export type UserPlanPurchaseScalarFieldEnum = (typeof UserPlanPurchaseScalarFieldEnum)[keyof typeof UserPlanPurchaseScalarFieldEnum]
+
+
+export const PlacementReservationScalarFieldEnum = {
+  slot: 'slot',
+  bookingId: 'bookingId',
+  productId: 'productId',
+  planId: 'planId',
+  grantId: 'grantId',
+  holdUntil: 'holdUntil'
+} as const
+
+export type PlacementReservationScalarFieldEnum = (typeof PlacementReservationScalarFieldEnum)[keyof typeof PlacementReservationScalarFieldEnum]
 
 
 export const ProductPlanGrantScalarFieldEnum = {

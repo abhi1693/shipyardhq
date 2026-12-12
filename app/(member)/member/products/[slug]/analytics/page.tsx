@@ -11,7 +11,6 @@ import {
 } from "@/components/molecules/AnalyticsShared"
 import { requireManageableProduct } from "@/lib/server/productAccess"
 import {
-  MEMBER_PRODUCTS_PATH,
   memberProductPath,
   productPath,
   memberProductUpgradePath,
@@ -28,7 +27,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/atoms/card"
-import { ObjectPageLayout } from "@/components/layout/object-view/page-layout"
+
 import {
   Bot,
   ExternalLink,
@@ -61,7 +60,7 @@ function computeDelta(current: number, previous: number) {
 
 function AiAnalyticsUpgradeCard({ href }: { href: string }) {
   return (
-    <Card className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <Card className="overflow-hidden rounded-xl border border-[#dbe5df] bg-white shadow-sm">
       <CardHeader className="border-b border-slate-100">
         <div className="flex items-center gap-3">
           <div className="flex size-9 items-center justify-center rounded-lg bg-violet-50 text-violet-700">
@@ -82,7 +81,7 @@ function AiAnalyticsUpgradeCard({ href }: { href: string }) {
           <p className="text-sm font-medium text-slate-900">
             See how AI crawlers discover your product.
           </p>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-[#526964]">
             Track crawler request volume, attention share, daily activity, and
             AI crawler types alongside browser and location insights.
           </p>
@@ -111,7 +110,7 @@ function ProductAiCrawlerAttentionCard({
   )
 
   return (
-    <Card className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <Card className="overflow-hidden rounded-xl border border-[#dbe5df] bg-white shadow-sm">
       <CardHeader className="border-b border-slate-100">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -136,22 +135,22 @@ function ProductAiCrawlerAttentionCard({
       <CardContent className="p-0">
         <div className="grid border-b border-slate-100 sm:grid-cols-3">
           <div className="p-5">
-            <p className="text-xs font-medium text-slate-500">AI requests</p>
-            <p className="mt-1 text-2xl font-semibold text-slate-950">
+            <p className="text-xs font-medium text-[#526964]">AI requests</p>
+            <p className="mt-1 text-2xl font-semibold text-[#182e33]">
               {formatter.format(attention.totalRequests)}
             </p>
           </div>
           <div className="border-t border-slate-100 p-5 sm:border-l sm:border-t-0">
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-[#526964]">
               Share of product traffic
             </p>
-            <p className="mt-1 text-2xl font-semibold text-slate-950">
+            <p className="mt-1 text-2xl font-semibold text-[#182e33]">
               {formatShare(attention.shareOfProductTraffic)}
             </p>
           </div>
           <div className="border-t border-slate-100 p-5 sm:border-l sm:border-t-0">
-            <p className="text-xs font-medium text-slate-500">Active days</p>
-            <p className="mt-1 text-2xl font-semibold text-slate-950">
+            <p className="text-xs font-medium text-[#526964]">Active days</p>
+            <p className="mt-1 text-2xl font-semibold text-[#182e33]">
               {formatter.format(attention.activeDays)}
             </p>
           </div>
@@ -187,16 +186,16 @@ function ProductAiCrawlerAttentionCard({
               emptyLabel="No AI crawler activity in this range."
               emptyClassName="h-52"
               valueBarRowProps={{
-                className: "bg-slate-50",
+                className: "bg-[#f7faf8]",
                 barClassName: "bg-violet-300",
-                minPercent: 6,
+                minPercent: 0,
               }}
             />
           </div>
         </div>
         {attention.managedLabels.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-5 py-4">
-            <span className="text-xs font-medium text-slate-500">
+            <span className="text-xs font-medium text-[#526964]">
               Managed labels
             </span>
             {attention.managedLabels.map((label) => (
@@ -283,7 +282,7 @@ export default async function ProductAnalyticsPage({
         })
       })
     : null
-  const upvotes = product.analytics?.upvotes ?? 0
+
   const websiteClicks = product.analytics?.websiteClicks ?? 0
   const formatter = new Intl.NumberFormat("en-US")
   const formatPercentOneDecimal = (value: number) =>
@@ -307,237 +306,229 @@ export default async function ProductAnalyticsPage({
   const showAdvanced = hasAdvancedAnalytics
   const upgradeHref = memberProductUpgradePath(product.slug)
   const valueBarRowProps = {
-    className: "bg-slate-50",
-    barClassName: "bg-blue-200",
-    minPercent: 6,
+    className: "bg-[#f7faf8]",
+    barClassName: "bg-[#94bcaa]",
+    minPercent: 0,
   }
 
   return (
-    <ObjectPageLayout
-      heading={{
-        id: product.slug,
-        title: `${product.name} — Analytics`,
-        createdAt: product.createdAt,
-        updatedAt: product.updatedAt,
-        subtitle: "Analytics",
-        showIdentifier: false,
-      }}
-      overview={[]}
-      basePath={MEMBER_PRODUCTS_PATH.slice(1)}
-      headingActionsLeft={null}
-      relationships={
-        <div className="space-y-6">
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <AnalyticsMetricCard
-              label="Views"
-              value={formatter.format(traffic.pageViews)}
-              helper={`Page views · ${reportingWindowLabel}`}
-              delta={metricDeltas.views}
-              icon={<TrendingUp className="h-4 w-4" aria-hidden />}
-            />
-            <AnalyticsMetricCard
-              label="Visitors"
-              value={formatter.format(traffic.uniqueVisitors)}
-              helper={`Visits · ${reportingWindowLabel}`}
-              delta={metricDeltas.visits}
-              icon={<MousePointer2 className="h-4 w-4" aria-hidden />}
-            />
-            <AnalyticsMetricCard
-              label="Upvotes"
-              value={formatter.format(upvotes)}
-              helper="All time"
-            />
-            <AnalyticsMetricCard
-              label="Website clicks"
-              value={formatter.format(websiteClicks)}
-              helper="Since click tracking began"
-              icon={<ExternalLink className="h-4 w-4" aria-hidden />}
-            />
-          </div>
-          <div>
-            <Card className="rounded-xl border border-slate-200 bg-white/90 shadow-sm">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base text-slate-900">
-                  Views & visitors
-                </CardTitle>
-                <CardDescription className="text-sm text-muted-foreground">
-                  {reportingWindowLabel}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-2">
-                <TrafficTimeseriesChart
-                  points={traffic.timeseries}
-                  height={320}
-                  emptyLabel="Not enough data for this range."
-                  emptyClassName="flex h-80 items-center justify-center text-sm text-muted-foreground"
-                  className="rounded-lg border border-slate-100 bg-white"
-                />
-              </CardContent>
-            </Card>
-          </div>
-          {aiAttention ? (
-            <ProductAiCrawlerAttentionCard
-              attention={aiAttention}
-              rangeLabel={reportingWindowLabel}
-            />
-          ) : (
-            <AiAnalyticsUpgradeCard href={upgradeHref} />
-          )}
-          {showAdvanced ? (
-            <>
-              <div className="grid gap-4 xl:grid-cols-3">
-                <AnalyticsListCard
-                  title="Top operating systems"
-                  description="Most used operating systems"
-                  items={osSorted.map((os) => ({
-                    key: os.os,
-                    value: os.visitors,
-                    left: (
-                      <>
-                        <OsIcon name={os.os} />
-                        <span className="font-medium text-slate-900 truncate">
-                          {os.os}
-                        </span>
-                      </>
-                    ),
-                    right: (
-                      <span className="text-xs font-semibold text-slate-700">
-                        {formatPercentOneDecimal(
-                          traffic.pageViews > 0
-                            ? (os.visitors / traffic.pageViews) * 100
-                            : 0,
-                        )}
-                      </span>
-                    ),
-                  }))}
-                  listClassName="space-y-2"
-                  emptyLabel="Not enough data for this range."
-                  emptyClassName="flex h-24 items-center justify-center text-sm text-muted-foreground"
-                  valueBarRowProps={valueBarRowProps}
-                  cardClassName="rounded-xl border border-slate-200 bg-white/90 shadow-sm"
-                  headerClassName="pb-2"
-                  contentClassName="pt-2"
-                  titleClassName="text-base text-slate-900"
-                  descriptionClassName="text-sm text-muted-foreground"
-                />
-                <AnalyticsListCard
-                  title="Top devices"
-                  description="Most used device types"
-                  items={devicesSorted.map((device) => ({
-                    key: device.deviceCategory,
-                    value: device.visitors,
-                    left: (
-                      <>
-                        {deviceIcon(device.deviceCategory)}
-                        <span className="font-medium text-slate-900 truncate capitalize">
-                          {device.deviceCategory}
-                        </span>
-                      </>
-                    ),
-                    right: (
-                      <span className="text-xs font-semibold text-slate-700">
-                        {formatPercentOneDecimal(
-                          traffic.pageViews > 0
-                            ? (device.visitors / traffic.pageViews) * 100
-                            : 0,
-                        )}
-                      </span>
-                    ),
-                  }))}
-                  listClassName="space-y-2"
-                  emptyLabel="Not enough data for this range."
-                  emptyClassName="flex h-24 items-center justify-center text-sm text-muted-foreground"
-                  valueBarRowProps={valueBarRowProps}
-                  cardClassName="rounded-xl border border-slate-200 bg-white/90 shadow-sm"
-                  headerClassName="pb-2"
-                  contentClassName="pt-2"
-                  titleClassName="text-base text-slate-900"
-                  descriptionClassName="text-sm text-muted-foreground"
-                />
-                <AnalyticsListCard
-                  title="Top browsers"
-                  description="Most used browsers"
-                  items={browsersSorted.map((browser) => ({
-                    key: browser.browser,
-                    value: browser.visitors,
-                    left: (
-                      <>
-                        <BrowserIcon name={browser.browser} />
-                        <span className="font-medium text-slate-900 truncate">
-                          {browser.browser}
-                        </span>
-                      </>
-                    ),
-                    right: (
-                      <span className="text-xs font-semibold text-slate-700">
-                        {formatPercentOneDecimal(
-                          traffic.pageViews > 0
-                            ? (browser.visitors / traffic.pageViews) * 100
-                            : 0,
-                        )}
-                      </span>
-                    ),
-                  }))}
-                  listClassName="space-y-2"
-                  emptyLabel="Not enough data for this range."
-                  emptyClassName="flex h-24 items-center justify-center text-sm text-muted-foreground"
-                  valueBarRowProps={valueBarRowProps}
-                  cardClassName="rounded-xl border border-slate-200 bg-white/90 shadow-sm"
-                  headerClassName="pb-2"
-                  contentClassName="pt-2"
-                  titleClassName="text-base text-slate-900"
-                  descriptionClassName="text-sm text-muted-foreground"
-                />
-              </div>
-              <Card className="rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div className="p-4 lg:p-6">
-                  <CardHeader className="pb-2 px-0">
-                    <CardTitle className="text-base text-slate-900">
-                      Visits by country
-                    </CardTitle>
-                    <CardDescription className="text-sm text-muted-foreground">
-                      Most active countries this range
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="pt-2 px-0">
-                    <AnalyticsValueList
-                      items={countriesSorted.map((country) => ({
-                        key: country.country,
-                        value: country.visitors,
-                        left: (
-                          <>
-                            <FlagIcon
-                              code={country.code}
-                              name={country.country}
-                              variant="image"
-                            />
-                            <span className="font-medium text-slate-900 truncate">
-                              {country.country}
-                            </span>
-                          </>
-                        ),
-                        right: (
-                          <span className="text-xs font-semibold text-slate-700">
-                            {formatPercentOneDecimal(
-                              totalCountryViews > 0
-                                ? (country.visitors / totalCountryViews) * 100
-                                : 0,
-                            )}
-                          </span>
-                        ),
-                      }))}
-                      className="space-y-2"
-                      emptyLabel="Not enough data for this range."
-                      emptyClassName="flex h-24 items-center justify-center text-sm text-muted-foreground"
-                      valueBarRowProps={valueBarRowProps}
-                    />
-                  </CardContent>
-                </div>
-              </Card>
-            </>
-          ) : null}
+    <section>
+      <header className="member-heading">
+        <div>
+          <h1>{product.name}</h1>
+          <p>Product analytics · {reportingWindowLabel}</p>
         </div>
-      }
-    />
+        <Link className="member-link" href={memberProductPath(product.slug)}>
+          Back to product
+        </Link>
+      </header>
+      <div className="space-y-6">
+        <div className="grid gap-4 lg:grid-cols-3">
+          <AnalyticsMetricCard
+            label="Views"
+            value={formatter.format(traffic.pageViews)}
+            helper={`Page views · ${reportingWindowLabel}`}
+            delta={metricDeltas.views}
+            icon={<TrendingUp className="h-4 w-4" aria-hidden />}
+          />
+          <AnalyticsMetricCard
+            label="Visitors"
+            value={formatter.format(traffic.uniqueVisitors)}
+            helper={`Visits · ${reportingWindowLabel}`}
+            delta={metricDeltas.visits}
+            icon={<MousePointer2 className="h-4 w-4" aria-hidden />}
+          />
+
+          <AnalyticsMetricCard
+            label="Website clicks"
+            value={formatter.format(websiteClicks)}
+            helper="All time"
+            icon={<ExternalLink className="h-4 w-4" aria-hidden />}
+          />
+        </div>
+        <div>
+          <Card className="member-panel shadow-none">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base text-slate-900">
+                Daily listing traffic
+              </CardTitle>
+              <CardDescription className="text-sm text-muted-foreground">
+                {reportingWindowLabel}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-2">
+              <TrafficTimeseriesChart
+                points={traffic.timeseries}
+                height={320}
+                emptyLabel="Not enough data for this range."
+                emptyClassName="flex h-80 items-center justify-center text-sm text-muted-foreground"
+                className="rounded-lg border border-slate-100 bg-white"
+              />
+            </CardContent>
+          </Card>
+        </div>
+        {aiAttention ? (
+          <ProductAiCrawlerAttentionCard
+            attention={aiAttention}
+            rangeLabel={reportingWindowLabel}
+          />
+        ) : (
+          <AiAnalyticsUpgradeCard href={upgradeHref} />
+        )}
+        {showAdvanced ? (
+          <>
+            <div className="grid gap-4 xl:grid-cols-3">
+              <AnalyticsListCard
+                title="Top operating systems"
+                description="Most used operating systems"
+                items={osSorted.map((os) => ({
+                  key: os.os,
+                  value: os.visitors,
+                  left: (
+                    <>
+                      <OsIcon name={os.os} />
+                      <span className="font-medium text-slate-900 truncate">
+                        {os.os}
+                      </span>
+                    </>
+                  ),
+                  right: (
+                    <span className="text-xs font-semibold text-slate-700">
+                      {formatPercentOneDecimal(
+                        traffic.pageViews > 0
+                          ? (os.visitors / traffic.pageViews) * 100
+                          : 0,
+                      )}
+                    </span>
+                  ),
+                }))}
+                listClassName="space-y-2"
+                emptyLabel="Not enough data for this range."
+                emptyClassName="flex h-24 items-center justify-center text-sm text-muted-foreground"
+                valueBarRowProps={valueBarRowProps}
+                cardClassName="member-panel shadow-none"
+                headerClassName="pb-2"
+                contentClassName="pt-2"
+                titleClassName="text-base text-slate-900"
+                descriptionClassName="text-sm text-muted-foreground"
+              />
+              <AnalyticsListCard
+                title="Top devices"
+                description="Most used device types"
+                items={devicesSorted.map((device) => ({
+                  key: device.deviceCategory,
+                  value: device.visitors,
+                  left: (
+                    <>
+                      {deviceIcon(device.deviceCategory)}
+                      <span className="font-medium text-slate-900 truncate capitalize">
+                        {device.deviceCategory}
+                      </span>
+                    </>
+                  ),
+                  right: (
+                    <span className="text-xs font-semibold text-slate-700">
+                      {formatPercentOneDecimal(
+                        traffic.pageViews > 0
+                          ? (device.visitors / traffic.pageViews) * 100
+                          : 0,
+                      )}
+                    </span>
+                  ),
+                }))}
+                listClassName="space-y-2"
+                emptyLabel="Not enough data for this range."
+                emptyClassName="flex h-24 items-center justify-center text-sm text-muted-foreground"
+                valueBarRowProps={valueBarRowProps}
+                cardClassName="member-panel shadow-none"
+                headerClassName="pb-2"
+                contentClassName="pt-2"
+                titleClassName="text-base text-slate-900"
+                descriptionClassName="text-sm text-muted-foreground"
+              />
+              <AnalyticsListCard
+                title="Top browsers"
+                description="Most used browsers"
+                items={browsersSorted.map((browser) => ({
+                  key: browser.browser,
+                  value: browser.visitors,
+                  left: (
+                    <>
+                      <BrowserIcon name={browser.browser} />
+                      <span className="font-medium text-slate-900 truncate">
+                        {browser.browser}
+                      </span>
+                    </>
+                  ),
+                  right: (
+                    <span className="text-xs font-semibold text-slate-700">
+                      {formatPercentOneDecimal(
+                        traffic.pageViews > 0
+                          ? (browser.visitors / traffic.pageViews) * 100
+                          : 0,
+                      )}
+                    </span>
+                  ),
+                }))}
+                listClassName="space-y-2"
+                emptyLabel="Not enough data for this range."
+                emptyClassName="flex h-24 items-center justify-center text-sm text-muted-foreground"
+                valueBarRowProps={valueBarRowProps}
+                cardClassName="member-panel shadow-none"
+                headerClassName="pb-2"
+                contentClassName="pt-2"
+                titleClassName="text-base text-slate-900"
+                descriptionClassName="text-sm text-muted-foreground"
+              />
+            </div>
+            <Card className="rounded-xl border border-[#dbe5df] bg-white shadow-sm">
+              <div className="p-4 lg:p-6">
+                <CardHeader className="pb-2 px-0">
+                  <CardTitle className="text-base text-slate-900">
+                    Visits by country
+                  </CardTitle>
+                  <CardDescription className="text-sm text-muted-foreground">
+                    Most active countries this range
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-2 px-0">
+                  <AnalyticsValueList
+                    items={countriesSorted.map((country) => ({
+                      key: country.country,
+                      value: country.visitors,
+                      left: (
+                        <>
+                          <FlagIcon
+                            code={country.code}
+                            name={country.country}
+                            variant="image"
+                          />
+                          <span className="font-medium text-slate-900 truncate">
+                            {country.country}
+                          </span>
+                        </>
+                      ),
+                      right: (
+                        <span className="text-xs font-semibold text-slate-700">
+                          {formatPercentOneDecimal(
+                            totalCountryViews > 0
+                              ? (country.visitors / totalCountryViews) * 100
+                              : 0,
+                          )}
+                        </span>
+                      ),
+                    }))}
+                    className="space-y-2"
+                    emptyLabel="Not enough data for this range."
+                    emptyClassName="flex h-24 items-center justify-center text-sm text-muted-foreground"
+                    valueBarRowProps={valueBarRowProps}
+                  />
+                </CardContent>
+              </div>
+            </Card>
+          </>
+        ) : null}
+      </div>
+    </section>
   )
 }

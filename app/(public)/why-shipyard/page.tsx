@@ -12,7 +12,6 @@ import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { ResilientImage } from "@/components/atoms/resilient-image"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { browsePathFromParams } from "@/lib/browse/seo"
-import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import { isOptimizedImageSrc } from "@/lib/images/sources"
 import { buildPageMetadata } from "@/lib/metadata"
 import { getPlatformMetaByValue } from "@/lib/platforms/config"
@@ -34,7 +33,7 @@ import {
   toolPath,
   userPath,
 } from "@/lib/routes"
-import { getSiteVisitSeries } from "@/lib/server/analytics/siteVisits"
+import { getTrafficWindow } from "@/lib/server/analytics/trafficWindow"
 
 const PAGE_TITLE = "A Product Hunt Alternative for Free Product Launches"
 
@@ -44,26 +43,6 @@ export const metadata = buildPageMetadata({
     "Reach people comparing tools by category, platform, and price. Publish a free Shipyard listing, send visitors to your website, and track the clicks your launch earns.",
   canonical: WHY_SHIPYARD_PATH,
 })
-
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-})
-
-async function getTrafficWindow() {
-  "use cache"
-  applyCache([TAGS.analytics], DEFAULT_TTL.medium)
-  const days = await getSiteVisitSeries()
-  const first = days[0]
-  const last = days.at(-1)
-  if (!first || !last) return null
-  return {
-    visits: days.reduce((sum, day) => sum + day.sessions, 0),
-    period: dateFormat.formatRange(first.date, last.date),
-  }
-}
 
 function optionalEvidence(error: unknown) {
   unstable_rethrow(error)

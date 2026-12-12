@@ -61,7 +61,26 @@ export async function POST(req: Request) {
       case "payment.succeeded": {
         const payment = event.data
         let grantResult: ProductPlanGrantResult
-        if (payment.subscription_id) {
+        if (payment.is_multi_subscription) {
+          if (!payment.subscription_ids.length)
+            throw Error("Missing cart subscriptions")
+          const results: ProductPlanGrantResult[] = []
+          for (const id of payment.subscription_ids) {
+            const sub = await dodoClient.subscriptions.retrieve(id)
+            grantResult = await syncDodoSubscriptionGrant(sub, {
+              providerObservedAt: new Date(),
+            })
+            results.push(grantResult)
+          }
+          grantResult =
+            results.find((r) => r.outcome === "invalid") ?? results[0]
+        } else if (payment.subscription_id) {
+          if (payment.charge_type === "new" && payment.metadata?.oneTimeCart) {
+            await refreshChangedProjection(
+              await fulfillDodoOneTimePayment(payment),
+              "dodo.cart.payment",
+            )
+          }
           const subscription = await dodoClient.subscriptions.retrieve(
             payment.subscription_id,
           )

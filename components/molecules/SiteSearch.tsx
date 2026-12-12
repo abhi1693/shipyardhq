@@ -76,10 +76,7 @@ export function SiteSearchButton() {
 
 export function SiteSearchWidgets() {
   const segments = useSelectedLayoutSegments()
-  if (
-    segments.includes("(account-access)") ||
-    segments.includes("(onboarding)")
-  )
+  if (segments.includes("(account-access)") || segments.includes("(member)"))
     return null
   return <DiscoveryWidgets />
 }

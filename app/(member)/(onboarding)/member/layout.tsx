@@ -4,7 +4,7 @@ import { connection } from "next/server"
 import { redirect } from "next/navigation"
 import { auth } from "@clerk/nextjs/server"
 
-import Providers from "@/components/layout/providers"
+import { AppClerkProvider } from "@/components/layout/clerk-provider"
 import { requireSyncedMember } from "@/lib/server/syncUserFromClerk"
 import {
   MEMBER_BASE_PATH,
@@ -71,5 +71,5 @@ async function MemberOnboardingGate({ children }: { children: ReactNode }) {
     redirect(destination)
   }
 
-  return <Providers>{children}</Providers>
+  return <AppClerkProvider>{children}</AppClerkProvider>
 }

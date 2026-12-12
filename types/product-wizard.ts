@@ -35,7 +35,7 @@ export const productForEditWizardSelect = {
   },
   alternatives: { select: { id: true } },
   ProductMedia: { select: { id: true, imageUrl: true } },
-  verification: { select: { isVerified: true } },
+  verification: { select: { isVerified: true, verificationTxt: true } },
 } satisfies Prisma.ProductSelect
 
 export type ProductWizardAlternativeOption = {

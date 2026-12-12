@@ -22,6 +22,31 @@ const ACTIVE_USER_CACHE_NAMESPACE = "active-user"
 
 export type ActiveUser = Awaited<ReturnType<typeof loadActiveUser>>
 
+type CachedActiveUser = Omit<
+  NonNullable<ActiveUser>,
+  "createdAt" | "onboardedAt"
+> & {
+  createdAt: string
+  onboardedAt: string | null
+}
+
+function parseCachedActiveUser(payload: string): ActiveUser {
+  const user = JSON.parse(payload) as CachedActiveUser | null
+  if (
+    user?.status !== "active" ||
+    typeof user.createdAt !== "string" ||
+    (user.onboardedAt !== null && typeof user.onboardedAt !== "string")
+  )
+    return null
+
+  const createdAt = new Date(user.createdAt)
+  const onboardedAt =
+    user.onboardedAt === null ? null : new Date(user.onboardedAt)
+  if (Number.isNaN(createdAt.getTime()) || Number.isNaN(onboardedAt?.getTime()))
+    return null
+  return { ...user, createdAt, onboardedAt }
+}
+
 function buildActiveUserCacheKey(clerkId: string) {
   return buildCacheKey(ACTIVE_USER_CACHE_NAMESPACE, "clerk", clerkId)
 }
@@ -53,7 +78,7 @@ export async function getActiveUserByClerkId(clerkId: string) {
     try {
       const cached = await client.get(cacheKey)
       if (cached) {
-        const parsed = JSON.parse(cached) as ActiveUser | null
+        const parsed = parseCachedActiveUser(cached)
         if (parsed) {
           return parsed
         }

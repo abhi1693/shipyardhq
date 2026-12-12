@@ -1,13 +1,19 @@
 "use client"
 
 import { useFormContext, useWatch } from "react-hook-form"
-import { ReactNode, useEffect, useMemo, useState } from "react"
+import {
+  ReactNode,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import {
   ChevronDown,
   Check,
   Globe,
   Code,
-  FileText,
   Laptop,
   Info,
   Monitor,
@@ -35,10 +41,13 @@ import {
   SelectValue,
 } from "@/components/atoms/select"
 import { Checkbox } from "@/components/atoms/checkbox"
-import { cleanWebsiteUrlInput } from "@/lib/productWizard/transform"
-import { Button } from "@/components/atoms/button"
-import { toast } from "sonner"
+import {
+  parseKeywords,
+  cleanWebsiteUrlInput,
+} from "@/lib/productWizard/transform"
+
 import type { ProductAutofillSuggestion } from "@/lib/productWizard/autofill"
+import { DescriptionSuggestion } from "@/components/molecules/DescriptionSuggestion"
 import { MarkdownEditor } from "@/components/molecules/MarkdownEditor"
 import { CategoryIcon } from "@/components/molecules/CategoryIcons"
 import {
@@ -91,8 +100,6 @@ const PRODUCT_TYPE_OPTIONS: { v: string; l: string; Icon: LucideIcon }[] = [
 
 const NAME_MAX_CHARS = 60
 const TAGLINE_MAX_CHARS = 90
-const TAGLINE_RECOMMENDED_MIN = 40
-const TAGLINE_RECOMMENDED_MAX = 70
 
 const INFO_TRIGGER_CLASS =
   "inline-flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
@@ -103,7 +110,10 @@ type Props = {
   lockWebsiteUrl?: boolean
   rightOfWebsite?: ReactNode
   enableAutofill?: boolean
-  autofillNotice?: ReactNode
+  onAutofillChange?: (busy: boolean) => void
+  part?: "details" | "category"
+  initialImport?: boolean
+  importRequest?: { current: AbortController | null }
 }
 
 export default function Step1({
@@ -112,9 +122,15 @@ export default function Step1({
   lockWebsiteUrl,
   rightOfWebsite,
   enableAutofill,
-  autofillNotice,
+  onAutofillChange,
+  part,
+  initialImport,
+  importRequest,
 }: Props) {
   const form = useFormContext()
+  const [importMessage, setImportMessage] = useState("")
+  const [importedUrl, setImportedUrl] = useState("")
+  const [questionsFor, setQuestionsFor] = useState("")
   const [autofilling, setAutofilling] = useState(false)
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false)
   const [categoryQuery, setCategoryQuery] = useState("")
@@ -211,12 +227,24 @@ export default function Step1({
     })
   }, [form, primaryCategoryId, selectedCategoryIdsRaw?.length])
 
+  const imported = useRef(false)
+  const importWebsite = useEffectEvent(() => {
+    if (imported.current) return
+    imported.current = true
+    void handleAutofill()
+  })
+  useEffect(() => {
+    if (!initialImport) return
+    const timer = window.setTimeout(() => importWebsite(), 0)
+    return () => window.clearTimeout(timer)
+  }, [initialImport])
   async function handleAutofill() {
     const currentUrl = cleanWebsiteUrlInput(
       (form.getValues("websiteUrl") as string) || "",
     )
     if (!currentUrl) {
-      toast.error("Enter a website URL before running auto-fill")
+      onAutofillChange?.(false)
+      setImportMessage("Enter a website first.")
       return
     }
 
@@ -225,119 +253,112 @@ export default function Step1({
       shouldValidate: true,
     })
 
+    onAutofillChange?.(true)
+    setImportMessage("")
     setAutofilling(true)
+    const controller = new AbortController()
+    if (importRequest) importRequest.current = controller
     try {
       const response = await fetch("/api/products/autofill", {
         method: "POST",
+        signal: AbortSignal.any([
+          controller.signal,
+          AbortSignal.timeout(20000),
+        ]),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           url: currentUrl,
-          categories: categories.map((c) => c.name),
+          categories: categories.slice(0, 64).map((c) => c.name),
         }),
       })
       const payload = await response.json()
+      if (controller.signal.aborted) return
       if (!response.ok) {
         throw new Error(payload?.error || "Unable to auto-fill from this URL")
       }
 
       const suggestion = payload?.suggestion as
         ProductAutofillSuggestion | undefined
-      const warnings: string[] = Array.isArray(payload?.warnings)
-        ? payload.warnings
-        : []
-
-      if (!suggestion || Object.keys(suggestion).length === 0) {
-        toast.info("No details were detected for this website yet")
+      if (currentUrl !== form.getValues("websiteUrl")) return
+      const needsDetails =
+        payload.needsProductDetails && !form.getValues("description")?.trim()
+      if (
+        !needsDetails &&
+        (!suggestion || Object.keys(suggestion).length === 0)
+      ) {
+        setImportMessage("No details found. Enter them below.")
         return
       }
-
-      applySuggestion(suggestion)
-      toast.success("Product details auto-filled")
-
-      if (warnings.length) {
-        toast.warning(warnings.join("\n"))
+      const count = suggestion ? applySuggestion(suggestion) : 0
+      setImportedUrl(currentUrl)
+      if (needsDetails) {
+        setQuestionsFor(currentUrl)
+        return
       }
-    } catch (error) {
-      const message =
-        error instanceof Error && error.message
-          ? error.message
-          : "Failed to auto-fill product details"
-      toast.error(message)
+      if (!count && !initialImport) setImportMessage("No empty fields to fill.")
+    } catch {
+      if (controller.signal.aborted) return
+      setImportMessage(
+        "Autofill is unavailable. You can enter the details below.",
+      )
     } finally {
+      if (importRequest) importRequest.current = null
+      onAutofillChange?.(false)
       setAutofilling(false)
     }
   }
 
   function applySuggestion(suggestion: ProductAutofillSuggestion) {
-    if (suggestion.name) {
-      form.setValue("name", suggestion.name, {
-        shouldDirty: true,
-        shouldValidate: true,
-      })
+    // The maker can keep typing while the website is being analyzed.
+    let count = 0
+    function fill(key: string, value: unknown) {
+      if (
+        value == null ||
+        value === "" ||
+        form.getFieldState(key).isTouched ||
+        form.getFieldState(key).isDirty
+      )
+        return
+      const current = form.getValues(key)
+      const isDefault =
+        (key === "type" && current === "saas") ||
+        (key === "pricingModel" && current === "free")
+      if (
+        Array.isArray(current)
+          ? current.length
+          : current != null && current !== "" && !isDefault
+      )
+        return
+      form.setValue(key, value, { shouldDirty: true, shouldValidate: true })
+      count++
     }
 
-    if (suggestion.tagline) {
-      form.setValue("tagline", suggestion.tagline, {
-        shouldDirty: true,
-        shouldValidate: true,
-      })
+    fill("name", suggestion.name?.slice(0, NAME_MAX_CHARS))
+    fill("tagline", suggestion.tagline?.slice(0, TAGLINE_MAX_CHARS))
+    for (const key of [
+      "description",
+      "logo",
+      "githubUrl",
+      "twitterUrl",
+      "videoUrl",
+      "contactEmail",
+    ] as const)
+      fill(key, suggestion[key])
+    if (!form.getValues("platforms")?.length) fill("type", suggestion.type)
+    if (
+      suggestion.platforms?.length &&
+      (!suggestion.type || suggestion.type === form.getValues("type"))
+    )
+      fill("platforms", suggestion.platforms)
+    fill("keywordsText", suggestion.keywords?.join(", "))
+    if (form.getValues("startingPriceCents") == null)
+      fill("pricingModel", suggestion.pricingModel)
+    if (suggestion.pricingModel === form.getValues("pricingModel")) {
+      fill("startingPriceCents", suggestion.startingPriceCents)
+      fill("currencyCode", suggestion.currencyCode)
     }
-
-    if (suggestion.description) {
-      form.setValue("description", suggestion.description, {
-        shouldDirty: true,
-        shouldValidate: true,
-      })
-    }
-
-    if (suggestion.logo) {
-      form.setValue("logo", suggestion.logo, {
-        shouldDirty: true,
-        shouldValidate: true,
-      })
-    }
-
-    if (suggestion.type) {
-      form.setValue("type", suggestion.type, {
-        shouldDirty: true,
-        shouldValidate: true,
-      })
-    }
-
-    if (suggestion.pricingModel) {
-      form.setValue("pricingModel", suggestion.pricingModel, {
-        shouldDirty: true,
-        shouldValidate: true,
-      })
-    }
-
-    if (typeof suggestion.startingPriceCents === "number") {
-      form.setValue("startingPriceCents", suggestion.startingPriceCents, {
-        shouldDirty: true,
-        shouldValidate: true,
-      })
-    }
-
-    if (suggestion.currencyCode) {
-      form.setValue("currencyCode", suggestion.currencyCode, {
-        shouldDirty: true,
-        shouldValidate: true,
-      })
-    }
-
-    if (suggestion.keywords?.length) {
-      form.setValue("keywordsText", suggestion.keywords.join(", "), {
-        shouldDirty: true,
-        shouldValidate: true,
-      })
-    }
-
-    if (suggestion.platforms?.length) {
-      form.setValue("platforms", suggestion.platforms, {
-        shouldDirty: true,
-        shouldValidate: true,
-      })
-    }
+    if (suggestion.alternativeIds?.length)
+      fill("alternativeIds", suggestion.alternativeIds.slice(0, 3))
 
     const suggestedCategoryNames = [
       ...(suggestion.categoryNames ?? []),
@@ -362,662 +383,235 @@ export default function Step1({
         )
         .map((category) => category.id)
 
-      if (matchedIds.length) {
-        const current = Array.isArray(form.getValues("categoryIds"))
-          ? (form.getValues("categoryIds") as string[])
-          : []
-        const next = Array.from(new Set([...matchedIds, ...current])).slice(
-          0,
-          3,
-        )
-        form.setValue("categoryId", next[0] ?? "", {
-          shouldDirty: true,
-          shouldValidate: true,
-        })
-        form.setValue("categoryIds", next, {
-          shouldDirty: true,
-          shouldValidate: true,
-        })
+      if (
+        matchedIds.length &&
+        !form.getValues("categoryIds")?.length &&
+        !form.getFieldState("categoryIds").isDirty
+      ) {
+        const ids = [...new Set(matchedIds)].slice(0, 3)
+        fill("categoryId", ids[0])
+        fill("categoryIds", ids)
       }
     }
-
-    if (suggestion.githubUrl) {
-      form.setValue("githubUrl", suggestion.githubUrl, {
-        shouldDirty: true,
-        shouldValidate: true,
-      })
-    }
-
-    if (suggestion.twitterUrl) {
-      form.setValue("twitterUrl", suggestion.twitterUrl, {
-        shouldDirty: true,
-        shouldValidate: true,
-      })
-    }
-
-    if (suggestion.videoUrl) {
-      form.setValue("videoUrl", suggestion.videoUrl, {
-        shouldDirty: true,
-        shouldValidate: true,
-      })
-    }
-
-    if (suggestion.contactEmail) {
-      form.setValue("contactEmail", suggestion.contactEmail, {
-        shouldDirty: true,
-        shouldValidate: true,
-      })
-    }
+    return count
   }
 
   return (
-    <div className="space-y-6">
-      <DraftFormSection
-        title="Website URL & Identity"
-        description="Connect the landing page and define the product identity."
-        icon={Globe}
-      >
-        <div className="space-y-6">
-          <FormField
-            name="websiteUrl"
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <div className="flex items-center justify-between gap-3">
-                  <FormLabel className="flex items-center gap-2">
-                    Website URL
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          className={INFO_TRIGGER_CLASS}
-                          aria-label="Why we ask for your website URL"
-                        >
-                          <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="top" sideOffset={6}>
-                        Used for autofill and ownership verification.
-                      </TooltipContent>
-                    </Tooltip>
-                  </FormLabel>
-                </div>
-                <div className="flex flex-col gap-2 md:flex-row">
-                  <div className="relative flex-1">
-                    <Globe
-                      className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-[#C4C6CD]"
-                      aria-hidden="true"
-                    />
-                    <FormControl>
-                      <Input
-                        className="pl-10"
-                        placeholder="https://yourproduct.com"
-                        value={field.value}
-                        onChange={field.onChange}
-                        disabled={!!lockWebsiteUrl}
-                        readOnly={!!lockWebsiteUrl}
-                        onBlur={(e) => {
-                          const sanitized = cleanWebsiteUrlInput(e.target.value)
-                          if (sanitized !== field.value) {
-                            form.setValue("websiteUrl", sanitized, {
-                              shouldDirty: true,
-                              shouldValidate: true,
-                            })
-                          }
-                          field.onBlur()
-                        }}
-                      />
-                    </FormControl>
-                  </div>
-                  {enableAutofill ? (
-                    <Button
-                      type="button"
-                      className="h-12 shrink-0 rounded-lg bg-black px-6 text-[12px] font-bold uppercase tracking-[0.05em] text-white hover:bg-black/90"
-                      onClick={handleAutofill}
-                      disabled={autofilling}
-                    >
-                      <Sparkles className="size-5" aria-hidden="true" />
-                      {autofilling ? "Analyzing..." : "Run AI Autofill"}
-                      {autofillNotice ? (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span
-                              className="inline-flex size-5 items-center justify-center rounded-sm text-white/80"
-                              aria-label="AI Autofill notice"
-                            >
-                              <Info
-                                className="h-3.5 w-3.5"
-                                aria-hidden="true"
-                              />
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" sideOffset={6}>
-                            {autofillNotice}
-                          </TooltipContent>
-                        </Tooltip>
-                      ) : null}
-                    </Button>
-                  ) : null}
-                </div>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+    <div className="space-y-5">
+      {part !== "category" && (
+        <DraftFormSection
+          title="Product details"
 
-          {rightOfWebsite ? (
-            <div className="max-w-xl">{rightOfWebsite}</div>
-          ) : null}
-
-          <div className="border-t border-[#E2E8F0] pt-6">
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <FormField
-                name="name"
-                control={form.control}
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex items-end justify-between gap-3">
-                      <FormLabel className="flex items-center gap-2">
-                        Name
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button
-                              type="button"
-                              className={INFO_TRIGGER_CLASS}
-                              aria-label="Name guidance"
-                            >
-                              <Info
-                                className="h-3.5 w-3.5"
-                                aria-hidden="true"
-                              />
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" sideOffset={6}>
-                            Keep it short and recognizable (max {NAME_MAX_CHARS}
-                            ).
-                          </TooltipContent>
-                        </Tooltip>
-                      </FormLabel>
-                      <span className="text-xs tabular-nums text-muted-foreground">
-                        {
-                          (typeof field.value === "string" ? field.value : "")
-                            .length
-                        }
-                        /{NAME_MAX_CHARS}
-                      </span>
-                    </div>
-                    <FormControl>
-                      <Input
-                        ref={field.ref}
-                        name={field.name}
-                        placeholder="Enter product name"
-                        maxLength={NAME_MAX_CHARS}
-                        value={(field.value as string) ?? ""}
-                        onChange={(e) => {
-                          form.clearErrors(field.name)
-                          form.setValue(field.name, e.target.value, {
-                            shouldDirty: true,
-                            shouldValidate: false,
-                          })
-                        }}
-                        onBlur={field.onBlur}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                name="tagline"
-                control={form.control}
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex items-end justify-between gap-3">
-                      <FormLabel className="flex items-center gap-2">
-                        Tagline
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button
-                              type="button"
-                              className={INFO_TRIGGER_CLASS}
-                              aria-label="Tagline guidance"
-                            >
-                              <Info
-                                className="h-3.5 w-3.5"
-                                aria-hidden="true"
-                              />
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" sideOffset={6}>
-                            Recommended {TAGLINE_RECOMMENDED_MIN}–
-                            {TAGLINE_RECOMMENDED_MAX} characters (max{" "}
-                            {TAGLINE_MAX_CHARS}).
-                          </TooltipContent>
-                        </Tooltip>
-                      </FormLabel>
-                      <span className="text-xs tabular-nums text-muted-foreground">
-                        {
-                          (typeof field.value === "string" ? field.value : "")
-                            .length
-                        }
-                        /{TAGLINE_MAX_CHARS}
-                      </span>
-                    </div>
-                    <FormControl>
-                      <Input
-                        ref={field.ref}
-                        name={field.name}
-                        placeholder="Short tagline"
-                        maxLength={TAGLINE_MAX_CHARS}
-                        value={(field.value as string) ?? ""}
-                        onChange={(e) => {
-                          form.clearErrors(field.name)
-                          form.setValue(field.name, e.target.value, {
-                            shouldDirty: true,
-                            shouldValidate: false,
-                          })
-                        }}
-                        onBlur={field.onBlur}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </div>
-        </div>
-      </DraftFormSection>
-
-      <DraftFormSection
-        title="Categorization & Deployment"
-        description="Classify where the product belongs and which platforms it supports."
-        icon={Tags}
-        accent="secondary"
-      >
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          icon={Globe}
+        >
+          <div className="space-y-4">
             <FormField
-              name="categoryIds"
+              name="websiteUrl"
               control={form.control}
               render={({ field }) => (
                 <FormItem>
-                  <div className="flex items-end justify-between gap-3">
-                    <FormLabel>Categories</FormLabel>
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      {selectedCategoryIds.length}/3
-                    </span>
+                  <div className="flex items-center justify-between gap-3">
+                    <FormLabel>Website URL</FormLabel>
+                    {enableAutofill &&
+                      !autofilling &&
+                      (!importedUrl ||
+                        importedUrl !== cleanWebsiteUrlInput(field.value)) && (
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#245c4c] hover:underline"
+                          onClick={handleAutofill}
+                        >
+                          <Sparkles size={14} aria-hidden />
+                          Autofill
+                        </button>
+                      )}
                   </div>
-                  <div className="space-y-3">
-                    <button
-                      type="button"
-                      className={`${PRODUCT_WIZARD_DROPDOWN_TRIGGER_CLASS} flex items-center justify-between gap-3 text-left focus-visible:outline-none`}
-                      onClick={() => setCategoryPickerOpen(true)}
-                      aria-haspopup="dialog"
-                      aria-expanded={categoryPickerOpen}
-                    >
-                      <span className="flex min-w-0 flex-1 items-center gap-2">
-                        <Tags
-                          className="size-4 shrink-0 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">
-                          {selectedCategories.length
-                            ? selectedCategories
-                                .map((category) => category.name)
-                                .join(", ")
-                            : "Search and select up to 3 categories"}
-                        </span>
-                      </span>
-                      <ChevronDown
-                        className="size-4 shrink-0 text-[#74777d]"
+                  <div className="min-w-0">
+                    <div className="relative min-w-0 flex-1">
+                      <Globe
+                        className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-[#bdcdc5]"
                         aria-hidden="true"
                       />
-                    </button>
-                  </div>
-                  <Dialog
-                    open={categoryPickerOpen}
-                    onOpenChange={(next) => {
-                      setCategoryPickerOpen(next)
-                      if (!next) setCategoryQuery("")
-                    }}
-                  >
-                    <DialogContent className="p-0 sm:max-w-md">
-                      <div className="p-6 pb-3">
-                        <DialogHeader>
-                          <DialogTitle>Select categories</DialogTitle>
-                        </DialogHeader>
-                      </div>
-
-                      <div className="border-t px-6 py-3">
-                        <div className="relative">
-                          <Search
-                            className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#74777d]"
-                            aria-hidden="true"
-                          />
-                          <Input
-                            value={categoryQuery}
-                            onChange={(e) => setCategoryQuery(e.target.value)}
-                            placeholder="Search categories..."
-                            className="pl-9"
-                            autoFocus
-                          />
-                        </div>
-                      </div>
-
-                      <ScrollArea className="max-h-[320px] border-t">
-                        <div className="p-2">
-                          {filteredCategories.length ? (
-                            filteredCategories.map((category) => {
-                              const checked = selectedCategoryIds.includes(
-                                category.id,
-                              )
-                              const atLimit =
-                                selectedCategoryIds.length >= 3 && !checked
-
-                              return (
-                                <button
-                                  key={category.id}
-                                  type="button"
-                                  disabled={atLimit}
-                                  className={[
-                                    "flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors",
-                                    checked
-                                      ? "bg-[#eff4ff] text-black"
-                                      : "text-[#43474c] hover:bg-[#F8FAFC]",
-                                    atLimit
-                                      ? "cursor-not-allowed opacity-45"
-                                      : "cursor-pointer",
-                                  ].join(" ")}
-                                  onClick={() => {
-                                    const next = checked
-                                      ? selectedCategoryIds.filter(
-                                          (id) => id !== category.id,
-                                        )
-                                      : Array.from(
-                                          new Set([
-                                            ...selectedCategoryIds,
-                                            category.id,
-                                          ]),
-                                        ).slice(0, 3)
-                                    field.onChange(next)
-                                    form.setValue("categoryId", next[0] ?? "", {
-                                      shouldDirty: true,
-                                      shouldValidate: true,
-                                    })
-                                  }}
-                                >
-                                  <span className="flex min-w-0 items-center gap-3">
-                                    <span className="flex size-8 shrink-0 items-center justify-center rounded bg-[#eff4ff] text-[#0051d5]">
-                                      <CategoryIcon
-                                        icon={category.icon ?? null}
-                                        size={16}
-                                      />
-                                    </span>
-                                    <span className="truncate font-semibold">
-                                      {category.name}
-                                    </span>
-                                  </span>
-                                  {checked ? (
-                                    <Check
-                                      className="size-4 shrink-0 text-[#0051d5]"
-                                      aria-hidden="true"
-                                    />
-                                  ) : null}
-                                </button>
-                              )
-                            })
-                          ) : (
-                            <div className="px-3 py-8 text-center text-sm text-[#74777d]">
-                              No categories found.
-                            </div>
-                          )}
-                        </div>
-                      </ScrollArea>
-                    </DialogContent>
-                  </Dialog>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              name="type"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Product Type</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger
-                        className={PRODUCT_WIZARD_DROPDOWN_TRIGGER_CLASS}
-                      >
-                        {(() => {
-                          const selected = PRODUCT_TYPE_OPTIONS.find(
-                            (o) => o.v === field.value,
-                          )
-                          if (!selected) {
-                            return <SelectValue placeholder="Select type" />
-                          }
-                          const Icon = selected.Icon
-                          return (
-                            <SelectValue placeholder="Select type">
-                              <Icon
-                                className="h-4 w-4 text-muted-foreground"
-                                aria-hidden="true"
-                              />
-                              <span>{selected.l}</span>
-                            </SelectValue>
-                          )
-                        })()}
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {PRODUCT_TYPE_OPTIONS.map(({ v, l, Icon }) => (
-                        <SelectItem
-                          key={v}
-                          value={v}
-                          icon={
-                            <Icon className="h-4 w-4 text-muted-foreground" />
-                          }
-                        >
-                          {l}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          {productType ? (
-            <FormField
-              name="platforms"
-              control={form.control}
-              render={() => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2">
-                    Platforms
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          className={INFO_TRIGGER_CLASS}
-                          aria-label="Platform guidance"
-                        >
-                          <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="top" sideOffset={6}>
-                        Select all that apply. Options may be filtered by
-                        product type.
-                      </TooltipContent>
-                    </Tooltip>
-                  </FormLabel>
-                  <div
-                    className={[
-                      "grid gap-3",
-                      "grid-cols-2",
-                      visiblePlatforms.length === 1
-                        ? "md:grid-cols-1"
-                        : visiblePlatforms.length === 2
-                          ? "md:grid-cols-2"
-                          : visiblePlatforms.length === 3
-                            ? "md:grid-cols-3"
-                            : "md:grid-cols-4",
-                    ].join(" ")}
-                  >
-                    {visiblePlatforms.map((p) => {
-                      const Icon = PLATFORM_ICONS[p] ?? Globe
-                      const label =
-                        PLATFORM_LABELS[p] ??
-                        p
-                          .replace(/_/g, " ")
-                          .replace(/^\w/, (c) => c.toUpperCase())
-                      const isChecked = (selectedPlatforms ?? [])?.includes(p)
-
-                      return (
-                        <label
-                          key={p}
-                          className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border bg-background p-2 text-sm transition-colors hover:bg-muted/40"
-                        >
-                          <Checkbox
-                            checked={isChecked}
-                            onCheckedChange={(checked) => {
-                              const current = Array.isArray(selectedPlatforms)
-                                ? selectedPlatforms
-                                : []
-                              const next = checked
-                                ? Array.from(new Set([...current, p]))
-                                : current.filter((x) => x !== p)
-                              form.setValue("platforms", next, {
+                      <FormControl>
+                        <Input
+                          className="pl-10"
+                          placeholder="https://yourproduct.com"
+                          name={field.name}
+                          ref={field.ref}
+                          value={field.value}
+                          onChange={(event) => {
+                            setImportMessage("")
+                            field.onChange(event)
+                            form.setValue("verificationExpectedTxt", "")
+                            form.setValue("verificationChecked", false)
+                            form.setValue("verificationSuccess", false)
+                          }}
+                          disabled={!!lockWebsiteUrl}
+                          readOnly={!!lockWebsiteUrl}
+                          onBlur={(e) => {
+                            const sanitized = cleanWebsiteUrlInput(
+                              e.target.value,
+                            )
+                            if (sanitized !== field.value) {
+                              form.setValue("websiteUrl", sanitized, {
                                 shouldDirty: true,
                                 shouldValidate: true,
                               })
-                            }}
-                          />
-                          <Icon
-                            className="h-4 w-4 text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className="min-w-0 flex-1 truncate whitespace-nowrap">
-                                {label}
-                              </span>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" sideOffset={6}>
-                              {label}
-                            </TooltipContent>
-                          </Tooltip>
-                        </label>
-                      )
-                    })}
+                            }
+                            field.onBlur()
+                          }}
+                        />
+                      </FormControl>
+                    </div>
                   </div>
+                  {importMessage && (
+                    <p role="status" className="text-sm text-[#526964]">
+                      {importMessage}
+                    </p>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}
             />
-          ) : (
-            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-sm text-[#43474c]">
-              Select a product type to choose platforms.
+
+            {rightOfWebsite ? (
+              <div className="max-w-xl">{rightOfWebsite}</div>
+            ) : null}
+
+            <div className="min-w-0">
+              <div className="grid grid-cols-1 gap-4">
+                <FormField
+                  name="name"
+                  control={form.control}
+                  render={({ field }) => (
+                    <FormItem>
+                      <div className="flex items-end justify-between gap-3">
+                        <FormLabel>Name</FormLabel>
+                        <span className="text-xs tabular-nums text-muted-foreground">
+                          {
+                            (typeof field.value === "string" ? field.value : "")
+                              .length
+                          }
+                          /{NAME_MAX_CHARS}
+                        </span>
+                      </div>
+                      <FormControl>
+                        <Input
+                          ref={field.ref}
+                          name={field.name}
+                          placeholder="Enter product name"
+                          maxLength={NAME_MAX_CHARS}
+                          value={(field.value as string) ?? ""}
+                          onChange={(e) => {
+                            form.clearErrors(field.name)
+                            form.setValue(field.name, e.target.value, {
+                              shouldDirty: true,
+                              shouldValidate: false,
+                            })
+                          }}
+                          onBlur={field.onBlur}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  name="tagline"
+                  control={form.control}
+                  render={({ field }) => (
+                    <FormItem>
+                      <div className="flex items-end justify-between gap-3">
+                        <FormLabel>Tagline</FormLabel>
+                        <span className="text-xs tabular-nums text-muted-foreground">
+                          {
+                            (typeof field.value === "string" ? field.value : "")
+                              .length
+                          }
+                          /{TAGLINE_MAX_CHARS}
+                        </span>
+                      </div>
+                      <FormControl>
+                        <Input
+                          ref={field.ref}
+                          name={field.name}
+                          placeholder="Short tagline"
+                          maxLength={TAGLINE_MAX_CHARS}
+                          value={(field.value as string) ?? ""}
+                          onChange={(e) => {
+                            form.clearErrors(field.name)
+                            form.setValue(field.name, e.target.value, {
+                              shouldDirty: true,
+                              shouldValidate: false,
+                            })
+                          }}
+                          onBlur={field.onBlur}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
             </div>
-          )}
-        </div>
-      </DraftFormSection>
-
-      <DraftFormSection
-        title="Content & Metadata"
-        description="Define search keywords and the launch narrative."
-        icon={FileText}
-        accent="orange"
-      >
-        <div className="space-y-6">
-          <FormField
-            name="keywordsText"
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="flex items-center gap-2">
-                  Keywords
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        className={INFO_TRIGGER_CLASS}
-                        aria-label="Keyword guidance"
-                      >
-                        <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="top" sideOffset={6}>
-                      Helps people find your product in search. Recommended: 3–8
-                      keywords.
-                    </TooltipContent>
-                  </Tooltip>
-                </FormLabel>
-                <FormControl>
-                  <KeywordsInput
-                    value={(field.value as string) ?? ""}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <div className="border-t border-[#E2E8F0] pt-6">
+            <div className="min-w-0">
+              <FormField
+                name="description"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <MarkdownEditor
+                        ref={field.ref}
+                        value={(field.value as string) ?? ""}
+                        onChange={(val) => field.onChange(val)}
+                        onBlur={field.onBlur}
+                        name={field.name}
+                        placeholder="Describe a real task, how it works and what the user gets."
+                        rows={6}
+                        textareaClassName="min-h-[104px] max-h-[288px]"
+                        previewClassName="min-h-[104px] max-h-[288px]"
+                        toolbarLeft={<FormLabel>Description</FormLabel>}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                    {enableAutofill && (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <DescriptionSuggestion
+                          key={questionsFor}
+                          questionsFor={questionsFor}
+                          disabled={autofilling}
+                        />
+                        {field.value?.trim() && (
+                          <span className="text-xs text-[#526964] tabular-nums">
+                            {field.value.match(/\S*[\p{L}\p{N}]\S*/gu)
+                              ?.length ?? 0}{" "}
+                            words
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </FormItem>
+                )}
+              />
+            </div>
             <FormField
-              name="description"
+              name="keywordsText"
               control={form.control}
               render={({ field }) => (
                 <FormItem>
+                  <div className="flex items-center justify-between">
+                    <FormLabel>Keywords</FormLabel>
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      {parseKeywords(field.value).length}/10
+                    </span>
+                  </div>
                   <FormControl>
-                    <MarkdownEditor
-                      ref={field.ref}
+                    <KeywordsInput
                       value={(field.value as string) ?? ""}
-                      onChange={(val) => field.onChange(val)}
+                      onChange={field.onChange}
                       onBlur={field.onBlur}
-                      name={field.name}
-                      placeholder="What does your product do?"
-                      rows={10}
-                      textareaClassName="h-48"
-                      previewClassName="h-48"
-                      toolbarLeft={
-                        <FormLabel className="flex items-center gap-2">
-                          Description
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <button
-                                type="button"
-                                className={INFO_TRIGGER_CLASS}
-                                aria-label="Description guidance"
-                              >
-                                <Info
-                                  className="h-3.5 w-3.5"
-                                  aria-hidden="true"
-                                />
-                              </button>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" sideOffset={6}>
-                              Markdown supported. Use headings like ## / ###.{" "}
-                              <a
-                                href="https://www.markdownguide.org/basic-syntax/"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="underline"
-                              >
-                                Markdown basics
-                              </a>
-                              .
-                            </TooltipContent>
-                          </Tooltip>
-                        </FormLabel>
-                      }
                     />
                   </FormControl>
                   <FormMessage />
@@ -1025,8 +619,291 @@ export default function Step1({
               )}
             />
           </div>
-        </div>
-      </DraftFormSection>
+        </DraftFormSection>
+      )}
+      {part !== "details" && (
+        <DraftFormSection
+          title="Category and platforms"
+
+          icon={Tags}
+          accent="secondary"
+        >
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4">
+              <FormField
+                name="categoryIds"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <div className="flex items-end justify-between gap-3">
+                      <FormLabel>Categories</FormLabel>
+                      <span className="text-xs tabular-nums text-muted-foreground">
+                        {selectedCategoryIds.length}/3
+                      </span>
+                    </div>
+                    <div className="space-y-3">
+                      <button
+                        type="button"
+                        className={`${PRODUCT_WIZARD_DROPDOWN_TRIGGER_CLASS} flex items-center justify-between gap-3 text-left focus-visible:outline-none`}
+                        onClick={() => setCategoryPickerOpen(true)}
+                        aria-haspopup="dialog"
+                        aria-expanded={categoryPickerOpen}
+                      >
+                        <span className="flex min-w-0 flex-1 items-center gap-2">
+                          <Tags
+                            className="size-4 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">
+                            {selectedCategories.length
+                              ? selectedCategories
+                                  .map((category) => category.name)
+                                  .join(", ")
+                              : "Select up to 3 categories"}
+                          </span>
+                        </span>
+                        <ChevronDown
+                          className="size-4 shrink-0 text-[#74777d]"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
+                    <Dialog
+                      open={categoryPickerOpen}
+                      onOpenChange={(next) => {
+                        setCategoryPickerOpen(next)
+                        if (!next) setCategoryQuery("")
+                      }}
+                    >
+                      <DialogContent className="p-0 sm:max-w-md">
+                        <div className="p-6 pb-3">
+                          <DialogHeader>
+                            <DialogTitle>Select categories</DialogTitle>
+                          </DialogHeader>
+                        </div>
+
+                        <div className="border-t px-6 py-3">
+                          <div className="relative">
+                            <Search
+                              className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#74777d]"
+                              aria-hidden="true"
+                            />
+                            <Input
+                              value={categoryQuery}
+                              onChange={(e) => setCategoryQuery(e.target.value)}
+                              placeholder="Search categories..."
+                              className="pl-9"
+                              autoFocus
+                            />
+                          </div>
+                        </div>
+
+                        <ScrollArea className="max-h-[320px] border-t">
+                          <div className="p-2">
+                            {filteredCategories.length ? (
+                              filteredCategories.map((category) => {
+                                const checked = selectedCategoryIds.includes(
+                                  category.id,
+                                )
+                                const atLimit =
+                                  selectedCategoryIds.length >= 3 && !checked
+
+                                return (
+                                  <button
+                                    key={category.id}
+                                    type="button"
+                                    disabled={atLimit}
+                                    className={[
+                                      "flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors",
+                                      checked
+                                        ? "bg-[#edf5f0] text-black"
+                                        : "text-[#526964] hover:bg-[#f7faf8]",
+                                      atLimit
+                                        ? "cursor-not-allowed opacity-45"
+                                        : "cursor-pointer",
+                                    ].join(" ")}
+                                    onClick={() => {
+                                      const next = checked
+                                        ? selectedCategoryIds.filter(
+                                            (id) => id !== category.id,
+                                          )
+                                        : Array.from(
+                                            new Set([
+                                              ...selectedCategoryIds,
+                                              category.id,
+                                            ]),
+                                          ).slice(0, 3)
+                                      field.onChange(next)
+                                      form.setValue(
+                                        "categoryId",
+                                        next[0] ?? "",
+                                        {
+                                          shouldDirty: true,
+                                          shouldValidate: true,
+                                        },
+                                      )
+                                    }}
+                                  >
+                                    <span className="flex min-w-0 items-center gap-3">
+                                      <span className="flex size-8 shrink-0 items-center justify-center rounded bg-[#edf5f0] text-[#245c4c]">
+                                        <CategoryIcon
+                                          icon={category.icon ?? null}
+                                          size={16}
+                                        />
+                                      </span>
+                                      <span className="truncate font-semibold">
+                                        {category.name}
+                                      </span>
+                                    </span>
+                                    {checked ? (
+                                      <Check
+                                        className="size-4 shrink-0 text-[#245c4c]"
+                                        aria-hidden="true"
+                                      />
+                                    ) : null}
+                                  </button>
+                                )
+                              })
+                            ) : (
+                              <div className="px-3 py-8 text-center text-sm text-[#74777d]">
+                                No categories found.
+                              </div>
+                            )}
+                          </div>
+                        </ScrollArea>
+                      </DialogContent>
+                    </Dialog>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                name="type"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Product type</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger
+                          className={PRODUCT_WIZARD_DROPDOWN_TRIGGER_CLASS}
+                        >
+                          {(() => {
+                            const selected = PRODUCT_TYPE_OPTIONS.find(
+                              (o) => o.v === field.value,
+                            )
+                            if (!selected) {
+                              return <SelectValue placeholder="Select type" />
+                            }
+                            const Icon = selected.Icon
+                            return (
+                              <SelectValue placeholder="Select type">
+                                <Icon
+                                  className="h-4 w-4 text-muted-foreground"
+                                  aria-hidden="true"
+                                />
+                                <span>{selected.l}</span>
+                              </SelectValue>
+                            )
+                          })()}
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {PRODUCT_TYPE_OPTIONS.map(({ v, l, Icon }) => (
+                          <SelectItem
+                            key={v}
+                            value={v}
+                            icon={
+                              <Icon className="h-4 w-4 text-muted-foreground" />
+                            }
+                          >
+                            {l}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {productType ? (
+              <FormField
+                name="platforms"
+                control={form.control}
+                render={() => (
+                  <FormItem>
+                    <FormLabel className="flex items-center gap-2">
+                      Platforms
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            className={INFO_TRIGGER_CLASS}
+                            aria-label="Platform guidance"
+                          >
+                            <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" sideOffset={6}>
+                          Select all that apply. Options may be filtered by
+                          product type.
+                        </TooltipContent>
+                      </Tooltip>
+                    </FormLabel>
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,185px),1fr))] gap-2">
+                      {visiblePlatforms.map((p) => {
+                        const Icon = PLATFORM_ICONS[p] ?? Globe
+                        const label =
+                          PLATFORM_LABELS[p] ??
+                          p
+                            .replace(/_/g, " ")
+                            .replace(/^\w/, (c) => c.toUpperCase())
+                        const isChecked = (selectedPlatforms ?? [])?.includes(p)
+
+                        return (
+                          <label
+                            key={p}
+                            className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md border bg-white p-2 text-sm has-[[data-state=checked]]:border-[#75a593] has-[[data-state=checked]]:bg-[#edf5f0] transition-colors hover:bg-muted/40"
+                          >
+                            <Checkbox
+                              checked={isChecked}
+                              onCheckedChange={(checked) => {
+                                const current = Array.isArray(selectedPlatforms)
+                                  ? selectedPlatforms
+                                  : []
+                                const next = checked
+                                  ? Array.from(new Set([...current, p]))
+                                  : current.filter((x) => x !== p)
+                                form.setValue("platforms", next, {
+                                  shouldDirty: true,
+                                  shouldValidate: true,
+                                })
+                              }}
+                            />
+                            <Icon
+                              className="h-4 w-4 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                            <span className="min-w-0 flex-1">{label}</span>
+                          </label>
+                        )
+                      })}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ) : (
+              <div className="rounded-lg border border-[#dbe5df] bg-[#f7faf8] p-3 text-sm text-[#526964]">
+                Select a product type to choose platforms.
+              </div>
+            )}
+          </div>
+        </DraftFormSection>
+      )}
     </div>
   )
 }

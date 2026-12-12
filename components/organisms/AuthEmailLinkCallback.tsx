@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import AuthViewShell from "@/components/layout/AuthViewShell"
 import { sanitizeRedirectUrl } from "@/lib/auth/redirect"
-import { MEMBER_BASE_PATH } from "@/lib/routes"
+import { MEMBER_OVERVIEW_PATH } from "@/lib/routes"
 
 export function AuthEmailLinkCallback() {
   const clerk = useClerk()
@@ -20,7 +20,7 @@ export function AuthEmailLinkCallback() {
         new URLSearchParams(window.location.search).get("redirect_url") ??
           undefined,
         window.location.host,
-      ) ?? MEMBER_BASE_PATH
+      ) ?? MEMBER_OVERVIEW_PATH
     void clerk
       .handleEmailLinkVerification({
         redirectUrlComplete: destination,

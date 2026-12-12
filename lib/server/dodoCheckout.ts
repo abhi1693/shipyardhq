@@ -13,8 +13,17 @@ type CheckoutOptions = {
   plan: { externalId: string; type?: string | null }
   customer: { email: string; name?: string | null }
   productSlug: string
-  metadata: { productId: string; planId: string; userId: string }
+  metadata: {
+    productId: string
+    planId: string
+    userId: string
+    bookingId?: string
+    oneTimeCart?: string
+    subscriptionPlans?: string
+    reservedPlans?: string
+  }
   returnUrl: string
+  cart?: { product_id: string; quantity: number }[]
   discountCode?: string
 }
 
@@ -25,6 +34,7 @@ export async function createPlanCheckout({
   productSlug,
   metadata,
   returnUrl,
+  cart,
   discountCode,
 }: CheckoutOptions): Promise<{ url: string }> {
   const planId = plan.externalId.trim()
@@ -41,6 +51,7 @@ export async function createPlanCheckout({
         metadata.productId,
         metadata.planId,
         planId,
+        cart,
         normalizedDiscount,
         attemptId,
       ]),
@@ -53,7 +64,7 @@ export async function createPlanCheckout({
     loader: async () => {
       const session = await dodoClient.checkoutSessions.create(
         {
-          product_cart: [{ product_id: planId, quantity: 1 }],
+          product_cart: cart ?? [{ product_id: planId, quantity: 1 }],
           minimal_address: true,
           customer: {
             email: customer.email,
@@ -75,4 +86,32 @@ export async function createPlanCheckout({
       return { url }
     },
   })
+}
+
+// Never hold scarce inventory for a checkout whose price differs from the offer.
+export async function matchesPlacementPrice(plan: {
+  externalId: string
+  price: number
+  discount: number | null
+  type: string
+  paymentFrequencyCount: number | null
+  paymentFrequencyInterval: string | null
+}) {
+  const product = await dodoClient.products.retrieve(plan.externalId)
+  const rate = product.price
+  if (rate.type !== "one_time_price" && rate.type !== "recurring_price")
+    return false
+  const discount = rate.discount_bps ?? (rate.discount ?? 0) * 100
+  if (
+    rate.type !== plan.type ||
+    rate.currency !== "USD" ||
+    rate.price !== plan.price ||
+    discount !== Math.round((plan.discount ?? 0) * 100)
+  )
+    return false
+  return rate.type === "one_time_price"
+    ? !rate.pay_what_you_want
+    : rate.payment_frequency_count === plan.paymentFrequencyCount &&
+        rate.payment_frequency_interval.toLowerCase() ===
+          plan.paymentFrequencyInterval
 }

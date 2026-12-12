@@ -16,6 +16,7 @@ function toKeywordsText(keywords: string[]) {
 }
 
 export function KeywordsInput({
+  id,
   value,
   onChange,
   onBlur,
@@ -24,6 +25,7 @@ export function KeywordsInput({
   maxKeywordLength = 32,
   className,
 }: {
+  id?: string
   value?: string
   onChange: (next: string) => void
   onBlur?: () => void
@@ -79,15 +81,9 @@ export function KeywordsInput({
 
   return (
     <div ref={rootRef} className={cn("space-y-2", className)}>
-      <div className="flex items-center justify-end gap-2">
-        <div className="text-xs text-muted-foreground">
-          {keywords.length}/{maxKeywords}
-        </div>
-      </div>
-
       <div
         className={cn(
-          "flex min-h-12 w-full cursor-text flex-wrap items-center gap-2 rounded-lg border border-[#C4C6CD] bg-white px-3 py-2 text-sm text-[#0b1c30] shadow-none transition-colors hover:bg-[#F8FAFC] focus-within:border-[#0051d5] focus-within:ring-2 focus-within:ring-[#0051d5]/25",
+          "flex min-h-12 w-full cursor-text flex-wrap items-center gap-2 rounded-lg border border-[#C4C6CD] bg-white px-3 py-2 text-sm text-[#0b1c30] shadow-none transition-colors hover:bg-[#F8FAFC] focus-within:border-[#245c4c] focus-within:ring-2 focus-within:ring-[#245c4c]/15",
           !canAddMore && "bg-[#F8FAFC]",
         )}
         onClick={() => inputRef.current?.focus()}
@@ -96,11 +92,12 @@ export function KeywordsInput({
           <button
             key={k}
             type="button"
-            className="inline-flex max-w-[14rem] cursor-pointer items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-medium leading-none text-[#0b1c30] hover:bg-[#eff4ff]"
+            className="inline-flex max-w-[14rem] cursor-pointer items-center gap-1 rounded-md border border-[#d8e6dd] bg-[#edf5ef] px-2.5 py-1 text-xs font-medium leading-none text-[#0b1c30] hover:bg-[#dbece2]"
             onClick={(e) => {
               e.stopPropagation()
               removeKeyword(k)
             }}
+            aria-label={"Remove " + k}
             title="Remove"
           >
             <span className="truncate">{k}</span>
@@ -109,6 +106,7 @@ export function KeywordsInput({
         ))}
 
         <input
+          id={id}
           ref={inputRef}
           value={draft}
           onChange={(e) => {
@@ -128,7 +126,7 @@ export function KeywordsInput({
           }}
           placeholder={keywords.length ? "" : placeholder}
           disabled={!canAddMore}
-          className="h-7 min-w-[12rem] flex-1 border-0 bg-transparent p-0 text-sm outline-none placeholder:text-[#74777d] disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-7 min-w-20 flex-1 border-0 bg-transparent p-0 text-sm outline-none placeholder:text-[#74777d] disabled:cursor-not-allowed disabled:opacity-60"
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === ",") {
               e.preventDefault()

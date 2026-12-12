@@ -2,10 +2,19 @@
 
 import { auth } from "@clerk/nextjs/server"
 import prisma from "@/lib/prisma"
+import {
+  positionGroups,
+  allocateCart,
+  standaloneKind,
+  conflictsWithPlan,
+} from "@/lib/pricing/positions"
+import { placementSlug } from "@/lib/constants"
+import { reservePositions } from "@/lib/server/placementReservations"
 import { dodoClient } from "@/lib/dodo"
 import {
   checkoutAttemptId,
   createPlanCheckout,
+  matchesPlacementPrice,
 } from "@/lib/server/dodoCheckout"
 import { Prisma, ProductStatus } from "@/lib/vendor/prisma/client"
 import { getDefaultPlanWithFeatures } from "@/lib/server/planDefaults"
@@ -101,21 +110,16 @@ type ProductListItem = Prisma.ProductGetPayload<{
   }
 }>
 
-function parseIsoDate(value: string | null | undefined): Date | null {
-  if (!value) return null
-  const parsed = new Date(value)
-  return Number.isFinite(parsed.getTime()) ? parsed : null
-}
-
-async function findManagedSubscriptionForProduct(args: {
+async function hasManagedSubscriptionForProduct(args: {
+  slugs: string[]
   email: string
   productId: string
 }) {
+  const scope = (slug: string) =>
+    standaloneKind(slug) ? placementSlug(slug) : "listing"
+  const requested = new Set(args.slugs.map(scope))
   const customer = await fetchDodoCustomerByEmail(args.email)
-  if (!customer) return null
-
-  let best: any | null = null
-  let bestCreatedAt = 0
+  if (!customer) return false
 
   for await (const subscription of dodoClient.subscriptions.list({
     customer_id: customer.customer_id,
@@ -133,14 +137,21 @@ async function findManagedSubscriptionForProduct(args: {
       (metadata?.product_id as string | undefined)
     if (metaProductId !== args.productId) continue
 
-    const createdAt = parseIsoDate(subscription?.created_at)?.getTime() ?? 0
-    if (!best || createdAt > bestCreatedAt) {
-      best = subscription
-      bestCreatedAt = createdAt
-    }
+    const subscriptionPlanId = metadata?.planId ?? metadata?.plan_id
+    const where =
+      metadata?.subscriptionPlans && subscription.product_id
+        ? { externalId: subscription.product_id }
+        : typeof subscriptionPlanId === "string"
+          ? { id: subscriptionPlanId }
+          : null
+    if (!where) return true
+    const existing = await prisma.plan.findUnique({
+      where,
+      select: { slug: true },
+    })
+    if (!existing || requested.has(scope(existing.slug))) return true
   }
-
-  return best
+  return false
 }
 
 export async function getUserProducts(params?: ListParams) {
@@ -337,6 +348,8 @@ async function startPlanCheckoutAction(
   productId: string,
   planId: string,
   attemptId: string,
+  slots: string[],
+  extraIds: string[],
 ) {
   const { userId } = await auth()
   if (!userId) return { error: "Unauthenticated" }
@@ -350,6 +363,11 @@ async function startPlanCheckoutAction(
     select: {
       id: true,
       slug: true,
+      keywords: true,
+      category: { select: { name: true, slug: true } },
+      categories: {
+        select: { category: { select: { name: true, slug: true } } },
+      },
       planGrants: {
         where: {
           source: { in: [...PAID_PLACEMENT_GRANT_SOURCES] },
@@ -357,41 +375,181 @@ async function startPlanCheckoutAction(
           startsAt: { lte: now },
           OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
         },
-        take: 1,
-        select: { id: true },
+        select: {
+          plan: {
+            select: {
+              slug: true,
+              assignments: {
+                where: { enabled: true },
+                select: { feature: { select: { key: true } } },
+              },
+            },
+          },
+        },
       },
     },
   })
   if (!product) return { error: "Product not found or not owned by user" }
-  if (product.planGrants.length > 0) {
-    return { error: "Plan changes are only available for free products" }
-  }
 
-  const plan = await prisma.plan.findUnique({
-    where: { id: planId },
-    select: { id: true, externalId: true, price: true, type: true },
+  const ids = [planId, ...extraIds.toSorted()]
+  if (ids.length > 20) return { slotError: "choose_positions" }
+  const catalog = await prisma.plan.findMany({
+    where: { id: { in: ids } },
+    select: {
+      id: true,
+      slug: true,
+      externalId: true,
+      price: true,
+      discount: true,
+      paymentFrequencyCount: true,
+      paymentFrequencyInterval: true,
+      type: true,
+      assignments: {
+        where: { enabled: true },
+        select: { feature: { select: { key: true } } },
+      },
+    },
   })
-  if (!plan) return { error: "Plan not found" }
-  if (!plan.externalId || plan.price === 0) {
-    return { error: "Checkout not required for this plan" }
-  }
 
+  const plans = ids.flatMap((id) =>
+    catalog
+      .filter((p) => p.id === id)
+      .map((p) => ({
+        ...p,
+        features: p.assignments.map((a) => ({
+          key: a.feature.key,
+          enabled: true,
+        })),
+      })),
+  )
+  if (
+    plans.length !== ids.length ||
+    plans.some((p) => !p.externalId || p.price <= 0)
+  )
+    return { slotError: "plan_not_configured" }
+  const plan = plans[0]
+  const targets = {
+    categories: Array.from(
+      new Map(
+        [product.category, ...product.categories.map((c) => c.category)].map(
+          (c) => [c.slug, c],
+        ),
+      ).values(),
+    ),
+    keywords: product.keywords,
+  }
+  const lines = allocateCart(plans, slots, targets)
+  if (!lines) return { slotError: "choose_positions" }
+  const existing = product.planGrants.map(({ plan }) => ({
+    slug: plan.slug,
+    features: plan.assignments.map((a) => a.feature.key),
+  }))
+  for (const p of plans) {
+    const kind = standaloneKind(p.slug)
+    const groups = positionGroups(
+      p.slug,
+      p.features.map((f) => f.key),
+      targets,
+    )
+    if (
+      conflictsWithPlan(
+        p.slug,
+        groups,
+        kind
+          ? existing.filter(
+              (e) =>
+                !standaloneKind(e.slug) ||
+                (placementSlug(e.slug) === placementSlug(p.slug) &&
+                  (kind === "weekly" || kind === "partner")),
+            )
+          : existing,
+      )
+    )
+      return { slotError: "plan_already_paid" }
+  }
+  const subscriptions = plans.filter((p) => p.type === "recurring_price")
+  if (subscriptions.length) {
+    const existingSubscription = await hasManagedSubscriptionForProduct({
+      slugs: subscriptions.map((sub) => sub.slug),
+      email: user.email,
+      productId,
+    })
+    if (existingSubscription) {
+      const link = await createDodoCustomerPortalLinkByEmail(user.email)
+      return link
+        ? { redirectUrl: link }
+        : { slotError: "subscription_portal_failed" }
+    }
+  }
+  if (slots.length) {
+    try {
+      if (
+        !(
+          await Promise.all(
+            plans.map((p) =>
+              matchesPlacementPrice({ ...p, externalId: p.externalId! }),
+            ),
+          )
+        ).every(Boolean)
+      )
+        return { slotError: "placement_price" }
+    } catch {
+      return { slotError: "checkout_init_failed" }
+    }
+  }
+  const owners = new Map(
+    lines.flatMap((l) => l.positions.map((slot) => [slot, l.plan.id] as const)),
+  )
+  const bookingId = await reservePositions(productId, planId, slots, owners)
+  if (bookingId === null) return { slotError: "position_taken" }
+  const oneTime = lines.filter((l) => l.plan.type === "one_time_price")
+  const bundled = lines.length > 1 || lines[0].quantity > 1
   const returnUrl = new URL("/api/billing/dodo/return", getAppBaseUrl())
   returnUrl.searchParams.set("productId", product.id)
   returnUrl.searchParams.set("planId", plan.id)
-  if (plan.type === "recurring_price")
-    returnUrl.searchParams.set("enrollment", "1")
+  if (subscriptions.length) returnUrl.searchParams.set("enrollment", "1")
 
   try {
     const checkout = await createPlanCheckout({
-      attemptId,
+      attemptId: bookingId ?? attemptId,
       productSlug: product.slug,
-      plan: { externalId: plan.externalId!, type: plan.type },
+      plan: {
+        externalId: plan.externalId!,
+        type: subscriptions.length ? "recurring_price" : plan.type,
+      },
+      cart: lines.map((l) => ({
+        product_id: l.plan.externalId!,
+        quantity: l.quantity,
+      })),
       customer: {
         email: user.email,
         name: `${user.firstName} ${user.lastName}`.trim(),
       },
-      metadata: { productId, planId, userId: user.id },
+      metadata: {
+        productId,
+        planId,
+        userId: user.id,
+        ...(bookingId ? { bookingId } : {}),
+        ...(bundled
+          ? {
+              reservedPlans: JSON.stringify([...new Set(owners.values())]),
+              ...(oneTime.length
+                ? {
+                    oneTimeCart: JSON.stringify(
+                      oneTime.map((l) => [l.plan.id, l.quantity]),
+                    ),
+                  }
+                : {}),
+              ...(subscriptions.length
+                ? {
+                    subscriptionPlans: JSON.stringify(
+                      subscriptions.map((p) => p.id),
+                    ),
+                  }
+                : {}),
+            }
+          : {}),
+      },
       returnUrl: returnUrl.toString(),
     })
     return { redirectUrl: checkout.url }
@@ -435,33 +593,12 @@ export async function choosePlanForCheckout(
   // Try to start checkout when plan requires payment
   const plan = await prisma.plan.findUnique({
     where: { id: planId },
-    select: { id: true, externalId: true, price: true, type: true },
+    select: { id: true, slug: true, externalId: true, price: true, type: true },
   })
   if (!plan) return
 
   const ownership = await requireOwnedProduct(ctx.productId)
   if ("error" in ownership) return
-
-  const now = new Date()
-  const currentPlan = await prisma.product.findUnique({
-    where: { id: ctx.productId },
-    select: {
-      planGrants: {
-        where: {
-          source: { in: [...PAID_PLACEMENT_GRANT_SOURCES] },
-          status: "active",
-          startsAt: { lte: now },
-          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-        },
-        take: 1,
-        select: { id: true },
-      },
-    },
-  })
-  const hasPaidPlan = Boolean(currentPlan?.planGrants.length)
-  if (hasPaidPlan) {
-    redirect(errorRedirect("plan_already_paid"))
-  }
 
   // Free plans (no price): attach immediately
   if ((plan.price || 0) === 0) {
@@ -474,30 +611,16 @@ export async function choosePlanForCheckout(
     redirect(errorRedirect("plan_not_configured"))
   }
 
-  if ((plan.price || 0) > 0 && plan.type === "recurring_price") {
-    const existingSubscription = await findManagedSubscriptionForProduct({
-      email: ownership.user.email,
-      productId: ctx.productId,
-    })
-    if (existingSubscription) {
-      const portalLink = await createDodoCustomerPortalLinkByEmail(
-        ownership.user.email,
-      )
-      if (portalLink) {
-        redirect(portalLink)
-      }
-
-      redirect(errorRedirect("subscription_portal_failed"))
-    }
-  }
-
   // Start hosted checkout for paid plans
   const attemptId = checkoutAttemptId(ctx.attemptId)
   const session = await startPlanCheckoutAction(
     ctx.productId,
     planId,
     attemptId,
+    formData.getAll("position").map(String),
+    formData.getAll("planId").slice(1).map(String),
   )
+  if (session.slotError) redirect(errorRedirect(session.slotError))
   if (session.redirectUrl) return { checkoutUrl: session.redirectUrl }
 
   // If checkout couldn't be created, do NOT grant the plan

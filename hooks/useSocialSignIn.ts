@@ -9,7 +9,10 @@ import { ssoCallbackUrl } from "@/lib/auth/navigation"
 
 type Attempt = { strategy: OAuthStrategy; href?: string }
 
-export function useSocialSignIn(destination: string) {
+export function useSocialSignIn(
+  destination: string,
+  recover: (cause: unknown) => boolean,
+) {
   const clerk = useClerk()
   const [pending, setPending] = useState<Attempt | null>(null)
   const [error, setError] = useState("")
@@ -102,9 +105,13 @@ export function useSocialSignIn(destination: string) {
       setPending(redirect)
     } catch (cause) {
       if (active.current !== attempt) return
-      setError(
-        getErrorMessage(cause, "Couldn’t open the provider. Please try again."),
-      )
+      if (!recover(cause))
+        setError(
+          getErrorMessage(
+            cause,
+            "Couldn’t open the provider. Please try again.",
+          ),
+        )
       active.current = null
       setPending(null)
     }

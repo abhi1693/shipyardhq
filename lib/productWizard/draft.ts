@@ -24,27 +24,27 @@ export const PRODUCT_DRAFT_STEP_META: Record<
   }
 > = {
   configuration: {
-    label: "Configuration",
+    label: "Details",
     title: "Core product parameters",
     description: "Website, name, description, category, and supported clients.",
   },
   assets: {
-    label: "Assets",
+    label: "Media",
     title: "Brand identity and gallery",
     description: "Upload the logo, social banner, and launch screenshots.",
   },
   commercial: {
-    label: "Commercial",
+    label: "Pricing",
     title: "Pricing architecture",
     description: "Define the monetization model and starting price.",
   },
   validation: {
-    label: "Validation",
+    label: "Verification",
     title: "Domain validation",
     description: "Verify ownership to show a trusted product badge.",
   },
   positioning: {
-    label: "Positioning",
+    label: "Links",
     title: "Market positioning",
     description: "Add links, campaign metadata, and competitor alternatives.",
   },

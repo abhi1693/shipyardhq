@@ -80,16 +80,7 @@ function Card({
   children: React.ReactNode
   className?: string
 }) {
-  return (
-    <section
-      className={cn(
-        "overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md",
-        className,
-      )}
-    >
-      {children}
-    </section>
-  )
+  return <section className={cn("member-panel", className)}>{children}</section>
 }
 
 function ActionButton({
@@ -104,11 +95,11 @@ function ActionButton({
     <button
       type="button"
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition-all active:scale-95 disabled:pointer-events-none disabled:opacity-50",
-        variant === "primary" && "bg-slate-950 text-white hover:bg-slate-800",
+        "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all active:scale-95 disabled:pointer-events-none disabled:opacity-50",
+        variant === "primary" && "bg-[#245c4c] text-white hover:bg-slate-800",
         variant === "secondary" &&
-          "border border-slate-200 bg-white text-slate-700 hover:bg-[#eff4ff] hover:text-blue-700",
-        variant === "ghost" && "text-blue-700 hover:underline",
+          "border border-[#dbe5df] bg-white text-slate-700 hover:bg-[#e4f0e9] hover:text-[#245c4c]",
+        variant === "ghost" && "text-[#245c4c] hover:underline",
         variant === "danger" &&
           "border border-red-100 bg-red-50 text-red-700 hover:bg-red-100",
         className,
@@ -199,7 +190,7 @@ export default function MemberAccountProfile({
 
   if (!user) {
     return (
-      <div className="w-full max-w-[1000px] rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+      <div className="w-full max-w-[1000px] rounded-xl border border-[#dbe5df] bg-white p-6 text-sm text-[#526964]">
         Sign in to manage your account.
       </div>
     )
@@ -425,314 +416,298 @@ export default function MemberAccountProfile({
   }
 
   return (
-    <div className="w-full max-w-[1000px] space-y-8">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-normal text-slate-950">
-          Account Management
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Configure your personal profile, email addresses, and connected
-          accounts.
-        </p>
+    <div className="mx-auto w-full max-w-6xl">
+      <header className="member-heading">
+        <h1>Account settings</h1>
       </header>
-
-      <div className="grid grid-cols-12 gap-6">
-        <div className="col-span-12 space-y-6">
-          <Card>
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h2 className="text-lg font-semibold text-slate-950">
-                Profile details
-              </h2>
-              <ActionButton onClick={openProfileDialog}>
-                <UserPen className="h-4 w-4" aria-hidden />
-                Update profile
-              </ActionButton>
-            </div>
-            <div className="p-6">
-              <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-                <label className="relative h-20 w-20 shrink-0 cursor-pointer rounded-full border-2 border-[#dce9ff] bg-slate-50">
-                  <UserAvatarProfile
-                    user={accountUser}
-                    size={80}
-                    className="h-20 w-20 rounded-full"
-                  />
-                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity hover:opacity-100">
-                    <Upload className="h-5 w-5" aria-hidden />
-                    <span className="sr-only">Upload profile photo</span>
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    disabled={busyAction === "profile-image"}
-                    onChange={handleProfileImageChange}
-                  />
-                </label>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="truncate text-lg font-semibold text-slate-950">
-                      {dbDisplayName}
-                    </h3>
-                    {dbStatus ? (
-                      <span className="inline-flex items-center gap-1 rounded bg-green-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-green-700">
-                        <Check className="h-3 w-3" aria-hidden />
-                        {dbStatus}
-                      </span>
-                    ) : null}
-                  </div>
-                  {dbProfileLine ? (
-                    <p className="mt-1 text-sm text-slate-500">
-                      {dbProfileLine}
-                    </p>
-                  ) : null}
-                  {profile?.createdAt ? (
-                    <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1">
-                        <CalendarDays className="h-3.5 w-3.5" aria-hidden />
-                        {getJoinedLabel(profile.createdAt)}
-                      </span>
-                    </div>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(16rem,0.7fr)_minmax(0,1.3fr)]">
+        <Card className="xl:sticky xl:top-24 xl:row-span-3">
+          <div className="member-panel-heading border-b">
+            <h2 className="text-base font-semibold text-[#182e33]">
+              Profile details
+            </h2>
+            <ActionButton onClick={openProfileDialog}>
+              <UserPen className="h-4 w-4" aria-hidden />
+              Update profile
+            </ActionButton>
+          </div>
+          <div className="p-6">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-center xl:flex-col xl:items-start">
+              <label className="relative h-20 w-20 shrink-0 cursor-pointer rounded-full border-2 border-[#dbe5df] bg-[#f7faf8]">
+                <UserAvatarProfile
+                  user={accountUser}
+                  size={80}
+                  className="h-20 w-20 rounded-full"
+                />
+                <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity hover:opacity-100">
+                  <Upload className="h-5 w-5" aria-hidden />
+                  <span className="sr-only">Upload profile photo</span>
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  disabled={busyAction === "profile-image"}
+                  onChange={handleProfileImageChange}
+                />
+              </label>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="truncate text-base font-semibold text-[#182e33]">
+                    {dbDisplayName}
+                  </h3>
+                  {dbStatus ? (
+                    <span className="inline-flex items-center gap-1 rounded bg-green-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-green-700">
+                      <Check className="h-3 w-3" aria-hidden />
+                      {dbStatus}
+                    </span>
                   ) : null}
                 </div>
+                {dbProfileLine ? (
+                  <p className="mt-1 text-sm text-[#526964]">{dbProfileLine}</p>
+                ) : null}
+                {profile?.createdAt ? (
+                  <div className="mt-3 flex flex-wrap gap-4 text-xs text-[#526964]">
+                    <span className="inline-flex items-center gap-1">
+                      <CalendarDays className="h-3.5 w-3.5" aria-hidden />
+                      {getJoinedLabel(profile.createdAt)}
+                    </span>
+                  </div>
+                ) : null}
               </div>
             </div>
-          </Card>
+          </div>
+        </Card>
 
-          <Card>
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h2 className="text-lg font-semibold text-slate-950">
-                Email addresses
-              </h2>
-              <ActionButton
-                onClick={() => {
-                  setEmailDialogOpen(true)
-                  setEmailToVerify(null)
-                  setVerificationCode("")
-                }}
-              >
-                <Plus className="h-4 w-4" aria-hidden />
-                Add email address
-              </ActionButton>
-            </div>
-            <div className="divide-y divide-slate-200">
-              {emails.length ? (
-                emails.map((email) => {
-                  const isPrimary = email.emailAddress === primaryEmail
-                  const verified = email.verification?.status === "verified"
+        <Card>
+          <div className="member-panel-heading border-b">
+            <h2 className="text-base font-semibold text-[#182e33]">
+              Email addresses
+            </h2>
+            <ActionButton
+              onClick={() => {
+                setEmailDialogOpen(true)
+                setEmailToVerify(null)
+                setVerificationCode("")
+              }}
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+              Add email address
+            </ActionButton>
+          </div>
+          <div className="divide-y divide-slate-200">
+            {emails.length ? (
+              emails.map((email) => {
+                const isPrimary = email.emailAddress === primaryEmail
+                const verified = email.verification?.status === "verified"
 
-                  return (
-                    <div
-                      key={email.id}
-                      className="flex flex-col gap-4 p-6 transition-colors hover:bg-slate-50 md:flex-row md:items-center md:justify-between"
-                    >
-                      <div className="flex min-w-0 items-center gap-4">
-                        <Mail className="h-5 w-5 shrink-0 text-slate-500" />
-                        <div className="flex min-w-0 flex-wrap items-center gap-3">
-                          <span className="truncate text-sm text-slate-950">
-                            {email.emailAddress}
+                return (
+                  <div
+                    key={email.id}
+                    className="flex flex-col gap-4 p-4 sm:p-6 transition-colors hover:bg-[#f7faf8] lg:flex-row lg:items-center lg:justify-between"
+                  >
+                    <div className="flex min-w-0 items-center gap-4">
+                      <Mail className="h-5 w-5 shrink-0 text-[#526964]" />
+                      <div className="flex min-w-0 flex-wrap items-center gap-3">
+                        <span className="truncate text-sm text-[#182e33]">
+                          {email.emailAddress}
+                        </span>
+                        {isPrimary ? (
+                          <span className="rounded bg-[#245c4c] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white">
+                            Primary
                           </span>
-                          {isPrimary ? (
-                            <span className="rounded bg-slate-950 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white">
-                              Primary
-                            </span>
-                          ) : null}
-                          {!isPrimary && verified ? (
-                            <span className="rounded bg-green-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-green-700">
-                              Verified
-                            </span>
-                          ) : null}
-                          {!verified ? (
-                            <span className="rounded bg-orange-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-orange-700">
-                              Unverified
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 md:justify-end">
-                        {!isPrimary && verified ? (
-                          <ActionButton
-                            variant="secondary"
-                            disabled={
-                              busyAction === `email-primary-${email.id}`
-                            }
-                            onClick={() => handleSetPrimaryEmail(email)}
-                          >
-                            Make primary
-                          </ActionButton>
                         ) : null}
-                        {!isPrimary ? (
-                          <ActionButton
-                            variant="danger"
-                            disabled={busyAction === `email-delete-${email.id}`}
-                            onClick={() => handleDeleteEmail(email)}
-                            aria-label={`Remove ${email.emailAddress}`}
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden />
-                            Remove
-                          </ActionButton>
-                        ) : (
-                          <button
-                            type="button"
-                            className="rounded-lg p-2 text-slate-400"
-                            aria-label={`${email.emailAddress} is primary`}
-                          >
-                            <MoreVertical className="h-5 w-5" aria-hidden />
-                          </button>
-                        )}
+                        {!isPrimary && verified ? (
+                          <span className="rounded bg-green-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-green-700">
+                            Verified
+                          </span>
+                        ) : null}
+                        {!verified ? (
+                          <span className="rounded bg-orange-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-orange-700">
+                            Unverified
+                          </span>
+                        ) : null}
                       </div>
                     </div>
-                  )
-                })
-              ) : (
-                <div className="p-6 text-sm text-slate-500">
-                  No email addresses are attached to this account.
-                </div>
-              )}
-            </div>
-          </Card>
-
-          <Card>
-            <div className="border-b border-slate-200 px-6 py-4">
-              <h2 className="text-lg font-semibold text-slate-950">
-                Connected accounts
-              </h2>
-            </div>
-            <div className="space-y-4 p-6">
-              {externalAccounts.length ? (
-                externalAccounts.map((account) => {
-                  const provider =
-                    findProvider(account.provider)?.label ??
-                    providerLabel(account.provider)
-                  const accountLabel =
-                    account.emailAddress ??
-                    account.username ??
-                    account.providerUserId ??
-                    "Connected"
-                  const isVerified =
-                    account.verification?.status === "verified" ||
-                    account.verification === null
-
-                  return (
-                    <div
-                      key={account.id}
-                      className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4 md:flex-row md:items-center md:justify-between"
-                    >
-                      <div className="flex min-w-0 items-center gap-4">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-slate-200 bg-white shadow-sm">
-                          <ProviderLogo
-                            label={provider}
-                            logo={findProvider(account.provider)?.logo}
-                          />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-slate-950">
-                              {provider}
-                            </span>
-                            <span
-                              className={cn(
-                                "rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]",
-                                isVerified
-                                  ? "bg-blue-50 text-blue-700"
-                                  : "bg-orange-50 text-orange-700",
-                              )}
-                            >
-                              {isVerified ? "Active" : "Needs verification"}
-                            </span>
-                          </div>
-                          <span className="block truncate text-sm text-slate-500">
-                            {accountLabel}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 md:justify-end">
-                        {!isVerified &&
-                        account.verification
-                          ?.externalVerificationRedirectURL ? (
-                          <ActionButton
-                            variant="secondary"
-                            onClick={() =>
-                              handleReverifyExternalAccount(account)
-                            }
-                          >
-                            Reverify
-                          </ActionButton>
-                        ) : null}
+                    <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                      {!isPrimary && verified ? (
+                        <ActionButton
+                          variant="secondary"
+                          disabled={busyAction === `email-primary-${email.id}`}
+                          onClick={() => handleSetPrimaryEmail(email)}
+                        >
+                          Make primary
+                        </ActionButton>
+                      ) : null}
+                      {!isPrimary ? (
                         <ActionButton
                           variant="danger"
-                          disabled={busyAction === `oauth-delete-${account.id}`}
-                          onClick={() => handleDeleteExternalAccount(account)}
+                          disabled={busyAction === `email-delete-${email.id}`}
+                          onClick={() => handleDeleteEmail(email)}
+                          aria-label={`Remove ${email.emailAddress}`}
                         >
-                          <X className="h-4 w-4" aria-hidden />
-                          Disconnect
+                          <Trash2 className="h-4 w-4" aria-hidden />
+                          Remove
                         </ActionButton>
+                      ) : (
+                        <button
+                          type="button"
+                          className="rounded-lg p-2 text-slate-400"
+                          aria-label={`${email.emailAddress} is primary`}
+                        >
+                          <MoreVertical className="h-5 w-5" aria-hidden />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              })
+            ) : (
+              <div className="p-6 text-sm text-[#526964]">
+                No email addresses are attached to this account.
+              </div>
+            )}
+          </div>
+        </Card>
+
+        <Card>
+          <div className="border-b border-[#dbe5df] px-6 py-4">
+            <h2 className="text-base font-semibold text-[#182e33]">
+              Connected accounts
+            </h2>
+          </div>
+          <div className="space-y-4 p-6">
+            {externalAccounts.length ? (
+              externalAccounts.map((account) => {
+                const provider =
+                  findProvider(account.provider)?.label ??
+                  providerLabel(account.provider)
+                const accountLabel =
+                  account.emailAddress ??
+                  account.username ??
+                  account.providerUserId ??
+                  "Connected"
+                const isVerified =
+                  account.verification?.status === "verified" ||
+                  account.verification === null
+
+                return (
+                  <div
+                    key={account.id}
+                    className="flex flex-col gap-4 rounded-lg border border-[#dbe5df] bg-[#f7faf8] p-4 lg:flex-row lg:items-center lg:justify-between"
+                  >
+                    <div className="flex min-w-0 items-center gap-4">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-[#dbe5df] bg-white shadow-sm">
+                        <ProviderLogo
+                          label={provider}
+                          logo={findProvider(account.provider)?.logo}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-[#182e33]">
+                            {provider}
+                          </span>
+                          <span
+                            className={cn(
+                              "rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]",
+                              isVerified
+                                ? "bg-[#edf5f0] text-[#245c4c]"
+                                : "bg-orange-50 text-orange-700",
+                            )}
+                          >
+                            {isVerified ? "Active" : "Needs verification"}
+                          </span>
+                        </div>
+                        <span className="block truncate text-sm text-[#526964]">
+                          {accountLabel}
+                        </span>
                       </div>
                     </div>
-                  )
-                })
-              ) : (
-                <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-5 text-sm text-slate-500">
-                  No connected OAuth accounts yet.
-                </div>
-              )}
-
-              {unconnectedOAuthOptions.length ? (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {unconnectedOAuthOptions.map((option) => (
-                    <button
-                      key={option.strategy}
-                      type="button"
-                      disabled={busyAction === `oauth-${option.strategy}`}
-                      onClick={() => handleConnectAccount(option.strategy)}
-                      className="flex items-center gap-3 rounded-lg border border-slate-200 px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500 transition-all hover:border-blue-700 hover:bg-blue-50 hover:text-blue-700 disabled:pointer-events-none disabled:opacity-50"
-                    >
-                      <ProviderLogo label={option.label} logo={option.logo} />
-                      Connect {option.label}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </Card>
-
-          <Card className="border-red-100 hover:shadow-[0_4px_12px_rgba(185,28,28,0.08)]">
-            <div className="border-b border-red-100 px-6 py-4">
-              <h2 className="text-lg font-semibold text-red-700">
-                Delete account
-              </h2>
-            </div>
-            <div className="flex flex-col gap-4 p-6 md:flex-row md:items-center md:justify-between">
-              <div className="max-w-xl">
-                <p className="text-sm font-medium text-slate-950">
-                  Permanently remove your Shipyard account.
-                </p>
-                <p className="mt-1 text-sm text-slate-500">
-                  This deletes all account-related data, including products,
-                  purchases, product media, and login access. This cannot be
-                  reversed.
-                </p>
+                    <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                      {!isVerified &&
+                      account.verification?.externalVerificationRedirectURL ? (
+                        <ActionButton
+                          variant="secondary"
+                          onClick={() => handleReverifyExternalAccount(account)}
+                        >
+                          Reverify
+                        </ActionButton>
+                      ) : null}
+                      <ActionButton
+                        variant="danger"
+                        disabled={busyAction === `oauth-delete-${account.id}`}
+                        onClick={() => handleDeleteExternalAccount(account)}
+                      >
+                        <X className="h-4 w-4" aria-hidden />
+                        Disconnect
+                      </ActionButton>
+                    </div>
+                  </div>
+                )
+              })
+            ) : (
+              <div className="rounded-lg border border-dashed border-[#dbe5df] bg-[#f7faf8] p-5 text-sm text-[#526964]">
+                No sign-in providers connected yet.
               </div>
-              <ActionButton
-                variant="danger"
-                onClick={() => {
-                  setDeleteConfirmation("")
-                  setDeleteDialogOpen(true)
-                }}
-              >
-                <Trash2 className="h-4 w-4" aria-hidden />
-                Delete account
-              </ActionButton>
+            )}
+
+            {unconnectedOAuthOptions.length ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {unconnectedOAuthOptions.map((option) => (
+                  <button
+                    key={option.strategy}
+                    type="button"
+                    disabled={busyAction === `oauth-${option.strategy}`}
+                    onClick={() => handleConnectAccount(option.strategy)}
+                    className="flex items-center gap-3 rounded-lg border border-[#dbe5df] px-4 py-3 text-left text-sm font-medium text-[#526964] transition-all hover:border-blue-700 hover:bg-[#edf5f0] hover:text-[#245c4c] disabled:pointer-events-none disabled:opacity-50"
+                  >
+                    <ProviderLogo label={option.label} logo={option.logo} />
+                    Connect {option.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </Card>
+
+        <Card className="border-red-100">
+          <div className="border-b border-red-100 px-6 py-4">
+            <h2 className="text-lg font-semibold text-red-700">
+              Delete account
+            </h2>
+          </div>
+          <div className="flex flex-col gap-4 p-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-xl">
+              <p className="text-sm font-medium text-[#182e33]">
+                Permanently remove your Shipyard account.
+              </p>
+              <p className="mt-1 text-sm text-[#526964]">
+                This deletes all account-related data, including products,
+                purchases, product media, and login access. This cannot be
+                reversed.
+              </p>
             </div>
-          </Card>
-        </div>
+            <ActionButton
+              variant="danger"
+              onClick={() => {
+                setDeleteConfirmation("")
+                setDeleteDialogOpen(true)
+              }}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden />
+              Delete account
+            </ActionButton>
+          </div>
+        </Card>
       </div>
 
       <Dialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen}>
-        <DialogContent className="rounded-xl border-slate-200 bg-white">
+        <DialogContent className="rounded-xl border-[#dbe5df] bg-white">
           <DialogHeader>
             <DialogTitle>Update profile</DialogTitle>
             <DialogDescription>
-              Changes are saved through Clerk and reflected across your account.
+              Choose the name shown on your maker profile.
             </DialogDescription>
           </DialogHeader>
           <form className="space-y-4" onSubmit={handleProfileSubmit}>
@@ -742,7 +717,7 @@ export default function MemberAccountProfile({
                 <Input
                   value={firstName}
                   onChange={(event) => setFirstName(event.target.value)}
-                  className="rounded-lg border-slate-200 bg-white"
+                  className="rounded-lg border-[#dbe5df] bg-white"
                 />
               </label>
               <label className={dialogLabelClassName}>
@@ -750,7 +725,7 @@ export default function MemberAccountProfile({
                 <Input
                   value={lastName}
                   onChange={(event) => setLastName(event.target.value)}
-                  className="rounded-lg border-slate-200 bg-white"
+                  className="rounded-lg border-[#dbe5df] bg-white"
                 />
               </label>
             </div>
@@ -774,7 +749,7 @@ export default function MemberAccountProfile({
       </Dialog>
 
       <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
-        <DialogContent className="rounded-xl border-slate-200 bg-white">
+        <DialogContent className="rounded-xl border-[#dbe5df] bg-white">
           <DialogHeader>
             <DialogTitle>
               {emailToVerify ? "Verify email address" : "Add email address"}
@@ -786,7 +761,7 @@ export default function MemberAccountProfile({
           </DialogHeader>
           {emailToVerify ? (
             <form className="space-y-4" onSubmit={handleVerifyEmailSubmit}>
-              <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">
+              <div className="rounded-lg border border-blue-100 bg-[#edf5f0] p-3 text-sm text-blue-800">
                 Enter the code sent to {emailToVerify.emailAddress}.
               </div>
               <label className={dialogLabelClassName}>
@@ -797,7 +772,7 @@ export default function MemberAccountProfile({
                   autoComplete="one-time-code"
                   required
                   inputMode="numeric"
-                  className="rounded-lg border-slate-200 bg-white"
+                  className="rounded-lg border-[#dbe5df] bg-white"
                 />
               </label>
               <DialogFooter className="pt-2">
@@ -834,7 +809,7 @@ export default function MemberAccountProfile({
                   type="email"
                   value={newEmail}
                   onChange={(event) => setNewEmail(event.target.value)}
-                  className="rounded-lg border-slate-200 bg-white"
+                  className="rounded-lg border-[#dbe5df] bg-white"
                   placeholder="founder@company.com"
                 />
               </label>
@@ -883,7 +858,7 @@ export default function MemberAccountProfile({
                 type="email"
                 value={deleteConfirmation}
                 onChange={(event) => setDeleteConfirmation(event.target.value)}
-                className="rounded-lg border-slate-200 bg-white"
+                className="rounded-lg border-[#dbe5df] bg-white"
                 placeholder={accountDeleteEmail}
               />
             </label>

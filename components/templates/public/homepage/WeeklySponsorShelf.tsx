@@ -89,7 +89,7 @@ export function WeeklySponsorShelf({
   sponsors,
   offer,
 }: {
-  sponsors: Sponsor[]
+  sponsors: (Sponsor | null)[]
   offer?: { price: string | null; includedInPro: boolean }
 }) {
   const plans = `${PRICING_PATH}#weekly-sponsor`
@@ -103,7 +103,7 @@ export function WeeklySponsorShelf({
         <h2 id="edition-sponsor-title">
           {sponsors.length ? "This week’s sponsors" : "Weekly sponsorships"}
         </h2>
-        {sponsors.length >= weeklySponsorSlots && (
+        {sponsors.filter(Boolean).length >= weeklySponsorSlots && (
           <Link href={plans}>Sponsor Shipyard</Link>
         )}
       </div>
@@ -111,7 +111,11 @@ export function WeeklySponsorShelf({
         {Array.from({ length: weeklySponsorSlots }, (_, index) => {
           const sponsor = sponsors[index]
           return sponsor ? (
-            <SponsorCard key={sponsor.slug} product={sponsor} slot={index} />
+            <SponsorCard
+              key={sponsor.slug + ":" + index}
+              product={sponsor}
+              slot={index}
+            />
           ) : (
             <Link
               key={`open-${index}`}
@@ -146,8 +150,14 @@ export function WeeklySponsorShelf({
   )
 }
 
-export function WeeklySponsorOverflow({ sponsors }: { sponsors: Sponsor[] }) {
-  const extraPartners = sponsors.slice(weeklySponsorSlots)
+export function WeeklySponsorOverflow({
+  sponsors,
+}: {
+  sponsors: (Sponsor | null)[]
+}) {
+  const extraPartners = sponsors
+    .slice(weeklySponsorSlots)
+    .filter((p) => p !== null)
   if (!extraPartners.length) return null
 
   return (

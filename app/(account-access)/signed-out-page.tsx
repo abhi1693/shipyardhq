@@ -9,7 +9,7 @@ import {
   resolveRedirectUrl,
   type AuthRedirectSearchParams,
 } from "@/lib/auth/redirect"
-import { MEMBER_BASE_PATH } from "@/lib/routes"
+import { MEMBER_OVERVIEW_PATH } from "@/lib/routes"
 
 export type SignedOutPageProps = {
   searchParams?: Promise<AuthRedirectSearchParams>
@@ -28,7 +28,7 @@ async function SignedOutContent({ searchParams, panel: Panel }: Props) {
   const redirectUrl = resolveRedirectUrl(params, headerList.get("host"))
   if (session.sessionStatus === "pending")
     return <AuthSessionTaskPanel redirectUrl={redirectUrl} />
-  if (session.userId) redirect(redirectUrl ?? MEMBER_BASE_PATH)
+  if (session.userId) redirect(redirectUrl ?? MEMBER_OVERVIEW_PATH)
   return <Panel redirectUrl={redirectUrl} />
 }
 

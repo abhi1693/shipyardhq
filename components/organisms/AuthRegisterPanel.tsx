@@ -10,13 +10,15 @@ import { AuthPasswordField } from "@/components/molecules/AuthPasswordField"
 import { AuthProviderButtons } from "@/components/molecules/AuthProviderButtons"
 import { useClerkSettings } from "@/hooks/useOAuthProviders"
 import { measureRegistration } from "@/lib/analytics/openaiPixel"
+import { AuthSessionResume } from "@/components/molecules/AuthSessionResume"
+import { useExistingSession } from "@/hooks/useExistingSession"
 import { useSocialSignIn } from "@/hooks/useSocialSignIn"
 import { authNavigation } from "@/lib/auth/navigation"
 import { getErrorMessage } from "@/lib/auth/form-error"
 import {
   LEGAL_TERMS_PATH,
   LEGAL_PRIVACY_PATH,
-  MEMBER_BASE_PATH,
+  MEMBER_OVERVIEW_PATH,
 } from "@/lib/routes"
 
 const details = [
@@ -139,8 +141,9 @@ export default function AuthRegisterPanel({
       />
     )
   }
-  const destination = redirectUrl ?? MEMBER_BASE_PATH
-  const social = useSocialSignIn(destination)
+  const destination = redirectUrl ?? MEMBER_OVERVIEW_PATH
+  const existing = useExistingSession(destination)
+  const social = useSocialSignIn(destination, existing.recover)
   const busy = pending || !!social.provider || !loaded || !attributes
 
   async function run(action: () => Promise<void>) {
@@ -152,7 +155,10 @@ export default function AuthRegisterPanel({
     try {
       await action()
     } catch (cause) {
-      setError(getErrorMessage(cause, "Unable to continue. Please try again."))
+      if (!existing.recover(cause))
+        setError(
+          getErrorMessage(cause, "Unable to continue. Please try again."),
+        )
     } finally {
       working.current = false
       setPending(false)
@@ -215,6 +221,14 @@ export default function AuthRegisterPanel({
     })
   }
   const completed = signUp.status === "complete"
+  if (existing.state !== "idle")
+    return (
+      <AuthSessionResume
+        mode="register"
+        blocked={existing.state === "blocked"}
+        retry={existing.retry}
+      />
+    )
   return (
     <AuthViewShell
       mode="register"

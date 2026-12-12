@@ -195,7 +195,7 @@ async function EditionFeed({ searchParams }: PageProps) {
     ),
     readEdition(searchParams),
   ])
-  const bookedSlugs = new Set(weeklySponsors.map((sponsor) => sponsor.slug))
+  const bookedSlugs = new Set(weeklySponsors.map((sponsor) => sponsor?.slug))
   const placements = (showcase ? [showcase, ...partners] : partners).filter(
     (product) => !bookedSlugs.has(product.slug),
   )

@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server"
 
+import { Trash2 } from "lucide-react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
@@ -49,17 +50,20 @@ export default async function DeleteMemberProductPage({
 
   return (
     <div className="mx-auto w-full max-w-xl py-8">
-      <Card>
+      <Card className="member-panel shadow-none">
         <CardHeader>
-          <CardTitle className="text-left text-2xl font-bold">
-            Delete <span className="font-medium">{productName}</span>
+          <span className="mb-2 grid size-11 place-items-center rounded-xl bg-red-50 text-red-700">
+            <Trash2 aria-hidden className="size-5" />
+          </span>
+          <CardTitle className="text-left text-xl font-semibold break-words">
+            Delete {productName}?
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm text-muted-foreground">
           <p>Deleting this product removes it from Shipyard immediately.</p>
           <p>This action cannot be undone.</p>
         </CardContent>
-        <CardFooter className="flex justify-end gap-2">
+        <CardFooter className="flex flex-wrap justify-end gap-2 border-t pt-5">
           <Button asChild variant="outline">
             <Link href={MEMBER_PRODUCTS_PATH}>Cancel</Link>
           </Button>

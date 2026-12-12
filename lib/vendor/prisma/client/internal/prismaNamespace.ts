@@ -434,6 +434,7 @@ export const ModelName = {
   PlanFeature: 'PlanFeature',
   PlanFeatureAssignment: 'PlanFeatureAssignment',
   UserPlanPurchase: 'UserPlanPurchase',
+  PlacementReservation: 'PlacementReservation',
   ProductPlanGrant: 'ProductPlanGrant',
   ProductBadge: 'ProductBadge',
   UseCase: 'UseCase',
@@ -462,7 +463,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "product" | "productKeyword" | "productDraft" | "alternativeProduct" | "leaderboardRun" | "productLeaderboardScore" | "productMedia" | "productVerification" | "productMetadata" | "productAnalytics" | "analyticsIngestionRun" | "productTrafficDaily" | "productTrafficBrowserDaily" | "productTrafficOperatingSystemDaily" | "productTrafficDeviceDaily" | "productTrafficCountryDaily" | "productTrafficCityDaily" | "categoryPageTrafficDaily" | "siteTrafficDaily" | "siteTrafficHourly" | "siteTrafficCompositionDaily" | "siteAiCrawlerStatusDaily" | "siteAiCrawlerEndpointDaily" | "siteTrafficBrowserDaily" | "siteTrafficOperatingSystemDaily" | "siteTrafficDeviceDaily" | "siteTrafficCountryDaily" | "siteTrafficRegionDaily" | "siteTrafficCityDaily" | "productUpvote" | "user" | "category" | "productCategory" | "plan" | "planFeature" | "planFeatureAssignment" | "userPlanPurchase" | "productPlanGrant" | "productBadge" | "useCase" | "useCaseCategory" | "rewardBalance" | "rewardRule" | "rewardCatalogItem" | "rewardTransaction" | "redemption" | "featureEntitlement" | "placementSchedule" | "eventEnvelope" | "eventAttempt"
+    modelProps: "product" | "productKeyword" | "productDraft" | "alternativeProduct" | "leaderboardRun" | "productLeaderboardScore" | "productMedia" | "productVerification" | "productMetadata" | "productAnalytics" | "analyticsIngestionRun" | "productTrafficDaily" | "productTrafficBrowserDaily" | "productTrafficOperatingSystemDaily" | "productTrafficDeviceDaily" | "productTrafficCountryDaily" | "productTrafficCityDaily" | "categoryPageTrafficDaily" | "siteTrafficDaily" | "siteTrafficHourly" | "siteTrafficCompositionDaily" | "siteAiCrawlerStatusDaily" | "siteAiCrawlerEndpointDaily" | "siteTrafficBrowserDaily" | "siteTrafficOperatingSystemDaily" | "siteTrafficDeviceDaily" | "siteTrafficCountryDaily" | "siteTrafficRegionDaily" | "siteTrafficCityDaily" | "productUpvote" | "user" | "category" | "productCategory" | "plan" | "planFeature" | "planFeatureAssignment" | "userPlanPurchase" | "placementReservation" | "productPlanGrant" | "productBadge" | "useCase" | "useCaseCategory" | "rewardBalance" | "rewardRule" | "rewardCatalogItem" | "rewardTransaction" | "redemption" | "featureEntitlement" | "placementSchedule" | "eventEnvelope" | "eventAttempt"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3204,6 +3205,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PlacementReservation: {
+      payload: Prisma.$PlacementReservationPayload<ExtArgs>
+      fields: Prisma.PlacementReservationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PlacementReservationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlacementReservationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PlacementReservationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlacementReservationPayload>
+        }
+        findFirst: {
+          args: Prisma.PlacementReservationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlacementReservationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PlacementReservationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlacementReservationPayload>
+        }
+        findMany: {
+          args: Prisma.PlacementReservationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlacementReservationPayload>[]
+        }
+        create: {
+          args: Prisma.PlacementReservationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlacementReservationPayload>
+        }
+        createMany: {
+          args: Prisma.PlacementReservationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PlacementReservationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlacementReservationPayload>[]
+        }
+        delete: {
+          args: Prisma.PlacementReservationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlacementReservationPayload>
+        }
+        update: {
+          args: Prisma.PlacementReservationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlacementReservationPayload>
+        }
+        deleteMany: {
+          args: Prisma.PlacementReservationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PlacementReservationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PlacementReservationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlacementReservationPayload>[]
+        }
+        upsert: {
+          args: Prisma.PlacementReservationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlacementReservationPayload>
+        }
+        aggregate: {
+          args: Prisma.PlacementReservationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePlacementReservation>
+        }
+        groupBy: {
+          args: Prisma.PlacementReservationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlacementReservationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PlacementReservationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlacementReservationCountAggregateOutputType> | number
+        }
+      }
+    }
     ProductPlanGrant: {
       payload: Prisma.$ProductPlanGrantPayload<ExtArgs>
       fields: Prisma.ProductPlanGrantFieldRefs
@@ -4782,6 +4857,18 @@ export const UserPlanPurchaseScalarFieldEnum = {
 export type UserPlanPurchaseScalarFieldEnum = (typeof UserPlanPurchaseScalarFieldEnum)[keyof typeof UserPlanPurchaseScalarFieldEnum]
 
 
+export const PlacementReservationScalarFieldEnum = {
+  slot: 'slot',
+  bookingId: 'bookingId',
+  productId: 'productId',
+  planId: 'planId',
+  grantId: 'grantId',
+  holdUntil: 'holdUntil'
+} as const
+
+export type PlacementReservationScalarFieldEnum = (typeof PlacementReservationScalarFieldEnum)[keyof typeof PlacementReservationScalarFieldEnum]
+
+
 export const ProductPlanGrantScalarFieldEnum = {
   id: 'id',
   productId: 'productId',
@@ -5654,6 +5741,7 @@ export type GlobalOmitConfig = {
   planFeature?: Prisma.PlanFeatureOmit
   planFeatureAssignment?: Prisma.PlanFeatureAssignmentOmit
   userPlanPurchase?: Prisma.UserPlanPurchaseOmit
+  placementReservation?: Prisma.PlacementReservationOmit
   productPlanGrant?: Prisma.ProductPlanGrantOmit
   productBadge?: Prisma.ProductBadgeOmit
   useCase?: Prisma.UseCaseOmit

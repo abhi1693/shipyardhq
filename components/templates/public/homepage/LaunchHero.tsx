@@ -1,8 +1,7 @@
-import { Input } from "@/components/atoms/input"
-import { Button } from "@/components/atoms/button"
+import { ListingForm } from "./ListingForm"
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { ANALYTICS_PATH, MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
+import { ANALYTICS_PATH } from "@/lib/routes"
 
 type SiteVisitDay = { date: Date; sessions: number }
 
@@ -115,31 +114,7 @@ export function LaunchHero({
         Shipyard is a launch directory for apps and tools from independent
         makers.
       </p>
-      <form
-        action={MEMBER_PRODUCTS_ADD_PATH}
-        method="get"
-        aria-label="Start a product listing"
-        className="edition-listing-form"
-      >
-        <Input
-          name="websiteUrl"
-          type="text"
-          inputMode="url"
-          autoComplete="off"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          aria-label="Your product website"
-          placeholder="Your product URL"
-          required
-          maxLength={2048}
-          pattern={String.raw`([Hh][Tt][Tt][Pp][Ss]?:\/\/)?[\p{L}\p{N}\-]+(\.[\p{L}\p{N}\-]+)+(:\d+)?([\/?#]\S*)?`}
-          title="Enter a website such as example.com or https://example.com"
-        />
-        <Button variant="ghost" size={null} type="submit">
-          List your product
-        </Button>
-      </form>
+      <ListingForm />
       {browseLink}
     </header>
   )

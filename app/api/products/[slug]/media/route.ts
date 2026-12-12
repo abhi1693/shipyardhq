@@ -99,8 +99,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
 
     return Response.json({ media: created })
   } catch (err: any) {
-    const message = err?.message || "Upload failed"
     console.error("Upload error:", err)
-    return new Response(message, { status: 500 })
+    return new Response("Upload failed", { status: 500 })
   }
 }

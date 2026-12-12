@@ -1,5 +1,8 @@
 "use server"
 
+import { revalidatePath } from "next/cache"
+import { redirect, RedirectType } from "next/navigation"
+import { MEMBER_OVERVIEW_PATH, MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
 import { auth } from "@clerk/nextjs/server"
 
 import { createProductAction } from "@/actions/products/actions"
@@ -209,4 +212,59 @@ export async function publishProductDraftAction(input: {
 
   await prisma.productDraft.delete({ where: { id: draft.id } }).catch(() => {})
   return result as any
+}
+
+export async function recentMemberDrafts() {
+  const { user } = await getCurrentDraftUser()
+  if (!user) return []
+  const drafts = await prisma.productDraft.findMany({
+    where: {
+      userId: user.id,
+      mode: "member",
+      updatedAt: { gt: prisma.productDraft.fields.createdAt },
+    },
+    orderBy: { updatedAt: "desc" },
+    take: 4,
+    select: { id: true, payload: true, updatedAt: true },
+  })
+  return drafts.map(({ id, payload, updatedAt }) => {
+    const { websiteUrl, name } = mergeDraftPayload(payload)
+    const domain =
+      typeof websiteUrl === "string" ? URL.parse(websiteUrl)?.hostname : ""
+    return {
+      id,
+      title:
+        typeof name === "string" && name.trim()
+          ? name
+          : domain || "Untitled product",
+      updated: updatedAt.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC",
+      }),
+    }
+  })
+}
+
+export async function deleteProductDraftAction(
+  draftId: string,
+  exitEditor = false,
+) {
+  const { error, user } = await getCurrentDraftUser()
+  if (!user) return { error }
+  const missing = { error: "This draft is no longer available." }
+  if (typeof draftId !== "string" || !draftId.trim()) return missing
+  try {
+    const { count } = await prisma.productDraft.deleteMany({
+      where: { id: draftId, userId: user.id, mode: "member" },
+    })
+    if (!count) return missing
+  } catch {
+    return { error: "Couldn’t delete the draft. Please try again." }
+  }
+  revalidatePath(MEMBER_OVERVIEW_PATH)
+  revalidatePath(MEMBER_PRODUCTS_ADD_PATH)
+  if (exitEditor) redirect(MEMBER_PRODUCTS_ADD_PATH, RedirectType.replace)
+  return { error: null }
 }

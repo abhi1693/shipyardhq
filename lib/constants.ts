@@ -106,11 +106,19 @@ export const FEATURED_PARTNER_POSITIONS = [
   after: 4 + index * FEATURED_PARTNER_INTERVAL,
 }))
 
-export function isFeaturedPartnerPlan(slug?: string) {
+// Keep the original catalog slugs for existing orders and public links.
+export function placementSlug(slug: string) {
+  if (slug === "weekly-sponsor-once") return WEEKLY_SPONSOR_PLAN_SLUG
+  return slug.replace(/-recurring$/, "")
+}
+
+export function isFeaturedPartnerPlan(value = "") {
+  const slug = placementSlug(value)
   return FEATURED_PARTNER_POSITIONS.some((position) => position.slug === slug)
 }
 
-export function isStandalonePlacementPlan(slug?: string) {
+export function isStandalonePlacementPlan(value = "") {
+  const slug = placementSlug(value)
   return (
     slug === WEEKLY_SPONSOR_PLAN_SLUG ||
     slug === CATEGORY_SPONSOR_PLAN_SLUG ||

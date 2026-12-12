@@ -20,9 +20,11 @@ import {
   type ChallengeMethod,
 } from "@/lib/auth/challenge-method"
 import { getErrorMessage } from "@/lib/auth/form-error"
+import { AuthSessionResume } from "@/components/molecules/AuthSessionResume"
+import { useExistingSession } from "@/hooks/useExistingSession"
 import { useSocialSignIn } from "@/hooks/useSocialSignIn"
 import { authNavigation } from "@/lib/auth/navigation"
-import { MEMBER_BASE_PATH } from "@/lib/routes"
+import { MEMBER_OVERVIEW_PATH } from "@/lib/routes"
 
 type Step =
   | "login"
@@ -174,7 +176,7 @@ export default function AuthLoginPanel({
   const working = useRef(false)
   const resetIssued = useRef(false)
   const [linkVersion, setLinkVersion] = useState(0)
-  const destination = redirectUrl ?? MEMBER_BASE_PATH
+  const destination = redirectUrl ?? MEMBER_OVERVIEW_PATH
   const requiresFactor =
     signIn.status === "needs_second_factor" ||
     signIn.status === "needs_client_trust"
@@ -210,7 +212,8 @@ export default function AuthLoginPanel({
       ),
     ),
   )
-  const social = useSocialSignIn(destination)
+  const existing = useExistingSession(destination)
+  const social = useSocialSignIn(destination, existing.recover)
   const busy = pending || !!social.provider || !loaded
   const identifierEntry =
     (step === "login" && passwordLogin) ||
@@ -252,7 +255,10 @@ export default function AuthLoginPanel({
     try {
       await action()
     } catch (cause) {
-      setError(getErrorMessage(cause, "Unable to continue. Please try again."))
+      if (!existing.recover(cause))
+        setError(
+          getErrorMessage(cause, "Unable to continue. Please try again."),
+        )
     } finally {
       working.current = false
       setPending(false)
@@ -484,6 +490,14 @@ export default function AuthLoginPanel({
           : `Enter the code sent by ${factor === "phone_code" ? "text message" : "email"}.`,
   }[step]
 
+  if (existing.state !== "idle")
+    return (
+      <AuthSessionResume
+        mode="login"
+        blocked={existing.state === "blocked"}
+        retry={existing.retry}
+      />
+    )
   return (
     <AuthViewShell
       mode="login"

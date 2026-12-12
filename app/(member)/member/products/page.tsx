@@ -1,8 +1,6 @@
 import { connection } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 
-import { Suspense } from "react"
-
 import { MemberProductsPageContent } from "@/components/templates/member/products/page-content"
 import { buildPageMetadata } from "@/lib/metadata"
 
@@ -20,9 +18,5 @@ export default async function MemberProductsPage({
   await auth.protect()
   const { planId } = await searchParams
 
-  return (
-    <Suspense fallback={null}>
-      <MemberProductsPageContent planId={planId} />
-    </Suspense>
-  )
+  return <MemberProductsPageContent planId={planId} />
 }

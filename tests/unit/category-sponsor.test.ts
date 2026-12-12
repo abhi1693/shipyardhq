@@ -3,7 +3,7 @@ import {
   getCategorySponsor,
   getTagSponsor,
 } from "@/lib/products/directory-sponsor"
-import { buildActivePlacementPlanFilter } from "@/lib/products/placement-grants"
+import { sponsorQuery } from "@/lib/server/placementReservations"
 
 const { plans, products } = vi.hoisted(() => ({
   plans: vi.fn(),
@@ -62,7 +62,11 @@ it("requires a published product with a matching category and an active grant, a
           { status: "published" },
           {
             AND: [
-              buildActivePlacementPlanFilter([included.id, sponsored.id], now),
+              sponsorQuery(
+                [included.id, sponsored.id],
+                "category:analytics",
+                now,
+              ).where,
               {
                 OR: [
                   { category: { slug: "analytics" } },
@@ -122,7 +126,7 @@ it("only grants the tag slot to enabled tag sponsors whose product carries the m
           { status: "published" },
           {
             AND: [
-              buildActivePlacementPlanFilter([standalone.id], now),
+              sponsorQuery([standalone.id], "tag:launch", now).where,
               { keywordIndex: { some: { keyword: "launch" } } },
             ],
           },

@@ -1,0 +1,35 @@
+import { expect, it } from "vitest"
+import { mergeDraftPayload } from "@/lib/productWizard/draft"
+import { listingErrors, panelForField } from "@/lib/productWizard/listing"
+const draft = mergeDraftPayload({
+  websiteUrl: "https://example.com",
+  name: "Calendar",
+  tagline: "Schedule classes",
+  description: "A shared calendar",
+  categoryId: "design",
+  logo: "https://example.com/logo.png",
+})
+it("allows a legacy single category draft without optional media or verification", () => {
+  expect(listingErrors(draft)).toEqual({})
+})
+it("routes missing pricing and invalid optional fields to their own panels", () => {
+  const fields = listingErrors({
+    ...draft,
+    pricingModel: "subscription",
+    galleryMedia: ["invalid"],
+    githubUrl: "invalid",
+    name: " ",
+    categoryIds: [],
+  })
+  expect(Object.keys(fields).map(panelForField)).toEqual(
+    expect.arrayContaining([
+      "configuration",
+      "commercial",
+      "category",
+      "assets",
+      "positioning",
+    ]),
+  )
+  expect(fields.startingPriceCents).toBeTruthy()
+  expect(fields.currencyCode).toBeTruthy()
+})

@@ -1,3 +1,4 @@
+import { sponsorQuery } from "@/lib/server/placementReservations"
 import { weeklySponsorSlots } from "@/lib/homepage/feed-constants"
 import { buildSignedImgproxyResponsiveImage } from "@/lib/images/imgproxy"
 import {
@@ -8,10 +9,7 @@ import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import { weekOf } from "@/lib/homepage/edition"
 import prisma from "@/lib/prisma"
 import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
-import {
-  buildActivePlacementPlanFilter,
-  getWeeklySponsorPlanIds,
-} from "@/lib/products/priority-plans"
+import { getWeeklySponsorPlanIds } from "@/lib/products/priority-plans"
 
 // Existing schedules can order entitled products within an edition.
 function scheduledOrder(week: string): string[] {
@@ -38,12 +36,12 @@ function scheduledOrder(week: string): string[] {
 export async function getWeeklySponsors(week: string) {
   const planIds = await getWeeklySponsorPlanIds()
   if (!planIds.length) return { lead: null, partners: [] }
+  const query = sponsorQuery(planIds, "weekly:", new Date())
   const products = await prisma.product.findMany({
-    where: buildPublicDiscoveryProductWhere(
-      buildActivePlacementPlanFilter(planIds, new Date()),
-    ),
+    where: buildPublicDiscoveryProductWhere(query.where),
     orderBy: [{ planAssignedAt: "asc" }, { id: "asc" }],
     select: {
+      ...query.select,
       id: true,
       slug: true,
       name: true,
@@ -57,12 +55,23 @@ export async function getWeeklySponsors(week: string) {
     scheduledOrder(week).map((slug, index) => [slug, index]),
   )
   const rank = (slug: string) => positions.get(slug) ?? positions.size
-  const [lead, ...partners] = products
-    .map((product) => ({
-      ...product,
-      sponsoredWebsiteUrl: productReferralUrl(product, "sponsored-card"),
-    }))
-    .toSorted((a, b) => rank(a.slug) - rank(b.slug))
+  const ordered = products.toSorted((a, b) => rank(a.slug) - rank(b.slug))
+  const card = (product: Omit<(typeof products)[number], "reservations">) => ({
+    ...product,
+    sponsoredWebsiteUrl: productReferralUrl(product, "sponsored-card"),
+  })
+  const cards: (ReturnType<typeof card> | null)[] = []
+  const remaining = []
+  for (const { reservations, ...product } of ordered) {
+    if (!reservations?.length) remaining.push(card(product))
+    const fixed = Math.min(
+      ...(reservations ?? []).map((r) => Number(r.slot.split(":")[1])),
+    )
+    if (fixed >= 1 && fixed <= weeklySponsorSlots)
+      cards[fixed - 1] = card(product)
+  }
+  for (let i = 0; i < cards.length; i++) cards[i] ??= remaining.shift() ?? null
+  const [lead, ...partners] = cards.concat(remaining)
   return { lead: lead ?? null, partners }
 }
 
@@ -75,12 +84,13 @@ export async function getCurrentWeeklyLead() {
 
 export async function getWeeklySponsorCards(week: string) {
   const booked = await getWeeklySponsors(week)
-  const sponsors = booked.lead
-    ? [booked.lead, ...booked.partners]
-    : booked.partners
+  const sponsors =
+    booked.lead || booked.partners.length
+      ? [booked.lead, ...booked.partners]
+      : booked.partners
   return Promise.all(
     sponsors.map(async (sponsor, index) => {
-      if (!sponsor.bannerImage || index >= weeklySponsorSlots) return sponsor
+      if (!sponsor?.bannerImage || index >= weeklySponsorSlots) return sponsor
       const artwork = await buildSignedImgproxyResponsiveImage({
         src: sponsor.bannerImage,
         widths: [192, 256, 320, 384, 480, 640, 768, 1024, 1280],

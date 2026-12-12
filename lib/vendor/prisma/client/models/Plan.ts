@@ -324,6 +324,7 @@ export type PlanWhereInput = {
   assignments?: Prisma.PlanFeatureAssignmentListRelationFilter
   purchases?: Prisma.UserPlanPurchaseListRelationFilter
   grants?: Prisma.ProductPlanGrantListRelationFilter
+  reservations?: Prisma.PlacementReservationListRelationFilter
 }
 
 export type PlanOrderByWithRelationInput = {
@@ -347,6 +348,7 @@ export type PlanOrderByWithRelationInput = {
   assignments?: Prisma.PlanFeatureAssignmentOrderByRelationAggregateInput
   purchases?: Prisma.UserPlanPurchaseOrderByRelationAggregateInput
   grants?: Prisma.ProductPlanGrantOrderByRelationAggregateInput
+  reservations?: Prisma.PlacementReservationOrderByRelationAggregateInput
 }
 
 export type PlanWhereUniqueInput = Prisma.AtLeast<{
@@ -373,6 +375,7 @@ export type PlanWhereUniqueInput = Prisma.AtLeast<{
   assignments?: Prisma.PlanFeatureAssignmentListRelationFilter
   purchases?: Prisma.UserPlanPurchaseListRelationFilter
   grants?: Prisma.ProductPlanGrantListRelationFilter
+  reservations?: Prisma.PlacementReservationListRelationFilter
 }, "id" | "externalId" | "slug">
 
 export type PlanOrderByWithAggregationInput = {
@@ -442,6 +445,7 @@ export type PlanCreateInput = {
   assignments?: Prisma.PlanFeatureAssignmentCreateNestedManyWithoutPlanInput
   purchases?: Prisma.UserPlanPurchaseCreateNestedManyWithoutPlanInput
   grants?: Prisma.ProductPlanGrantCreateNestedManyWithoutPlanInput
+  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutPlanInput
 }
 
 export type PlanUncheckedCreateInput = {
@@ -465,6 +469,7 @@ export type PlanUncheckedCreateInput = {
   assignments?: Prisma.PlanFeatureAssignmentUncheckedCreateNestedManyWithoutPlanInput
   purchases?: Prisma.UserPlanPurchaseUncheckedCreateNestedManyWithoutPlanInput
   grants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutPlanInput
+  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type PlanUpdateInput = {
@@ -488,6 +493,7 @@ export type PlanUpdateInput = {
   assignments?: Prisma.PlanFeatureAssignmentUpdateManyWithoutPlanNestedInput
   purchases?: Prisma.UserPlanPurchaseUpdateManyWithoutPlanNestedInput
   grants?: Prisma.ProductPlanGrantUpdateManyWithoutPlanNestedInput
+  reservations?: Prisma.PlacementReservationUpdateManyWithoutPlanNestedInput
 }
 
 export type PlanUncheckedUpdateInput = {
@@ -511,6 +517,7 @@ export type PlanUncheckedUpdateInput = {
   assignments?: Prisma.PlanFeatureAssignmentUncheckedUpdateManyWithoutPlanNestedInput
   purchases?: Prisma.UserPlanPurchaseUncheckedUpdateManyWithoutPlanNestedInput
   grants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutPlanNestedInput
+  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type PlanCreateManyInput = {
@@ -713,6 +720,20 @@ export type PlanUpdateOneRequiredWithoutPurchasesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.PlanUpdateToOneWithWhereWithoutPurchasesInput, Prisma.PlanUpdateWithoutPurchasesInput>, Prisma.PlanUncheckedUpdateWithoutPurchasesInput>
 }
 
+export type PlanCreateNestedOneWithoutReservationsInput = {
+  create?: Prisma.XOR<Prisma.PlanCreateWithoutReservationsInput, Prisma.PlanUncheckedCreateWithoutReservationsInput>
+  connectOrCreate?: Prisma.PlanCreateOrConnectWithoutReservationsInput
+  connect?: Prisma.PlanWhereUniqueInput
+}
+
+export type PlanUpdateOneRequiredWithoutReservationsNestedInput = {
+  create?: Prisma.XOR<Prisma.PlanCreateWithoutReservationsInput, Prisma.PlanUncheckedCreateWithoutReservationsInput>
+  connectOrCreate?: Prisma.PlanCreateOrConnectWithoutReservationsInput
+  upsert?: Prisma.PlanUpsertWithoutReservationsInput
+  connect?: Prisma.PlanWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PlanUpdateToOneWithWhereWithoutReservationsInput, Prisma.PlanUpdateWithoutReservationsInput>, Prisma.PlanUncheckedUpdateWithoutReservationsInput>
+}
+
 export type PlanCreateNestedOneWithoutGrantsInput = {
   create?: Prisma.XOR<Prisma.PlanCreateWithoutGrantsInput, Prisma.PlanUncheckedCreateWithoutGrantsInput>
   connectOrCreate?: Prisma.PlanCreateOrConnectWithoutGrantsInput
@@ -747,6 +768,7 @@ export type PlanCreateWithoutProductsInput = {
   assignments?: Prisma.PlanFeatureAssignmentCreateNestedManyWithoutPlanInput
   purchases?: Prisma.UserPlanPurchaseCreateNestedManyWithoutPlanInput
   grants?: Prisma.ProductPlanGrantCreateNestedManyWithoutPlanInput
+  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutPlanInput
 }
 
 export type PlanUncheckedCreateWithoutProductsInput = {
@@ -769,6 +791,7 @@ export type PlanUncheckedCreateWithoutProductsInput = {
   assignments?: Prisma.PlanFeatureAssignmentUncheckedCreateNestedManyWithoutPlanInput
   purchases?: Prisma.UserPlanPurchaseUncheckedCreateNestedManyWithoutPlanInput
   grants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutPlanInput
+  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type PlanCreateOrConnectWithoutProductsInput = {
@@ -807,6 +830,7 @@ export type PlanUpdateWithoutProductsInput = {
   assignments?: Prisma.PlanFeatureAssignmentUpdateManyWithoutPlanNestedInput
   purchases?: Prisma.UserPlanPurchaseUpdateManyWithoutPlanNestedInput
   grants?: Prisma.ProductPlanGrantUpdateManyWithoutPlanNestedInput
+  reservations?: Prisma.PlacementReservationUpdateManyWithoutPlanNestedInput
 }
 
 export type PlanUncheckedUpdateWithoutProductsInput = {
@@ -829,6 +853,7 @@ export type PlanUncheckedUpdateWithoutProductsInput = {
   assignments?: Prisma.PlanFeatureAssignmentUncheckedUpdateManyWithoutPlanNestedInput
   purchases?: Prisma.UserPlanPurchaseUncheckedUpdateManyWithoutPlanNestedInput
   grants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutPlanNestedInput
+  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type PlanCreateWithoutAssignmentsInput = {
@@ -851,6 +876,7 @@ export type PlanCreateWithoutAssignmentsInput = {
   products?: Prisma.ProductCreateNestedManyWithoutPlanInput
   purchases?: Prisma.UserPlanPurchaseCreateNestedManyWithoutPlanInput
   grants?: Prisma.ProductPlanGrantCreateNestedManyWithoutPlanInput
+  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutPlanInput
 }
 
 export type PlanUncheckedCreateWithoutAssignmentsInput = {
@@ -873,6 +899,7 @@ export type PlanUncheckedCreateWithoutAssignmentsInput = {
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutPlanInput
   purchases?: Prisma.UserPlanPurchaseUncheckedCreateNestedManyWithoutPlanInput
   grants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutPlanInput
+  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type PlanCreateOrConnectWithoutAssignmentsInput = {
@@ -911,6 +938,7 @@ export type PlanUpdateWithoutAssignmentsInput = {
   products?: Prisma.ProductUpdateManyWithoutPlanNestedInput
   purchases?: Prisma.UserPlanPurchaseUpdateManyWithoutPlanNestedInput
   grants?: Prisma.ProductPlanGrantUpdateManyWithoutPlanNestedInput
+  reservations?: Prisma.PlacementReservationUpdateManyWithoutPlanNestedInput
 }
 
 export type PlanUncheckedUpdateWithoutAssignmentsInput = {
@@ -933,6 +961,7 @@ export type PlanUncheckedUpdateWithoutAssignmentsInput = {
   products?: Prisma.ProductUncheckedUpdateManyWithoutPlanNestedInput
   purchases?: Prisma.UserPlanPurchaseUncheckedUpdateManyWithoutPlanNestedInput
   grants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutPlanNestedInput
+  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type PlanCreateWithoutPurchasesInput = {
@@ -955,6 +984,7 @@ export type PlanCreateWithoutPurchasesInput = {
   products?: Prisma.ProductCreateNestedManyWithoutPlanInput
   assignments?: Prisma.PlanFeatureAssignmentCreateNestedManyWithoutPlanInput
   grants?: Prisma.ProductPlanGrantCreateNestedManyWithoutPlanInput
+  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutPlanInput
 }
 
 export type PlanUncheckedCreateWithoutPurchasesInput = {
@@ -977,6 +1007,7 @@ export type PlanUncheckedCreateWithoutPurchasesInput = {
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutPlanInput
   assignments?: Prisma.PlanFeatureAssignmentUncheckedCreateNestedManyWithoutPlanInput
   grants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutPlanInput
+  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type PlanCreateOrConnectWithoutPurchasesInput = {
@@ -1015,6 +1046,7 @@ export type PlanUpdateWithoutPurchasesInput = {
   products?: Prisma.ProductUpdateManyWithoutPlanNestedInput
   assignments?: Prisma.PlanFeatureAssignmentUpdateManyWithoutPlanNestedInput
   grants?: Prisma.ProductPlanGrantUpdateManyWithoutPlanNestedInput
+  reservations?: Prisma.PlacementReservationUpdateManyWithoutPlanNestedInput
 }
 
 export type PlanUncheckedUpdateWithoutPurchasesInput = {
@@ -1036,6 +1068,115 @@ export type PlanUncheckedUpdateWithoutPurchasesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   products?: Prisma.ProductUncheckedUpdateManyWithoutPlanNestedInput
   assignments?: Prisma.PlanFeatureAssignmentUncheckedUpdateManyWithoutPlanNestedInput
+  grants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutPlanNestedInput
+  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutPlanNestedInput
+}
+
+export type PlanCreateWithoutReservationsInput = {
+  id?: string
+  externalId?: string | null
+  name: string
+  slug: string
+  description?: string | null
+  type: $Enums.PlanType
+  price: number
+  discount?: number | null
+  boostForDays?: number
+  isDefault?: boolean
+  paymentFrequencyCount?: number | null
+  paymentFrequencyInterval?: $Enums.TimeInterval | null
+  subscriptionPeriodCount?: number | null
+  subscriptionPeriodInterval?: $Enums.TimeInterval | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  products?: Prisma.ProductCreateNestedManyWithoutPlanInput
+  assignments?: Prisma.PlanFeatureAssignmentCreateNestedManyWithoutPlanInput
+  purchases?: Prisma.UserPlanPurchaseCreateNestedManyWithoutPlanInput
+  grants?: Prisma.ProductPlanGrantCreateNestedManyWithoutPlanInput
+}
+
+export type PlanUncheckedCreateWithoutReservationsInput = {
+  id?: string
+  externalId?: string | null
+  name: string
+  slug: string
+  description?: string | null
+  type: $Enums.PlanType
+  price: number
+  discount?: number | null
+  boostForDays?: number
+  isDefault?: boolean
+  paymentFrequencyCount?: number | null
+  paymentFrequencyInterval?: $Enums.TimeInterval | null
+  subscriptionPeriodCount?: number | null
+  subscriptionPeriodInterval?: $Enums.TimeInterval | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutPlanInput
+  assignments?: Prisma.PlanFeatureAssignmentUncheckedCreateNestedManyWithoutPlanInput
+  purchases?: Prisma.UserPlanPurchaseUncheckedCreateNestedManyWithoutPlanInput
+  grants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutPlanInput
+}
+
+export type PlanCreateOrConnectWithoutReservationsInput = {
+  where: Prisma.PlanWhereUniqueInput
+  create: Prisma.XOR<Prisma.PlanCreateWithoutReservationsInput, Prisma.PlanUncheckedCreateWithoutReservationsInput>
+}
+
+export type PlanUpsertWithoutReservationsInput = {
+  update: Prisma.XOR<Prisma.PlanUpdateWithoutReservationsInput, Prisma.PlanUncheckedUpdateWithoutReservationsInput>
+  create: Prisma.XOR<Prisma.PlanCreateWithoutReservationsInput, Prisma.PlanUncheckedCreateWithoutReservationsInput>
+  where?: Prisma.PlanWhereInput
+}
+
+export type PlanUpdateToOneWithWhereWithoutReservationsInput = {
+  where?: Prisma.PlanWhereInput
+  data: Prisma.XOR<Prisma.PlanUpdateWithoutReservationsInput, Prisma.PlanUncheckedUpdateWithoutReservationsInput>
+}
+
+export type PlanUpdateWithoutReservationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumPlanTypeFieldUpdateOperationsInput | $Enums.PlanType
+  price?: Prisma.IntFieldUpdateOperationsInput | number
+  discount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  boostForDays?: Prisma.IntFieldUpdateOperationsInput | number
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  paymentFrequencyCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  paymentFrequencyInterval?: Prisma.NullableEnumTimeIntervalFieldUpdateOperationsInput | $Enums.TimeInterval | null
+  subscriptionPeriodCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  subscriptionPeriodInterval?: Prisma.NullableEnumTimeIntervalFieldUpdateOperationsInput | $Enums.TimeInterval | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  products?: Prisma.ProductUpdateManyWithoutPlanNestedInput
+  assignments?: Prisma.PlanFeatureAssignmentUpdateManyWithoutPlanNestedInput
+  purchases?: Prisma.UserPlanPurchaseUpdateManyWithoutPlanNestedInput
+  grants?: Prisma.ProductPlanGrantUpdateManyWithoutPlanNestedInput
+}
+
+export type PlanUncheckedUpdateWithoutReservationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumPlanTypeFieldUpdateOperationsInput | $Enums.PlanType
+  price?: Prisma.IntFieldUpdateOperationsInput | number
+  discount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  boostForDays?: Prisma.IntFieldUpdateOperationsInput | number
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  paymentFrequencyCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  paymentFrequencyInterval?: Prisma.NullableEnumTimeIntervalFieldUpdateOperationsInput | $Enums.TimeInterval | null
+  subscriptionPeriodCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  subscriptionPeriodInterval?: Prisma.NullableEnumTimeIntervalFieldUpdateOperationsInput | $Enums.TimeInterval | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  products?: Prisma.ProductUncheckedUpdateManyWithoutPlanNestedInput
+  assignments?: Prisma.PlanFeatureAssignmentUncheckedUpdateManyWithoutPlanNestedInput
+  purchases?: Prisma.UserPlanPurchaseUncheckedUpdateManyWithoutPlanNestedInput
   grants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutPlanNestedInput
 }
 
@@ -1059,6 +1200,7 @@ export type PlanCreateWithoutGrantsInput = {
   products?: Prisma.ProductCreateNestedManyWithoutPlanInput
   assignments?: Prisma.PlanFeatureAssignmentCreateNestedManyWithoutPlanInput
   purchases?: Prisma.UserPlanPurchaseCreateNestedManyWithoutPlanInput
+  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutPlanInput
 }
 
 export type PlanUncheckedCreateWithoutGrantsInput = {
@@ -1081,6 +1223,7 @@ export type PlanUncheckedCreateWithoutGrantsInput = {
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutPlanInput
   assignments?: Prisma.PlanFeatureAssignmentUncheckedCreateNestedManyWithoutPlanInput
   purchases?: Prisma.UserPlanPurchaseUncheckedCreateNestedManyWithoutPlanInput
+  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type PlanCreateOrConnectWithoutGrantsInput = {
@@ -1119,6 +1262,7 @@ export type PlanUpdateWithoutGrantsInput = {
   products?: Prisma.ProductUpdateManyWithoutPlanNestedInput
   assignments?: Prisma.PlanFeatureAssignmentUpdateManyWithoutPlanNestedInput
   purchases?: Prisma.UserPlanPurchaseUpdateManyWithoutPlanNestedInput
+  reservations?: Prisma.PlacementReservationUpdateManyWithoutPlanNestedInput
 }
 
 export type PlanUncheckedUpdateWithoutGrantsInput = {
@@ -1141,6 +1285,7 @@ export type PlanUncheckedUpdateWithoutGrantsInput = {
   products?: Prisma.ProductUncheckedUpdateManyWithoutPlanNestedInput
   assignments?: Prisma.PlanFeatureAssignmentUncheckedUpdateManyWithoutPlanNestedInput
   purchases?: Prisma.UserPlanPurchaseUncheckedUpdateManyWithoutPlanNestedInput
+  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 
@@ -1153,6 +1298,7 @@ export type PlanCountOutputType = {
   assignments: number
   purchases: number
   grants: number
+  reservations: number
 }
 
 export type PlanCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1160,6 +1306,7 @@ export type PlanCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   assignments?: boolean | PlanCountOutputTypeCountAssignmentsArgs
   purchases?: boolean | PlanCountOutputTypeCountPurchasesArgs
   grants?: boolean | PlanCountOutputTypeCountGrantsArgs
+  reservations?: boolean | PlanCountOutputTypeCountReservationsArgs
 }
 
 /**
@@ -1200,6 +1347,13 @@ export type PlanCountOutputTypeCountGrantsArgs<ExtArgs extends runtime.Types.Ext
   where?: Prisma.ProductPlanGrantWhereInput
 }
 
+/**
+ * PlanCountOutputType without action
+ */
+export type PlanCountOutputTypeCountReservationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PlacementReservationWhereInput
+}
+
 
 export type PlanSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1222,6 +1376,7 @@ export type PlanSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   assignments?: boolean | Prisma.Plan$assignmentsArgs<ExtArgs>
   purchases?: boolean | Prisma.Plan$purchasesArgs<ExtArgs>
   grants?: boolean | Prisma.Plan$grantsArgs<ExtArgs>
+  reservations?: boolean | Prisma.Plan$reservationsArgs<ExtArgs>
   _count?: boolean | Prisma.PlanCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["plan"]>
 
@@ -1288,6 +1443,7 @@ export type PlanInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   assignments?: boolean | Prisma.Plan$assignmentsArgs<ExtArgs>
   purchases?: boolean | Prisma.Plan$purchasesArgs<ExtArgs>
   grants?: boolean | Prisma.Plan$grantsArgs<ExtArgs>
+  reservations?: boolean | Prisma.Plan$reservationsArgs<ExtArgs>
   _count?: boolean | Prisma.PlanCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type PlanIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1300,6 +1456,7 @@ export type $PlanPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     assignments: Prisma.$PlanFeatureAssignmentPayload<ExtArgs>[]
     purchases: Prisma.$UserPlanPurchasePayload<ExtArgs>[]
     grants: Prisma.$ProductPlanGrantPayload<ExtArgs>[]
+    reservations: Prisma.$PlacementReservationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1716,6 +1873,7 @@ export interface Prisma__PlanClient<T, Null = never, ExtArgs extends runtime.Typ
   assignments<T extends Prisma.Plan$assignmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Plan$assignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlanFeatureAssignmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   purchases<T extends Prisma.Plan$purchasesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Plan$purchasesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserPlanPurchasePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   grants<T extends Prisma.Plan$grantsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Plan$grantsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductPlanGrantPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reservations<T extends Prisma.Plan$reservationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Plan$reservationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlacementReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2247,6 +2405,30 @@ export type Plan$grantsArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
   take?: number
   skip?: number
   distinct?: Prisma.ProductPlanGrantScalarFieldEnum | Prisma.ProductPlanGrantScalarFieldEnum[]
+}
+
+/**
+ * Plan.reservations
+ */
+export type Plan$reservationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PlacementReservation
+   */
+  select?: Prisma.PlacementReservationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PlacementReservation
+   */
+  omit?: Prisma.PlacementReservationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PlacementReservationInclude<ExtArgs> | null
+  where?: Prisma.PlacementReservationWhereInput
+  orderBy?: Prisma.PlacementReservationOrderByWithRelationInput | Prisma.PlacementReservationOrderByWithRelationInput[]
+  cursor?: Prisma.PlacementReservationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PlacementReservationScalarFieldEnum | Prisma.PlacementReservationScalarFieldEnum[]
 }
 
 /**

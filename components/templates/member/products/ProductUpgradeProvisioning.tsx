@@ -1,810 +1,954 @@
 "use client"
 
-import { type KeyboardEvent, useState, useTransition } from "react"
+import { useState, useTransition } from "react"
 import Link from "next/link"
-import { useSearchParams } from "next/navigation"
 import {
-  CalendarClock,
-  CheckCircle2,
-  CreditCard,
-  ExternalLink,
+  ArrowUpRight,
+  ChartNoAxesCombined,
+  Check,
+  CalendarDays,
+  Layers,
+  Tags,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react"
 import { toast } from "sonner"
-
 import type { PublicPlan } from "@/actions/public/plans/actions"
 import { createBillingPortalAction } from "@/actions/member/billing/portal"
+import { ProductLogoImage } from "@/components/atoms/product-logo-image"
+import { Checkbox } from "@/components/atoms/checkbox"
+import { Radio } from "@/components/atoms/radio"
+import { LaunchPackageSummary } from "@/components/molecules/LaunchPackageSummary"
+import { SponsorPositionPicker } from "@/components/molecules/SponsorPositionPicker"
+import {
+  positionScope,
+  positionGroups,
+  type PlacementTargets,
+} from "@/lib/pricing/positions"
+import type { occupiedPositions } from "@/lib/server/placementReservations"
 import { PlanCheckoutForm } from "@/components/molecules/PlanCheckoutForm"
-import { Button } from "@/components/atoms/button"
 import ProductBadgeCelebrationDialog from "@/components/molecules/ProductBadgeCelebrationDialog"
 import {
-  getPricingUpgradeHighlights,
+  comparisonBase,
+  launchOptions,
+  planRate,
+  planTerm,
+  sponsorOptions,
+  upgradeBenefits,
+} from "@/lib/pricing/upgrade"
+import {
+  getPricingPlanBenefits,
+  formatPricingOfferPrice,
+  getDiscountedPriceCents,
   resolveInitialPricingPlanType,
-  resolveRecommendedPlanId,
-  selectPricingOfferPlans,
 } from "@/lib/pricing/offer"
-import { cn } from "@/lib/utils"
-import { isStandalonePlacementPlan } from "@/lib/constants"
+import { isStandalonePlacementPlan, placementSlug } from "@/lib/constants"
+import { ANALYTICS_PATH, BROWSE_PATH, HOME_PATH } from "@/lib/routes"
 
-type PlanType = PublicPlan["type"]
-type ProductUpgradeProductStatus = "draft" | "published" | "archived"
-
-export type ProductUpgradePerformanceSnapshot = {
-  siteVisitors: number
-  sitePageViews: number
-  productVisitors: number
-  productPageViews: number
-  productUpvotes: number
+type Product = {
+  id: string
+  name: string
+  logo: string
+  tagline: string
+  category: string
+  keywords: string[]
+  status: string
 }
+type Props = {
+  remaining?: string[]
+  activeExtras?: string[]
+  categories?: PlacementTargets["categories"]
+  inventory?: Awaited<ReturnType<typeof occupiedPositions>>
 
-export type ProductUpgradePlanStatus = {
-  hasActiveSubscription: boolean
+  product: Product
+  plans: PublicPlan[]
+  requestedId?: string
+  currentPlan: PublicPlan | null
+  checkoutAttemptId: string
+  redirectPath: string
+  errorRedirectPath: string
+  productPublicPath: string
+  subscriptionLocked: boolean
   assignedAt: string | null
   boostEndsAt: string | null
+  traffic: { visits: number; period: string } | null
 }
 
-const PLAN_TYPE_OPTIONS: { value: PlanType; label: string }[] = [
-  { value: "one_time_price" as PlanType, label: "One-time launch boost" },
-  {
-    value: "recurring_price" as PlanType,
-    label: "Keep my placement running",
-  },
-]
-
-const EMPTY_PERFORMANCE_SNAPSHOT: ProductUpgradePerformanceSnapshot = {
-  siteVisitors: 0,
-  sitePageViews: 0,
-  productVisitors: 0,
-  productPageViews: 0,
-  productUpvotes: 0,
-}
-
-function formatPrice(cents: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: cents % 100 === 0 ? 0 : 2,
-  }).format(cents / 100)
-}
-
-function formatCompactCount(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    notation: "compact",
-    maximumFractionDigits: value >= 10000 ? 1 : 0,
-  }).format(Math.max(0, Math.round(value)))
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max)
-}
-
-function planRank(plan: PublicPlan) {
-  if ((plan.price || 0) === 0) return 0
-  if (/pro|enterprise|max/i.test(plan.name)) return 2
-  return 1
-}
-
-function isPaidPlan(plan?: PublicPlan | null) {
-  return Boolean(plan && !plan.isDefault && (plan.price || 0) > 0)
-}
-
-function planExposureShare(rank: number) {
-  if (rank === 2) return 0.28
-  if (rank === 1) return 0.11
-  return 0.02
-}
-
-function productDemandSignal(snapshot: ProductUpgradePerformanceSnapshot) {
-  const productVisitors =
-    snapshot.productVisitors || Math.round(snapshot.productPageViews * 0.65)
-
-  return productVisitors + snapshot.productUpvotes * 12
-}
-
-function siteAudienceSignal(snapshot: ProductUpgradePerformanceSnapshot) {
-  return snapshot.siteVisitors || Math.round(snapshot.sitePageViews * 0.65)
-}
-
-function planMetrics(
-  plan: PublicPlan,
-  snapshot: ProductUpgradePerformanceSnapshot,
-  comparisonPlans: PublicPlan[],
-) {
-  const rank = planRank(plan)
-  const siteAudience = siteAudienceSignal(snapshot)
-  const productDemand = productDemandSignal(snapshot)
-  const planLoad = Math.max(1, plan.productCount || 0)
-  const exposedAudience = Math.round(
-    (siteAudience * planExposureShare(rank)) / Math.sqrt(planLoad),
+function Benefits({ items }: { items: string[] }) {
+  return (
+    <span className="grid gap-2">
+      {items.map((item) => (
+        <span
+          key={item}
+          className="flex gap-2 text-[13px] leading-5 text-[#405c53]"
+        >
+          <Check
+            size={15}
+            className="mt-0.5 shrink-0 text-[#297259]"
+            aria-hidden
+          />
+          {item}
+        </span>
+      ))}
+    </span>
   )
-  const demandMultiplier = rank === 2 ? 2.2 : rank === 1 ? 1.45 : 1
-  const estimatedReach = Math.max(
-    Math.round(productDemand * demandMultiplier),
-    exposedAudience,
+}
+
+function PlanChoice({
+  plan,
+  baseline,
+  current,
+  selected,
+  choose,
+}: {
+  plan: PublicPlan
+  baseline?: PublicPlan
+  current: boolean
+  selected: boolean
+  choose: () => void
+}) {
+  const extras = upgradeBenefits(plan, baseline)
+  const purpose = plan.features.some(
+    (f) => f.enabled && f.key === "partnerSpotlight",
   )
-  const hasMeasuredData = siteAudience > 0 || productDemand > 0
-  const score = hasMeasuredData
-    ? Math.round(
-        clamp(
-          siteAudience > 0
-            ? (estimatedReach / siteAudience) * 100 + rank * 12
-            : 18 + rank * 22,
-          rank === 0 ? 4 : 18,
-          rank === 2 ? 96 : rank === 1 ? 72 : 32,
-        ),
-      )
-    : rank > 0
-      ? 15
-      : 0
-  const offerFeatures = getPricingUpgradeHighlights(plan, comparisonPlans)
-    .map((item) => item.label)
-    .slice(0, 4)
-
-  if (rank === 0) {
-    return {
-      score,
-      reach: formatCompactCount(estimatedReach),
-      label: "Standard Review",
-      features: offerFeatures,
-    }
-  }
-  if (rank === 2) {
-    return {
-      score,
-      reach: formatCompactCount(estimatedReach),
-      label: "Pro Acceleration",
-      features: offerFeatures,
-    }
-  }
-  return {
-    score,
-    reach: formatCompactCount(estimatedReach),
-    label: isStandalonePlacementPlan(plan.slug)
-      ? plan.name
-      : "Featured Injection",
-    features: offerFeatures,
-  }
+    ? "Reach buyers across Shipyard"
+    : plan.features.some((f) => f.enabled && f.key === "sponsoredProducts")
+      ? "Stand out in the launch feed"
+      : plan.price
+        ? "Promote your product"
+        : "Get listed in the directory"
+  return (
+    <label className="upgrade-choice">
+      <span className="flex items-center justify-between gap-2 text-base font-semibold">
+        {plan.name}
+        <Radio
+          name="launch-plan"
+          value={plan.id}
+          checked={selected}
+          onClick={selected ? choose : undefined}
+          onChange={choose}
+          aria-label={plan.name}
+        />
+      </span>
+      <span className="text-[13px] text-[#526964]">{purpose}</span>
+      <span className="flex flex-wrap items-baseline gap-x-1.5">
+        <strong className="text-2xl tracking-tight">
+          {plan.price ? planRate(plan) : "$0"}
+        </strong>
+        <span className="text-xs text-[#526964]">
+          {plan.price ? planTerm(plan) : "forever"}
+        </span>
+      </span>
+      <span className="block border-t border-[#dbe5df] pt-3 text-[13px] font-semibold">
+        {current
+          ? "Current plan"
+          : baseline
+            ? `Everything in ${baseline.name}, plus`
+            : plan.price
+              ? "Included placements"
+              : "Start with a listing"}
+      </span>
+      <Benefits items={extras} />
+      <span className="upgrade-select">
+        {selected ? (
+          <>
+            <Check size={15} />
+            Selected
+          </>
+        ) : (
+          `Select ${plan.name}`
+        )}
+      </span>
+    </label>
+  )
 }
 
-function getPlanSubtitle(plan: PublicPlan) {
-  if ((plan.price || 0) === 0) return "Free forever"
-  if (plan.type === "recurring_price") {
-    return (plan as any).priceSuffix
-      ? String((plan as any).priceSuffix)
-      : "Subscription"
-  }
-  return "One-time payment"
+type Slot = ReturnType<typeof sponsorOptions>[number]
+function Placement({
+  slot,
+  status,
+  selected,
+  choose,
+  product,
+}: {
+  status?: string
+  slot: Slot
+  selected?: PublicPlan
+  choose?: (id: string) => void
+  product: Product
+}) {
+  const { kind, title, plan, details } = slot
+  const Icon =
+    kind === "weekly" ? CalendarDays : kind === "category" ? Layers : Tags
+  const name = kind === "partner" ? `Featured partner · ${title}` : title
+  const copy = (
+    <>
+      {kind !== "partner" && (
+        <span className="upgrade-icon">
+          <Icon size={17} aria-hidden />
+        </span>
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
+        {kind !== "partner" && (
+          <span className="block text-[13px] text-[#526964]">
+            {kind === "category" && product.category
+              ? `Reach people browsing ${product.category} with a sidebar card.`
+              : kind === "tag" && product.keywords.length
+                ? `Show up alongside products tagged “${product.keywords[0]}” or another matching keyword.`
+                : details}
+          </span>
+        )}
+      </span>
+      {status ? (
+        <span className="text-xs font-semibold text-[#245c4c]">{status}</span>
+      ) : (
+        plan && (
+          <span className="upgrade-price">
+            <strong>{planRate(plan)}</strong>
+            <span className="text-xs text-[#526964]">{planTerm(plan)}</span>
+          </span>
+        )
+      )}
+    </>
+  )
+  if (!plan || plan.price <= 0 || !choose)
+    return <div className="upgrade-slot">{copy}</div>
+  return (
+    <label className="upgrade-slot cursor-pointer">
+      {copy}
+      <Checkbox
+        aria-label={name}
+        checked={selected?.id === plan.id}
+        onCheckedChange={() => choose(plan.id)}
+      />
+    </label>
+  )
 }
 
-function formatDateLabel(value?: string | null) {
-  if (!value) return null
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return null
+type Line = { plan: PublicPlan; positions: string[]; quantity: number }
+function toggle(values: string[], id: string) {
+  return values.includes(id) ? values.filter((v) => v !== id) : [...values, id]
+}
+function BasketCheckout({
+  lines,
+  context,
+  held,
+}: {
+  lines: Line[]
+  context: React.ComponentProps<typeof PlanCheckoutForm>["context"]
+  held: boolean
+}) {
+  const recurring = lines.some((l) => l.plan.type === "recurring_price")
+  return (
+    <PlanCheckoutForm context={context}>
+      {lines.map((l) => (
+        <input type="hidden" key={l.plan.id} name="planId" value={l.plan.id} />
+      ))}
+      {lines
+        .flatMap((l) => l.positions)
+        .map((id) => (
+          <input type="hidden" key={id} name="position" value={id} />
+        ))}
+      <button type="submit" className="member-primary w-full">
+        {held
+          ? "Resume checkout"
+          : recurring
+            ? "Continue to subscription"
+            : "Continue to checkout"}
+      </button>
+    </PlanCheckoutForm>
+  )
+}
 
+function date(value: string) {
   return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(date)
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(value))
 }
 
 export function ProductUpgradeProvisioning({
-  checkoutAttemptId,
   plans,
-  productId,
+  remaining = [],
+  activeExtras = [],
+  categories = [],
+  inventory = { taken: [], own: [] },
+  product,
+  requestedId,
+  currentPlan,
+  traffic,
+  checkoutAttemptId,
   redirectPath,
   errorRedirectPath,
-  currentPlanId,
-  currentPlan,
-  productStatus,
-  preferFreePlan = false,
-  lockedPlanType,
-  subscriptionLocked = false,
-  currentPlanStatus = {
-    hasActiveSubscription: false,
-    assignedAt: null,
-    boostEndsAt: null,
-  },
   productPublicPath,
-  performanceSnapshot = EMPTY_PERFORMANCE_SNAPSHOT,
-}: {
-  plans: PublicPlan[]
-  checkoutAttemptId: string
-  productId: string
-  redirectPath: string
-  errorRedirectPath?: string
-  currentPlanId?: string | null
-  currentPlan?: PublicPlan | null
-  productStatus?: ProductUpgradeProductStatus | null
-  preferFreePlan?: boolean
-  lockedPlanType?: PlanType | null
-  subscriptionLocked?: boolean
-  currentPlanStatus?: ProductUpgradePlanStatus
-  productPublicPath?: string
-  performanceSnapshot?: ProductUpgradePerformanceSnapshot
-}) {
-  const searchParams = useSearchParams()
-  const [isPortalPending, startPortal] = useTransition()
-  const requestedPlanId = searchParams.get("planId")
-  const requestedPlan = requestedPlanId
-    ? plans.find((plan) => plan.id === requestedPlanId)
-    : null
-  const availableTypes = PLAN_TYPE_OPTIONS.filter((option) =>
-    plans.some((plan) => plan.type === option.value && (plan.price || 0) > 0),
+  subscriptionLocked,
+  assignedAt,
+  boostEndsAt,
+}: Props) {
+  const [pending, startPortal] = useTransition()
+  const [badge, setBadge] = useState(false)
+  const locked =
+    !!currentPlan && currentPlan.price > 0 && !currentPlan.isDefault
+  const published = product.status === "published"
+  const allSlots = (["one_time_price", "recurring_price"] as const).flatMap(
+    (mode) => sponsorOptions(plans.filter((p) => p.type === mode)),
   )
-  const [selectedType, setSelectedType] = useState<PlanType>(() => {
-    if (lockedPlanType) return lockedPlanType
-    if (requestedPlan && (requestedPlan.price || 0) > 0) {
-      return requestedPlan.type
-    }
-    return resolveInitialPricingPlanType(plans)
-  })
-  const [badgeDialogOpen, setBadgeDialogOpen] = useState(false)
-  const hasPaidPlanForSelectedType = plans.some(
-    (plan) => (plan.price || 0) > 0 && plan.type === selectedType,
+  const launch = plans.filter(
+    (plan) =>
+      !isStandalonePlacementPlan(plan.slug) &&
+      !!plan.externalId &&
+      plan.price > 0,
   )
-  const effectiveSelectedType =
-    !lockedPlanType && !hasPaidPlanForSelectedType && availableTypes[0]?.value
-      ? availableTypes[0].value
-      : selectedType
-
-  const canonicalOfferPlans = selectPricingOfferPlans(
-    plans,
-    effectiveSelectedType,
+  const heldRows = inventory.own.filter((r) => !r.grantId)
+  const hold = heldRows[0]
+  const requestedExtra = allSlots.find(
+    (s) => s.plan && s.plan.id === requestedId,
   )
-  const pinnedPlanIds = new Set(
-    [currentPlanId, requestedPlanId].filter((planId): planId is string =>
-      Boolean(planId),
+  const resumed = allSlots.flatMap(({ plan }) =>
+    plan &&
+    plan.type === "one_time_price" &&
+    positionGroups(
+      plan.slug,
+      plan.features.filter((f) => f.enabled).map((f) => f.key),
+      { categories, keywords: product.keywords },
+    ).some((g) => g.options.some((o) => remaining.includes(o.id)))
+      ? [plan.id]
+      : [],
+  )
+  const initialId = hold
+    ? (launch.find((p) => p.id === hold.baseId)?.id ??
+      plans.find((p) => p.isDefault)?.id)
+    : requestedExtra || resumed.length
+      ? plans.find((p) => p.isDefault)?.id
+      : requestedId
+  const requested = plans.find((p) => p.id === initialId)
+  const [extras, setExtras] = useState<string[]>(() =>
+    hold
+      ? heldRows.map((r) => r.planId)
+      : resumed.length
+        ? resumed
+        : requestedExtra?.plan
+          ? [requestedExtra.plan.id]
+          : [],
+  )
+  const [extraPicks, setExtraPicks] = useState<string[]>(() =>
+    Array.from(
+      new Map(
+        (hold ? heldRows.map((r) => r.slot) : remaining).map((id) => [
+          positionScope(id),
+          id,
+        ]),
+      ).values(),
     ),
   )
-  const pinnedPlans = plans.filter(
-    (plan) =>
-      (pinnedPlanIds.has(plan.id) || isStandalonePlacementPlan(plan.slug)) &&
-      ((plan.price || 0) === 0 || plan.type === effectiveSelectedType),
+  const heldPlan =
+    plans.find((p) => p.id === hold?.baseId) ??
+    plans.find((p) => p.id === hold?.planId)
+  const mixedHold = heldRows.some((row) =>
+    plans.some(
+      (plan) => plan.id === row.planId && plan.type !== heldPlan?.type,
+    ),
   )
-  const visiblePlans =
-    subscriptionLocked && currentPlanId
-      ? plans.filter((plan) => plan.id === currentPlanId)
-      : [
-          ...new Map(
-            [...canonicalOfferPlans, ...pinnedPlans].map((plan) => [
-              plan.id,
-              plan,
-            ]),
-          ).values(),
-        ].sort((a, b) => {
-          const rankDiff = planRank(a) - planRank(b)
-          return rankDiff || (a.price || 0) - (b.price || 0)
-        })
-  const recommendedPlanId = resolveRecommendedPlanId(visiblePlans)
-
-  const defaultSelected =
-    visiblePlans.find((plan) => plan.id === requestedPlanId) ??
-    visiblePlans.find((plan) => plan.id === currentPlanId) ??
-    (preferFreePlan
-      ? visiblePlans.find((plan) => planRank(plan) === 0)
-      : visiblePlans.find((plan) => plan.id === recommendedPlanId)) ??
-    visiblePlans[0] ??
-    null
-  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(
-    defaultSelected?.id ?? null,
+  const available = [
+    ...(locked ? [] : launch),
+    ...allSlots.flatMap((s) => (s.plan && s.plan.price > 0 ? [s.plan] : [])),
+  ]
+  const initialType =
+    heldPlan?.type ??
+    requestedExtra?.plan?.type ??
+    (resumed.length
+      ? "one_time_price"
+      : requested?.price
+        ? requested.type
+        : locked && available.some((p) => p.type === currentPlan.type)
+          ? currentPlan.type
+          : resolveInitialPricingPlanType(available))
+  const [type, setType] = useState(initialType)
+  const slots = allSlots.filter((slot) => slot.plan?.type === type)
+  const options = launchOptions(plans, type)
+  const [choice, choose] = useState(initialId)
+  const heldPicks = Object.fromEntries(
+    heldRows
+      .filter((r) => r.planId === initialId)
+      .map((r) => [r.slot.split(":")[0], r.slot]),
   )
-  const effectiveSelectedPlanId =
-    selectedPlanId && visiblePlans.some((plan) => plan.id === selectedPlanId)
-      ? selectedPlanId
-      : (defaultSelected?.id ?? null)
-
-  const selectedPlan =
-    visiblePlans.find((plan) => plan.id === effectiveSelectedPlanId) ??
-    defaultSelected ??
-    null
-  const metrics = selectedPlan
-    ? planMetrics(selectedPlan, performanceSnapshot, visiblePlans)
-    : null
-  const selectedIsCurrent = Boolean(
-    selectedPlan && currentPlanId && selectedPlan.id === currentPlanId,
-  )
-  const productIsPublished = productStatus === "published"
-  const showCurrentPlanNotice = selectedIsCurrent && productIsPublished
-  const circumference = 2 * Math.PI * 45
-  const score = metrics?.score ?? 0
-  const gaugeOffset = circumference - (score / 100) * circumference
-  const currentPaidPlan = isPaidPlan(currentPlan) ? currentPlan : null
-  const currentPaidMetrics = currentPaidPlan
-    ? planMetrics(currentPaidPlan, performanceSnapshot, plans)
-    : null
-  const currentPlanAssignedDate = formatDateLabel(currentPlanStatus.assignedAt)
-  const currentBoostEndsDate = formatDateLabel(currentPlanStatus.boostEndsAt)
-
-  function handleTypeChange(nextType: PlanType) {
-    if (subscriptionLocked) return
-
-    setSelectedType(nextType)
-    const nextPlans = [
-      ...plans.filter((plan) => (plan.price || 0) === 0),
-      ...plans.filter(
-        (plan) => (plan.price || 0) > 0 && plan.type === nextType,
-      ),
-    ].sort((a, b) => {
-      const rankDiff = planRank(a) - planRank(b)
-      return rankDiff || (a.price || 0) - (b.price || 0)
-    })
-    const preferred =
-      nextPlans.find((plan) => plan.id === currentPlanId) ??
-      nextPlans.find((plan) => planRank(plan) === 1) ??
-      nextPlans[0] ??
-      null
-    setSelectedPlanId(preferred?.id ?? null)
+  const [picks, setPicks] = useState<Record<string, string>>(heldPicks)
+  function restoreCheckout() {
+    choose(initialId)
+    setType(initialType)
+    setPicks(heldPicks)
+    setExtras(heldRows.map((r) => r.planId))
+    setExtraPicks(heldRows.map((r) => r.slot))
   }
+  const selected =
+    options.find((p) => p.id === choice) ??
+    (published ? options.find((p) => p.price > 0) : null) ??
+    options.find((p) => p.id === currentPlan?.id) ??
+    options[0]
+  const unavailable = !locked && !!choice && selected?.id !== choice
+  const active = locked ? currentPlan : selected
+  const isCurrent = published && currentPlan?.id === active?.id
+  const title = active?.name
+  const canToggle = new Set(available.map((p) => p.type)).size > 1
 
-  function handlePlanKeyDown(
-    event: KeyboardEvent<HTMLDivElement>,
-    planId: string,
-  ) {
-    if (subscriptionLocked) return
-
-    if (event.key !== "Enter" && event.key !== " ") return
-    event.preventDefault()
-    setSelectedPlanId(planId)
+  function switchType(next: PublicPlan["type"]) {
+    const corresponding = launchOptions(plans, next).find(
+      (plan) => plan.name === selected?.name,
+    )
+    setType(next)
+    choose(corresponding?.id)
   }
-
-  function openBillingPortal() {
+  function manage() {
     startPortal(async () => {
-      const result = (await createBillingPortalAction()) as {
-        link?: string
-        error?: string
+      try {
+        const result = await createBillingPortalAction()
+        if (result.link) window.location.assign(result.link)
+        else toast.error(result.error || "Couldn’t open billing.")
+      } catch {
+        toast.error("Couldn’t open billing. Please try again.")
       }
-
-      if (result.link) {
-        window.location.href = result.link
-        return
-      }
-
-      toast.error(result.error || "Unable to open billing portal")
     })
   }
-
-  if (currentPaidPlan && currentPaidMetrics) {
-    const isRecurring = currentPaidPlan.type === "recurring_price"
-    const statusLabel = isRecurring ? "Subscription active" : "Boost active"
-    const timingLabel = isRecurring
-      ? currentPlanAssignedDate
-        ? `Started ${currentPlanAssignedDate}`
-        : "Managed through billing"
-      : currentBoostEndsDate
-        ? `Boost active through ${currentBoostEndsDate}`
-        : currentPlanAssignedDate
-          ? `Boost started ${currentPlanAssignedDate}`
-          : "Boost window active"
-
+  if (!active)
     return (
-      <div className="space-y-6">
-        <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
-          <div className="border-b border-[#E2E8F0] bg-[#061d31] px-6 py-5 text-white md:px-8">
-            <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-              <div>
-                <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white/75">
-                  <Sparkles className="size-3.5" aria-hidden="true" />
-                  Current plan
-                </div>
-                <h1 className="text-[28px] font-bold leading-9">
-                  {currentPaidPlan.name} is active
-                </h1>
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
-                  Your product is already receiving paid placement. Plan changes
-                  are only available while a product is on the free plan.
-                </p>
-              </div>
-              <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-left md:text-right">
-                <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/60">
-                  {statusLabel}
-                </div>
-                <div className="mt-1 text-lg font-semibold">
-                  {formatPrice(currentPaidPlan.price || 0)}
-                </div>
-                <div className="text-xs text-white/60">
-                  {getPlanSubtitle(currentPaidPlan)}
-                </div>
-              </div>
-            </div>
+      <p className="member-panel p-5">
+        Plans are unavailable right now.{" "}
+        <Link className="member-link" href={redirectPath}>
+          Return to your product
+        </Link>
+      </p>
+    )
+
+  const spotlight = active.features.some(
+    (f) => f.enabled && f.key === "partnerSpotlight",
+  )
+  const priority = active.features.some(
+    (f) => f.enabled && f.key === "priorityPlacement",
+  )
+  const sponsored = active.features.some(
+    (f) => f.enabled && f.key === "sponsoredProducts",
+  )
+  const groups = positionGroups(
+    active.slug,
+    active.features.filter((f) => f.enabled).map((f) => f.key),
+    { categories, keywords: product.keywords },
+  )
+  const extrasByKind = (
+    ["weekly", "category", "tag", "partner"] as const
+  ).flatMap((kind) => {
+    if (groups.some((g) => g.key === kind)) return []
+    const offers = slots.filter(
+      (slot): slot is Slot & { plan: PublicPlan } =>
+        slot.kind === kind && !!slot.plan && slot.plan.price > 0,
+    )
+    return offers.length ? [{ kind, offers }] : []
+  })
+  const taken = [
+    ...inventory.taken,
+    ...inventory.own.filter((r) => r.grantId).map((r) => r.slot),
+  ]
+  function alreadyActive({ plan, kind }: Slot & { plan: PublicPlan }) {
+    return (
+      plans.some(
+        (p) =>
+          activeExtras.includes(p.id) &&
+          (p.id === plan.id ||
+            ((kind === "weekly" || kind === "partner") &&
+              placementSlug(p.slug) === placementSlug(plan.slug))),
+      ) &&
+      (plan.type === "recurring_price" ||
+        kind === "weekly" ||
+        kind === "partner")
+    )
+  }
+  const selectedExtras = extrasByKind.flatMap(({ offers }) =>
+    offers
+      .filter((s) => extras.includes(s.plan.id) && !alreadyActive(s))
+      .map(({ plan }) => {
+        const options = positionGroups(
+          plan.slug,
+          plan.features.filter((f) => f.enabled).map((f) => f.key),
+          { categories, keywords: product.keywords },
+        )
+        const positions = options.flatMap((g) =>
+          g.options
+            .filter((o) => extraPicks.includes(o.id) && !taken.includes(o.id))
+            .map((o) => o.id),
+        )
+        return { plan, positions, quantity: positions.length, options }
+      }),
+  )
+  function removeExtra({ plan, positions }: Pick<Line, "plan" | "positions">) {
+    setExtras((prev) => prev.filter((id) => id !== plan.id))
+    setExtraPicks((prev) => prev.filter((id) => !positions.includes(id)))
+  }
+  const chosen = groups.flatMap((g) =>
+    g.options.filter(
+      (o) =>
+        !inventory.taken.includes(o.id) &&
+        (locked
+          ? inventory.own.some((r) => r.planId === active.id && r.slot === o.id)
+          : o.id === picks[g.key]),
+    ),
+  )
+  const missing = !locked && chosen.length !== groups.length
+  const incomplete = selectedExtras.find((l) => !l.quantity)
+  const lines: Line[] = [
+    ...(!locked && !isCurrent && active.price
+      ? [{ plan: active, quantity: 1, positions: chosen.map((o) => o.id) }]
+      : []),
+    ...selectedExtras,
+  ]
+  const comparing =
+    !!hold &&
+    (type !== initialType ||
+      (!locked && active.id !== initialId) ||
+      !!incomplete ||
+      missing ||
+      lines.reduce((count, line) => count + line.positions.length, 0) !==
+        heldRows.length ||
+      heldRows.some(
+        (row) =>
+          !lines.some(
+            (line) =>
+              line.plan.id === row.planId && line.positions.includes(row.slot),
+          ),
+      ))
+  const processing =
+    hold && ((locked && hold.baseId === active.id) || hold.partial)
+  const restoreLink = comparing && !processing && !mixedHold && (
+    <button
+      type="button"
+      className="member-link block text-left"
+      onClick={restoreCheckout}
+    >
+      View previous checkout
+    </button>
+  )
+  const total = lines.reduce(
+    (sum, l) => sum + getDiscountedPriceCents(l.plan) * l.quantity,
+    0,
+  )
+  const full =
+    !locked &&
+    groups.some(
+      (g) =>
+        g.options.length > 0 &&
+        g.options.every((o) => inventory.taken.includes(o.id)),
+    )
+  const unconfigured = lines.some((l) => !l.plan.externalId?.trim())
+  const picker = !locked && !unavailable && groups.length > 0 && (
+    <SponsorPositionPicker
+      groups={groups}
+      taken={inventory.taken}
+      values={chosen.map((o) => o.id)}
+      onChange={(key, id) => setPicks((prev) => ({ ...prev, [key]: id }))}
+      heading={"Included with " + active.name}
+    />
+  )
+  const billingToggle = canToggle && (
+    <div className="upgrade-toggle" role="group" aria-label="Billing type">
+      {(["one_time_price", "recurring_price"] as const).map((t) => (
+        <button key={t} aria-pressed={type === t} onClick={() => switchType(t)}>
+          {t === "one_time_price" ? "One-time" : "Subscription"}
+        </button>
+      ))}
+    </div>
+  )
+  const summary = unavailable ? (
+    <aside
+      className="member-panel upgrade-summary p-5"
+      id="plan-summary"
+      tabIndex={-1}
+    >
+      <h2>Choose another plan</h2>
+      <p role="status" className="mt-2 text-sm text-[#526964]">
+        The requested placement isn’t available for checkout.
+      </p>
+    </aside>
+  ) : (
+    <aside
+      className="member-panel upgrade-summary"
+      id="plan-summary"
+      tabIndex={-1}
+    >
+      <div className="border-b bg-[#f2f7f4] p-4">
+        <div className="mb-3 flex items-center justify-between text-xs font-medium text-[#44635a]">
+          Homepage preview
+          {sponsored && (
+            <span className="rounded border border-[#bed7c9] bg-white px-1.5 py-0.5 text-[11px]">
+              Sponsored
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="size-11 shrink-0 overflow-hidden rounded-md border bg-white p-1">
+            <ProductLogoImage
+              src={product.logo}
+              name={product.name}
+              width={36}
+              height={36}
+              className="size-full object-contain"
+              unoptimized
+            />
           </div>
-
-          <div className="grid gap-6 p-6 md:grid-cols-[minmax(0,1fr)_320px] md:p-8">
-            <div className="space-y-5">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-[#E2E8F0] bg-[#f8f9ff] p-4">
-                  <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[#43474c]">
-                    <CalendarClock className="size-4" aria-hidden="true" />
-                    Active window
-                  </div>
-                  <div className="text-sm font-semibold text-[#0b1c30]">
-                    {timingLabel}
-                  </div>
-                </div>
-                <div className="rounded-xl border border-[#E2E8F0] bg-[#f8f9ff] p-4">
-                  <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[#43474c]">
-                    Reach potential
-                  </div>
-                  <div className="text-sm font-semibold text-[#0b1c30]">
-                    {currentPaidMetrics.score}% score ·{" "}
-                    {currentPaidMetrics.reach} estimated reach
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <h2 className="mb-3 text-[12px] font-bold uppercase tracking-[0.08em] text-[#43474c]">
-                  Included benefits
-                </h2>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {currentPaidMetrics.features.map((feature) => (
-                    <div
-                      key={feature}
-                      className="flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0b1c30]"
-                    >
-                      <CheckCircle2
-                        className="size-4 shrink-0 text-[#16a34a]"
-                        aria-hidden="true"
-                      />
-                      {feature}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <aside className="rounded-xl border border-[#E2E8F0] bg-[#f8f9ff] p-5">
-              <div className="space-y-4">
-                <div>
-                  <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#16a34a]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#15803d]">
-                    <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                    Paid plan active
-                  </div>
-                  <h2 className="text-xl font-bold text-[#0b1c30]">
-                    No upgrade options
-                  </h2>
-                  <p className="mt-2 text-sm leading-6 text-[#43474c]">
-                    Plan changes are only available while this product is on the
-                    free plan.
-                  </p>
-                </div>
-
-                {currentPlanStatus.hasActiveSubscription ? (
-                  <Button
-                    type="button"
-                    className="h-11 w-full rounded-xl bg-[#00162a] text-[12px] font-bold uppercase tracking-widest text-white hover:bg-black"
-                    disabled={isPortalPending}
-                    onClick={openBillingPortal}
-                  >
-                    <CreditCard className="size-4" aria-hidden="true" />
-                    {isPortalPending ? "Opening Portal" : "Manage Subscription"}
-                  </Button>
-                ) : null}
-
-                <Button
-                  asChild
-                  variant="outline"
-                  className="h-10 w-full rounded-xl text-[12px] font-bold uppercase tracking-widest"
-                >
-                  <Link href={redirectPath}>
-                    <ExternalLink className="size-4" aria-hidden="true" />
-                    View Product
-                  </Link>
-                </Button>
-              </div>
-            </aside>
+          <div className="min-w-0">
+            <strong className="block wrap-anywhere">{product.name}</strong>
+            <p className="line-clamp-2 text-[13px] text-[#526964]">
+              {product.tagline}
+            </p>
           </div>
-        </section>
-
-        <ProductBadgeCelebrationDialog
-          open={badgeDialogOpen}
-          onOpenChange={setBadgeDialogOpen}
-          productPublicPath={productPublicPath}
+        </div>
+      </div>
+      <div className="space-y-4 p-5">
+        <LaunchPackageSummary
+          plan={active}
+          current={
+            locked || isCurrent
+              ? boostEndsAt
+                ? "Active until " + date(boostEndsAt)
+                : assignedAt
+                  ? "Active since " + date(assignedAt)
+                  : "Active"
+              : undefined
+          }
+          groups={groups}
+          chosen={chosen.map((o) => o.id)}
+          extras={selectedExtras}
+          remove={removeExtra}
+          total={total}
+          comparing={comparing}
         />
+        {processing ? (
+          <p role="status">
+            Your payment is being processed. Refresh to check the remaining
+            spots.
+          </p>
+        ) : mixedHold ? (
+          <p role="status">
+            Your previous checkout combined one-time and recurring charges.
+            Finish it in the original payment window or wait for the hold to
+            expire before starting a new checkout.
+          </p>
+        ) : comparing && !lines.length ? null : full ? (
+          <p role="status">All positions for this placement are booked.</p>
+        ) : unconfigured ? (
+          <p role="status">Payment unavailable for a selected placement.</p>
+        ) : missing ? (
+          <a className="member-primary w-full" href="#choose-positions">
+            Choose positions
+          </a>
+        ) : incomplete ? (
+          <a
+            className="member-primary w-full"
+            href={"#extra-" + incomplete.plan.id}
+          >
+            Choose spots for {incomplete.plan.name}
+          </a>
+        ) : comparing ? (
+          <p role="status" className="text-[#526964]">
+            These changes can be purchased once your previous checkout expires.
+          </p>
+        ) : lines.length ? (
+          <>
+            <BasketCheckout
+              lines={lines}
+              context={{
+                attemptId: checkoutAttemptId,
+                productId: product.id,
+                redirectPath,
+                errorRedirectPath,
+              }}
+              held={!!hold}
+            />
+            <p className="text-xs text-[#526964]">
+              {!hold &&
+                lines.some((line) => line.positions.length > 0) &&
+                "Checkout holds your spots for up to 25 hours. "}
+              Taxes, if applicable, appear at checkout.
+            </p>
+          </>
+        ) : null}
+        {locked || isCurrent ? (
+          <div className="space-y-3">
+            <Link href={redirectPath} className="member-link block text-center">
+              View product dashboard
+            </Link>
+          </div>
+        ) : !lines.length ? (
+          <PlanCheckoutForm
+            context={{
+              attemptId: checkoutAttemptId,
+              productId: product.id,
+              redirectPath,
+              errorRedirectPath,
+            }}
+          >
+            <input type="hidden" name="planId" value={active.id} />
+            <button type="submit" className="member-primary w-full">
+              Publish for free
+            </button>
+          </PlanCheckoutForm>
+        ) : null}
+        {restoreLink}
+        {(subscriptionLocked ||
+          plans.some(
+            (p) => p.type === "recurring_price" && activeExtras.includes(p.id),
+          )) && (
+          <button
+            type="button"
+            className="member-link block"
+            disabled={pending}
+            onClick={manage}
+          >
+            {pending ? "Opening billing…" : "Manage subscription"}
+          </button>
+        )}
+        {!active.price && (
+          <button
+            className="member-link flex w-full items-center gap-1.5 border-t border-[#d6e3db] pt-4"
+            onClick={() => setBadge(true)}
+          >
+            <ShieldCheck size={15} />
+            Get an optional listing badge
+          </button>
+        )}
       </div>
-    )
-  }
-
-  if (!plans.length || !selectedPlan || !metrics) {
-    return (
-      <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-white px-6 py-10 text-center text-sm text-[#43474c]">
-        Launch provisioning is not available yet.
-      </div>
-    )
-  }
+    </aside>
+  )
 
   return (
-    <div className="space-y-10">
-      <div className="flex flex-col gap-10 xl:flex-row">
-        <section className="flex-1 space-y-4">
-          {availableTypes.length > 1 &&
-          !lockedPlanType &&
-          !subscriptionLocked ? (
-            <div className="mb-6 flex w-fit rounded-lg bg-[#eff4ff] p-1">
-              {availableTypes.map((option) => {
-                const active = effectiveSelectedType === option.value
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className={cn(
-                      "rounded-md px-6 py-2 text-[12px] font-bold uppercase tracking-[0.05em] transition-colors",
-                      active
-                        ? "bg-white text-[#00162a] shadow-sm"
-                        : "text-[#43474c] hover:text-[#00162a]",
-                    )}
-                    onClick={() => handleTypeChange(option.value)}
-                  >
-                    {option.label}
-                  </button>
-                )
-              })}
-            </div>
-          ) : null}
-
-          {visiblePlans.map((plan) => {
-            const selected = selectedPlan.id === plan.id
-            const current = currentPlanId === plan.id
-            const rank = planRank(plan)
-            const recommended =
-              plan.id === recommendedPlanId && (plan.price || 0) > 0
-            const planCopy = planMetrics(
-              plan,
-              performanceSnapshot,
-              visiblePlans,
-            )
-            return (
-              <div
-                key={plan.id}
-                role="button"
-                tabIndex={0}
-                className={cn(
-                  "group relative block w-full rounded-xl border bg-white p-6 text-left transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_25px_-5px_rgba(0,0,0,0.08)]",
-                  selected
-                    ? rank === 2
-                      ? "border-[#061d31] bg-[#061d31] text-white"
-                      : "border-2 border-[#0051d5]"
-                    : "border-[#E2E8F0]",
-                )}
-                onKeyDown={(event) => handlePlanKeyDown(event, plan.id)}
-                onClick={() => {
-                  if (!subscriptionLocked) setSelectedPlanId(plan.id)
-                }}
-              >
-                {recommended ? (
-                  <div className="absolute right-0 top-0 rounded-bl-xl bg-[#0051d5] px-4 py-1.5 text-[9px] font-bold uppercase tracking-[0.15em] text-white">
-                    Recommended
-                  </div>
-                ) : null}
-
-                <div className="flex gap-5">
-                  <span
-                    className={cn(
-                      "mt-1 flex size-6 shrink-0 items-center justify-center rounded-full border-2",
-                      selected
-                        ? "border-[#0051d5] bg-[#0051d5]"
-                        : rank === 2
-                          ? "border-white/30"
-                          : "border-[#c4c6cd]",
-                    )}
-                  >
-                    {selected ? (
-                      <span className="size-2 rounded-full bg-white" />
-                    ) : null}
+    <div className="upgrade-page">
+      <header className="member-heading">
+        <div>
+          <h1>
+            {locked
+              ? `${product.name} · Current plan`
+              : published
+                ? `Promote ${product.name}`
+                : `Launch ${product.name}`}
+          </h1>
+          <p>
+            {locked
+              ? "Add sponsorships without changing your current plan."
+              : "Choose a listing plan, then add the placements you want."}
+          </p>
+        </div>
+        <Link href={redirectPath} className="member-link">
+          Back to product
+        </Link>
+      </header>
+      {remaining.length > 0 && !hold && (
+        <p role="status" className="member-panel mb-4 p-4 text-sm">
+          Review your remaining spots before paying.{" "}
+          {remaining.some((id) => taken.includes(id)) &&
+            "Some spots are no longer available."}
+        </p>
+      )}
+      <div className="upgrade-layout">
+        <div className="min-w-0 space-y-6">
+          {locked ? (
+            <section className="member-panel space-y-4 p-5">
+              <h2>{"Included with " + active.name}</h2>
+              <Benefits
+                items={getPricingPlanBenefits(active).map((item) => item.label)}
+              />
+            </section>
+          ) : (
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2>Listing plan</h2>
+                {billingToggle}
+              </div>
+              <div className="upgrade-plans">
+                {options.map((plan) => {
+                  const baseline = comparisonBase(plan, options)
+                  return (
+                    <PlanChoice
+                      key={plan.id}
+                      plan={plan}
+                      baseline={baseline}
+                      current={published && currentPlan?.id === plan.id}
+                      selected={!unavailable && active.id === plan.id}
+                      choose={() => choose(plan.id)}
+                    />
+                  )
+                })}
+              </div>
+            </section>
+          )}
+          {picker}
+          {(extrasByKind.length > 0 || (locked && canToggle)) && (
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2>
+                  Sponsorship add-ons{" "}
+                  <span className="ml-1 text-xs font-normal text-[#526964]">
+                    Optional
                   </span>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="mb-2 flex items-start justify-between gap-6">
-                      <div>
-                        <h2
-                          className={cn(
-                            "flex items-center gap-2 text-[18px] font-semibold leading-6",
-                            rank === 2 && selected
-                              ? "text-white"
-                              : "text-[#0b1c30]",
-                          )}
-                        >
-                          {plan.name}
-                          {rank === 1 ? (
-                            <ShieldCheck
-                              className="size-5 text-[#0051d5]"
-                              aria-hidden="true"
-                            />
-                          ) : null}
-                        </h2>
-                        {current ? (
-                          <div className="mt-2 text-[11px] font-bold uppercase tracking-[0.05em] text-[#16a34a]">
-                            Current plan
-                          </div>
-                        ) : null}
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <div
-                          className={cn(
-                            "text-[18px] font-semibold leading-6",
-                            rank === 2 && selected
-                              ? "text-white"
-                              : rank > 0
-                                ? "text-[#0051d5]"
-                                : "text-[#0b1c30]",
-                          )}
-                        >
-                          {formatPrice(plan.price || 0)}
-                        </div>
-                        <div
-                          className={cn(
-                            "text-[10px] font-bold uppercase tracking-widest",
-                            rank === 2 && selected
-                              ? "text-white/60"
-                              : "text-[#43474c]",
-                          )}
-                        >
-                          {getPlanSubtitle(plan)}
-                        </div>
-                      </div>
-                    </div>
-
-                    {rank === 0 ? (
-                      <div className="mt-6 border-t border-[#E2E8F0] pt-6">
-                        <button
-                          type="button"
-                          className="mb-3 inline-flex h-9 items-center gap-2 rounded-lg border border-[#0051d5] px-4 text-[11px] font-bold uppercase tracking-[0.08em] text-[#0051d5] transition-colors hover:bg-[#eff4ff] hover:text-[#003ea7]"
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            setBadgeDialogOpen(true)
-                          }}
-                        >
-                          <ShieldCheck className="size-4" aria-hidden="true" />
-                          Optional Badge
-                        </button>
-                        <p className="text-sm leading-5 text-[#43474c]">
-                          Free listings do not require a featured badge or paid
-                          placement. You can add the badge embed if you want, or
-                          continue free without it.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 text-sm md:grid-cols-2">
-                        {planCopy.features.map((feature) => (
-                          <div
-                            key={feature}
-                            className={cn(
-                              "flex items-center gap-2",
-                              rank === 2 && selected
-                                ? "text-white"
-                                : "text-[#0b1c30]",
-                            )}
-                          >
-                            <CheckCircle2
-                              className={cn(
-                                "size-4 shrink-0",
-                                rank === 2 && selected
-                                  ? "text-[#dbe1ff]"
-                                  : "text-[#16a34a]",
-                              )}
-                              aria-hidden="true"
-                            />
-                            {feature}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
+                </h2>
+                {locked && billingToggle}
               </div>
-            )
-          })}
-        </section>
-
-        <aside className="w-full xl:w-[380px]">
-          <div className="sticky top-24 rounded-2xl border border-[#E2E8F0] bg-white p-8 shadow-sm">
-            <h2 className="mb-8 text-center text-[12px] font-semibold uppercase tracking-[0.05em] text-[#0b1c30]">
-              Projected Performance
-            </h2>
-
-            <div className="relative mb-8 flex justify-center">
-              <svg
-                className="size-48 -rotate-90"
-                viewBox="0 0 100 100"
-                aria-hidden="true"
-              >
-                <circle
-                  cx="50"
-                  cy="50"
-                  fill="none"
-                  r="45"
-                  stroke="#eff4ff"
-                  strokeWidth="10"
-                />
-                <circle
-                  cx="50"
-                  cy="50"
-                  fill="none"
-                  r="45"
-                  stroke={score >= 90 ? "#061d31" : "#0051d5"}
-                  strokeDasharray={circumference}
-                  strokeDashoffset={gaugeOffset}
-                  strokeWidth="10"
-                  className="transition-all duration-500"
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <div className="text-[42px] font-bold leading-none tracking-tight text-[#00162a]">
-                  {score}%
-                </div>
-                <div className="text-[11px] font-bold uppercase text-[#43474c]">
-                  Reach Potential
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-6">
-              <div className="space-y-3 px-1">
-                <div className="flex items-end justify-between">
-                  <div className="text-[11px] font-bold uppercase text-[#43474c]">
-                    {subscriptionLocked
-                      ? "Current Subscription"
-                      : "Total Due Today"}
-                  </div>
-                  <div className="text-[18px] font-bold text-[#00162a]">
-                    {formatPrice(selectedPlan.price || 0)}
-                  </div>
-                </div>
-              </div>
-
-              {subscriptionLocked ? (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  className="h-12 w-full rounded-xl text-[12px] font-bold uppercase tracking-widest"
-                  disabled={isPortalPending}
-                  onClick={openBillingPortal}
-                >
-                  <CreditCard className="size-4" aria-hidden="true" />
-                  {isPortalPending ? "Opening Portal" : "Cancel Subscription"}
-                </Button>
-              ) : showCurrentPlanNotice ? (
-                <div className="rounded-xl border border-[#16a34a]/20 bg-[#16a34a]/10 px-4 py-3 text-center text-sm font-semibold text-[#16a34a]">
-                  This is your current plan
-                </div>
-              ) : (
-                <PlanCheckoutForm
-                  context={{
-                    attemptId: checkoutAttemptId,
-                    productId,
-                    redirectPath,
-                    errorRedirectPath,
-                  }}
-                >
-                  <input type="hidden" name="planId" value={selectedPlan.id} />
-                  <Button
-                    type="submit"
-                    className="h-12 w-full rounded-xl bg-[#00162a] text-[12px] font-bold uppercase tracking-widest text-white shadow-lg shadow-[#00162a]/10 hover:bg-black"
-                  >
-                    <Sparkles className="size-4" aria-hidden="true" />
-                    {(selectedPlan.price || 0) === 0
-                      ? productIsPublished
-                        ? "Continue Free"
-                        : "Publish on Free"
-                      : "Select Plan"}
-                  </Button>
-                </PlanCheckoutForm>
-              )}
-
-              <p className="text-center text-[10px] leading-relaxed text-[#43474c]">
-                {subscriptionLocked
-                  ? "Your paid subscription is managed in the billing portal."
-                  : "Free placement activates immediately. Paid tiers route through checkout only when selected."}
+              <p className="text-sm text-[#526964]">
+                {!extrasByKind.length
+                  ? "No additional spots are available for this billing type."
+                  : type === "recurring_price"
+                    ? "Each add-on renews independently. You can cancel it without changing your listing."
+                    : "Pay once per spot. Add-ons are available with Free, too."}
               </p>
-            </div>
-          </div>
-        </aside>
-      </div>
+              {extrasByKind.map(({ kind, offers }) => (
+                <div key={kind} className="member-panel divide-y">
+                  {kind === "partner" && (
+                    <h3 className="px-4 py-3 font-semibold">
+                      Featured partner rows
+                    </h3>
+                  )}
+                  {offers.map((slot) => {
+                    const plan = slot.plan
+                    const selected = selectedExtras.find(
+                      (l) => l.plan.id === plan.id,
+                    )
+                    const booked = inventory.own.filter(
+                      (r) => r.planId === plan.id && r.grantId,
+                    )
+                    const placementActive = alreadyActive(slot)
 
+                    return (
+                      <div
+                        key={plan.id}
+                        id={"extra-" + plan.id}
+                        className="scroll-mt-24"
+                      >
+                        <Placement
+                          slot={slot}
+                          product={product}
+                          selected={selected?.plan}
+                          status={placementActive ? "Active" : undefined}
+                          choose={
+                            placementActive
+                              ? undefined
+                              : (id) =>
+                                  selected
+                                    ? removeExtra(selected)
+                                    : setExtras((prev) => [...prev, id])
+                          }
+                        />
+                        {booked.length > 0 && (
+                          <p className="px-4 pb-3 text-sm text-[#245c4c]">
+                            {booked.length} active{" "}
+                            {booked.length === 1 ? "spot" : "spots"}
+                          </p>
+                        )}
+                        {selected && (
+                          <div className="space-y-2 p-4">
+                            <SponsorPositionPicker
+                              groups={selected.options}
+                              taken={taken}
+                              values={selected.positions}
+                              standalone
+                              heading={
+                                kind === "tag"
+                                  ? "Choose tags"
+                                  : kind === "category"
+                                    ? "Choose categories"
+                                    : kind === "weekly"
+                                      ? "Choose one card"
+                                      : "Choose one side"
+                              }
+                              onChange={(_, id) =>
+                                setExtraPicks((prev) =>
+                                  kind === "weekly" || kind === "partner"
+                                    ? [
+                                        ...prev.filter(
+                                          (slot) =>
+                                            positionScope(slot) !==
+                                            positionScope(id),
+                                        ),
+                                        id,
+                                      ]
+                                    : toggle(prev, id),
+                                )
+                              }
+                            />
+                            <button
+                              type="button"
+                              className="member-link"
+                              onClick={() => removeExtra(selected)}
+                            >
+                              Remove selection
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              ))}
+            </section>
+          )}
+        </div>
+        <div className="upgrade-side min-w-0 space-y-4">
+          {summary}
+          {!unavailable && (priority || spotlight) && (
+            <div className="px-2 text-[13px] leading-5 text-[#526964]">
+              <h3 className="mb-1 font-semibold text-[#182e33]">
+                {spotlight
+                  ? "Beyond the homepage"
+                  : "When buyers compare tools"}
+              </h3>
+              <p>
+                {spotlight
+                  ? "Partner Spotlight can put your product on directory, leaderboard and product pages. Shared placements depend on availability."
+                  : `Give ${product.name} priority when buyers browse matching products or look for alternatives. Check how many click through to your site.`}
+              </p>
+              <Link
+                href={spotlight ? HOME_PATH : BROWSE_PATH}
+                target="_blank"
+                className="member-link mt-2 inline-flex items-center gap-1"
+              >
+                {spotlight ? "See the homepage" : "Explore Browse"}
+                <ArrowUpRight size={14} />
+              </Link>
+            </div>
+          )}
+          <div className="px-2 text-[13px] leading-5 text-[#526964]">
+            <div className="mb-1 flex items-center gap-2 font-semibold text-[#182e33]">
+              <ChartNoAxesCombined size={16} />
+              Shipyard audience
+            </div>
+            {traffic && traffic.visits > 0 && (
+              <p>
+                <strong>
+                  {Intl.NumberFormat("en-US", {
+                    notation: "compact",
+                    maximumFractionDigits: 1,
+                  }).format(traffic.visits)}
+                </strong>{" "}
+                sitewide visits · {traffic.period}
+              </p>
+            )}
+            <Link
+              href={ANALYTICS_PATH}
+              target="_blank"
+              className="member-link mt-1 inline-flex items-center gap-1"
+            >
+              Explore traffic trends <ArrowUpRight size={14} />
+            </Link>
+          </div>
+        </div>
+      </div>
+      {(!locked || lines.length > 0) && !unavailable && (
+        <a className="upgrade-review" href="#plan-summary">
+          <span className="truncate">
+            {title} ·{" "}
+            {incomplete ? "Choose spots" : formatPricingOfferPrice(total)}
+          </span>
+          <span className="shrink-0">Review package</span>
+        </a>
+      )}
       <ProductBadgeCelebrationDialog
-        open={badgeDialogOpen}
-        onOpenChange={setBadgeDialogOpen}
+        open={badge}
+        onOpenChange={setBadge}
         productPublicPath={productPublicPath}
       />
     </div>

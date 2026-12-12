@@ -1,8 +1,12 @@
-import { PRODUCT_TYPES, PRICING_MODELS, PLATFORMS } from "./constants"
+import {
+  MAX_DESCRIPTION_LENGTH,
+  PRODUCT_TYPES,
+  PRICING_MODELS,
+  PLATFORMS,
+} from "./constants"
 import { validateSingleEmail } from "@/lib/emailValidation"
 
 const MAX_TAGLINE_LENGTH = 110
-const MAX_DESCRIPTION_LENGTH = 2400
 const MAX_KEYWORDS = 6
 const GENERIC_KEYWORDS = new Set([
   "app",

@@ -1,9 +1,10 @@
 "use client"
 
+import { YouTubeThumbnail } from "@/components/molecules/YouTubeThumbnail"
 import { useFormContext, useWatch } from "react-hook-form"
 import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ImageIcon, Images, Info, Link2, Plus, Video } from "lucide-react"
+import { Images, Link2, Plus, X } from "lucide-react"
 import {
   FormControl,
   FormField,
@@ -13,22 +14,12 @@ import {
 } from "@/components/atoms/form"
 import { Input } from "@/components/atoms/input"
 import ImageUploadField from "@/components/molecules/ImageUploadField"
-import DeleteButton from "@/components/molecules/DeleteButton"
+import { MediaDropzone } from "@/components/molecules/MediaDropzone"
 import { Image } from "@/components/atoms/image"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/atoms/tooltip"
-import { DraftFormSection } from "@/components/pages/products/_components/DraftFormSection"
-
 type GalleryMedia = { id: string; imageUrl: string }
 type UploadProgress = { total: number; done?: number } | null
 
 const MAX_BYTES = 5 * 1024 * 1024 // 5MB
-
-const INFO_TRIGGER_CLASS =
-  "inline-flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
 
 function normalizeGenericUrl(value: string) {
   const trimmed = value.trim()
@@ -127,16 +118,10 @@ export default function StepMedia({
               method: "POST",
               body: fd,
             })
-            if (!res.ok) {
-              const msg = await res.text().catch(() => "")
-              throw new Error(
-                msg
-                  ? `${file.name || "image"}: ${msg}`
-                  : `${file.name || "image"}: Upload failed`,
-              )
-            }
-            const payload = (await res.json()) as { url?: string }
-            return payload?.url || null
+            if (!res.ok) throw new Error()
+            const { url } = await res.json()
+            if (!url) throw new Error()
+            return url as string
           } finally {
             setUploadProgress((prev) =>
               prev
@@ -146,27 +131,15 @@ export default function StepMedia({
           }
         }),
       )
-      const uploadedUrls = results
-        .filter(
-          (r): r is PromiseFulfilledResult<string | null> =>
-            r.status === "fulfilled",
-        )
-        .map((r) => r.value)
-        .filter((u): u is string => typeof u === "string" && u.length > 0)
-
-      const failures = results.filter(
-        (r): r is PromiseRejectedResult => r.status === "rejected",
+      const uploadedUrls = results.flatMap((result) =>
+        result.status === "fulfilled" ? [result.value] : [],
       )
+      const failures = results.filter((result) => result.status === "rejected")
       if (failures.length) {
-        const first = failures[0]?.reason
-        const message =
-          first instanceof Error && first.message
-            ? first.message
-            : "One or more uploads failed"
         setError(
-          failures.length > 1
-            ? `${message} (+${failures.length - 1} more)`
-            : message,
+          failures.length === 1
+            ? "One screenshot couldn’t upload. Try that file again."
+            : `${failures.length} screenshots couldn’t upload. Try those files again.`,
         )
       }
       if (uploadedUrls.length) {
@@ -181,8 +154,8 @@ export default function StepMedia({
           shouldValidate: true,
         })
       }
-    } catch (e: any) {
-      setError(e?.message || "Upload failed")
+    } catch {
+      setError("Couldn’t upload screenshots. Try again in a moment.")
     } finally {
       setBusy(null)
       setUploadProgress(null)
@@ -198,15 +171,15 @@ export default function StepMedia({
       const res = await fetch(`/api/uploads?${qp.toString()}`, {
         method: "DELETE",
       })
-      if (!res.ok && res.status !== 204) throw new Error(await res.text())
+      if (!res.ok && res.status !== 204) throw new Error()
       const current = (form.getValues("galleryMedia" as any) as string[]) || []
       form.setValue(
         "galleryMedia" as any,
         current.filter((u) => u !== url) as any,
         { shouldDirty: true, shouldValidate: true },
       )
-    } catch (e: any) {
-      setError(e?.message || "Failed to remove")
+    } catch {
+      setError("Couldn’t remove the screenshot. Try again.")
     } finally {
       setDeletingUrl(null)
       setBusy(null)
@@ -234,10 +207,10 @@ export default function StepMedia({
         method: "POST",
         body: fd,
       })
-      if (!res.ok) throw new Error(await res.text())
+      if (!res.ok) throw new Error()
       router.refresh()
-    } catch (e: any) {
-      setError(e?.message || "Upload failed")
+    } catch {
+      setError("Couldn’t upload screenshots. Try again in a moment.")
     } finally {
       setBusy(null)
       setUploadProgress(null)
@@ -254,10 +227,10 @@ export default function StepMedia({
       const res = await fetch(`/api/products/${productSlug}/media/${id}`, {
         method: "DELETE",
       })
-      if (!res.ok && res.status !== 204) throw new Error(await res.text())
+      if (!res.ok && res.status !== 204) throw new Error()
       router.refresh()
-    } catch (e: any) {
-      setError(e?.message || "Failed to remove")
+    } catch {
+      setError("Couldn’t remove the screenshot. Try again.")
     } finally {
       setDeletingUrl(null)
       setBusy(null)
@@ -284,251 +257,129 @@ export default function StepMedia({
   }
 
   return (
-    <div className="space-y-6">
-      <DraftFormSection
-        title="Brand Identity"
-        description="Upload the product logo and social preview image."
-        icon={ImageIcon}
-      >
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <FormField
-            name="logo"
-            control={form.control}
-            render={() => (
-              <FormItem>
-                <ImageUploadField
-                  name="logo"
-                  label={
-                    <span className="inline-flex items-center gap-2">
-                      Logo
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button
-                            type="button"
-                            className={INFO_TRIGGER_CLASS}
-                            aria-label="Logo help"
-                          >
-                            <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" sideOffset={6}>
-                          Square logo recommended (e.g. 272×272). Used across
-                          badges and cards.
-                        </TooltipContent>
-                      </Tooltip>
-                      <span className="text-xs font-normal text-muted-foreground">
-                        Required
-                      </span>
-                    </span>
-                  }
-                  folder="logos"
-                  productId={productId}
-                  placeholder="Drag & drop a square logo"
-                />
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            name="bannerImage"
-            control={form.control}
-            render={() => (
-              <FormItem>
-                <ImageUploadField
-                  name="bannerImage"
-                  label={
-                    <span className="inline-flex items-center gap-2">
-                      Social banner
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button
-                            type="button"
-                            className={INFO_TRIGGER_CLASS}
-                            aria-label="Social banner help"
-                          >
-                            <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" sideOffset={6}>
-                          Optional. 1200×628 recommended for link previews
-                          (X/LinkedIn/Slack).
-                        </TooltipContent>
-                      </Tooltip>
-                    </span>
-                  }
-                  folder="banners"
-                  productId={productId}
-                  placeholder="Drag & drop a banner image"
-                />
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+    <div aria-busy={Boolean(busy)} className="space-y-5 text-[#182e33]">
+      {(["logo", "bannerImage"] as const).map((name) => (
+        <FormField
+          key={name}
+          name={name}
+          control={form.control}
+          render={() => (
+            <FormItem
+              className={
+                name === "bannerImage" ? "border-t border-[#dbe5df] pt-5" : ""
+              }
+            >
+              <ImageUploadField name={name} productId={productId} />
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      ))}
+      <section className="space-y-3 border-t border-[#dbe5df] pt-5">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold">Screenshots</h3>
+          <span className="text-xs text-[#526964] tabular-nums">
+            {effectiveMedia.length} of {maxGallery}
+          </span>
         </div>
-      </DraftFormSection>
-
-      <DraftFormSection
-        title="Product Gallery"
-        description="Add screenshots for the product detail page."
-        icon={Images}
-        accent="secondary"
-        action={
-          <div className="flex items-center gap-3 text-xs tabular-nums text-[#43474c]">
-            <span>
-              {effectiveMedia.length}/{maxGallery}
-            </span>
-          </div>
-        }
-      >
         {error ? (
-          <div className="mb-4 rounded-lg border border-[#ffdad6] bg-[#ffdad6]/40 px-3 py-2 text-sm text-[#93000a]">
+          <div
+            role="alert"
+            className="rounded-md border border-[#ffdad6] bg-[#ffdad6]/40 px-3 py-2 text-sm text-[#93000a]"
+          >
             {error}
           </div>
         ) : null}
 
         {!canUpload && isDraftMode && !productId ? (
-          <div className="mb-4 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-sm text-[#43474c]">
+          <div className="mb-4 rounded-lg border border-[#dbe5df] bg-[#f7faf8] px-3 py-2 text-sm text-[#526964]">
             Save your draft to upload screenshots.
           </div>
         ) : null}
 
-        {effectiveMedia.length ? (
-          <div className="relative">
-            {busy === "upload" ? (
-              <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/60 backdrop-blur-sm">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
-                  {uploadingText()}
-                </div>
-              </div>
-            ) : null}
-
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-              {effectiveMedia.map((m) => (
-                <div
-                  key={m.id}
-                  className="relative aspect-video overflow-hidden rounded border bg-background"
+        <div
+          className={
+            effectiveMedia.length ? "grid grid-cols-2 gap-2 sm:grid-cols-3" : ""
+          }
+        >
+          {effectiveMedia.map((media, index) => (
+            <div
+              key={media.id}
+              className="relative aspect-video overflow-hidden rounded-md border border-[#dbe5df] bg-[#f7faf8]"
+            >
+              <Image
+                src={media.imageUrl}
+                alt={`Screenshot ${index + 1}`}
+                fill
+                className="object-contain"
+                quality={95}
+              />
+              {canEdit && (
+                <button
+                  type="button"
+                  disabled={!!busy}
+                  aria-label={`Remove screenshot ${index + 1}`}
+                  className="absolute top-1 right-1 grid size-7 place-items-center rounded bg-white/95 shadow-sm hover:bg-red-50 hover:text-red-700"
+                  onClick={() =>
+                    isDraftMode
+                      ? removeDraftUrl(media.imageUrl)
+                      : removeSavedMedia(media.id)
+                  }
                 >
-                  <Image
-                    src={m.imageUrl}
-                    alt=""
-                    fill
-                    className="object-contain object-center"
-                    quality={95}
-                  />
-                  {busy === "delete" &&
-                  deletingUrl &&
-                  (deletingUrl === m.id || deletingUrl === m.imageUrl) ? (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/60">
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span className="h-3 w-3 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
-                        Deleting…
-                      </div>
-                    </div>
-                  ) : null}
-                  {canEdit ? (
-                    <div className="absolute right-2 top-2">
-                      <DeleteButton
-                        size="sm"
-                        onClick={() =>
-                          isDraftMode
-                            ? removeDraftUrl(m.imageUrl)
-                            : removeSavedMedia(m.id)
-                        }
-                        disabled={
-                          busy === "upload" ||
-                          deletingUrl === m.id ||
-                          deletingUrl === m.imageUrl
-                        }
-                        aria-label="Remove image"
-                        title="Remove image"
-                      />
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-
-              {canUpload ? (
-                <label
-                  className="flex aspect-video cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-[#C4C6CD] bg-[#F8FAFC] text-center text-sm text-[#43474c] transition-colors hover:border-[#0051D5] hover:bg-[#eff4ff]"
-                  onDrop={(e) => {
-                    e.preventDefault()
-                    if (!e.dataTransfer.files?.length) return
-                    uploadFiles(e.dataTransfer.files)
-                  }}
-                  onDragOver={(e) => e.preventDefault()}
-                  aria-busy={busy === "upload"}
-                >
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    onChange={(e) =>
-                      e.target.files && uploadFiles(e.target.files)
-                    }
-                    disabled={busy === "upload" || !canUpload}
-                  />
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  <div className="text-xs">Add ({remaining} left)</div>
-                </label>
-              ) : null}
+                  {deletingUrl === media.id ||
+                  deletingUrl === media.imageUrl ? (
+                    <span className="size-3 animate-spin rounded-full border border-t-transparent" />
+                  ) : (
+                    <X size={16} />
+                  )}
+                </button>
+              )}
             </div>
-          </div>
-        ) : (
-          <label
-            className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-[#C4C6CD] bg-[#F8FAFC] p-8 text-center text-sm text-[#43474c] transition-colors hover:border-[#0051D5] hover:bg-[#eff4ff]"
-            onDrop={(e) => {
-              e.preventDefault()
-              if (!e.dataTransfer.files?.length) return
-              uploadFiles(e.dataTransfer.files)
-            }}
-            onDragOver={(e) => e.preventDefault()}
-            aria-busy={busy === "upload"}
-          >
-            <input
-              type="file"
-              accept="image/*"
+          ))}
+          {canUpload && (
+            <MediaDropzone
+              disabled={!!busy}
               multiple
-              className="hidden"
-              onChange={(e) => e.target.files && uploadFiles(e.target.files)}
-              disabled={busy === "upload" || !canUpload}
-            />
-            <div className="space-y-1">
-              <div className="font-medium">
-                {busy === "upload"
-                  ? uploadingText()
-                  : "Drag & drop screenshots (or click)"}
-              </div>
-              <div className="text-xs text-muted-foreground">
-                {canUpload ? `Add up to ${remaining}.` : "Uploads unavailable."}
-              </div>
-            </div>
-          </label>
-        )}
-      </DraftFormSection>
-
-      <DraftFormSection
-        title="Launch Video"
-        description="Add a hosted video URL. No upload required."
-        icon={Video}
-        accent="orange"
-      >
+              label="Upload screenshots"
+              className={effectiveMedia.length ? "aspect-video" : "min-h-28"}
+              onFiles={uploadFiles}
+            >
+              {effectiveMedia.length ? (
+                <Plus size={18} />
+              ) : (
+                <Images size={20} />
+              )}
+              {busy === "upload"
+                ? uploadingText()
+                : effectiveMedia.length
+                  ? "Add more"
+                  : "Choose screenshots"}
+              {!effectiveMedia.length && !busy && (
+                <span className="text-xs font-normal text-[#526964]">
+                  Or drop up to {maxGallery} images here
+                </span>
+              )}
+            </MediaDropzone>
+          )}
+        </div>
+      </section>
+      <div className="border-t border-[#dbe5df] pt-5">
         <FormField
           name="videoUrl"
           control={form.control}
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Video link URL</FormLabel>
-              <FormControl>
-                <div className="relative">
-                  <Link2
-                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#74777d]"
-                    aria-hidden="true"
-                  />
+              <FormLabel className="font-semibold!">
+                Product video URL
+              </FormLabel>
+              <div className="relative">
+                <Link2
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#74777d]"
+                  aria-hidden="true"
+                />
+                <FormControl>
                   <Input
-                    className="h-11 rounded-lg border-[#C4C6CD] bg-white pl-10"
+                    className="min-h-10! rounded-md! border-[#bdcdc5] bg-white pl-10 focus-visible:border-[#38816b]! focus-visible:shadow-none! focus-visible:ring-[#38816b]/15"
                     placeholder="https://youtube.com/watch?v=..."
                     {...field}
                     onBlur={(e) => {
@@ -538,13 +389,16 @@ export default function StepMedia({
                       field.onBlur()
                     }}
                   />
-                </div>
-              </FormControl>
+                </FormControl>
+              </div>
               <FormMessage />
+              <div className="mt-1 max-w-48 empty:hidden">
+                <YouTubeThumbnail url={field.value} />
+              </div>
             </FormItem>
           )}
         />
-      </DraftFormSection>
+      </div>
     </div>
   )
 }

@@ -32,7 +32,7 @@ import {
   type ProductWizardInputEdit,
 } from "@/lib/productWizard/schema"
 import { memberProductPath } from "@/lib/routes"
-import { cn } from "@/lib/utils"
+import { ProductStepNav } from "@/components/molecules/ProductStepNav"
 import type {
   ProductForEditWizard,
   ProductWizardAlternativeOption,
@@ -105,6 +105,7 @@ export default function EditProductWizard(props: EditProductWizardProps) {
   )
   const initialValues = {
     ...getInitialValuesFromProduct(props.product),
+    verificationExpectedTxt: props.product.verification?.verificationTxt ?? "",
     verificationChecked: productAlreadyVerified,
     verificationSuccess: productAlreadyVerified,
   }
@@ -113,12 +114,8 @@ export default function EditProductWizard(props: EditProductWizardProps) {
     defaultValues: initialValues,
     mode: "onBlur",
   })
-  const currentIndex = PRODUCT_DRAFT_STEPS.indexOf(props.step)
   const previousStep = getPreviousProductDraftStep(props.step)
   const nextStep = getNextProductDraftStep(props.step)
-  const completionPercent = Math.round(
-    ((currentIndex + 1) / PRODUCT_DRAFT_STEPS.length) * 100,
-  )
 
   const stepContent = (() => {
     switch (props.step) {
@@ -273,75 +270,15 @@ export default function EditProductWizard(props: EditProductWizardProps) {
   }
 
   return (
-    <section className="w-full space-y-6">
-      <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="mb-1 text-[32px] font-bold leading-10 text-black">
-            Edit product
-          </h1>
-        </div>
-      </header>
-
-      <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-[0px_4px_12px_rgba(0,0,0,0.05)]">
-        <div className="overflow-x-auto">
-          <div className="flex min-w-[760px] items-center px-4 py-3">
-            {PRODUCT_DRAFT_STEPS.map((step, index) => {
-              const isActive = step === props.step
-              const isComplete = index < currentIndex
-              const href = productEditStepPath(props.product, step)
-
-              return (
-                <div key={step} className="flex flex-1 items-center">
-                  <button
-                    type="button"
-                    className={cn(
-                      "flex min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors",
-                      pendingAction
-                        ? "cursor-not-allowed opacity-70"
-                        : "cursor-pointer",
-                      isActive
-                        ? "bg-[#eff4ff] text-[#0051d5]"
-                        : "text-[#43474c] hover:bg-[#F8FAFC] hover:text-black",
-                    )}
-                    disabled={Boolean(pendingAction)}
-                    onClick={() => {
-                      if (isActive) return
-                      void handleNavigate(href)
-                    }}
-                  >
-                    <span
-                      className={cn(
-                        "flex size-6 shrink-0 items-center justify-center rounded text-[11px] font-bold",
-                        isActive
-                          ? "bg-[#0051d5] text-white"
-                          : isComplete
-                            ? "bg-black text-white"
-                            : "border border-[#E2E8F0] bg-white text-[#74777d]",
-                      )}
-                    >
-                      {index + 1}
-                    </span>
-                    <span className="truncate text-[12px] font-bold uppercase tracking-[0.05em]">
-                      {PRODUCT_DRAFT_STEP_META[step].label}
-                    </span>
-                  </button>
-                  {index < PRODUCT_DRAFT_STEPS.length - 1 ? (
-                    <div className="mx-2 h-px flex-1 bg-[#E2E8F0]" />
-                  ) : null}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        <div className="h-1 bg-[#eff4ff]">
-          <div
-            className="h-full bg-[#0051d5] transition-all duration-500"
-            style={{ width: `${completionPercent}%` }}
-          />
-        </div>
-      </div>
-
+    <section className="mx-auto w-full max-w-5xl space-y-6">
+      <ProductStepNav
+        title={`Edit ${props.product.name}`}
+        step={props.step}
+        disabled={Boolean(pendingAction)}
+        onSelect={(step) =>
+          void handleNavigate(productEditStepPath(props.product, step))
+        }
+      />
       <FormProvider {...form}>
         <form
           className="space-y-6"
@@ -358,13 +295,13 @@ export default function EditProductWizard(props: EditProductWizardProps) {
         </form>
       </FormProvider>
 
-      <footer className="flex flex-col gap-3 border-t border-[#E2E8F0] pt-6 md:flex-row md:items-center md:justify-between">
+      <footer className="flex flex-col gap-3 border-t border-[#dbe5df] pt-6 md:flex-row md:items-center md:justify-between">
         <div>
           {previousStep ? (
             <Button
               type="button"
               variant="outline"
-              className="border-[#E2E8F0] text-sm font-semibold text-[#43474c]"
+              className="border-[#dbe5df] text-sm font-semibold text-[#526964]"
               disabled={Boolean(pendingAction)}
               onClick={() => {
                 void handleNavigate(
@@ -382,7 +319,7 @@ export default function EditProductWizard(props: EditProductWizardProps) {
           {nextStep ? (
             <Button
               type="button"
-              className="bg-black text-sm font-bold text-white hover:bg-black/90"
+              className="bg-[#245c4c] text-sm font-semibold text-white hover:bg-[#194737]"
               disabled={Boolean(pendingAction)}
               onClick={handleContinue}
             >
@@ -394,7 +331,7 @@ export default function EditProductWizard(props: EditProductWizardProps) {
           ) : (
             <Button
               type="button"
-              className="bg-black text-sm font-bold text-white hover:bg-black/90"
+              className="bg-[#245c4c] text-sm font-semibold text-white hover:bg-[#194737]"
               disabled={Boolean(pendingAction)}
               onClick={handleSave}
             >

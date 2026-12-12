@@ -1,88 +1,90 @@
 "use client"
 
-import type { ChartConfig } from "@/components/atoms/chart"
-import {
-  LazyAnalyticsLineChart,
-  type AnalyticsLineDefinition,
-} from "@/components/molecules/LazyAnalyticsCharts"
+import { useState } from "react"
+import { Eye, Users, MousePointerClick } from "lucide-react"
+import { LazyAnalyticsLineChart } from "@/components/molecules/LazyAnalyticsCharts"
+import type { getMemberTrafficOverview } from "@/actions/member/overview/actions"
 
-type TrafficPoint = {
-  date: string
-  label: string
-  views: number
-  uniqueVisitors: number
-  upvotes: number
+type Traffic = NonNullable<
+  Awaited<ReturnType<typeof getMemberTrafficOverview>>["traffic"]
+>
+const config = {
+  views: { label: "Page views", color: "#24614f" },
+  uniqueVisitors: { label: "Visitors", color: "#b46532" },
 }
-
-interface MemberAnalyticsChartsProps {
-  trafficData: TrafficPoint[]
-  rangeDays: number
-  hasTrafficActivity?: boolean
-}
-
-const trafficChartConfig: ChartConfig = {
-  views: { label: "Total views", color: "#c0ff00" },
-  upvotes: { label: "Upvotes", color: "#0051d5" },
-}
-
-const trafficLines: AnalyticsLineDefinition<TrafficPoint>[] = [
-  { dataKey: "views", strokeWidth: 3 },
-  { dataKey: "upvotes", strokeWidth: 3 },
-]
-
-const numberFormatter = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 0,
-})
-
-export function MemberAnalyticsCharts({
-  trafficData,
-  rangeDays,
-  hasTrafficActivity,
-}: MemberAnalyticsChartsProps) {
-  const hasTrafficPoints =
-    typeof hasTrafficActivity === "boolean"
-      ? hasTrafficActivity
-      : trafficData.some((point) => point.views > 0 || point.uniqueVisitors > 0)
-
+const numbers = new Intl.NumberFormat("en-US")
+export function MemberAnalyticsCharts({ traffic }: { traffic: Traffic }) {
+  const [metric, setMetric] = useState<"views" | "uniqueVisitors" | null>(null)
+  const lines = (["views", "uniqueVisitors"] as const)
+    .filter((key) => !metric || key === metric)
+    .map((dataKey) => ({ dataKey, strokeWidth: 2, isAnimationActive: false }))
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-950">
-            Traffic & Engagement
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Correlation between product page views and member upvotes.
-          </p>
-        </div>
-        <div className="inline-flex h-8 items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-600">
-          Last {rangeDays}d
+    <section className="member-panel">
+      <dl className="member-metrics">
+        {[
+          { label: "Page views", value: traffic.views, icon: Eye },
+          { label: "Visitors", value: traffic.visitors, icon: Users },
+          {
+            label: "Website clicks",
+            value: traffic.clicks,
+            icon: MousePointerClick,
+          },
+        ].map(({ label, value, icon: Icon }, i) => (
+          <div key={label}>
+            <dt>
+              <Icon aria-hidden className="size-4" />
+              {label}
+            </dt>
+            <dd>{numbers.format(value)}</dd>
+            <dd className="text-xs text-[#526964]">
+              {i === 2 ? "All time" : `Last ${traffic.points.length} days`}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="member-panel-heading">
+        <h2>Listing traffic</h2>
+        <div className="flex gap-3">
+          {(["views", "uniqueVisitors"] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={!metric || metric === key}
+              className="flex min-h-8 cursor-pointer items-center gap-1.5 text-xs font-medium aria-[pressed=false]:line-through"
+              onClick={() =>
+                setMetric(
+                  metric ? null : key === "views" ? "uniqueVisitors" : "views",
+                )
+              }
+            >
+              <span
+                className="size-2 rounded-full"
+                style={{ background: config[key].color }}
+              />
+              {config[key].label}
+            </button>
+          ))}
         </div>
       </div>
-      {hasTrafficPoints ? (
-        <LazyAnalyticsLineChart
-          className="min-h-[280px] border-0 bg-transparent p-0 shadow-none"
-          data={trafficData}
-          config={trafficChartConfig}
-          lines={trafficLines}
-          yTickFormatter={(value) => numberFormatter.format(value)}
-          tooltipFormatter={(value) => numberFormatter.format(value)}
-          cursorStroke="#0051d5"
-          margin={{ left: 0, right: 8, top: 12, bottom: 0 }}
-        />
-      ) : (
-        <ChartPlaceholder
-          message={`No traffic events recorded in the past ${rangeDays} days.`}
-        />
-      )}
+      <div className="px-2 pb-4 sm:px-4">
+        {traffic.views || traffic.visitors ? (
+          <LazyAnalyticsLineChart
+            showLegend={false}
+            className="min-h-[260px] border-0 bg-transparent p-0 shadow-none"
+            data={traffic.points}
+            config={config}
+            lines={lines}
+            yTickFormatter={numbers.format}
+            tooltipFormatter={numbers.format}
+            cursorStroke="#93b9aa"
+            margin={{ left: 0, right: 12, top: 10, bottom: 0 }}
+          />
+        ) : (
+          <p className="grid min-h-40 place-items-center rounded-lg bg-[#f5f8f6] p-5 text-center text-sm text-[#526964]">
+            No listing visits in this period.
+          </p>
+        )}
+      </div>
     </section>
-  )
-}
-
-function ChartPlaceholder({ message }: { message: string }) {
-  return (
-    <div className="flex min-h-[280px] items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 px-6 text-center text-sm text-muted-foreground">
-      {message}
-    </div>
   )
 }

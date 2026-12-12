@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { getWeeklySponsors } from "@/lib/server/homepage/weekly-sponsors"
-import { buildActivePlacementPlanFilter } from "@/lib/products/placement-grants"
+import { sponsorQuery } from "@/lib/server/placementReservations"
 
 const { findProducts, findPlans } = vi.hoisted(() => ({
   findProducts: vi.fn(),
@@ -47,7 +47,7 @@ describe("weekly homepage sponsorships", () => {
         where: {
           AND: [
             { status: "published" },
-            buildActivePlacementPlanFilter(["pro", "standalone"], now),
+            sponsorQuery(["pro", "standalone"], "weekly:", now).where,
           ],
         },
       }),
@@ -66,5 +66,16 @@ describe("weekly homepage sponsorships", () => {
       partners: [],
     })
     expect(findProducts).not.toHaveBeenCalled()
+  })
+})
+
+it("keeps the selected weekly card even if earlier positions are empty", async () => {
+  findPlans.mockResolvedValue([{ planId: "pro" }])
+  findProducts.mockResolvedValue([
+    { slug: "chosen", reservations: [{ slot: "weekly:3" }] },
+  ])
+  expect(await getWeeklySponsors("2026-11-30")).toEqual({
+    lead: null,
+    partners: [null, { slug: "chosen", sponsoredWebsiteUrl: null }],
   })
 })

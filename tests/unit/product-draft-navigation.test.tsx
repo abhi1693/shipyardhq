@@ -1,0 +1,193 @@
+import { Activity, act, StrictMode } from "react"
+import { createRoot } from "react-dom/client"
+import { fireEvent, screen } from "@testing-library/dom"
+import { afterEach, expect, it, vi } from "vitest"
+import Starter from "@/components/pages/products/ProductDraftStarter"
+
+const mocks = vi.hoisted(() => ({
+  create: vi.fn(),
+  remove: vi.fn(),
+  router: { replace: vi.fn() },
+}))
+vi.mock("next/navigation", () => ({ useRouter: () => mocks.router }))
+vi.mock("@/actions/product-drafts/actions", () => ({
+  createProductDraft: mocks.create,
+  deleteProductDraftAction: mocks.remove,
+}))
+afterEach(() => {
+  vi.clearAllMocks()
+  vi.unstubAllGlobals()
+})
+it("allows another submission after Next restores the Add product page", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const node = document.createElement("div")
+  document.body.append(node)
+  const root = createRoot(node)
+  const show = async (visible: boolean) => {
+    await act(async () =>
+      root.render(
+        <StrictMode>
+          <Activity mode={visible ? "visible" : "hidden"}>
+            <Starter mode="member" />
+          </Activity>
+        </StrictMode>,
+      ),
+    )
+  }
+  try {
+    mocks.create
+      .mockResolvedValueOnce({ draftId: "abc" })
+      .mockResolvedValueOnce({ error: "Invalid website" })
+    await show(true)
+    const submit = async (url: string) => {
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText("Product website"), {
+          target: { value: url },
+        })
+        fireEvent.submit(
+          screen.getByRole("button", { name: "Create draft" }).closest("form")!,
+        )
+      })
+    }
+    await submit("example.com")
+    expect(mocks.router.replace).toHaveBeenCalledWith(
+      "/member/products/add/abc/configuration?start=1",
+    )
+    await show(false)
+    await show(true)
+    expect(screen.queryByText("Preparing your draft…")).toBeNull()
+    await submit("second.test")
+    expect(mocks.create).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole("alert").textContent).toBe("Invalid website")
+  } finally {
+    act(() => root.unmount())
+    node.remove()
+  }
+})
+
+import Form from "@/components/pages/products/ProductDraftStepForm"
+import { mergeDraftPayload } from "@/lib/productWizard/draft"
+vi.mock("@/actions/products/actions", () => ({}))
+it("keeps manual entry available while importing and after a 503, without retrying on restore", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const node = document.createElement("div")
+  document.body.append(node)
+  const root = createRoot(node)
+  const show = async (visible: boolean) => {
+    await act(async () =>
+      root.render(
+        <StrictMode>
+          <Activity mode={visible ? "visible" : "hidden"}>
+            <Form
+              start
+              mode="member"
+              draftId="draft"
+              productId="product"
+              step="configuration"
+              initialValues={mergeDraftPayload({
+                websiteUrl: "https://example.com",
+              })}
+              categories={[]}
+              alternatives={[]}
+            />
+          </Activity>
+        </StrictMode>,
+      ),
+    )
+  }
+  const request = Promise.withResolvers<Response>()
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => request.promise),
+  )
+  try {
+    await show(true)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    })
+    const name = screen.getByPlaceholderText(
+      "Enter product name",
+    ) as HTMLInputElement
+    expect(name.closest("[hidden]")).toBeNull()
+    expect(screen.getByText("Stop autofill")).toBeTruthy()
+    act(() => {
+      fireEvent.change(name, { target: { value: "Calendar" } })
+    })
+    await act(async () =>
+      request.resolve(Response.json({ error: "Unavailable" }, { status: 503 })),
+    )
+    expect(
+      screen.getByRole("button", { name: "Continue" }).hasAttribute("disabled"),
+    ).toBe(false)
+    expect(name.value).toBe("Calendar")
+    await show(false)
+    await show(true)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({
+        needsProductDetails: true,
+        suggestion: { name: "Suggested name" },
+      }),
+    )
+    await act(async () => {
+      fireEvent.click(screen.getByText("Autofill"))
+    })
+    expect(
+      screen.getByRole("dialog", { name: "Tell us about your product" }),
+    ).toBeTruthy()
+    act(() => {
+      fireEvent.click(screen.getByText("Write it myself"))
+    })
+    expect(name.value).toBe("Calendar")
+    expect(screen.queryByRole("dialog")).toBeNull()
+    act(() => {
+      fireEvent.click(screen.getByText("Write with AI"))
+    })
+    expect(screen.getByRole("dialog")).toBeTruthy()
+    expect(fetch).toHaveBeenCalledTimes(2)
+  } finally {
+    act(() => root.unmount())
+    node.remove()
+  }
+})
+
+it("keeps Resume separate and confirms deletion with retry on failure", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const node = document.createElement("div")
+  document.body.append(node)
+  const root = createRoot(node)
+  const click = async (name: string) => {
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name }))
+    })
+  }
+  try {
+    await act(async () =>
+      root.render(
+        <Starter
+          mode="member"
+          drafts={[{ id: "draft", title: "Calendar", updated: "Jan 4" }]}
+        />,
+      ),
+    )
+    await click("Delete draft for Calendar")
+    await click("Keep draft")
+    expect(mocks.remove).not.toHaveBeenCalled()
+    expect(screen.getByText("Resume").closest("a")).toBeTruthy()
+    mocks.remove
+      .mockResolvedValueOnce({ error: "Try again" })
+      .mockResolvedValueOnce({ error: null })
+    await click("Delete draft for Calendar")
+    await click("Delete draft")
+    expect(screen.getByRole("alert").textContent).toBe("Try again")
+    await click("Delete draft")
+    expect(mocks.remove).toHaveBeenCalledWith("draft", false)
+    expect(screen.queryByRole("dialog")).toBeNull()
+  } finally {
+    act(() => root.unmount())
+    node.remove()
+  }
+})

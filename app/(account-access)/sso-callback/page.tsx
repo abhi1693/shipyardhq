@@ -7,7 +7,7 @@ import {
   resolveRedirectUrl,
   type AuthRedirectSearchParams,
 } from "@/lib/auth/redirect"
-import { MEMBER_BASE_PATH } from "@/lib/routes"
+import { MEMBER_OVERVIEW_PATH } from "@/lib/routes"
 
 async function Callback({
   searchParams,
@@ -16,7 +16,7 @@ async function Callback({
 }) {
   const destination =
     resolveRedirectUrl(await searchParams, (await headers()).get("host")) ??
-    MEMBER_BASE_PATH
+    MEMBER_OVERVIEW_PATH
   const query = "?" + new URLSearchParams({ redirect_url: destination })
   const login = "/login" + query
   const register = "/register" + query
