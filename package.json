@@ -37,8 +37,8 @@
     "braces": "$braces"
   },
   "scripts": {
-    "dev": "next dev -p 3000",
-    "build": "next build && node scripts/prepare-standalone-assets.mjs",
+    "dev": "node scripts/patch-next-close.cjs && next dev -p 3000",
+    "build": "node scripts/patch-next-close.cjs && next build && node scripts/prepare-standalone-assets.mjs",
     "analyze": "next build --analyze && node scripts/prepare-standalone-assets.mjs",
     "build:ci": "npm run build && npm run prisma:seed",
     "start": "next start",
@@ -114,7 +114,7 @@
     "dotenv": "^18.0.10",
     "ioredis": "^6.1.1",
     "lucide-react": "^1.89.0",
-    "next": "^16.5.1",
+    "next": "16.5.1",
     "next-seo": "^7.3.0",
     "openai": "^7.72.0",
     "pg": "^8.23.1",
