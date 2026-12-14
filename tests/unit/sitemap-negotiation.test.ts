@@ -25,7 +25,11 @@ describe("crawler control file negotiation", () => {
     ["/sitemap-archives.xml", "application/xml"],
     ["/sitemap-tools.xml", "application/xml"],
     ["/sitemap-directories/1", "application/xml"],
-  ])("passes %s directly to its native handler", async (path, accept) => {
+    ["/sitemap-tags.xml", "application/xml"],
+    ["/sitemap-tags-1.xml", "application/xml"],
+    ["/sitemap-tags/1.xml", "application/xml"],
+    ["/sitemap-tags/1", "application/xml"],
+  ])("skips Markdown negotiation for %s", async (path, accept) => {
     for (const method of ["GET", "HEAD"]) {
       const req = new NextRequest(new URL(path, "https://shipyard.example"), {
         method,

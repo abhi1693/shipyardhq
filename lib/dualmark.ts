@@ -507,11 +507,6 @@ export const llmsTxtSections: LlmsTxtSection[] = [
           "Alternative and competitor pages under /alternatives/{slug}.",
       },
       {
-        title: "Tags sitemap",
-        href: absoluteUrl("/sitemap-tags.xml"),
-        description: "Tag pages under /tags/{slug}.",
-      },
-      {
         title: "Free tools sitemap",
         href: absoluteUrl("/sitemap-tools.xml"),
         description: "Free SEO tool pages under /tools/{slug}.",

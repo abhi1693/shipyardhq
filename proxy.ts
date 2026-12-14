@@ -200,6 +200,8 @@ export default async function proxy(req: NextRequest, event: NextFetchEvent) {
   if (
     url.pathname === "/robots.txt" ||
     /^\/sitemap(?:-[a-z]+)?\.xml$/.test(url.pathname) ||
+    // Let retired tag shards return 404 even when crawlers request XML.
+    /^\/sitemap-tags[-/]\d+\.xml$/.test(url.pathname) ||
     /^\/sitemap-(?:products|alternatives|tags|makers|directories)\/\d+$/.test(
       url.pathname,
     )

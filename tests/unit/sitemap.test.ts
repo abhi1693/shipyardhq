@@ -10,10 +10,6 @@ const sitemapDataMocks = vi.hoisted(() => ({
     total: 1,
     lastUpdated: new Date("2026-07-21T00:00:00.000Z"),
   }),
-  getKeywordTagSitemapStats: vi.fn().mockResolvedValue({
-    total: 50_001,
-    lastUpdated: new Date("2026-07-20T00:00:00.000Z"),
-  }),
 }))
 
 vi.mock("@/lib/server/directory-sitemap", () => ({
@@ -37,10 +33,6 @@ vi.mock("@/lib/server/sitemap-data", () => ({
   getAlternativeSitemapStats: sitemapDataMocks.getAlternativeSitemapStats,
 }))
 
-vi.mock("@/actions/public/tags/actions", () => ({
-  getKeywordTagSitemapStats: sitemapDataMocks.getKeywordTagSitemapStats,
-}))
-
 import { GET as getToolsSitemap } from "@/app/(sitemaps)/sitemap-tools.xml/route"
 import { GET as getSitemapIndex } from "@/app/(sitemaps)/sitemap.xml/route"
 import { resolveSiteUrl } from "@/lib/siteConfig"
@@ -59,6 +51,16 @@ import { FREE_SEO_TOOLS } from "@/lib/tools/catalog"
 import { toolPath } from "@/lib/routes"
 
 describe("sitemap utilities", () => {
+  it("lists the tags directory without publishing individual tag pages", async () => {
+    const indexXml = await (await getSitemapIndex()).text()
+    const mainXml = await (await getMainSitemap()).text()
+    const base = resolveSiteUrl()
+
+    expect(indexXml).not.toContain("/sitemap-tags")
+    expect(mainXml).toContain(`<loc>${base}/tags</loc>`)
+    expect(mainXml).not.toContain(`<loc>${base}/tags/`)
+  })
+
   it("lists populated public directories and omits member and sign-in URLs", async () => {
     const xml = await (await getMainSitemap()).text()
     expect(xml).toContain("/platforms/ios</loc>")
@@ -169,13 +171,10 @@ describe("sitemap utilities", () => {
     expect(indexXml).toContain(`<loc>${base}/sitemap-products-1.xml</loc>`)
     expect(indexXml).toContain(`<loc>${base}/sitemap-products-2.xml</loc>`)
     expect(indexXml).toContain(`<loc>${base}/sitemap-alternatives-1.xml</loc>`)
-    expect(indexXml).toContain(`<loc>${base}/sitemap-tags-1.xml</loc>`)
-    expect(indexXml).toContain(`<loc>${base}/sitemap-tags-2.xml</loc>`)
 
     expect(indexXml).not.toContain(`<loc>${base}/sitemap-products.xml</loc>`)
     expect(indexXml).not.toContain(
       `<loc>${base}/sitemap-alternatives.xml</loc>`,
     )
-    expect(indexXml).not.toContain(`<loc>${base}/sitemap-tags.xml</loc>`)
   })
 })
