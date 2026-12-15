@@ -44,7 +44,7 @@ export function shouldRunClerkMiddleware(pathname: string) {
 
 export function resolveSitemapChunkRewritePath(pathname: string) {
   const shard = pathname.match(
-    /^\/(sitemap-(?:products|alternatives|tags|makers|directories))[-/](\d+)\.xml$/,
+    /^\/(sitemap-(?:products|alternatives|makers|directories))[-/](\d+)\.xml$/,
   )
   return shard ? `/${shard[1]}/${shard[2]}` : null
 }

@@ -56,13 +56,9 @@ describe("proxy routing", () => {
     expect(resolveSitemapChunkRewritePath("/sitemap-alternatives/3.xml")).toBe(
       "/sitemap-alternatives/3",
     )
-    expect(resolveSitemapChunkRewritePath("/sitemap-tags/4.xml")).toBe(
-      "/sitemap-tags/4",
-    )
     for (const family of [
       "products",
       "alternatives",
-      "tags",
       "makers",
       "directories",
     ]) {
@@ -71,5 +67,7 @@ describe("proxy routing", () => {
       )
     }
     expect(resolveSitemapChunkRewritePath("/sitemap.xml")).toBeNull()
+    expect(resolveSitemapChunkRewritePath("/sitemap-tags/4.xml")).toBeNull()
+    expect(resolveSitemapChunkRewritePath("/sitemap-tags-1.xml")).toBeNull()
   })
 })

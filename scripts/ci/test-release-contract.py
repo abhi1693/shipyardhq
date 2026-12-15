@@ -4,7 +4,6 @@ import json
 import os
 import pathlib
 import re
-import textwrap
 import subprocess
 import tempfile
 import unittest
@@ -83,60 +82,23 @@ class ReleaseContract(unittest.TestCase):
 
 
 class WorkflowReleaseIdentity(unittest.TestCase):
-    """Execute the actual workflow shell against disposable Git histories."""
+    """Check the caller inputs. The shared planner exercises Git tag resolution."""
 
-    def setUp(self):
-        self.directory = tempfile.TemporaryDirectory(prefix="shipyard-tag-contract-")
-        self.addCleanup(self.directory.cleanup)
-        self.root = pathlib.Path(self.directory.name)
+    def test_shared_planner_enforces_source_and_requested_version(self):
         workflow = (SCRIPT.parents[1] / ".github/workflows/container.yml").read_text()
-        job = workflow.split("  release-identity:\n", 1)[1].split("  images:\n", 1)[0]
-        body = re.search(r"(?m)^        run: \|\n((?:          .*\n)+)", job)
-        self.assertIsNotNone(body)
-        self.shell = textwrap.dedent(body[1])
-        self.git("init", "-q", "-b", "master")
-        self.git("config", "user.name", "Synthetic fixture")
-        self.git("config", "user.email", "fixture@example.invalid")
-        (self.root / "release.json").write_text('{"version":"1.5.41"}\n')
-        self.git("add", ".")
-        self.git("commit", "-qm", "Synthetic release source")
-        self.head = self.git("rev-parse", "HEAD").strip()
-        self.git("tag", "1.5.41")
-        self.git("tag", "v1.5.41")
-
-    def git(self, *args):
-        return subprocess.check_output(["git", *args], cwd=self.root, text=True)
-
-    def guard(self, **changes):
-        environment = os.environ | {
-            "GITHUB_REF_TYPE": "tag", "GITHUB_REF_NAME": "1.5.41",
-            "GITHUB_SHA": self.head, "REQUESTED_VERSION": "1.5.41",
-        } | changes
-        return subprocess.run(["bash", "-euc", self.shell], cwd=self.root,
-                              env=environment, capture_output=True,
-                              text=True, timeout=10).returncode
-
-    def test_matching_source_tag_and_optional_v_prefix_pass(self):
-        self.assertEqual(self.guard(), 0)
-        self.assertEqual(self.guard(GITHUB_REF_NAME="v1.5.41", REQUESTED_VERSION=""), 0)
-
-    def test_moving_master_and_main_fail(self):
-        for branch in ("master", "main"):
-            with self.subTest(branch=branch):
-                self.assertNotEqual(self.guard(GITHUB_REF_TYPE="branch", GITHUB_REF_NAME=branch), 0)
-
-    def test_wrong_tag_or_requested_version_fails(self):
-        self.assertNotEqual(self.guard(GITHUB_REF_NAME="1.5.42"), 0)
-        self.assertNotEqual(self.guard(REQUESTED_VERSION="1.5.42"), 0)
-
-    def test_tag_source_and_head_must_match_workflow_sha(self):
-        self.assertNotEqual(self.guard(GITHUB_SHA="0" * 40), 0)
-        (self.root / "later.txt").write_text("Synthetic later source with same version\n")
-        self.git("add", ".")
-        self.git("commit", "-qm", "Synthetic later source")
-        later = self.git("rev-parse", "HEAD").strip()
-        self.assertNotEqual(self.guard(), 0)
-        self.assertNotEqual(self.guard(GITHUB_SHA=later), 0)
+        jobs = workflow.split("\njobs:\n", 1)[1]
+        self.assertEqual(re.findall(r"^  ([\w-]+):", jobs, re.MULTILINE), ["images"])
+        self.assertIn(
+            "\n    uses: abhi1693/actions/.github/workflows/container-images.yml@v1\n",
+            jobs,
+        )
+        inputs = re.search(r"(?m)^    with:\n((?:      .+\n)+)", jobs)
+        self.assertIsNotNone(inputs)
+        values = dict(line.strip().split(": ", 1) for line in inputs[1].splitlines())
+        self.assertEqual(values["publish"], "true")
+        self.assertEqual(values["release-tag-policy"], "semver")
+        self.assertEqual(values["version-file"], "release.json")
+        self.assertEqual(values["version"], "${{ inputs.version }}")
 
 
 if __name__ == "__main__":

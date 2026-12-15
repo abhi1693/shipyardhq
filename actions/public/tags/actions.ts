@@ -378,39 +378,3 @@ async function fetchKeywordTagStats() {
   `)
   return result[0] ?? { total: BigInt(0), lastUpdated: null }
 }
-
-export async function getKeywordTagSitemapStats(): Promise<{
-  total: number
-  lastUpdated: Date | null
-}> {
-  "use cache"
-  applyCache([TAGS.tagsPage, TAGS.keywords], TAG_CACHE_TTL)
-
-  const [stats] = await prisma.$queryRaw<
-    { total: bigint; lastUpdated: Date | null }[]
-  >(Prisma.sql`
-    SELECT COUNT(DISTINCT slug) AS total, MAX("productUpdatedAt") AS "lastUpdated"
-    FROM "ProductKeyword"
-    WHERE "productStatus" = 'published'
-  `)
-  return {
-    total: Number(stats.total ?? 0),
-    lastUpdated: stats.lastUpdated ? new Date(stats.lastUpdated) : null,
-  }
-}
-
-export async function getKeywordTagSitemapChunk(offset: number, limit: number) {
-  "use cache"
-  applyCache([TAGS.tagsPage, TAGS.keywords], TAG_CACHE_TTL)
-
-  const safeOffset = Math.max(0, Math.trunc(offset))
-  const safeLimit = Math.max(1, Math.trunc(limit))
-  return prisma.$queryRaw<{ slug: string; lastUpdated: Date }[]>(Prisma.sql`
-    SELECT slug, MAX("productUpdatedAt") AS "lastUpdated"
-    FROM "ProductKeyword"
-    WHERE "productStatus" = 'published'
-    GROUP BY slug
-    ORDER BY slug
-    OFFSET ${safeOffset} LIMIT ${safeLimit}
-  `)
-}
