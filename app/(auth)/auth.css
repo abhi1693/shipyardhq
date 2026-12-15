@@ -388,22 +388,12 @@
   color: white;
   background: var(--access-green);
 }
-.onboarding-option input {
-  appearance: none;
+
+.onboarding-option [data-slot="radio"] {
   flex: none;
   margin-left: auto;
-  width: 17px;
-  height: 17px;
-  border: 1px solid var(--access-border);
-  border-radius: 50%;
-  background: white;
-  cursor: inherit;
 }
-.onboarding-option input:checked {
-  border: 5px solid var(--access-green);
-}
-@media (forced-colors: active) {
-  .onboarding-option input {
-    appearance: auto;
-  }
+.access-page[data-mode="onboarding"]
+  :is(.onboarding-option, [data-slot="button"], [data-slot="select-trigger"]) {
+  border-radius: 5px;
 }
