@@ -17,10 +17,21 @@
 body:has(.member-shell) {
   --radius: 6px;
   --radius-sm: 3px;
-  --radius-md: 4px;
+  --radius-md: 5px;
   --radius-lg: 6px;
   --radius-xl: 8px;
   --radius-2xl: 8px;
+}
+/* Apply the same control shape to the workspace and portalled dialogs. */
+body:has(.member-shell)
+  :is(
+    [data-slot="button"],
+    [data-slot="select-trigger"],
+    [data-sidebar="menu-button"],
+    .member-primary
+  ) {
+  border-radius: 5px;
+  box-shadow: none;
 }
 .member-workspace {
   --member-ink: #182e33;
@@ -35,10 +46,6 @@ body:has(.member-shell) {
   --accent-foreground: #214f40;
   background: #f7faf8;
   color: var(--member-ink);
-}
-.member-workspace > .flex-1 > div {
-  max-width: 1440px;
-  margin-inline: auto;
 }
 .member-heading,
 .member-panel-heading,
@@ -305,10 +312,6 @@ a.member-listing:hover,
   border: 1px solid var(--member-line);
   border-radius: 8px;
 }
-:is(.listing-editor, .product-draft-step-content) [data-slot="button"] {
-  border-radius: 5px;
-  box-shadow: none;
-}
 .product-draft-step-content {
   --member-line: #dbe5df;
   --member-green: #245c4c;
@@ -328,8 +331,6 @@ a.member-listing:hover,
 }
 .listing-editor {
   container: listing / inline-size;
-  max-width: 1100px;
-  margin-inline: auto;
 }
 .listing-body {
   display: grid;
@@ -361,7 +362,7 @@ a.member-listing:hover,
 }
 @container listing (min-width:780px) {
   .listing-body {
-    grid-template-columns: minmax(0, 1fr) 252px;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 27%);
     gap: 24px;
   }
 }
@@ -472,7 +473,6 @@ a.member-listing:hover,
 .upgrade-toggle button[aria-pressed="true"] {
   background: white;
   box-shadow: 0 1px 3px #103f2520;
-  border-radius: 4px;
   color: #194737;
 }
 .upgrade-slot {

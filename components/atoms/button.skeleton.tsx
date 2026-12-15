@@ -10,6 +10,7 @@ type ButtonVariant = NonNullable<VariantProps<typeof buttonVariants>["variant"]>
 type ButtonSize = NonNullable<VariantProps<typeof buttonVariants>["size"]>
 
 const sizeStyles: Record<ButtonSize, string> = {
+  auto: "min-h-8",
   default: "h-9 px-4",
   sm: "h-8 px-3",
   lg: "h-11 px-6",
@@ -17,6 +18,7 @@ const sizeStyles: Record<ButtonSize, string> = {
 }
 
 const labelSpacing: Record<ButtonSize, string> = {
+  auto: "p-0",
   default: "px-4",
   sm: "px-3",
   lg: "px-6",

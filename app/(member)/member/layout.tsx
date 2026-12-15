@@ -3,15 +3,15 @@ import { Suspense } from "react"
 import { SidebarInset, SidebarProvider } from "@/components/atoms/sidebar"
 import { AppClerkProvider } from "@/components/layout/clerk-provider"
 import PrivateHeader from "@/components/layout/headers/private-header"
-import AppSidebar from "@/components/layout/sidebar"
+import AppSidebar, { BillingButton } from "@/components/layout/sidebar"
 import { auth } from "@clerk/nextjs/server"
-import PageContainer from "@/components/layout/page-container"
 import { canOpenDodoBillingPortalByEmail } from "@/lib/dodoCustomerPortal"
 import MemberFooter from "@/components/layout/footers/member-footer"
 import { IS_PROD } from "@/lib/constants"
 import { requireSyncedMember } from "@/lib/server/syncUserFromClerk"
 import { buildSectionMetadata } from "@/lib/metadata"
-import { MEMBER_ONBOARDING_PATH, MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
+import { onboardingDestination } from "@/lib/auth/onboarding"
+import { MEMBER_ONBOARDING_PATH, MEMBER_OVERVIEW_PATH } from "@/lib/routes"
 import { redirect } from "next/navigation"
 import { connection } from "next/server"
 import PurchasePlanToast from "@/components/molecules/PurchasePlanToast"
@@ -25,7 +25,13 @@ export default function MemberLayout({
   children: React.ReactNode
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <p role="status" className="p-6 text-sm">
+          Loading workspace…
+        </p>
+      }
+    >
       <MemberGate>{children}</MemberGate>
     </Suspense>
   )
@@ -39,45 +45,35 @@ async function MemberGate({ children }: { children: React.ReactNode }) {
 
   if (!activeUser.onboardedAt) {
     const headerList = await headers()
-    const nextUrl = headerList.get("next-url") ?? ""
-    const requestUrl = URL.parse(headerList.get("x-clerk-clerk-url") ?? "")
-    const websiteUrl = requestUrl?.searchParams.get("websiteUrl")
-    let safeRedirectTarget =
-      nextUrl.startsWith("/") && !nextUrl.startsWith("//") ? nextUrl : ""
-    if (requestUrl?.pathname === MEMBER_PRODUCTS_ADD_PATH && websiteUrl) {
-      safeRedirectTarget = `${MEMBER_PRODUCTS_ADD_PATH}?${new URLSearchParams({ websiteUrl })}`
-    }
-    const isOnboardingUrl = safeRedirectTarget.startsWith(
-      MEMBER_ONBOARDING_PATH,
+    const url = URL.parse(headerList.get("x-clerk-clerk-url") ?? "")
+    const target = onboardingDestination(
+      url
+        ? url.pathname + url.search
+        : (headerList.get("next-url") ?? undefined),
     )
-    const search = new URLSearchParams()
-    if (safeRedirectTarget && !isOnboardingUrl) {
-      search.set("redirectTo", safeRedirectTarget)
-    }
-
-    const onboardingDestination = search.toString()
-      ? `${MEMBER_ONBOARDING_PATH}?${search.toString()}`
-      : MEMBER_ONBOARDING_PATH
-
-    redirect(onboardingDestination)
+    if (target === MEMBER_OVERVIEW_PATH) redirect(MEMBER_ONBOARDING_PATH)
+    redirect(
+      `${MEMBER_ONBOARDING_PATH}?${new URLSearchParams({ redirectTo: target })}`,
+    )
   }
-
-  const isBillingPortalEnvEnabled = !(
-    IS_PROD && (process.env.DODO_ENV?.trim() || "") === "test_mode"
-  )
-
-  let hasBillingPortal = false
-  if (activeUser?.email) {
-    hasBillingPortal = await canOpenDodoBillingPortalByEmail(activeUser.email)
-  }
-
-  const shouldShowBillingPortal = isBillingPortalEnvEnabled && hasBillingPortal
 
   return (
     <AppClerkProvider>
       <PurchasePlanToast />
       <SidebarProvider className="member-shell">
-        <AppSidebar showBillingPortal={shouldShowBillingPortal} />
+        <a
+          href="#member-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-white focus:p-3"
+        >
+          Skip to content
+        </a>
+        <AppSidebar
+          billing={
+            <Suspense fallback={null}>
+              <BillingNavigation email={activeUser.email} />
+            </Suspense>
+          }
+        />
         <SidebarInset className="member-workspace min-w-0">
           <PrivateHeader
             email={activeUser.email}
@@ -85,12 +81,25 @@ async function MemberGate({ children }: { children: React.ReactNode }) {
               .filter(Boolean)
               .join(" ")}
           />
-          <div className="flex-1">
-            <PageContainer>{children}</PageContainer>
+          <div
+            id="member-content"
+            tabIndex={-1}
+            className="w-full min-w-0 flex-1 scroll-mt-16 p-4 outline-none md:p-6"
+          >
+            {children}
           </div>
           <MemberFooter />
         </SidebarInset>
       </SidebarProvider>
     </AppClerkProvider>
   )
+}
+
+// The rest of the workspace does not depend on the billing provider.
+async function BillingNavigation({ email }: { email: string | null }) {
+  if (!email || (IS_PROD && process.env.DODO_ENV?.trim() === "test_mode"))
+    return null
+  return (await canOpenDodoBillingPortalByEmail(email)) ? (
+    <BillingButton />
+  ) : null
 }

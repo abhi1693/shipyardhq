@@ -1,18 +1,19 @@
 "use client"
 
-import { useTransition } from "react"
+import { Button } from "@/components/atoms/button"
+import type { ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   CreditCard,
   Globe2,
   LayoutDashboard,
+  Settings,
   Package,
   X,
   type LucideIcon,
 } from "lucide-react"
-import { toast } from "sonner"
-import { createBillingPortalAction } from "@/actions/member/billing/portal"
+import { useBillingPortal } from "@/hooks/useBillingPortal"
 import { BrandLogo } from "@/components/atoms/brand-logo"
 import {
   Sidebar,
@@ -23,6 +24,7 @@ import {
 import { BRAND_NAME } from "@/lib/brand"
 import {
   HOME_PATH,
+  MEMBER_ACCOUNT_PROFILE_PATH,
   MEMBER_OVERVIEW_PATH,
   MEMBER_PRODUCTS_PATH,
 } from "@/lib/routes"
@@ -54,25 +56,15 @@ function NavigationLink({
   )
 }
 
-function BillingButton() {
-  const [pending, startPortal] = useTransition()
+export function BillingButton() {
+  const { pending, openPortal } = useBillingPortal()
   return (
     <SidebarMenuButton
       tooltip="Billing"
       aria-label="Billing"
       disabled={pending}
-      onClick={() =>
-        startPortal(async () => {
-          try {
-            const result = await createBillingPortalAction()
-            if (result.link)
-              window.open(result.link, "_blank", "noopener,noreferrer")
-            else toast.error(result.error || "Unable to open billing portal")
-          } catch {
-            toast.error("Unable to open billing portal")
-          }
-        })
-      }
+      aria-busy={pending}
+      onClick={openPortal}
     >
       <CreditCard aria-hidden />
       <span>{pending ? "Opening…" : "Billing"}</span>
@@ -80,11 +72,7 @@ function BillingButton() {
   )
 }
 
-export default function AppSidebar({
-  showBillingPortal,
-}: {
-  showBillingPortal: boolean
-}) {
+export default function AppSidebar({ billing }: { billing: ReactNode }) {
   const { isMobile, setOpenMobile } = useSidebar()
   return (
     <Sidebar collapsible="icon">
@@ -105,14 +93,16 @@ export default function AppSidebar({
             <span>{BRAND_NAME}</span>
           </Link>
           {isMobile && (
-            <button
+            <Button
+              variant="ghost"
+              size="auto"
               type="button"
               className="grid size-10 place-items-center"
               aria-label="Close navigation"
               onClick={() => setOpenMobile(false)}
             >
               <X size={18} />
-            </button>
+            </Button>
           )}
         </div>
         <SidebarContent>
@@ -131,7 +121,12 @@ export default function AppSidebar({
               label="Products"
               icon={Package}
             />
-            {showBillingPortal && <BillingButton />}
+            <NavigationLink
+              href={MEMBER_ACCOUNT_PROFILE_PATH}
+              label="Account settings"
+              icon={Settings}
+            />
+            {billing}
           </nav>
         </SidebarContent>
         <svg
