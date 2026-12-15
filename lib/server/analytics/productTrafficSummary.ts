@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma"
+import { Prisma } from "@/lib/vendor/prisma/client"
 import { getMemberTrafficPeriod } from "./reportingWindow"
 
 const dayLabel = new Intl.DateTimeFormat("en-US", {
@@ -21,19 +22,22 @@ export async function getProductTrafficSummary(
   const range = period.current
   const start = period.previous?.start ?? range.start
 
-  const rows = await prisma.productTrafficDaily.groupBy({
-    by: ["date"],
-    where: {
-      ...("productId" in scope
-        ? { productId: scope.productId }
-        : { product: { userId: scope.userId } }),
-      source: "cloudflare",
-      date: { gte: start, lte: range.end },
-    },
-    _sum: { pageViews: true, uniqueVisitors: true },
-  })
-
-  const totals = new Map(rows.map(({ date, _sum }) => [date.getTime(), _sum]))
+  // Materialize only this member’s product IDs once. A join can scan every
+  // listing’s daily traffic for the month even for a small portfolio.
+  const products =
+    "productId" in scope
+      ? Prisma.sql`= ${scope.productId}`
+      : Prisma.sql`= ANY(ARRAY(SELECT id FROM "Product" WHERE "userId"=${scope.userId}))`
+  const rows = await prisma.$queryRaw<
+    { date: Date; pageViews: number; uniqueVisitors: number }[]
+  >`
+    SELECT date, SUM("pageViews")::float8 AS "pageViews",
+      SUM("uniqueVisitors")::float8 AS "uniqueVisitors"
+    FROM "ProductTrafficDaily"
+    WHERE "productId" ${products}
+      AND source='cloudflare' AND date BETWEEN ${start} AND ${range.end}
+    GROUP BY date`
+  const totals = new Map(rows.map((row) => [row.date.getTime(), row]))
   const points = Array.from({ length: range.days }, (_, index) => {
     const day = new Date(range.start)
     day.setUTCDate(day.getUTCDate() + index)
@@ -48,8 +52,7 @@ export async function getProductTrafficSummary(
   const views = points.reduce((sum, point) => sum + point.views, 0)
   const visitors = points.reduce((sum, point) => sum + point.uniqueVisitors, 0)
   const previousViews = rows.reduce(
-    (sum, { date, _sum }) =>
-      date < range.start ? sum + (_sum.pageViews ?? 0) : sum,
+    (sum, { date, pageViews }) => (date < range.start ? sum + pageViews : sum),
     0,
   )
   return {

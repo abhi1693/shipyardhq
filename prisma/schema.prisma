@@ -59,6 +59,7 @@ model Product {
   reservations            PlacementReservation[]
   alternatives            AlternativeProduct[]                 @relation("ProductAlternativeProducts")
 
+  @@index([userId, updatedAt, id])
   @@index([categoryId, createdAt])
   @@index([categoryId, status, createdAt])
   @@index([categoryId, status, publishedAt])
@@ -212,6 +213,7 @@ model ProductMedia {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([productId, createdAt, id])
   @@index([createdAt])
   @@index([updatedAt])
 }

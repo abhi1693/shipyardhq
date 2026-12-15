@@ -20,7 +20,7 @@ vi.mock("@/lib/prisma", () => ({
   default: {
     product: { findFirst: db.single, findMany: db.products, count: db.count },
     productDraft: { findFirst: db.draft },
-    productTrafficDaily: { groupBy: db.traffic },
+    $queryRaw: db.traffic,
     productAnalytics: { aggregate: db.clicks },
   },
 }))
@@ -82,7 +82,8 @@ describe("member overview", () => {
     db.traffic.mockResolvedValueOnce([
       {
         date: new Date("2026-02-02"),
-        _sum: { pageViews: 9, uniqueVisitors: 6 },
+        pageViews: 9,
+        uniqueVisitors: 6,
       },
     ])
     db.clicks.mockResolvedValueOnce({ _sum: { websiteClicks: 23 } })
@@ -95,14 +96,16 @@ describe("member overview", () => {
     )
     expect(result.products).toEqual(products)
     expect(result.count).toBe(172)
-    expect(db.traffic.mock.calls[0][0]).toMatchObject({
-      by: ["date"],
-      where: {
-        product: { userId: "member-id" },
-        source: "cloudflare",
-        date: { gte: new Date("2026-02-01"), lte: new Date("2026-02-02") },
-      },
-    })
+    const [sql, productScope, start, end] = db.traffic.mock.calls[0]
+    expect(sql.join(" ")).toMatch(/GROUP BY date/)
+    expect(productScope.sql).toContain(
+      'SELECT id FROM "Product" WHERE "userId"=?',
+    )
+    expect(productScope.values).toEqual(["member-id"])
+    expect([start, end]).toEqual([
+      new Date("2026-02-01"),
+      new Date("2026-02-02"),
+    ])
     expect(db.clicks.mock.calls[0][0].where).toEqual({
       product: { userId: "member-id" },
     })
@@ -120,18 +123,19 @@ describe("member overview", () => {
     db.traffic.mockResolvedValueOnce([
       {
         date: new Date("2026-01-31"),
-        _sum: { pageViews: 8, uniqueVisitors: 6 },
+        pageViews: 8,
+        uniqueVisitors: 6,
       },
       {
         date: new Date("2026-02-01"),
-        _sum: { pageViews: 6, uniqueVisitors: 5 },
+        pageViews: 6,
+        uniqueVisitors: 5,
       },
     ])
     const result = await getProductTrafficSummary({ productId: "example" })
-    expect(db.traffic.mock.calls[0][0].where).toMatchObject({
-      productId: "example",
-      date: { gte: new Date("2026-01-30") },
-    })
+    const [, productScope, start] = db.traffic.mock.calls[0]
+    expect(productScope.values).toEqual(["example"])
+    expect(start).toEqual(new Date("2026-01-30"))
     expect(result).toMatchObject({ views: 6, visitors: 5, change: -25 })
     expect(result.points).toHaveLength(2)
   })
