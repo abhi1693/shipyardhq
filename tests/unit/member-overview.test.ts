@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
 import { getMemberTrafficOverview } from "@/actions/member/overview/actions"
+import { getProductTrafficSummary } from "@/lib/server/analytics/productTrafficSummary"
 
 const db = vi.hoisted(() => ({
   products: vi.fn(),
+  single: vi.fn(),
+  count: vi.fn(),
   draft: vi.fn(),
   traffic: vi.fn(),
   clicks: vi.fn(),
@@ -15,77 +18,118 @@ vi.mock("@/lib/server/syncUserFromClerk", () => ({
 }))
 vi.mock("@/lib/prisma", () => ({
   default: {
-    product: { findMany: db.products },
-    productDraft: { findFirst: db.draft, fields: { createdAt: "createdAt" } },
+    product: { findFirst: db.single, findMany: db.products, count: db.count },
+    productDraft: { findFirst: db.draft },
+    productTrafficDaily: { groupBy: db.traffic },
     productAnalytics: { aggregate: db.clicks },
   },
 }))
 vi.mock("@/lib/server/analytics/reportingWindow", () => ({
   getAvailableProductAnalyticsReportingWindow: async () => ({
     days: 2,
-    end: new Date(2026, 1, 2),
-    startDate: "2026-02-01",
-    endDate: "2026-02-02",
+    start: new Date("2026-02-01"),
+    end: new Date("2026-02-02"),
   }),
-}))
-vi.mock("@/lib/server/analytics/store", () => ({
-  getAnalyticsProvider: () => ({ getProductTraffic: db.traffic }),
 }))
 
 describe("member overview", () => {
-  it("keeps an edited draft available without querying traffic for a new member", async () => {
-    db.products.mockResolvedValueOnce([])
-    const draft = { id: "saved", currentStep: "assets" }
-    db.draft.mockResolvedValueOnce(draft)
+  it("shows the latest draft, even if only a website has been added", async () => {
+    db.count.mockResolvedValueOnce(0)
+    db.draft.mockResolvedValueOnce({
+      id: "saved",
+      currentStep: "configuration",
+      payload: { websiteUrl: "https://app.example.com" },
+    })
     expect(await getMemberTrafficOverview()).toMatchObject({
-      draft,
+      draft: {
+        id: "saved",
+        title: "app.example.com",
+        currentStep: "configuration",
+      },
       count: 0,
       traffic: null,
     })
     expect(db.draft).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
-          userId: "member-id",
-          mode: "member",
-          updatedAt: { gt: "createdAt" },
-        },
+        where: { userId: "member-id", mode: "member" },
       }),
     )
     expect(db.traffic).not.toHaveBeenCalled()
     expect(db.clicks).not.toHaveBeenCalled()
   })
-  it("shows only recent products but measures all of the member's listings", async () => {
-    const products = Array.from({ length: 5 }, (_, i) => ({
+
+  it("skips traffic for a single unpublished product", async () => {
+    db.count.mockResolvedValueOnce(1)
+    db.single.mockResolvedValueOnce({ status: "draft", slug: "unfinished" })
+    expect(await getMemberTrafficOverview()).toMatchObject({
+      single: { slug: "unfinished" },
+      traffic: null,
+      trafficUnavailable: false,
+    })
+    expect(db.traffic).not.toHaveBeenCalled()
+    expect(db.products).not.toHaveBeenCalled()
+  })
+  it("limits recent products but aggregates the full portfolio by UTC day", async () => {
+    const products = Array.from({ length: 4 }, (_, i) => ({
       id: String(i),
       slug: "tool-" + i,
     }))
     db.products.mockResolvedValueOnce(products)
-    db.traffic.mockResolvedValueOnce({
-      pageViews: 9,
-      uniqueVisitors: 6,
-      timeseries: [
-        { date: new Date(2026, 1, 2), pageViews: 9, uniqueVisitors: 6 },
-      ],
-    })
+    db.count.mockResolvedValueOnce(172)
+    db.traffic.mockResolvedValueOnce([
+      {
+        date: new Date("2026-02-02"),
+        _sum: { pageViews: 9, uniqueVisitors: 6 },
+      },
+    ])
     db.clicks.mockResolvedValueOnce({ _sum: { websiteClicks: 23 } })
     const result = await getMemberTrafficOverview()
     expect(db.products).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { userId: "member-id" },
-        orderBy: { updatedAt: "desc" },
-      }),
+      expect.objectContaining({ where: { userId: "member-id" }, take: 4 }),
     )
-    expect(result.products).toEqual(products.slice(0, 4))
-    expect(result.count).toBe(5)
-    expect(db.traffic.mock.calls[0][0].pagePaths).toHaveLength(10)
+    expect(db.products.mock.calls[0][0].select).not.toHaveProperty(
+      "ProductMedia",
+    )
+    expect(result.products).toEqual(products)
+    expect(result.count).toBe(172)
+    expect(db.traffic.mock.calls[0][0]).toMatchObject({
+      by: ["date"],
+      where: {
+        product: { userId: "member-id" },
+        source: "cloudflare",
+        date: { gte: new Date("2026-02-01"), lte: new Date("2026-02-02") },
+      },
+    })
+    expect(db.clicks.mock.calls[0][0].where).toEqual({
+      product: { userId: "member-id" },
+    })
     expect(result.traffic).toMatchObject({
-      clicks: 23,
       views: 9,
       visitors: 6,
+      clicks: 23,
       points: [
-        { views: 0, uniqueVisitors: 0 },
-        { views: 9, uniqueVisitors: 6 },
+        { date: "2026-02-01", views: 0, uniqueVisitors: 0 },
+        { date: "2026-02-02", views: 9, uniqueVisitors: 6 },
       ],
     })
+  })
+  it("uses the preceding period only for comparison on a single product", async () => {
+    db.traffic.mockResolvedValueOnce([
+      {
+        date: new Date("2026-01-31"),
+        _sum: { pageViews: 8, uniqueVisitors: 6 },
+      },
+      {
+        date: new Date("2026-02-01"),
+        _sum: { pageViews: 6, uniqueVisitors: 5 },
+      },
+    ])
+    const result = await getProductTrafficSummary({ productId: "example" })
+    expect(db.traffic.mock.calls[0][0].where).toMatchObject({
+      productId: "example",
+      date: { gte: new Date("2026-01-30") },
+    })
+    expect(result).toMatchObject({ views: 6, visitors: 5, change: -25 })
+    expect(result.points).toHaveLength(2)
   })
 })

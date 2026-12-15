@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import qrcode from "qrcode-generator"
+import { urlQrSvg } from "@/lib/tools/qr-code"
 import { Input } from "@/components/atoms/input"
 import { Button } from "@/components/atoms/button"
 import { webAddress } from "@/lib/tools/local-source"
@@ -24,18 +24,7 @@ export function LaunchQrTool() {
       const url = webAddress(input.trim())
       if (url.username || url.password)
         throw new Error("Enter a URL without embedded credentials.")
-      // Version 40 with medium error correction holds up to 2,331 bytes.
-      if (url.href.length > 2331)
-        throw new Error(
-          "This URL is too long for a QR code. Try a shorter link.",
-        )
-      const code = qrcode(0, "M")
-      code.addData(url.href)
-      code.make()
-      setResult({
-        url: url.href,
-        svg: code.createSvgTag({ cellSize: 4, margin: 16, scalable: true }),
-      })
+      setResult({ url: url.href, svg: urlQrSvg(url) })
     } catch (e) {
       setError(
         e instanceof Error
