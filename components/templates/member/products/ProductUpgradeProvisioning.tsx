@@ -1,5 +1,8 @@
 "use client"
 
+import { LaunchDatePicker } from "@/components/molecules/LaunchDatePicker"
+import { ScheduledLaunchReview } from "./ScheduledLaunchReview"
+import { formatLaunchWeek, launchDay } from "@/lib/products/launch"
 import { Button } from "@/components/atoms/button"
 import { useState } from "react"
 import Link from "next/link"
@@ -50,6 +53,8 @@ type Product = {
   status: string
 }
 type Props = {
+  today?: string
+  initialDay?: string
   remaining?: string[]
   activeExtras?: string[]
   categories?: PlacementTargets["categories"]
@@ -156,7 +161,9 @@ function toggle(values: string[], id: string) {
 function BasketCheckout({
   lines,
   context,
+  day,
 }: {
+  day?: string
   lines: Line[]
   context: React.ComponentProps<typeof PlanCheckoutForm>["context"]
 }) {
@@ -169,6 +176,7 @@ function BasketCheckout({
       label={recurring ? "Continue to subscription" : "Continue to checkout"}
       context={context}
     >
+      {day && <input type="hidden" name="launchDate" value={day} />}
       {lines.map((l) => (
         <input type="hidden" key={l.plan.id} name="planId" value={l.plan.id} />
       ))}
@@ -190,6 +198,8 @@ function date(value: string) {
 
 export function ProductUpgradeProvisioning({
   plans,
+  today = launchDay(new Date()),
+  initialDay = today,
   remaining = [],
   activeExtras = [],
   categories = [],
@@ -204,6 +214,7 @@ export function ProductUpgradeProvisioning({
   assignedAt,
   boostEndsAt,
 }: Props) {
+  const [day, setDay] = useState(initialDay)
   const { pending, openPortal } = useBillingPortal()
   const locked =
     !!currentPlan && currentPlan.price > 0 && !currentPlan.isDefault
@@ -296,6 +307,21 @@ export function ProductUpgradeProvisioning({
       setCarts({ ...carts, [next]: newCart(corresponding?.id) })
     }
     setType(next)
+  }
+  if (!published && day > today) {
+    const free = plans.find((plan) => plan.isDefault && plan.price === 0)
+    if (free)
+      return (
+        <ScheduledLaunchReview
+          product={product}
+          today={today}
+          day={day}
+          onChange={setDay}
+          planId={free.id}
+          attemptId={checkoutAttemptId}
+          back={redirectPath}
+        />
+      )
   }
   if (!active)
     return (
@@ -533,6 +559,7 @@ export function ProductUpgradeProvisioning({
         ) : lines.length ? (
           <>
             <BasketCheckout
+              day={published ? undefined : day}
               lines={lines}
               context={{
                 attemptId: checkoutAttemptId,
@@ -553,6 +580,7 @@ export function ProductUpgradeProvisioning({
             }}
           >
             <input type="hidden" name="planId" value={active.id} />
+            <input type="hidden" name="launchDate" value={day} />
           </PlanCheckoutForm>
         )}
         {(subscriptionLocked ||
@@ -590,7 +618,7 @@ export function ProductUpgradeProvisioning({
               ? "Your plan stays active when you add a sponsorship."
               : published
                 ? "Compare plans or sponsor a placement on your current plan."
-                : "Publish for free or choose a promotion."}
+                : "Your first launch is free. Each relaunch requires a separate purchase."}
           </p>
         </div>
         <Link href={redirectPath} className="member-link">
@@ -606,6 +634,19 @@ export function ProductUpgradeProvisioning({
       )}
       <div className="upgrade-layout">
         <div className="min-w-0 space-y-6">
+          {!published && (
+            <section className="member-panel flex flex-wrap items-center justify-between gap-3 p-4">
+              <div>
+                <h2>Launch date</h2>
+                <p className="mt-1 text-[13px] text-[#526964]">
+                  Launch week · {formatLaunchWeek(day)} UTC
+                </p>
+              </div>
+              <div className="w-full sm:w-60">
+                <LaunchDatePicker value={day} today={today} onChange={setDay} />
+              </div>
+            </section>
+          )}
           <section className="space-y-3">
             {!locked && (
               <div className="flex flex-wrap items-center justify-between gap-2">

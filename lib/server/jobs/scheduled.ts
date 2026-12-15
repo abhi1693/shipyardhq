@@ -17,6 +17,12 @@ export type ScheduledJobDefinition = {
 
 export const SCHEDULED_JOB_DEFINITIONS = [
   {
+    id: "publish-launches",
+    pattern: "0 * * * * *",
+    description:
+      "Publish scheduled launches from midnight UTC and catch up after downtime.",
+  },
+  {
     id: "expire-plans",
     pattern: "0 0 6 * * *",
     description: "Expire boosted and recurring plans.",

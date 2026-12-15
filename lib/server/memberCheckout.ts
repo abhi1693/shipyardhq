@@ -1,5 +1,10 @@
 import "server-only"
 import { z } from "zod"
+import { launchDay, readLaunchDay } from "@/lib/products/launch"
+import {
+  getLaunchSummary,
+  scheduleFirstLaunch,
+} from "@/lib/server/productLaunches"
 import prisma from "@/lib/prisma"
 import type { ActiveUser } from "@/lib/server/userStatus"
 import {
@@ -73,23 +78,20 @@ async function hasManagedSubscriptionForProduct(args: {
 async function publishFreeListing(
   productId: string,
   userId: string,
+  day: string,
 ): Promise<CheckoutResult> {
   const now = new Date()
   const publication = await prisma.$transaction(async (tx) => {
-    const [product] = await tx.product.updateManyAndReturn({
-      where: { id: productId, userId, status: "draft" },
-      data: { status: "published", publishedAt: now },
-      select: { slug: true },
-    })
-    if (!product) return null
+    const result = await scheduleFirstLaunch(tx, productId, userId, day, now)
+    if ("error" in result) return result
     const projection = await projectEffectiveProductPlanGrant(
       tx,
       productId,
       now,
     )
-    return { slug: product.slug, jobs: projection.boundaryJobs }
+    return { result, jobs: projection.boundaryJobs }
   })
-  if (!publication) return { error: "publish_failed" }
+  if ("error" in publication) return publication
   // The transaction has committed. A failed refresh must not prompt another publish.
   const refreshes = await Promise.allSettled([
     Promise.resolve().then(() =>
@@ -109,7 +111,7 @@ async function publishFreeListing(
         error: result.reason,
       })
   }
-  return { published: publication.slug }
+  return publication.result
 }
 
 const identifier = z.string().trim().min(1).max(128)
@@ -122,6 +124,7 @@ const checkoutFields = z.object({
 type CheckoutResult =
   | { error: string }
   | { published: string }
+  | { scheduled: string }
   | { portalUrl: string }
   | { checkoutUrl: string }
 
@@ -131,6 +134,9 @@ export async function beginMemberCheckout(
   form: FormData,
 ): Promise<CheckoutResult> {
   if (!(form instanceof FormData)) return { error: "invalid_plan" }
+  const today = launchDay(new Date())
+  const day = readLaunchDay(form, today)
+  if (!day) return { error: "invalid_launch_date" }
   const parsed = checkoutFields.safeParse({
     productId: context?.productId,
     plans: form.getAll("planId"),
@@ -181,11 +187,12 @@ export async function beginMemberCheckout(
   if (plan.price === 0) {
     if (!plan.isDefault || plans.length !== 1 || slots.length)
       return { error: "invalid_plan" }
-    return publishFreeListing(productId, user.id).catch((error) => {
+    return publishFreeListing(productId, user.id, day).catch((error) => {
       console.error("Unable to publish listing", { productId, error })
       return { error: "publish_failed" }
     })
   }
+  if (day !== today) return { error: "promote_after_launch" }
   if (plans.some((p) => !p.externalId?.trim() || p.price <= 0))
     return { error: "plan_not_configured" }
 
@@ -199,6 +206,7 @@ export async function beginMemberCheckout(
     select: {
       id: true,
       slug: true,
+      status: true,
       keywords: true,
       category: { select: { name: true, slug: true } },
       categories: {
@@ -226,6 +234,12 @@ export async function beginMemberCheckout(
     },
   })
   if (!product) return { error: "listing_unavailable" }
+
+  if (product.status === "draft") {
+    const launch = await getLaunchSummary(product.id)
+    if (launch.scheduled) return { error: "promote_after_launch" }
+    if (launch.lastLaunch) return { error: "relaunch_required" }
+  }
 
   const targets = {
     categories: Array.from(

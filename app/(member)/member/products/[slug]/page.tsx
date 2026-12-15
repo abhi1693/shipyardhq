@@ -35,6 +35,8 @@ import {
 } from "@/components/molecules/SubscriptionRecoveryNotice"
 import { ProductMediaGallery } from "@/components/organisms/ProductMediaGallery"
 import { ListingDescription } from "@/components/pages/products/_components/ListingPreview"
+import { ProductLaunchPanel } from "@/components/templates/member/products/ProductLaunchPanel"
+import { getLaunchSummary } from "@/lib/server/productLaunches"
 import { MemberAnalyticsCharts } from "@/components/templates/member/overview/analytics-charts"
 import { formatPricingOfferPrice } from "@/lib/pricing/offer"
 import { getProductTypeMeta } from "@/lib/product-types/models"
@@ -132,25 +134,29 @@ export default async function ViewUserProductPage({
   })
   const canViewAnalytics = hasBasicAnalytics
   const isFreePlan = product.plan?.isDefault ?? true
-  const [fromPrice, recoveryNotice, trafficSummary] = await Promise.all([
-    published && isFreePlan
-      ? getListingStartingPrice().catch(() => null)
-      : null,
-    getSubscriptionRecoveryNotice(productId),
-    published
-      ? getProductTrafficSummary({
-          productId,
-          publishedAt: product.publishedAt,
-        }).catch((error) => {
-          console.error("Failed to load product traffic summary", {
+  const [fromPrice, recoveryNotice, trafficSummary, launch] = await Promise.all(
+    [
+      published && isFreePlan
+        ? getListingStartingPrice().catch(() => null)
+        : null,
+      getSubscriptionRecoveryNotice(productId),
+      published
+        ? getProductTrafficSummary({
             productId,
-            error,
+            publishedAt: product.publishedAt,
+          }).catch((error) => {
+            console.error("Failed to load product traffic summary", {
+              productId,
+              error,
+            })
+            return null
           })
-          return null
-        })
-      : null,
-  ])
+        : null,
+      product.status === "archived" ? null : getLaunchSummary(productId),
+    ],
+  )
 
+  const status = !published && launch?.scheduled ? "scheduled" : product.status
   const upgradePath = memberProductUpgradePath(productSlug)
   const recurring = product.plan?.type === "recurring_price" && !isFreePlan
   const hasSubscription =
@@ -204,8 +210,8 @@ export default async function ViewUserProductPage({
               <h1 className="text-2xl leading-tight font-semibold tracking-tight wrap-anywhere sm:text-[30px]">
                 {product.name}
               </h1>
-              <span className="member-status" data-status={product.status}>
-                {humanize(product.status)}
+              <span className="member-status" data-status={status}>
+                {humanize(status)}
               </span>
             </div>
             <p className="mt-1 text-sm leading-5 wrap-anywhere text-[#526964] sm:text-[15px]">
@@ -216,7 +222,9 @@ export default async function ViewUserProductPage({
         <MemberProductHeaderActions
           publishedSlug={published ? productSlug : undefined}
           celebrate={celebrate}
-          publishPath={product.status === "draft" ? upgradePath : undefined}
+          publishPath={
+            status === "draft" && !launch?.lastLaunch ? upgradePath : undefined
+          }
           editPath={editPath}
           deletion={{
             name: product.name,
@@ -357,6 +365,9 @@ export default async function ViewUserProductPage({
           )}
         </div>
         <aside className={styles.sidebar}>
+          {launch && (
+            <ProductLaunchPanel productId={productId} launch={launch} />
+          )}
           {published && (
             <section className="member-panel p-5 sm:px-6">
               <div className="flex flex-wrap items-center justify-between gap-2">

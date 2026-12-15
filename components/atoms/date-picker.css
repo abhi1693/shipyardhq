@@ -28,3 +28,55 @@
   background: #285e4e;
   color: white;
 }
+
+.date-picker-dialog.launch-dialog {
+  width: min(24rem, calc(100vw - 1.5rem));
+  max-width: 24rem;
+  --member-green: #245c4c;
+  padding: clamp(0.9rem, 5vw, 1.5rem);
+  gap: 0.875rem;
+  border-radius: 8px;
+}
+.launch-dialog [data-slot="button"] {
+  border-radius: 5px;
+  box-shadow: none;
+}
+.launch-calendar .rdp-root {
+  --rdp-day_button-border-radius: 5px;
+  --rdp-day-width: min(3rem, calc((100vw - 4.5rem) / 7));
+  --rdp-day-height: min(2.5rem, calc((100vw - 4.5rem) / 7));
+  --rdp-selected-border: 1px solid #245c4c;
+  font-size: 14px;
+}
+.launch-calendar .rdp-months,
+.launch-calendar .rdp-month,
+.launch-calendar .rdp-month_grid {
+  width: 100%;
+  max-width: none;
+}
+.launch-calendar .rdp-day_button {
+  width: 100%;
+}
+.launch-calendar .rdp-caption_label {
+  font-size: 15px;
+}
+.launch-calendar .rdp-weekday {
+  font-weight: 500;
+  color: #526964;
+  opacity: 1;
+}
+.launch-calendar .launch-week:not(.rdp-disabled),
+.launch-calendar .rdp-day_button:not(:disabled):hover,
+.launch-calendar button[aria-pressed="true"] {
+  background: #e6f3eb;
+  color: #194d3f;
+}
+.launch-calendar .rdp-selected .rdp-day_button:not(:disabled) {
+  background: #245c4c;
+  color: white;
+  font-size: 14px;
+}
+.launch-calendar button:focus-visible {
+  outline: 2px solid #245c4c;
+  outline-offset: -2px;
+}

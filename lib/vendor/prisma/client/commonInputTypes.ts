@@ -213,6 +213,23 @@ export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedDateTimeFilter<$PrismaModel>
 }
 
+export type EnumProductLaunchStateFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProductLaunchState | Prisma.EnumProductLaunchStateFieldRefInput<$PrismaModel>
+  in?: $Enums.ProductLaunchState[] | Prisma.ListEnumProductLaunchStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProductLaunchState[] | Prisma.ListEnumProductLaunchStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProductLaunchStateFilter<$PrismaModel> | $Enums.ProductLaunchState
+}
+
+export type EnumProductLaunchStateWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProductLaunchState | Prisma.EnumProductLaunchStateFieldRefInput<$PrismaModel>
+  in?: $Enums.ProductLaunchState[] | Prisma.ListEnumProductLaunchStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProductLaunchState[] | Prisma.ListEnumProductLaunchStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProductLaunchStateWithAggregatesFilter<$PrismaModel> | $Enums.ProductLaunchState
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProductLaunchStateFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProductLaunchStateFilter<$PrismaModel>
+}
+
 export type JsonFilter<$PrismaModel = never> =
 | Prisma.PatchUndefined<
     Prisma.Either<Required<JsonFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonFilterBase<$PrismaModel>>, 'path'>>,
@@ -925,6 +942,23 @@ export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedDateTimeFilter<$PrismaModel>
   _max?: Prisma.NestedDateTimeFilter<$PrismaModel>
+}
+
+export type NestedEnumProductLaunchStateFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProductLaunchState | Prisma.EnumProductLaunchStateFieldRefInput<$PrismaModel>
+  in?: $Enums.ProductLaunchState[] | Prisma.ListEnumProductLaunchStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProductLaunchState[] | Prisma.ListEnumProductLaunchStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProductLaunchStateFilter<$PrismaModel> | $Enums.ProductLaunchState
+}
+
+export type NestedEnumProductLaunchStateWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProductLaunchState | Prisma.EnumProductLaunchStateFieldRefInput<$PrismaModel>
+  in?: $Enums.ProductLaunchState[] | Prisma.ListEnumProductLaunchStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProductLaunchState[] | Prisma.ListEnumProductLaunchStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProductLaunchStateWithAggregatesFilter<$PrismaModel> | $Enums.ProductLaunchState
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProductLaunchStateFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProductLaunchStateFilter<$PrismaModel>
 }
 
 export type NestedJsonFilter<$PrismaModel = never> =

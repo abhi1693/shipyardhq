@@ -40,6 +40,11 @@ export async function getMemberTrafficOverview() {
     name: true,
     logo: true,
     status: true,
+    launches: {
+      where: { state: "scheduled" },
+      select: { launchDate: true },
+      take: 1,
+    },
     updatedAt: true,
   } as const
   // Only a single-listing dashboard displays the gallery and discovery details.

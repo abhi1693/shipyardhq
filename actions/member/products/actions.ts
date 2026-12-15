@@ -43,12 +43,10 @@ export async function getUserProducts(params?: ProductListQuery) {
   if (!user) throw new Error(INACTIVE_ACCOUNT_MESSAGE)
 
   const filters = listingFilters(params)
-  const { items, published, drafts, archived } = await memberProductIndex(
-    user.id,
-    filters,
-  )
-  const all = published + drafts + archived
-  const totals = { published, draft: drafts, archived }
+  const { items, published, drafts, scheduled, archived } =
+    await memberProductIndex(user.id, filters)
+  const all = published + drafts + scheduled + archived
+  const totals = { published, draft: drafts, scheduled, archived }
   const total = filters.status ? totals[filters.status] : all
   const ids = items.filter((item) => !item.working).map((item) => item.id)
   const draftIds = items.filter((item) => item.working).map((item) => item.id)
@@ -115,8 +113,12 @@ export async function getUserProducts(params?: ProductListQuery) {
     !filters.planId && listed.some(({ plan }) => !plan)
       ? await getDefaultPlanName()
       : null
+  const launchDates = new Map(
+    items.map(({ id, launchDate }) => [id, launchDate]),
+  )
   const listings = listed.map(({ product, plan }) => ({
     ...product,
+    launchDate: launchDates.get(product.id),
     plan: plan?.name ?? fallback ?? "Free",
   }))
   const unfinished = working.map((draft) => ({
@@ -144,6 +146,7 @@ export async function choosePlanForCheckout(
     return { error: "checkout_init_failed" }
   })
   if ("error" in result) return { error: purchaseErrorMessage(result.error) }
+  if ("scheduled" in result) redirect(memberProductPath(result.scheduled))
   if ("published" in result)
     redirect(memberProductPath(result.published) + "?upgraded=1")
   if ("portalUrl" in result) redirect(result.portalUrl)

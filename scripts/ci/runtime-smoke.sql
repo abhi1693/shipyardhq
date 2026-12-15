@@ -10,7 +10,7 @@ INSERT INTO "Product" (id, name, slug, tagline, description, "websiteUrl", logo,
   "userId", "categoryId", "planId", type, "pricingModel", status, keywords,
   platforms, "createdAt", "updatedAt", "publishedAt")
 SELECT id, name, id, 'Synthetic runtime contract', 'Synthetic CI product',
-  'https://example.invalid/product', 'https://example.invalid/logo.png',
+  'https://' || id || '.example.invalid', 'https://example.invalid/logo.png',
   'smoke-owner', 'smoke-category', plan, 'saas', 'free', status::"ProductStatus",
   ARRAY[]::text[], ARRAY['web']::"Platform"[], created::timestamp, now(), created::timestamp
 FROM (VALUES
@@ -31,3 +31,18 @@ INSERT INTO "_ProductAlternativeProducts" ("A", "B")
 VALUES ('smoke-alternative', 'smoke-product-two');
 INSERT INTO "_AlternativeProductCategories" ("A", "B")
 VALUES ('smoke-alternative', 'smoke-category');
+
+-- Verify publication from outside the member UI also gets exactly one entry.
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM "ProductLaunch" WHERE state = 'launched') <> 3
+    OR EXISTS (SELECT FROM "ProductLaunch" WHERE "productId" = 'smoke-product-draft')
+  THEN RAISE EXCEPTION 'Initial launch records do not match the published products'; END IF;
+
+  BEGIN
+    UPDATE "Product" SET status = 'published', "websiteUrl" = 'https://www.smoke-product-one.example.invalid/'
+      WHERE id = 'smoke-product-draft';
+    RAISE EXCEPTION 'A second free launch was allowed';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
+END $$;

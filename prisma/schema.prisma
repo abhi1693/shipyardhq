@@ -51,6 +51,7 @@ model Product {
   ProductUpvote           ProductUpvote[]
   placementSchedules      PlacementSchedule[]
   leaderboardScores       ProductLeaderboardScore[]
+  launches                ProductLaunch[]
   keywordIndex            ProductKeyword[]
   rewardTransactions      RewardTransaction[]
   redemptions             Redemption[]
@@ -67,6 +68,37 @@ model Product {
   @@index([status, publishedAt])
   @@index([createdAt])
   @@index([updatedAt])
+}
+
+enum ProductLaunchState {
+  awaiting_payment
+  credit
+  scheduled
+  launched
+  revoked
+}
+
+// A listing keeps its original publication date. Each appearance in a weekly
+// edition has a separate launch, including a new checkout for every relaunch.
+model ProductLaunch {
+  id          String             @id @default(cuid())
+  productId   String?
+  product     Product?           @relation(fields: [productId], references: [id], onDelete: SetNull)
+  siteKey     String
+  state       ProductLaunchState
+  launchDate  DateTime           @db.Date
+  launchedAt  DateTime?
+  checkoutId  String?            @unique
+  externalId  String?
+  price       Int?
+  paymentId   String?            @unique
+  createdAt   DateTime           @default(now())
+
+  // Additional partial unique indexes in the migration enforce one free
+  // launch, one scheduled date and one appearance per UTC week.
+  @@index([productId, state, launchDate])
+  @@index([state, launchDate, productId])
+  @@index([siteKey, state, launchDate])
 }
 
 model ProductKeyword {

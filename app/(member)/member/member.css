@@ -195,6 +195,10 @@ a.member-listing:hover,
   background: #eaf6ee;
   color: #206343;
 }
+.member-status[data-status="scheduled"] {
+  background: #e9f1fc;
+  color: #275480;
+}
 .member-status[data-status="archived"] {
   background: #eef1f0;
   color: #536560;

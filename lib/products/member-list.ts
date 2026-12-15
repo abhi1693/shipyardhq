@@ -15,7 +15,10 @@ export function listingFilters(query: ProductListQuery = {}) {
         : 1,
     sort: sort === "az" || sort === "updated" ? sort : "new",
     status:
-      status === "draft" || status === "published" || status === "archived"
+      status === "draft" ||
+      status === "scheduled" ||
+      status === "published" ||
+      status === "archived"
         ? status
         : undefined,
     planId:

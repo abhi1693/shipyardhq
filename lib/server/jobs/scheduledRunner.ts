@@ -26,6 +26,8 @@ import {
   processLeaderboardWinnersForRun,
   type PeriodCadence,
 } from "@/lib/server/leaderboard/winners"
+import { publishDueLaunches } from "@/lib/server/productLaunches"
+import { refreshProductPlanGrantCachesFromWorker } from "@/lib/server/productPlanGrantCache"
 import { expireBoostedPlans } from "@/lib/server/planExpiration"
 import type { ScheduledJobName } from "@/lib/server/jobs/scheduled"
 
@@ -60,6 +62,7 @@ const SCHEDULED_JOB_HANDLERS = {
   "analytics-sync": runAnalyticsSyncJob,
   "badges-trending": runBadgesTrendingJob,
   "dodo-discounts-cleanup": runDodoDiscountsCleanupJob,
+  "publish-launches": runPublishLaunchesJob,
   "expire-plans": runExpirePlansJob,
   "homepage-feed-refresh": runHomepageFeedRefreshJob,
   "leaderboard-highlights-day": () => runLeaderboardHighlightsJob("day"),
@@ -79,6 +82,17 @@ export async function runScheduledJob(
 
   const result = await handler()
   return { jobName, result }
+}
+
+async function runPublishLaunchesJob() {
+  const ids = await publishDueLaunches()
+  if (ids.length) {
+    await refreshProductPlanGrantCachesFromWorker(
+      ids,
+      "scheduled.publish-launches",
+    )
+  }
+  return { published: ids.length }
 }
 
 async function runExpirePlansJob() {

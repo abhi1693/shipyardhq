@@ -8,6 +8,8 @@ const db = vi.hoisted(() => ({
   checkout: vi.fn(),
   listing: vi.fn(),
   publish: vi.fn(),
+  read: vi.fn(),
+  schedule: vi.fn(),
   project: vi.fn(),
   reserve: vi.fn(),
   refresh: vi.fn(),
@@ -29,9 +31,14 @@ vi.mock("@/lib/server/userStatus", () => ({
 vi.mock("@/lib/prisma", () => ({
   default: {
     product: { findFirst: db.listing },
+    $queryRaw: db.read,
     plan: { findMany: db.catalog },
     $transaction: async (run: (tx: unknown) => Promise<unknown>) =>
-      run({ product: { updateManyAndReturn: db.publish } }),
+      run({
+        product: { update: db.publish },
+        $queryRaw: db.read,
+        productLaunch: { create: db.schedule },
+      }),
   },
 }))
 vi.mock("@/lib/server/planDefaults", () => ({ getDefaultPlanName: vi.fn() }))
@@ -103,7 +110,12 @@ beforeEach(() => {
     email: "test@example.org",
   })
   db.catalog.mockResolvedValue([free])
-  db.publish.mockResolvedValue([{ slug: "product" }])
+  db.read.mockImplementation(async (sql: TemplateStringsArray) =>
+    sql.join("").includes("FOR UPDATE")
+      ? [{ id: "owned", slug: "product", status: "draft", siteKey: "host" }]
+      : [{ last: null }],
+  )
+  db.publish.mockResolvedValue({ id: "owned" })
   db.project.mockResolvedValue({ boundaryJobs: [] })
   db.listing.mockResolvedValue({
     id: "owned",
@@ -141,23 +153,84 @@ describe("member checkout", () => {
     expect(db.redirect).toHaveBeenCalledWith(
       "/member/products/product?upgraded=1",
     )
-    expect(db.publish.mock.calls[0][0].where).toEqual({
-      id: "owned",
-      userId: "owner",
-      status: "draft",
+    expect(db.read.mock.calls[0].slice(1)).toEqual(["owned", "owner"])
+    expect(db.publish.mock.calls[0][0]).toMatchObject({
+      where: { id: "owned" },
+      data: { status: "published", publishedAt: expect.any(Date) },
     })
     expect(db.activeUser).toHaveBeenCalledTimes(1)
     expect(db.project).toHaveBeenCalledTimes(1)
     expect(db.checkout).not.toHaveBeenCalled()
   })
   it("never signals success on a changed, missing or unowned draft", async () => {
-    db.publish.mockResolvedValue([])
+    db.read.mockResolvedValueOnce([])
     expect(await submit(["free"])).toEqual({
       error: expect.stringMatching(/publish/),
     })
     expect(db.redirect).not.toHaveBeenCalled()
     expect(db.project).not.toHaveBeenCalled()
     expect(db.refresh).not.toHaveBeenCalled()
+  })
+  it("schedules a future date without publishing or charging", async () => {
+    const form = new FormData()
+    form.set("planId", "free")
+    form.set("launchDate", "2099-01-05")
+    await expect(choosePlanForCheckout(context, form)).rejects.toThrow(
+      "REDIRECT",
+    )
+    expect(db.schedule).toHaveBeenCalledWith({
+      data: {
+        productId: "owned",
+        siteKey: "host",
+        state: "scheduled",
+        launchDate: new Date("2099-01-05"),
+      },
+    })
+    expect(db.publish).not.toHaveBeenCalled()
+    expect(db.checkout).not.toHaveBeenCalled()
+    expect(db.redirect).toHaveBeenCalledWith("/member/products/product")
+  })
+  it.each([
+    ["2020-01-01"],
+    ["2099-02-29"],
+    ["2099-11-31"],
+    ["2099-01-02T10:00:00Z"],
+    ["2099-02-12", "2099-01-01"],
+  ])(
+    "rejects invalid, past and repeated launch dates (%s)",
+    async (...dates) => {
+      const form = new FormData()
+      form.set("planId", "free")
+      for (const date of dates) form.append("launchDate", date)
+      expect(await choosePlanForCheckout(context, form)).toHaveProperty("error")
+      expect(db.read).not.toHaveBeenCalled()
+      expect(db.publish).not.toHaveBeenCalled()
+    },
+  )
+  it("prevents a second free launch even if the original listing was deleted", async () => {
+    db.read
+      .mockResolvedValueOnce([{ id: "owned", status: "draft" }])
+      .mockResolvedValueOnce([{ last: new Date("2026-01-01") }])
+    expect(await submit(["free"])).toEqual({
+      error: expect.stringMatching(/free launch/),
+    })
+    expect(db.publish).not.toHaveBeenCalled()
+    expect(db.schedule).not.toHaveBeenCalled()
+  })
+  it("never publishes over a pending schedule or starts an early promotion", async () => {
+    const pending = [
+      { scheduledId: "a", scheduledDate: new Date("2099-01-01") },
+    ]
+    db.read
+      .mockResolvedValueOnce([{ id: "owned", status: "draft" }])
+      .mockResolvedValueOnce(pending)
+    expect(await submit(["free"])).toHaveProperty("error")
+    db.catalog.mockResolvedValue([paid])
+    db.listing.mockResolvedValueOnce({ id: "owned", status: "draft" })
+    db.read.mockResolvedValueOnce(pending)
+    expect(await submit(["pro"])).toHaveProperty("error")
+    expect(db.publish).not.toHaveBeenCalled()
+    expect(db.checkout).not.toHaveBeenCalled()
   })
   it("refuses nondefault zero-price plans, extra free placements and mixed carts", async () => {
     db.catalog

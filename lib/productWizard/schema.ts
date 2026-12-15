@@ -232,6 +232,7 @@ export const partialProductSchema = z
     description: configuration.description.or(z.literal("")),
     categoryIds,
     websiteUrl: websiteInput(true),
+    launchDate: z.iso.date().optional(),
     logo: httpUrl.or(z.literal("")),
   })
   .superRefine(checkPlatforms)
@@ -241,6 +242,7 @@ export const addProductSchema = z
   .object({
     ...fields,
     websiteUrl: websiteInput(),
+    launchDate: z.iso.date().optional(),
     status: z.enum(["draft", "published"]).optional(),
   })
   .superRefine(checkPlatforms)

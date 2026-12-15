@@ -52,6 +52,7 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   Product: 'Product',
+  ProductLaunch: 'ProductLaunch',
   ProductKeyword: 'ProductKeyword',
   ProductDraft: 'ProductDraft',
   AlternativeProduct: 'AlternativeProduct',
@@ -147,6 +148,23 @@ export const ProductScalarFieldEnum = {
 } as const
 
 export type ProductScalarFieldEnum = (typeof ProductScalarFieldEnum)[keyof typeof ProductScalarFieldEnum]
+
+
+export const ProductLaunchScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  siteKey: 'siteKey',
+  state: 'state',
+  launchDate: 'launchDate',
+  launchedAt: 'launchedAt',
+  checkoutId: 'checkoutId',
+  externalId: 'externalId',
+  price: 'price',
+  paymentId: 'paymentId',
+  createdAt: 'createdAt'
+} as const
+
+export type ProductLaunchScalarFieldEnum = (typeof ProductLaunchScalarFieldEnum)[keyof typeof ProductLaunchScalarFieldEnum]
 
 
 export const ProductKeywordScalarFieldEnum = {

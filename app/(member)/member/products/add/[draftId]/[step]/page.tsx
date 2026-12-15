@@ -1,3 +1,4 @@
+import { isLaunchDay, launchDay } from "@/lib/products/launch"
 import { draftVerificationTxt } from "@/lib/products/verification"
 import { connection } from "next/server"
 import { auth } from "@clerk/nextjs/server"
@@ -36,6 +37,12 @@ export default async function MemberProductDraftStepPage({
     searchParams,
   ])
   const initialValues = mergeDraftPayload(draft.payload)
+  const today = launchDay(new Date())
+  if (
+    !isLaunchDay(initialValues.launchDate) ||
+    initialValues.launchDate < today
+  )
+    initialValues.launchDate = today
   const record = draftVerificationTxt(
     initialValues.websiteUrl,
     initialValues.verificationExpectedTxt,
@@ -52,6 +59,7 @@ export default async function MemberProductDraftStepPage({
   return (
     <ProductDraftStepForm
       key={draft.id}
+      today={today}
       start={query.start === "1"}
       mode="member"
       draftId={draft.id}

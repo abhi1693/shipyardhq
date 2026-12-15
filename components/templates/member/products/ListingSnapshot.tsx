@@ -25,6 +25,7 @@ type Listing = {
   slug: string
   websiteUrl: string
   status: string
+  launches: { launchDate: Date }[]
   publishedAt: Date | null
   logo: string
   tagline: string
@@ -43,10 +44,11 @@ const formatDate = new Intl.DateTimeFormat("en-US", {
 
 export function ListingSnapshot({ product }: { product: Listing }) {
   const cover = product.bannerImage || product.ProductMedia[0]?.imageUrl
+  const launchDate = product.launches?.[0]?.launchDate
   const published = product.status === "published"
   const edit = memberProductEditPath(product.slug)
   const href =
-    product.status === "draft"
+    product.status === "draft" && !launchDate
       ? memberProductUpgradePath(product.slug)
       : memberProductPath(product.slug)
   return (
@@ -76,8 +78,16 @@ export function ListingSnapshot({ product }: { product: Listing }) {
         )}
         <div className="min-w-0 space-y-4">
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#526964]">
-            <ListingStatus status={product.status} />
-            {published && product.publishedAt && (
+            <ListingStatus
+              status={launchDate && !published ? "scheduled" : product.status}
+            />
+            {launchDate && (
+              <span>
+                {published ? "Relaunch · " : ""}
+                {formatDate.format(launchDate)}
+              </span>
+            )}
+            {published && !launchDate && product.publishedAt && (
               <span>{formatDate.format(product.publishedAt)}</span>
             )}
           </div>
@@ -127,9 +137,11 @@ export function ListingSnapshot({ product }: { product: Listing }) {
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild size="auto" className="member-primary">
               <Link href={href}>
-                {product.status === "draft"
-                  ? "Finish publishing"
-                  : "Manage product"}
+                {launchDate
+                  ? "Manage launch"
+                  : product.status === "draft"
+                    ? "Finish publishing"
+                    : "Manage product"}
               </Link>
             </Button>
             <Button asChild variant="outline" className="min-h-10">

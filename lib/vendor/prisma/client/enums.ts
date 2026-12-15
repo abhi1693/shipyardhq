@@ -9,6 +9,17 @@
 * 🟢 You can import this file directly.
 */
 
+export const ProductLaunchState = {
+  awaiting_payment: 'awaiting_payment',
+  credit: 'credit',
+  scheduled: 'scheduled',
+  launched: 'launched',
+  revoked: 'revoked'
+} as const
+
+export type ProductLaunchState = (typeof ProductLaunchState)[keyof typeof ProductLaunchState]
+
+
 export const LeaderboardRunStatus = {
   pending: 'pending',
   processing: 'processing',

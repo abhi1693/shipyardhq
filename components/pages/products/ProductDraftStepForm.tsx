@@ -62,6 +62,8 @@ import {
   pendingListingInput,
   type ListingPanel,
 } from "@/lib/productWizard/listing"
+import { LaunchDatePicker } from "@/components/molecules/LaunchDatePicker"
+import { formatLaunchWeek, launchDay } from "@/lib/products/launch"
 import { ListingIntro } from "./ProductDraftStarter"
 import Image from "next/image"
 import { UnsavedChangesDialog } from "@/components/molecules/UnsavedChangesDialog"
@@ -69,6 +71,7 @@ import { UnsavedChangesDialog } from "@/components/molecules/UnsavedChangesDialo
 type ProductDraftValues = ProductWizardInputAdd
 
 export type ProductDraftStepFormProps = {
+  today?: string
   start?: boolean
   initialPanel?: ListingPanel
   mode: ProductDraftMode
@@ -105,6 +108,8 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
     defaultValues: props.initialValues,
   })
   const values = useWatch({ control: form.control }) as ProductDraftValues
+  const today = props.today ?? launchDay(new Date())
+  const launchDate = values.launchDate ?? today
   const [intro, setIntro] = useState(
     Boolean(props.start && values.websiteUrl && !values.name),
   )
@@ -218,7 +223,10 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
             return
           }
           form.reset(data)
-          router.replace(memberProductUpgradePath(result.slug))
+          router.replace(
+            memberProductUpgradePath(result.slug) +
+              (launchDate === today ? "" : "?launchDate=" + launchDate),
+          )
           return
         }
         const saved = await saveProductDraftAction({
@@ -388,7 +396,7 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
               >
                 {incomplete.length
                   ? "Finish setup · " + incomplete.length + " left"
-                  : "Choose a plan"}
+                  : "Review launch"}
               </Button>
             </div>
           </header>
@@ -447,6 +455,27 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
               </div>
             </section>
             <aside className="member-panel self-start p-4 text-sm">
+              <div className="mb-4 space-y-2 border-b pb-4">
+                <h2 className="font-semibold">Launch date</h2>
+                <LaunchDatePicker
+                  today={today}
+                  value={launchDate}
+                  disabled={busy}
+                  onChange={(day) =>
+                    form.setValue("launchDate", day, { shouldDirty: true })
+                  }
+                />
+                <p
+                  className="text-[13px] leading-5 text-[#526964]"
+                  role="status"
+                >
+                  Launch week · {formatLaunchWeek(launchDate)} UTC
+                </p>
+                <p className="text-[13px] leading-5 text-[#526964]">
+                  Your first launch is free. Each relaunch is a one-time
+                  purchase.
+                </p>
+              </div>
               <h2 className="flex justify-between font-semibold">
                 Launch checklist
                 <span className="text-xs font-medium text-[#526964] tabular-nums">

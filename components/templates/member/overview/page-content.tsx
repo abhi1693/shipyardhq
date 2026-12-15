@@ -30,6 +30,7 @@ import {
   memberProductAnalyticsPath,
   memberProductUpgradePath,
 } from "@/lib/routes"
+import { formatLaunchDay } from "@/lib/products/launch"
 import { productDraftStepPath } from "@/lib/productWizard/draft"
 import {
   panelForField,
@@ -126,7 +127,7 @@ export function Overview({
               {products.map((product) => (
                 <Link
                   href={
-                    product.status === "draft"
+                    product.status === "draft" && !product.launches?.length
                       ? memberProductUpgradePath(product.slug)
                       : memberProductPath(product.slug)
                   }
@@ -135,12 +136,25 @@ export function Overview({
                 >
                   <ListingIdentity
                     product={product}
-                    detail={`Updated ${formatDistanceToNow(product.updatedAt, { addSuffix: true })}`}
+                    detail={
+                      product.launches?.[0]
+                        ? (product.status === "draft"
+                            ? "Launches "
+                            : "Relaunches ") +
+                          formatLaunchDay(product.launches[0].launchDate)
+                        : `Updated ${formatDistanceToNow(product.updatedAt, { addSuffix: true })}`
+                    }
                   />
-                  {product.status === "draft" ? (
+                  {product.status === "draft" && !product.launches?.length ? (
                     <span className="member-link">Finish publishing</span>
                   ) : (
-                    <ListingStatus status={product.status} />
+                    <ListingStatus
+                      status={
+                        product.status === "draft"
+                          ? "scheduled"
+                          : product.status
+                      }
+                    />
                   )}
                 </Link>
               ))}

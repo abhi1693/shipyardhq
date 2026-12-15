@@ -233,6 +233,15 @@
 }
 
 @container product (width < 960px) {
+  .sidebar:has([data-launch-booking]) {
+    display: contents;
+  }
+  .sidebar > [data-launch-booking] {
+    order: -1;
+  }
+  .sidebar:has([data-launch-booking]) .offer {
+    grid-row: auto;
+  }
   .header {
     align-items: stretch;
     flex-direction: column;

@@ -10,6 +10,8 @@ import { getTrafficWindow } from "@/lib/server/analytics/trafficWindow"
 import { redirect, unstable_rethrow } from "next/navigation"
 
 import { getPublicPlans } from "@/actions/public/plans/actions"
+import { getLaunchSummary } from "@/lib/server/productLaunches"
+import { isLaunchDay } from "@/lib/products/launch"
 import { getMemberUpgradeProduct } from "@/lib/server/memberUpgrade"
 import { getActiveUserByClerkId } from "@/lib/server/userStatus"
 import { memberProductPath, memberProductsStatusPath } from "@/lib/routes"
@@ -20,6 +22,7 @@ export default async function ProductUpgradePage({
   searchParams,
 }: {
   searchParams: Promise<{
+    launchDate?: string | string[]
     attempt?: string | string[]
     planId?: string | string[]
     nextPosition?: string | string[]
@@ -39,14 +42,20 @@ export default async function ProductUpgradePage({
   const productHref = memberProductPath(product.slug)
   if (product.status === "archived") redirect(productHref)
 
-  const [plans, recoveryNotice, traffic] = await Promise.all([
+  const [plans, recoveryNotice, traffic, launch] = await Promise.all([
     getPublicPlans(),
     getSubscriptionRecoveryNotice(product.id),
     getTrafficWindow().catch((error) => {
       unstable_rethrow(error)
       return null
     }),
+    product.status === "draft" ? getLaunchSummary(product.id) : null,
   ])
+  if (launch?.scheduled || launch?.lastLaunch) redirect(productHref)
+  const launchDate =
+    launch && isLaunchDay(query.launchDate) && query.launchDate >= launch.today
+      ? query.launchDate
+      : launch?.today
   const allPlans = plans.map((plan) => ({
     ...plan,
     features: plan.features.filter((f) => f.enabled),
@@ -105,7 +114,15 @@ export default async function ProductUpgradePage({
         <SubscriptionRecoveryNotice message={recoveryNotice} />
       )}
       <ProductUpgradeProvisioning
-        key={JSON.stringify([product.id, requestedId, remaining, inventory])}
+        key={JSON.stringify([
+          product.id,
+          requestedId,
+          remaining,
+          inventory,
+          launchDate,
+        ])}
+        today={launch?.today}
+        initialDay={launchDate}
         remaining={remaining}
         activeExtras={product.planGrants
           .filter((g) => standaloneKind(g.plan.slug))

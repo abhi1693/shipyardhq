@@ -252,6 +252,11 @@ export async function projectEffectiveProductPlanGrant(
         subscriptionId: true,
         status: true,
         publishedAt: true,
+        launches: {
+          where: { state: "scheduled" },
+          select: { id: true },
+          take: 1,
+        },
       },
     }),
     tx.productPlanGrant.findMany({
@@ -319,6 +324,7 @@ export async function projectEffectiveProductPlanGrant(
     product.subscriptionId !== targetSubscriptionId
   const shouldPublish =
     product.status === ProductStatus.draft &&
+    !product.launches?.length &&
     paidGrant !== undefined &&
     (paidGrant.source === ProductPlanGrantSource.dodo_payment ||
       paidGrant.source === ProductPlanGrantSource.dodo_subscription)

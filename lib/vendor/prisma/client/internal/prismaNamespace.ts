@@ -398,6 +398,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   Product: 'Product',
+  ProductLaunch: 'ProductLaunch',
   ProductKeyword: 'ProductKeyword',
   ProductDraft: 'ProductDraft',
   AlternativeProduct: 'AlternativeProduct',
@@ -463,7 +464,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "product" | "productKeyword" | "productDraft" | "alternativeProduct" | "leaderboardRun" | "productLeaderboardScore" | "productMedia" | "productVerification" | "productMetadata" | "productAnalytics" | "analyticsIngestionRun" | "productTrafficDaily" | "productTrafficBrowserDaily" | "productTrafficOperatingSystemDaily" | "productTrafficDeviceDaily" | "productTrafficCountryDaily" | "productTrafficCityDaily" | "categoryPageTrafficDaily" | "siteTrafficDaily" | "siteTrafficHourly" | "siteTrafficCompositionDaily" | "siteAiCrawlerStatusDaily" | "siteAiCrawlerEndpointDaily" | "siteTrafficBrowserDaily" | "siteTrafficOperatingSystemDaily" | "siteTrafficDeviceDaily" | "siteTrafficCountryDaily" | "siteTrafficRegionDaily" | "siteTrafficCityDaily" | "productUpvote" | "user" | "category" | "productCategory" | "plan" | "planFeature" | "planFeatureAssignment" | "userPlanPurchase" | "placementReservation" | "productPlanGrant" | "productBadge" | "useCase" | "useCaseCategory" | "rewardBalance" | "rewardRule" | "rewardCatalogItem" | "rewardTransaction" | "redemption" | "featureEntitlement" | "placementSchedule" | "eventEnvelope" | "eventAttempt"
+    modelProps: "product" | "productLaunch" | "productKeyword" | "productDraft" | "alternativeProduct" | "leaderboardRun" | "productLeaderboardScore" | "productMedia" | "productVerification" | "productMetadata" | "productAnalytics" | "analyticsIngestionRun" | "productTrafficDaily" | "productTrafficBrowserDaily" | "productTrafficOperatingSystemDaily" | "productTrafficDeviceDaily" | "productTrafficCountryDaily" | "productTrafficCityDaily" | "categoryPageTrafficDaily" | "siteTrafficDaily" | "siteTrafficHourly" | "siteTrafficCompositionDaily" | "siteAiCrawlerStatusDaily" | "siteAiCrawlerEndpointDaily" | "siteTrafficBrowserDaily" | "siteTrafficOperatingSystemDaily" | "siteTrafficDeviceDaily" | "siteTrafficCountryDaily" | "siteTrafficRegionDaily" | "siteTrafficCityDaily" | "productUpvote" | "user" | "category" | "productCategory" | "plan" | "planFeature" | "planFeatureAssignment" | "userPlanPurchase" | "placementReservation" | "productPlanGrant" | "productBadge" | "useCase" | "useCaseCategory" | "rewardBalance" | "rewardRule" | "rewardCatalogItem" | "rewardTransaction" | "redemption" | "featureEntitlement" | "placementSchedule" | "eventEnvelope" | "eventAttempt"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -538,6 +539,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.ProductCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.ProductCountAggregateOutputType> | number
+        }
+      }
+    }
+    ProductLaunch: {
+      payload: Prisma.$ProductLaunchPayload<ExtArgs>
+      fields: Prisma.ProductLaunchFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ProductLaunchFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductLaunchPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ProductLaunchFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductLaunchPayload>
+        }
+        findFirst: {
+          args: Prisma.ProductLaunchFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductLaunchPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ProductLaunchFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductLaunchPayload>
+        }
+        findMany: {
+          args: Prisma.ProductLaunchFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductLaunchPayload>[]
+        }
+        create: {
+          args: Prisma.ProductLaunchCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductLaunchPayload>
+        }
+        createMany: {
+          args: Prisma.ProductLaunchCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ProductLaunchCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductLaunchPayload>[]
+        }
+        delete: {
+          args: Prisma.ProductLaunchDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductLaunchPayload>
+        }
+        update: {
+          args: Prisma.ProductLaunchUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductLaunchPayload>
+        }
+        deleteMany: {
+          args: Prisma.ProductLaunchDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ProductLaunchUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ProductLaunchUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductLaunchPayload>[]
+        }
+        upsert: {
+          args: Prisma.ProductLaunchUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductLaunchPayload>
+        }
+        aggregate: {
+          args: Prisma.ProductLaunchAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateProductLaunch>
+        }
+        groupBy: {
+          args: Prisma.ProductLaunchGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProductLaunchGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ProductLaunchCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProductLaunchCountAggregateOutputType> | number
         }
       }
     }
@@ -4309,6 +4384,23 @@ export const ProductScalarFieldEnum = {
 export type ProductScalarFieldEnum = (typeof ProductScalarFieldEnum)[keyof typeof ProductScalarFieldEnum]
 
 
+export const ProductLaunchScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  siteKey: 'siteKey',
+  state: 'state',
+  launchDate: 'launchDate',
+  launchedAt: 'launchedAt',
+  checkoutId: 'checkoutId',
+  externalId: 'externalId',
+  price: 'price',
+  paymentId: 'paymentId',
+  createdAt: 'createdAt'
+} as const
+
+export type ProductLaunchScalarFieldEnum = (typeof ProductLaunchScalarFieldEnum)[keyof typeof ProductLaunchScalarFieldEnum]
+
+
 export const ProductKeywordScalarFieldEnum = {
   productId: 'productId',
   keyword: 'keyword',
@@ -5268,6 +5360,20 @@ export type EnumPlatformFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
 
 
 /**
+ * Reference to a field of type 'ProductLaunchState'
+ */
+export type EnumProductLaunchStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProductLaunchState'>
+    
+
+
+/**
+ * Reference to a field of type 'ProductLaunchState[]'
+ */
+export type ListEnumProductLaunchStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProductLaunchState[]'>
+    
+
+
+/**
  * Reference to a field of type 'Json'
  */
 export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
@@ -5705,6 +5811,7 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
 export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter
 export type GlobalOmitConfig = {
   product?: Prisma.ProductOmit
+  productLaunch?: Prisma.ProductLaunchOmit
   productKeyword?: Prisma.ProductKeywordOmit
   productDraft?: Prisma.ProductDraftOmit
   alternativeProduct?: Prisma.AlternativeProductOmit

@@ -63,11 +63,12 @@ function ProductRow({ row }: { row: Row }) {
     ? productDraftStepPath("member", row.id, row.currentStep)
     : memberProductPath(row.slug)
   const published = !draft && row.status === "published"
+  const scheduled = !draft && row.status === "draft" && row.launchDate
   const action = draft
     ? "Resume"
     : published
       ? "Promote"
-      : row.status === "draft"
+      : row.status === "draft" && !scheduled
         ? "Publish"
         : null
   return (
@@ -101,7 +102,18 @@ function ProductRow({ row }: { row: Row }) {
         </Link>
       </TableHead>
       <TableCell>
-        <ListingStatus status={draft ? "draft" : row.status} />
+        <ListingStatus
+          status={draft ? "draft" : scheduled ? "scheduled" : row.status}
+        />
+        {!draft && row.launchDate && (
+          <time
+            className="mt-1 block text-xs text-[#526964]"
+            dateTime={row.launchDate}
+          >
+            {published && "Relaunch · "}
+            {date.format(new Date(row.launchDate))}
+          </time>
+        )}
       </TableCell>
       <TableCell className="inventory-category">
         {draft ? "—" : row.category.name}
@@ -274,8 +286,16 @@ function ListingViews({
   totals: Inventory["totals"]
 }) {
   const views = [
-    [undefined, "All", totals.published + totals.draft + totals.archived],
+    [
+      undefined,
+      "All",
+      totals.published +
+        totals.draft +
+        (totals.scheduled ?? 0) +
+        totals.archived,
+    ],
     ["published", "Published", totals.published],
+    ["scheduled", "Scheduled", totals.scheduled],
     ["draft", "Drafts", totals.draft],
     ["archived", "Archived", totals.archived],
   ] as const
@@ -284,17 +304,22 @@ function ListingViews({
       aria-label="Filter products"
       className="flex max-w-full flex-wrap items-center gap-1 rounded-lg border bg-white p-1"
     >
-      {views.map(([status, label, count]) => (
-        <Link
-          key={label}
-          aria-current={filters.status === status ? "page" : undefined}
-          href={listingUrl({ ...filters, status })}
-          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-medium text-[#425d52] hover:bg-[#f4f8f5] aria-[current=page]:bg-[#e0f0e7] aria-[current=page]:font-semibold aria-[current=page]:text-primary max-[475px]:flex-1 max-[475px]:flex-col max-[475px]:gap-0 max-[475px]:px-1 max-[475px]:py-1 max-[360px]:text-xs"
-        >
-          {label}
-          <span className="text-xs tabular-nums">{count}</span>
-        </Link>
-      ))}
+      {views
+        .filter(
+          ([status, , count]) =>
+            status !== "scheduled" || count || filters.status === status,
+        )
+        .map(([status, label, count]) => (
+          <Link
+            key={label}
+            aria-current={filters.status === status ? "page" : undefined}
+            href={listingUrl({ ...filters, status })}
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-medium text-[#425d52] hover:bg-[#f4f8f5] aria-[current=page]:bg-[#e0f0e7] aria-[current=page]:font-semibold aria-[current=page]:text-primary max-[475px]:flex-1 max-[475px]:flex-col max-[475px]:gap-0 max-[475px]:px-1 max-[475px]:py-1 max-[360px]:text-xs"
+          >
+            {label}
+            <span className="text-xs tabular-nums">{count}</span>
+          </Link>
+        ))}
     </nav>
   )
 }
@@ -327,7 +352,13 @@ export async function MemberProductsPageContent({
   const showSearch =
     q ||
     sort !== "new" ||
-    (planId ? total > 5 : totals.published + totals.draft + totals.archived > 1)
+    (planId
+      ? total > 5
+      : totals.published +
+          totals.draft +
+          (totals.scheduled ?? 0) +
+          totals.archived >
+        1)
   return (
     <section>
       {feedback}
@@ -371,11 +402,13 @@ export async function MemberProductsPageContent({
               <>
                 {q
                   ? "No listings match this search."
-                  : status === "draft"
-                    ? "You have no drafts."
-                    : status === "archived"
-                      ? "You have no archived products."
-                      : "No published products yet."}{" "}
+                  : status === "scheduled"
+                    ? "You have no scheduled launches."
+                    : status === "draft"
+                      ? "You have no drafts."
+                      : status === "archived"
+                        ? "You have no archived products."
+                        : "No published products yet."}{" "}
                 <Link
                   href={listingUrl(listingFilters({ planId }))}
                   className="member-link"

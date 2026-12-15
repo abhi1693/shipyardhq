@@ -1,4 +1,24 @@
 const checkoutMessages = new Map<string, string>([
+  [
+    "invalid_launch_date",
+    "Choose an available launch date today or later (UTC).",
+  ],
+  [
+    "already_scheduled",
+    "This product already has a launch date. You can change it on the product page.",
+  ],
+  [
+    "launch_changed",
+    "This launch has changed. Refresh the product page to see its current date.",
+  ],
+  [
+    "relaunch_required",
+    "This product has used its free launch. Open the product page to book a paid relaunch.",
+  ],
+  [
+    "promote_after_launch",
+    "Promotions start immediately. Add a promotion once your listing is live.",
+  ],
   ["invalid_plan", "Select an available plan and try again."],
   [
     "listing_unavailable",

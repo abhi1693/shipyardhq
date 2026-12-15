@@ -47,6 +47,11 @@ export { Prisma }
  */
 export type Product = Prisma.ProductModel
 /**
+ * Model ProductLaunch
+ * 
+ */
+export type ProductLaunch = Prisma.ProductLaunchModel
+/**
  * Model ProductKeyword
  * 
  */
