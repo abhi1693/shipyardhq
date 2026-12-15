@@ -22,6 +22,20 @@ body:has(.member-shell) {
   --radius-xl: 8px;
   --radius-2xl: 8px;
 }
+body:has(.member-shell)
+  :is(
+    [data-slot="button"],
+    [data-slot="select-trigger"],
+    [data-sidebar="menu-button"],
+    .member-link,
+    .member-primary
+  ):focus-visible {
+  outline: 2px solid #245c4c;
+  outline-offset: 2px;
+}
+body:has(.member-shell) [data-sidebar="menu-button"]:focus-visible {
+  outline-color: #aedacc;
+}
 /* Apply the same control shape to the workspace and portalled dialogs. */
 body:has(.member-shell)
   :is(

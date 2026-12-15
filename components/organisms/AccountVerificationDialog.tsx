@@ -227,6 +227,20 @@ export function AccountVerificationDialog({
               <Input
                 required
                 autoFocus
+                pattern={
+                  factor.strategy === "email_code" ||
+                  factor.strategy === "phone_code" ||
+                  factor.strategy === "totp"
+                    ? "[0-9]{6}"
+                    : undefined
+                }
+                title={
+                  factor.strategy.endsWith("_code") &&
+                  factor.strategy !== "backup_code"
+                    ? "Enter the 6-digit code"
+                    : undefined
+                }
+                disabled={busy}
                 type={factor.strategy === "password" ? "password" : "text"}
                 autoComplete={
                   factor.strategy === "password"

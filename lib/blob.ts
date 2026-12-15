@@ -176,7 +176,9 @@ export async function deleteBlob(pathname: string) {
 
 export async function deleteBlobPrefix(prefix: string) {
   const config = getR2Config()
-  const normalizedPrefix = trimSlashes(prefix)
+  const folder = trimSlashes(prefix)
+  if (!folder) throw new Error("A folder is required for deletion.")
+  const normalizedPrefix = folder + "/"
   let continuationToken: string | undefined
 
   do {
