@@ -38,12 +38,15 @@ describe("product embed badge route", () => {
 
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toBe("image/svg+xml")
+    expect(response.headers.get("cache-control")).toBe(
+      "public, max-age=300, s-maxage=300, stale-while-revalidate=600",
+    )
     expect(svg).toContain("<svg")
     expect(svg).toContain("FEATURED ON")
     expect(svg).toContain(BRAND_NAME)
   })
 
-  it("renders compact SVG badges without embedding PNG font payloads", async () => {
+  it("scales the badge without changing its intrinsic dimensions or relying on external assets", async () => {
     const response = await callBadgeRoute(
       "https://shipyardhq.dev/api/embed/products/openclaw-mission-control?format=svg&theme=dark",
     )
@@ -53,10 +56,30 @@ describe("product embed badge route", () => {
     expect(response.headers.get("content-type")).toBe("image/svg+xml")
     expect(svg).toContain("FEATURED ON")
     expect(svg).toContain(BRAND_NAME)
-    expect(svg).toContain("textLength=")
-    expect(svg).toContain("clip-path=")
-    expect(svg).toContain('x="190" y="39"')
-    expect(svg).not.toContain("data:font/truetype")
+    const badge = new DOMParser().parseFromString(
+      svg,
+      "image/svg+xml",
+    ).documentElement
+    expect(badge.localName).toBe("svg")
+    expect(badge.getAttribute("width")).toBe("502")
+    expect(badge.getAttribute("height")).toBe("164")
+    expect(badge.getAttribute("viewBox")).toBe("0 0 502 164")
+    expect(badge.getAttribute("aria-label")).toBe(`Featured on ${BRAND_NAME}`)
+    expect(badge.querySelector("image, script, foreignObject")).toBeNull()
+    expect(svg).not.toContain("data:font")
+  })
+
+  it("keeps existing theme and type URLs working with a light default", async () => {
+    const url =
+      "https://shipyardhq.dev/api/embed/products/openclaw-mission-control"
+    const read = async (query: string) =>
+      (await callBadgeRoute(url + query)).text()
+    const light = await read("?theme=light")
+    const dark = await read("?theme=dark")
+    expect(dark).not.toBe(light)
+    expect(await read("")).toBe(light)
+    expect(await read("?theme=other&type=other")).toBe(light)
+    expect(await read("?type=featured&theme=DARK&format=svg")).toBe(dark)
   })
 
   it("returns 404 when the product is not public", async () => {

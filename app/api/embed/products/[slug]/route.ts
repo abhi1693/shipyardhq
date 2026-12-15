@@ -13,16 +13,11 @@ type RouteContext = {
   params: Promise<{ slug: string }>
 }
 
-const WIDTH = 500
-const HEIGHT = 162
-const OUTER_PADDING = 1
 const DEFAULT_THEME: Theme = "light"
 const DEFAULT_TYPE: BadgeType = "featured"
 
 const CACHE_CONTROL =
   "public, max-age=300, s-maxage=300, stale-while-revalidate=600"
-const BADGE_FONT_FAMILY =
-  "'ShipyardBadge', 'DejaVu Sans', Arial, Helvetica, sans-serif"
 
 let cachedBrandPathData: string | null = null
 
@@ -40,25 +35,24 @@ function getBrandPathData(): string | null {
   }
 }
 
-const THEME_STYLES: Record<
-  Theme,
-  { card: string; border: string; text: string; muted: string; accent: string }
-> = {
+const THEME_STYLES = {
   light: {
     card: "#ffffff",
-    border: "#e5e7eb",
-    text: "#111827",
-    muted: "#6b7280",
-    accent: "#0f172a",
+    border: "#bdd4ca",
+    text: "#17373a",
+    accent: "#246854",
+    panel: "#184d42",
+    mark: "#ffffff",
   },
   dark: {
-    card: "#0f172a",
-    border: "#1f2937",
-    text: "#f9fafb",
-    muted: "#9ca3af",
-    accent: "#38bdf8",
+    card: "#102c2c",
+    border: "#497367",
+    text: "#f5fffb",
+    accent: "#9fe1c2",
+    panel: "#9be5c3",
+    mark: "#16433a",
   },
-}
+} satisfies Record<Theme, Record<string, string>>
 
 function parseParam<T extends string>(
   value: string | null,
@@ -70,106 +64,44 @@ function parseParam<T extends string>(
   return allowed.includes(normalized as T) ? (normalized as T) : fallback
 }
 
-function renderBrandMark(options: {
-  x: number
-  y: number
-  size: number
-  fill: string
-  ariaHidden?: boolean
-}): string {
-  const { x, y, size, fill, ariaHidden } = options
-  const pathData = getBrandPathData()
-  if (!pathData) return ""
-
-  return `
-<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 1024 1024" ${
-    ariaHidden ? 'aria-hidden="true"' : ""
-  } xmlns="http://www.w3.org/2000/svg">
-  <g transform="translate(0.000000,1024.000000) scale(0.100000,-0.100000)" fill="${fill}" stroke="none">
-    <path d="${pathData}"/>
-  </g>
-</svg>
-`.trim()
-}
-
 function buildBaseSvg(options: {
   theme: Theme
   badgeType: BadgeType
   slug: string
   productName: string
 }): string {
-  const { theme, badgeType, slug, productName } = options
-  const palette = THEME_STYLES[theme]
-  const leftWidth = 170
-  const logoFallbackBase =
-    badgeType === "featured" ? siteConfig.name : productName
-  const logoInitial =
-    logoFallbackBase?.trim()?.[0]?.toUpperCase() ||
-    slug?.trim()?.[0]?.toUpperCase() ||
-    siteConfig.name?.trim()?.[0]?.toUpperCase() ||
-    "S"
-  const clipId = `logo-clip-${slug}`
-  const contentClipId = `content-clip-${slug}`
-  const logoSize = 136
-  const logoX = (leftWidth - logoSize) / 2
-  const logoY = (HEIGHT - logoSize) / 2
-  const rightInset = 20
-  const contentX = leftWidth + rightInset
-  const contentMaxWidth = WIDTH - contentX - 20
-  const headingSize = 16
-  const subheadingSize = 42
-  const gap = 26
-  const headingText = "Featured On"
-  const subheadingText = siteConfig.name
-  const showVerification = false
-  const subtextSize = 14
-  const verificationGap = 6
-  const blockHeight =
-    headingSize +
-    gap +
-    subheadingSize +
-    (showVerification ? verificationGap + subtextSize : 0)
-  const contentY = logoY + (logoSize - blockHeight) / 2
+  const { card, border, text, accent, panel, mark } =
+    THEME_STYLES[options.theme]
+  const brand = getBrandPathData()
+  // Center the ink bounds of brand.svg and flip its bottom-up coordinates.
+  const anchor = brand
+    ? `<path transform="translate(71 68) scale(.0155 -.0155) translate(-5120 -5310)" d="${brand}"/>`
+    : '<text x="71" y="92" text-anchor="middle" font-size="72" font-weight="700">S</text>'
 
   return `
-<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH + OUTER_PADDING * 2}" height="${HEIGHT + OUTER_PADDING * 2}" role="img" aria-label="${siteConfig.name} badge placeholder">
+<svg xmlns="http://www.w3.org/2000/svg" width="502" height="164" viewBox="0 0 502 164" role="img" aria-label="Featured on ${siteConfig.name}">
+  <rect x="1" y="1" width="500" height="162" rx="14" fill="${card}" stroke="${border}" stroke-width="2"/>
   <defs>
-    <clipPath id="${clipId}">
-      <rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="16" ry="16" />
-    </clipPath>
-    <clipPath id="${contentClipId}">
-      <rect x="${contentX}" y="0" width="${contentMaxWidth}" height="${HEIGHT}" />
+    <clipPath id="emblem">
+      <path d="M14 0H142V164H14A14 14 0 0 1 0 150V14A14 14 0 0 1 14 0Z"/>
     </clipPath>
   </defs>
-  <g transform="translate(${OUTER_PADDING}, ${OUTER_PADDING})">
-		    <rect x="0" y="0" rx="12" ry="12" width="${WIDTH}" height="${HEIGHT}" fill="${palette.card}" stroke="${palette.border}" stroke-width="2" />
-		    <g aria-label="Logo area">
-		      ${
-            badgeType === "featured"
-              ? renderBrandMark({
-                  x: logoX + 10,
-                  y: logoY + 10,
-                  size: logoSize - 20,
-                  fill: palette.accent,
-                  ariaHidden: true,
-                })
-              : `<rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="16" ry="16" fill="${palette.border}" /><text x="${leftWidth / 2}" y="${HEIGHT / 2 + 12}" fill="${palette.text}" font-family="${BADGE_FONT_FAMILY}" font-size="46" font-weight="900" text-anchor="middle">${logoInitial}</text>`
-          }
-		    </g>
-    <g aria-label="Content area" clip-path="url(#${contentClipId})">
-      <text x="${contentX}" y="${contentY}" fill="${palette.muted}" font-family="${BADGE_FONT_FAMILY}" font-size="${headingSize}" font-weight="600" letter-spacing="1.4" dominant-baseline="hanging">${headingText.toUpperCase()}</text>
-      <g transform="translate(${contentX}, ${contentY + gap})">
-        <text x="0" y="0" fill="${palette.text}" font-family="${BADGE_FONT_FAMILY}" font-size="${subheadingSize}" font-weight="900" dominant-baseline="hanging" textLength="${contentMaxWidth}" lengthAdjust="spacingAndGlyphs">${subheadingText}</text>
-		        ${
-              showVerification
-                ? `<g transform="translate(0, ${subheadingSize + verificationGap})" aria-label="Verification text">
-		              <text x="0" y="0" fill="${palette.muted}" font-family="${BADGE_FONT_FAMILY}" font-size="${subtextSize}" font-weight="600" dominant-baseline="hanging">Verified by ${siteConfig.name}</text>
-		            </g>`
-                : ""
-            }
-	      </g>
-    </g>
+  <g clip-path="url(#emblem)" fill="${mark}">
+    <rect width="142" height="164" fill="${panel}"/>
+    ${anchor}
+    <path d="M111 29Q112 37 119 38Q112 39 111 47Q110 39 103 38Q110 37 111 29Z"/>
+    <path fill="none" stroke="${mark}" stroke-opacity=".36" stroke-width="2"
+      d="M-72 127q41-16 82 0t82 0 82 0
+         M-72 136q41-16 82 0t82 0 82 0
+         M-72 145q41-16 82 0t82 0 82 0
+         M-72 154q41-16 82 0t82 0 82 0
+         M-72 163q41-16 82 0t82 0 82 0"/>
   </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="700">
+    <text x="175" y="61" fill="${accent}" font-size="21" letter-spacing="3.5">FEATURED ON</text>
+    <text x="173" y="118" fill="${text}" font-size="48" letter-spacing="-1.3" textLength="286" lengthAdjust="spacingAndGlyphs">${siteConfig.name}</text>
+  </g>
+  <path d="M442 60l20-20m-17 0h17v17" fill="none" stroke="${accent}" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `.trim()
 }

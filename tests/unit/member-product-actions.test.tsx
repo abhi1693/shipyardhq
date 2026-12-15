@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client"
 import { fireEvent, screen, within } from "@testing-library/dom"
 import { expect, it, vi } from "vitest"
 import MemberProductHeaderActions from "@/components/molecules/MemberProductHeaderActions"
+import { siteConfig } from "@/lib/siteConfig"
 
 vi.mock("@/actions/member/billing/portal", () => ({
   createBillingPortalAction: vi.fn(),
@@ -36,15 +37,31 @@ it("keeps badge and deletion accessible and only offers deletion with an owner a
       name: "Embed code",
     }) as HTMLTextAreaElement
     expect(code.readOnly).toBe(true)
-    expect(code.value).toContain('/products/example"')
-    expect(code.value).toContain("/api/embed/products/example?theme=light")
+    const light = dialog.getByRole("button", { name: "Light" })
+    const dark = dialog.getByRole("button", { name: "Dark" })
+    const download = dialog.getByRole("link", { name: "Download SVG" })
+    function expectSelection(button: HTMLElement, theme: string) {
+      const path = `/api/embed/products/example?theme=${theme}`
+      expect(button).toHaveAttribute("aria-pressed", "true")
+      expect(button.querySelector("img")).toHaveAttribute("src", path)
+      expect(download).toHaveAttribute("href", path)
+      expect(download).toHaveAttribute("download", `example-${theme}-badge.svg`)
+      const snippet = new DOMParser().parseFromString(code.value, "text/html")
+      expect(snippet.querySelector("a")?.href).toBe(
+        new URL("/products/example", siteConfig.url).href,
+      )
+      expect(snippet.querySelector("a img")?.getAttribute("src")).toBe(
+        new URL(path, siteConfig.url).href,
+      )
+    }
+    expectSelection(light, "light")
+    expect(dark).toHaveAttribute("aria-pressed", "false")
     expect(window.location.search).not.toContain("celebrate")
-    const dark = dialog.getByRole("button", { name: /dark/i })
     await act(async () => {
       fireEvent.click(dark)
     })
-    expect(dark).toHaveAttribute("aria-pressed", "true")
-    expect(code.value).toContain("/api/embed/products/example?theme=dark")
+    expectSelection(dark, "dark")
+    expect(light).toHaveAttribute("aria-pressed", "false")
     await act(async () => {
       fireEvent.click(dialog.getByRole("button", { name: "Close" }))
     })
