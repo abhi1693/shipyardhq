@@ -7,6 +7,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react"
+import { LoaderCircle, Trash2 } from "lucide-react"
 import { unstable_rethrow } from "next/navigation"
 import { Button } from "@/components/atoms/button"
 import {
@@ -23,6 +24,9 @@ import {
 export function DeleteConfirmation({
   trigger,
   title,
+  subtitle,
+  icon,
+  description,
   children,
   confirmLabel,
   cancelLabel = "Cancel",
@@ -32,7 +36,10 @@ export function DeleteConfirmation({
 }: {
   trigger: ReactElement
   title: string
-  children: ReactNode
+  subtitle?: string
+  icon: ReactNode
+  description: string
+  children?: ReactNode
   confirmLabel: string
   cancelLabel?: string
   action: () => Promise<{ error: string | null }>
@@ -75,35 +82,61 @@ export function DeleteConfirmation({
     >
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent
-        className="sm:max-w-md"
+        className="max-w-[29rem] scroll-pb-20 grid-cols-1 gap-0 bg-white p-0 text-[#182e33] [--border:#dbe5df] sm:max-w-[29rem]"
         showCloseButton={!pending}
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           cancel.current?.focus()
         }}
       >
-        <DialogHeader className="text-left">
-          <DialogTitle className="pr-8 leading-snug wrap-anywhere">
-            {title}
-          </DialogTitle>
+        <DialogHeader className="min-w-0 gap-3 p-4 text-left sm:gap-4 sm:p-6 [@media(max-height:360px)]:py-3">
+          <div className="flex items-start gap-2.5 sm:gap-3">
+            <span
+              aria-hidden
+              className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border bg-[#f7faf8] text-[#245c4c] sm:size-12"
+            >
+              {icon}
+            </span>
+            <DialogTitle className="min-w-0 self-center text-[17px] tracking-tight wrap-anywhere sm:text-xl">
+              {title}{" "}
+              {subtitle && (
+                <span className="mt-0.5 block text-sm font-normal tracking-normal text-[#526964]">
+                  {subtitle}
+                </span>
+              )}
+            </DialogTitle>
+          </div>
           <DialogDescription
+            asChild
             inert={pending}
-            className="leading-6 wrap-anywhere"
+            className="leading-6 text-pretty wrap-anywhere text-[#425852]"
           >
-            {children}
+            <div className="grid gap-3 sm:gap-4">
+              <p>
+                {description}{" "}
+                <strong className="block font-semibold text-[#182e33]">
+                  You can’t undo this.
+                </strong>
+              </p>
+              {children}
+            </div>
           </DialogDescription>
         </DialogHeader>
-        {error && (
-          <p role="alert" className="text-sm text-red-700">
-            {error}
-          </p>
-        )}
-        <DialogFooter>
+        <DialogFooter className="sticky bottom-0 flex-row flex-wrap justify-end gap-3 border-t bg-[#f7faf8] px-4 py-3 sm:px-6 sm:[@media(min-height:361px)]:py-4">
+          {error && (
+            <p
+              role="alert"
+              className="basis-full text-sm wrap-anywhere text-red-800"
+            >
+              {error}
+            </p>
+          )}
           <DialogClose asChild>
             <Button
               ref={cancel}
               type="button"
               variant="outline"
+              className="h-10 flex-auto border-[#cfdfd6] bg-white text-[#182e33] hover:bg-[#edf5f0] sm:flex-none"
               disabled={pending}
             >
               {cancelLabel}
@@ -112,11 +145,27 @@ export function DeleteConfirmation({
           <Button
             type="button"
             variant="destructive"
-            className="bg-red-700 text-white hover:bg-red-800"
+            className="relative h-10 flex-auto bg-red-700 px-3 font-semibold text-white hover:bg-red-800 disabled:bg-[#914747] disabled:opacity-100 sm:flex-none sm:px-4"
             disabled={pending}
+            aria-busy={pending}
             onClick={confirm}
           >
-            {pending ? "Deleting…" : confirmLabel}
+            <span
+              aria-hidden={pending}
+              className="inline-flex items-center gap-2 aria-hidden:invisible"
+            >
+              <Trash2 aria-hidden />
+              {confirmLabel}
+            </span>
+            {pending && (
+              <span className="absolute inset-0 flex items-center justify-center gap-2">
+                <LoaderCircle
+                  aria-hidden
+                  className="motion-safe:animate-spin"
+                />
+                Deleting…
+              </span>
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>

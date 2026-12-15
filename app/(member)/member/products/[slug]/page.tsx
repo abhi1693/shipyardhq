@@ -160,6 +160,9 @@ export default async function ViewUserProductPage({
   const change = trafficSummary?.change ?? 0
   const hasMedia = Boolean(product.bannerImage || product.ProductMedia.length)
   const website = URL.parse(product.websiteUrl)
+  const websiteLabel = product.websiteUrl
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/$/, "")
   const publicUrl = new URL(publicPath, siteConfig.url)
   const trafficHeading = (
     <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 sm:px-6">
@@ -217,6 +220,8 @@ export default async function ViewUserProductPage({
           editPath={editPath}
           deletion={{
             name: product.name,
+            logo: product.logo,
+            website: websiteLabel,
             hasSubscription,
             initiallyOpen: sp.delete === "1" && !celebrate,
             action: removeProduct,
@@ -260,9 +265,7 @@ export default async function ViewUserProductPage({
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        {product.websiteUrl
-                          .replace(/^https?:\/\//i, "")
-                          .replace(/\/$/, "")}
+                        {websiteLabel}
                         <ArrowUpRight
                           className="ml-1 inline"
                           size={14}

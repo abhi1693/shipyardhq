@@ -2,7 +2,14 @@
 
 import { Button } from "@/components/atoms/button"
 import Link from "next/link"
-import { ArrowRight, ExternalLink, Pencil, Trash2 } from "lucide-react"
+import {
+  ArrowRight,
+  CreditCard,
+  ExternalLink,
+  Pencil,
+  Trash2,
+} from "lucide-react"
+import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { ListingBadgeButton } from "@/components/molecules/ListingBadgeButton"
 import { DeleteConfirmation } from "@/components/molecules/DeleteConfirmation"
 import { BillingPortalButton } from "@/components/molecules/SubscriptionRecoveryNotice"
@@ -25,6 +32,8 @@ export default function MemberProductHeaderActions({
   editPath: string
   deletion?: {
     name: string
+    logo: string | null
+    website: string
     hasSubscription: boolean
     initiallyOpen?: boolean
     action: () => Promise<{ error: string }>
@@ -72,6 +81,18 @@ export default function MemberProductHeaderActions({
       {deletion && (
         <DeleteConfirmation
           title={`Delete ${deletion.name}?`}
+          subtitle={deletion.website}
+          icon={
+            <ProductLogoImage
+              src={deletion.logo}
+              name={deletion.name}
+              width={48}
+              height={48}
+              className="size-full object-contain"
+              fallbackClassName="bg-[#edf5f0] text-[#245c4c]"
+            />
+          }
+          description="This deletes the listing, media and traffic history."
           confirmLabel="Delete product"
           action={deletion.action}
           initiallyOpen={deletion.initiallyOpen}
@@ -93,14 +114,16 @@ export default function MemberProductHeaderActions({
             </Button>
           }
         >
-          This permanently removes the listing, its media and its traffic
-          history. You can’t undo this.
           {deletion.hasSubscription && (
-            <span className="mt-3 grid justify-items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-950">
-              Deleting this product won’t cancel recurring charges. Manage your
-              subscription in Billing first.
-              <BillingPortalButton>Manage subscription</BillingPortalButton>
-            </span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-950">
+              <p className="grow basis-44">
+                Deleting this product won’t cancel recurring charges.
+              </p>
+              <BillingPortalButton className="h-auto min-h-10 max-w-full border-amber-300 bg-white whitespace-normal text-amber-950">
+                <CreditCard aria-hidden />
+                Manage subscription
+              </BillingPortalButton>
+            </div>
           )}
         </DeleteConfirmation>
       )}

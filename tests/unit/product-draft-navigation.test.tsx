@@ -212,6 +212,11 @@ it("keeps Resume separate and confirms deletion with retry on failure", async ()
       ),
     )
     await click("Delete draft for Calendar")
+    const confirmation = screen.getByRole("dialog", {
+      name: "Delete draft? Calendar",
+    })
+    expect(confirmation).toHaveAccessibleDescription(/You can’t undo this/)
+    expect(screen.getByRole("button", { name: "Keep draft" })).toHaveFocus()
     await click("Keep draft")
     expect(mocks.remove).not.toHaveBeenCalled()
     expect(screen.getByText("Resume").closest("a")).toBeTruthy()

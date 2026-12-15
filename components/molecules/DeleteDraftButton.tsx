@@ -1,6 +1,6 @@
 "use client"
 
-import { Trash2 } from "lucide-react"
+import { FilePenLine, Trash2 } from "lucide-react"
 import { deleteProductDraftAction } from "@/actions/product-drafts/actions"
 import { Button } from "@/components/atoms/button"
 import { DeleteConfirmation } from "@/components/molecules/DeleteConfirmation"
@@ -20,6 +20,13 @@ export function DeleteDraftButton({
   return (
     <DeleteConfirmation
       title="Delete draft?"
+      subtitle={title}
+      icon={<FilePenLine className="size-5" />}
+      description={
+        editor
+          ? "You’ll lose the saved draft and any unsaved changes."
+          : "You’ll lose the details and uploads saved in this draft."
+      }
       confirmLabel="Delete draft"
       cancelLabel="Keep draft"
       action={() => deleteProductDraftAction(draftId, editor)}
@@ -37,15 +44,6 @@ export function DeleteDraftButton({
           {editor && <span className="hidden sm:inline">Delete draft</span>}
         </Button>
       }
-    >
-      This permanently deletes the draft
-      {title && (
-        <>
-          {" "}
-          for <strong className="text-foreground">{title}</strong>
-        </>
-      )}
-      {editor ? " and any unsaved changes" : ""}. You can’t undo this.
-    </DeleteConfirmation>
+    />
   )
 }

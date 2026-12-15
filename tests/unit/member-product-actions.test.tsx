@@ -23,7 +23,13 @@ it("keeps badge and deletion accessible and only offers deletion with an owner a
         <MemberProductHeaderActions
           editPath={editPath}
           publishedSlug="example"
-          deletion={{ name: "Example", hasSubscription: false, action }}
+          deletion={{
+            name: "Example",
+            logo: "/brand.png",
+            website: "studio.example.com",
+            hasSubscription: false,
+            action,
+          }}
         />,
       ),
     )
@@ -69,9 +75,14 @@ it("keeps badge and deletion accessible and only offers deletion with an owner a
     await act(async () => {
       fireEvent.click(trigger)
     })
-    const prompt = within(
-      screen.getByRole("dialog", { name: "Delete Example?" }),
+    const confirmation = screen.getByRole("dialog", {
+      name: "Delete Example? studio.example.com",
+    })
+    expect(confirmation).toHaveAccessibleDescription(
+      /listing, media and traffic history.*You can’t undo this/,
     )
+    const prompt = within(confirmation)
+    expect(prompt.getByAltText("Example logo")).toBeTruthy()
     const cancel = prompt.getByRole("button", { name: "Cancel" })
     expect(cancel).toHaveFocus()
     expect(prompt.queryByText(/recurring charges/)).toBeNull()
@@ -168,6 +179,8 @@ it("warns about billing on an old deletion link and blocks repeat submissions wh
           editPath="/member/products/example/edit"
           deletion={{
             name: "Example",
+            logo: null,
+            website: "example.com/legacy",
             hasSubscription: true,
             initiallyOpen: true,
             action,
@@ -175,10 +188,14 @@ it("warns about billing on an old deletion link and blocks repeat submissions wh
         />,
       ),
     )
-    const dialog = within(
-      screen.getByRole("dialog", { name: "Delete Example?" }),
+    const confirmation = screen.getByRole("dialog", {
+      name: "Delete Example? example.com/legacy",
+    })
+    expect(confirmation).toHaveAccessibleDescription(
+      /won’t cancel recurring charges/,
     )
-    expect(dialog.getByText(/won’t cancel recurring charges/)).toBeTruthy()
+    const dialog = within(confirmation)
+    expect(dialog.getByText("E")).toBeTruthy()
     expect(
       dialog.getByRole("button", { name: "Manage subscription" }),
     ).toBeTruthy()
@@ -190,6 +207,8 @@ it("warns about billing on an old deletion link and blocks repeat submissions wh
       fireEvent.click(confirm)
     })
     expect(confirm).toBeDisabled()
+    expect(confirm).toHaveAttribute("aria-busy", "true")
+    expect(confirm).toHaveAccessibleName("Deleting…")
     expect(cancel).toBeDisabled()
     await act(async () => {
       fireEvent.click(confirm)
@@ -202,6 +221,7 @@ it("warns about billing on an old deletion link and blocks repeat submissions wh
     })
     expect(dialog.getByRole("alert")).toHaveTextContent("Try again.")
     expect(confirm).toBeEnabled()
+    expect(confirm).toHaveAccessibleName("Delete product")
     await act(async () => {
       fireEvent.click(cancel)
     })

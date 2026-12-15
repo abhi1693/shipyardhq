@@ -16,6 +16,11 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock("server-only", () => ({}))
+vi.mock("next/navigation", () => ({
+  redirect: (path: string) => {
+    throw new Error("redirect " + path)
+  },
+}))
 vi.mock("@clerk/nextjs/server", () => ({
   auth: Object.assign(mocks.auth, { protect: mocks.protect }),
 }))
@@ -311,6 +316,28 @@ it.each([
     expect(result).toHaveProperty("hasSubscription", expected)
     expect(result).not.toHaveProperty("subscriptionId")
     expect(result).not.toHaveProperty("_count")
+  },
+)
+
+it.each([
+  [{ slug: "example", userId: "owner" }, "/member/products/example?delete=1"],
+  [
+    { slug: "example", userId: "other" },
+    "/member/products?status=unauthorized",
+  ],
+  [null, "/member/products?status=not-found"],
+] as const)(
+  "redirects an old delete link to the correct view without deleting (%s → %s)",
+  async (product, path) => {
+    const { default: DeletePage } =
+      await import("@/app/(member)/member/products/[slug]/delete/page")
+    mocks.auth.mockResolvedValue({ userId: "clerk-owner" })
+    mocks.activeUser.mockResolvedValue({ id: "owner" })
+    mocks.findUnique.mockResolvedValueOnce(product)
+    await expect(
+      DeletePage({ params: Promise.resolve({ slug: "example" }) }),
+    ).rejects.toThrow("redirect " + path)
+    expect(mocks.remove).not.toHaveBeenCalled()
   },
 )
 
