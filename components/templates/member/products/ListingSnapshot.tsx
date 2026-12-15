@@ -7,7 +7,8 @@ import {
   Pencil,
   ShieldCheck,
 } from "lucide-react"
-import { Image } from "@/components/atoms/image"
+import { ProductLogoImage } from "@/components/atoms/product-logo-image"
+import { ListingImagePreview } from "@/components/molecules/ListingImagePreview"
 import {
   categoryPath,
   memberProductEditPath,
@@ -57,13 +58,11 @@ export function ListingSnapshot({ product }: { product: Listing }) {
             href={href}
             className="relative block aspect-video overflow-hidden rounded-lg border bg-[#f3f7f5]"
           >
-            <Image
+            <ListingImagePreview
               eager
               src={cover}
               alt=""
-              fill
               sizes="(min-width: 1200px) 33vw, (min-width: 768px) 45vw, 94vw"
-              className="object-contain"
             />
           </Link>
         ) : (
@@ -85,11 +84,12 @@ export function ListingSnapshot({ product }: { product: Listing }) {
           <div className="flex items-center gap-3">
             {product.logo && (
               <span className="grid size-12 shrink-0 place-items-center rounded-lg border bg-white">
-                <Image
+                <ProductLogoImage
+                  name={product.name}
+                  fallbackClassName="bg-transparent text-primary"
                   src={product.logo}
                   width={40}
                   height={40}
-                  alt=""
                   className="size-10 object-contain"
                 />
               </span>

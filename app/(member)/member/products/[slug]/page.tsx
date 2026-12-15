@@ -23,6 +23,7 @@ import { generateVerificationTxtFromWebsite } from "@/lib/products/verification"
 import { deleteProductAction, getProductById } from "@/actions/products/actions"
 import { getListingStartingPrice } from "@/actions/public/plans/actions"
 import { Button } from "@/components/atoms/button"
+import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { Image } from "@/components/atoms/image"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
 import CopyButton from "@/components/molecules/CopyButton"
@@ -81,11 +82,6 @@ function ListingFact({
       </dd>
     </div>
   )
-}
-
-function initials(value: string) {
-  const parts = value.trim().split(/\s+/).filter(Boolean)
-  return (parts[0]?.[0] ?? "P") + (parts[1]?.[0] ?? "")
 }
 
 function humanize(value?: string | null) {
@@ -190,18 +186,15 @@ export default async function ViewUserProductPage({
       <header className={styles.header}>
         <div className="flex min-w-0 flex-1 items-center gap-4">
           <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border bg-white text-xl font-semibold text-primary sm:size-16">
-            {product.logo ? (
-              <Image
-                src={product.logo}
-                alt=""
-                width={64}
-                height={64}
-                className="size-full object-contain"
-                eager
-              />
-            ) : (
-              initials(product.name)
-            )}
+            <ProductLogoImage
+              src={product.logo}
+              name={product.name}
+              width={64}
+              height={64}
+              className="size-full object-contain"
+              fallbackClassName="bg-transparent text-xl text-primary"
+              loading="eager"
+            />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

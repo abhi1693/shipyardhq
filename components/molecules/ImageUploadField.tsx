@@ -4,7 +4,7 @@ import { Button } from "@/components/atoms/button"
 import { useState } from "react"
 import { ExternalLink, ImagePlus, Loader2, Upload, X } from "lucide-react"
 import { useFormContext, useWatch } from "react-hook-form"
-import { Image } from "@/components/atoms/image"
+import { ListingImagePreview } from "./ListingImagePreview"
 import { imageError, uploadListingImage } from "@/lib/productWizard/images"
 import { MediaDropzone } from "./MediaDropzone"
 
@@ -53,54 +53,28 @@ export default function ImageUploadField({
     setRetry(null)
     setValue(name, "", { shouldDirty: true, shouldValidate: true })
   }
+  const pickerProps = {
+    disabled: busy,
+    onFiles: (files: File[]) => {
+      if (files.length === 1) void upload(files[0])
+      else setError("Choose one image at a time.")
+    },
+  }
   const shape = logo
-    ? "size-24 shrink-0"
+    ? "size-20 sm:size-24 shrink-0"
     : "w-full " + (value ? "aspect-[1200/628] max-h-64" : "min-h-28")
   const picker = value ? (
     <div
       className={`relative overflow-hidden rounded-md border border-[#dbe5df] bg-white ${shape}`}
     >
-      <Image
+      <ListingImagePreview
         src={value}
         alt={label}
-        fill
-        className="object-contain"
-        sizes="(min-width: 1280px) 32vw, 90vw"
+        sizes={logo ? "96px" : "(min-width: 1280px) 32vw, 90vw"}
       />
-      <div className="absolute top-1 right-1 flex gap-1">
-        <a
-          href={value}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Open ${label}`}
-          className="grid size-7 place-items-center rounded bg-white/95 shadow-sm hover:bg-[#edf5f0]"
-        >
-          <ExternalLink size={14} />
-        </a>
-        <Button
-          variant="ghost"
-          size="auto"
-          type="button"
-          className="grid size-7 place-items-center rounded bg-white/95 shadow-sm hover:bg-red-50 hover:text-red-700"
-          aria-label={`Remove ${label}`}
-          disabled={busy}
-          onClick={remove}
-        >
-          <X size={16} />
-        </Button>
-      </div>
     </div>
   ) : (
-    <MediaDropzone
-      className={shape}
-      label={`Upload ${label}`}
-      disabled={busy}
-      onFiles={(files) =>
-        files.length === 1
-          ? upload(files[0])
-          : setError("Choose one image at a time.")
-      }
-    >
+    <MediaDropzone {...pickerProps} className={shape} label={`Upload ${label}`}>
       {busy ? (
         <Loader2 className="animate-spin" size={18} />
       ) : logo ? (
@@ -137,6 +111,36 @@ export default function ImageUploadField({
             : "Shown when someone shares your listing."}
         </p>
         {logo && <p className="text-xs text-[#526964]">Up to 5 MB per image</p>}
+        {value && (
+          <div className="flex flex-wrap items-center gap-1 pt-1">
+            <MediaDropzone {...pickerProps} label={`Replace ${label}`} compact>
+              {busy ? "Uploading…" : "Replace"}
+            </MediaDropzone>
+            <Button asChild variant="ghost" size="icon" className="size-8">
+              <a
+                href={value}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open ${label}`}
+                title="Open image"
+              >
+                <ExternalLink aria-hidden size={14} />
+              </a>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              type="button"
+              className="size-8 hover:bg-red-50 hover:text-red-700"
+              aria-label={`Remove ${label}`}
+              title="Remove image"
+              disabled={busy}
+              onClick={remove}
+            >
+              <X aria-hidden size={16} />
+            </Button>
+          </div>
+        )}
         {error && (
           <p role="alert" className="pt-1 text-[13px] text-[#9a382e]">
             {error}{" "}

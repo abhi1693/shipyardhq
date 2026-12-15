@@ -3,7 +3,7 @@ import { Progress } from "@/components/atoms/progress"
 import { DeleteDraftButton } from "@/components/molecules/DeleteDraftButton"
 import { Suspense } from "react"
 import Link from "next/link"
-import Image from "next/image"
+import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { formatDistanceToNow } from "date-fns"
 import {
   BookOpen,
@@ -321,7 +321,6 @@ async function PartnerSpotlightPanel() {
 
   const tagline = product.tagline?.trim()
   const logoSrc = isOptimizedImageSrc(product.logo) ? product.logo : null
-  const logoFallback = product.name.slice(0, 1).toUpperCase()
 
   return (
     <section className="group relative overflow-hidden rounded-xl bg-[#173e36] p-5 text-white">
@@ -329,17 +328,14 @@ async function PartnerSpotlightPanel() {
       <div className="relative">
         <div className="mb-4 flex items-center gap-3">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-1.5 text-sm font-semibold text-[#213145]">
-            {logoSrc ? (
-              <Image
-                src={logoSrc}
-                alt={`${product.name} logo`}
-                width={40}
-                height={40}
-                className="h-full w-full object-contain"
-              />
-            ) : (
-              logoFallback
-            )}
+            <ProductLogoImage
+              src={logoSrc}
+              name={product.name}
+              width={40}
+              height={40}
+              fallbackClassName="bg-transparent text-primary"
+              className="h-full w-full object-contain"
+            />
           </span>
           <span className="rounded bg-white/10 px-2 py-1 text-xs font-medium text-[#acd6b7]">
             Partner Spotlight

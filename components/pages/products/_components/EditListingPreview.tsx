@@ -3,7 +3,8 @@
 import { useFormContext, useWatch } from "react-hook-form"
 import { BadgeCheck, Globe } from "lucide-react"
 import { ProductPrice } from "@/components/atoms/product-price"
-import { Image } from "@/components/atoms/image"
+import { ProductLogoImage } from "@/components/atoms/product-logo-image"
+import { ListingImagePreview } from "@/components/molecules/ListingImagePreview"
 import type { ProductWizardInputEdit } from "@/lib/productWizard/schema"
 import { parseKeywords } from "@/lib/productWizard/transform"
 import type { ProductWizardCategoryOption } from "@/types/product-wizard"
@@ -26,22 +27,21 @@ export function EditListingPreview({
       <h2 className="mb-4 text-base font-semibold">Listing preview</h2>
       {cover && (
         <div className="relative mb-4 aspect-video overflow-hidden rounded-md border bg-[#f3f7f5]">
-          <Image
+          <ListingImagePreview
             src={cover}
             alt=""
-            fill
             sizes="(min-width: 1280px) 28vw, 90vw"
-            className="object-contain"
           />
         </div>
       )}
       <div className="flex items-center gap-3">
         {fields.logo && (
-          <Image
+          <ProductLogoImage
+            name={fields.name || "Product"}
+            fallbackClassName="size-12 shrink-0 rounded-md border bg-[#f3f7f5] text-primary"
             width={48}
             height={48}
             className="size-12 rounded-md border object-contain p-1"
-            alt=""
             src={fields.logo}
           />
         )}

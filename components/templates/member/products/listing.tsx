@@ -1,6 +1,7 @@
 import { Button } from "@/components/atoms/button"
 import { Badge } from "@/components/atoms/badge"
 import { DraftWebsiteForm } from "@/components/molecules/DraftWebsiteForm"
+import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import Image from "next/image"
 import { Plus, BadgeCheck } from "lucide-react"
 import Link from "next/link"
@@ -60,11 +61,16 @@ export function ListingIdentity({
 }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
-      <span className="listing-logo grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-[#dce6df] bg-[#f6f9f7] font-semibold text-[#245c4c]">
+      <span
+        aria-hidden
+        className="listing-logo grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-[#dce6df] bg-[#f6f9f7] font-semibold text-[#245c4c]"
+      >
         {isOptimizedImageSrc(product.logo) ? (
-          <Image
+          <ProductLogoImage
+            name={product.name}
+            aria-hidden
             src={product.logo}
-            alt=""
+            fallbackClassName="bg-transparent text-primary"
             width={34}
             height={34}
             className="size-8 object-contain"

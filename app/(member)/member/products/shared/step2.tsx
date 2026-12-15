@@ -22,7 +22,7 @@ import {
 import { Input } from "@/components/atoms/input"
 import ImageUploadField from "@/components/molecules/ImageUploadField"
 import { MediaDropzone } from "@/components/molecules/MediaDropzone"
-import { Image } from "@/components/atoms/image"
+import { ListingImagePreview } from "@/components/molecules/ListingImagePreview"
 
 export default function StepMedia({ productId }: { productId: string }) {
   const form = useFormContext<ProductWizardInputEdit>()
@@ -126,11 +126,9 @@ export default function StepMedia({ productId }: { productId: string }) {
               key={media}
               className="relative aspect-video overflow-hidden rounded-md border border-[#dbe5df] bg-[#f7faf8]"
             >
-              <Image
+              <ListingImagePreview
                 src={media}
                 alt={`Screenshot ${index + 1}`}
-                fill
-                className="object-contain"
                 sizes="(min-width: 1280px) 32vw, 90vw"
               />
 
@@ -154,7 +152,9 @@ export default function StepMedia({ productId }: { productId: string }) {
               disabled={!!progress}
               multiple
               label="Upload screenshots"
-              className={gallery.length ? "aspect-video" : "min-h-28"}
+              className={
+                gallery.length ? "w-full aspect-video" : "w-full min-h-28"
+              }
               onFiles={uploadFiles}
             >
               {gallery.length ? <Plus size={18} /> : <Images size={20} />}
