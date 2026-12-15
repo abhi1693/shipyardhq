@@ -4,21 +4,25 @@ import { fireEvent, screen, within } from "@testing-library/dom"
 import { expect, it, vi } from "vitest"
 import MemberProductHeaderActions from "@/components/molecules/MemberProductHeaderActions"
 
-it("opens the badge directly and only links to deletion when the owner path is provided", async () => {
+vi.mock("@/actions/member/billing/portal", () => ({
+  createBillingPortalAction: vi.fn(),
+}))
+
+it("keeps badge and deletion accessible and only offers deletion with an owner action", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
   const node = document.createElement("div")
   document.body.append(node)
   const root = createRoot(node)
   const actions = within(node)
   const editPath = "/member/products/example/edit"
-  const deletePath = "/member/products/example/delete"
+  const action = vi.fn()
   try {
     await act(async () =>
       root.render(
         <MemberProductHeaderActions
           editPath={editPath}
           publishedSlug="example"
-          deletePath={deletePath}
+          deletion={{ name: "Example", hasSubscription: false, action }}
         />,
       ),
     )
@@ -44,11 +48,21 @@ it("opens the badge directly and only links to deletion when the owner path is p
     await act(async () => {
       fireEvent.click(dialog.getByRole("button", { name: "Close" }))
     })
-    expect(
-      actions
-        .getByRole("link", { name: "Delete product" })
-        .getAttribute("href"),
-    ).toBe(deletePath)
+    const trigger = actions.getByRole("button", { name: "Delete product" })
+    await act(async () => {
+      fireEvent.click(trigger)
+    })
+    const prompt = within(
+      screen.getByRole("dialog", { name: "Delete Example?" }),
+    )
+    const cancel = prompt.getByRole("button", { name: "Cancel" })
+    expect(cancel).toHaveFocus()
+    expect(prompt.queryByText(/recurring charges/)).toBeNull()
+    await act(async () => {
+      fireEvent.click(cancel)
+    })
+    expect(action).not.toHaveBeenCalled()
+    expect(screen.queryByRole("dialog")).toBeNull()
 
     await act(async () =>
       root.render(
@@ -58,7 +72,7 @@ it("opens the badge directly and only links to deletion when the owner path is p
         />,
       ),
     )
-    expect(actions.queryByRole("link", { name: "Delete product" })).toBeNull()
+    expect(actions.queryByRole("button", { name: "Delete product" })).toBeNull()
     expect(actions.queryByRole("link", { name: "View listing" })).toBeNull()
     expect(
       actions.queryByRole("button", { name: "Get listing badge" }),
@@ -109,6 +123,87 @@ it("celebrates once and preserves other URL state when returning to the listing"
     })
     expect(screen.getByRole("dialog")).toHaveAccessibleName("Listing badge")
     expect(location.search + location.hash).toBe("?planId=keep#details")
+  } finally {
+    act(() => root.unmount())
+    node.remove()
+    history.replaceState(null, "", before)
+    vi.unstubAllGlobals()
+  }
+})
+
+it("warns about billing on an old deletion link and blocks repeat submissions while pending", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const before = location.href
+  const node = document.createElement("div")
+  document.body.append(node)
+  const root = createRoot(node)
+  const request = Promise.withResolvers<{ error: string }>()
+  const action = vi.fn(() => request.promise)
+  try {
+    history.replaceState(
+      null,
+      "",
+      "/member/products/example?tab=keep&delete=1#details",
+    )
+    await act(async () =>
+      root.render(
+        <MemberProductHeaderActions
+          editPath="/member/products/example/edit"
+          deletion={{
+            name: "Example",
+            hasSubscription: true,
+            initiallyOpen: true,
+            action,
+          }}
+        />,
+      ),
+    )
+    const dialog = within(
+      screen.getByRole("dialog", { name: "Delete Example?" }),
+    )
+    expect(dialog.getByText(/won’t cancel recurring charges/)).toBeTruthy()
+    expect(
+      dialog.getByRole("button", { name: "Manage subscription" }),
+    ).toBeTruthy()
+    const cancel = dialog.getByRole("button", { name: "Cancel" })
+    expect(cancel).toHaveFocus()
+    expect(action).not.toHaveBeenCalled()
+    const confirm = dialog.getByRole("button", { name: "Delete product" })
+    await act(async () => {
+      fireEvent.click(confirm)
+    })
+    expect(confirm).toBeDisabled()
+    expect(cancel).toBeDisabled()
+    await act(async () => {
+      fireEvent.click(confirm)
+      fireEvent.keyDown(document, { key: "Escape" })
+    })
+    expect(action).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole("dialog")).toBeTruthy()
+    await act(async () => {
+      request.resolve({ error: "Try again." })
+    })
+    expect(dialog.getByRole("alert")).toHaveTextContent("Try again.")
+    expect(confirm).toBeEnabled()
+    await act(async () => {
+      fireEvent.click(cancel)
+    })
+    expect(location.search + location.hash).toBe("?tab=keep#details")
+    await act(async () => {
+      fireEvent.click(
+        within(node).getByRole("button", { name: "Delete product" }),
+      )
+    })
+    expect(screen.queryByRole("alert")).toBeNull()
+    action.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Delete product",
+        }),
+      )
+    })
+    expect(screen.getByRole("alert")).toHaveTextContent(/Refresh to check/)
   } finally {
     act(() => root.unmount())
     node.remove()

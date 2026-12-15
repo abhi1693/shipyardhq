@@ -4,6 +4,8 @@ import { Button } from "@/components/atoms/button"
 import Link from "next/link"
 import { ArrowRight, ExternalLink, Pencil, Trash2 } from "lucide-react"
 import { ListingBadgeButton } from "@/components/molecules/ListingBadgeButton"
+import { DeleteConfirmation } from "@/components/molecules/DeleteConfirmation"
+import { BillingPortalButton } from "@/components/molecules/SubscriptionRecoveryNotice"
 import { productPath } from "@/lib/routes"
 
 const secondary =
@@ -14,14 +16,19 @@ export default function MemberProductHeaderActions({
   celebrate,
   publishPath,
   editPath,
-  deletePath,
+  deletion,
   className,
 }: {
   publishedSlug?: string
   celebrate?: boolean
   publishPath?: string
   editPath: string
-  deletePath?: string
+  deletion?: {
+    name: string
+    hasSubscription: boolean
+    initiallyOpen?: boolean
+    action: () => Promise<{ error: string }>
+  }
   className?: string
 }) {
   return (
@@ -62,18 +69,40 @@ export default function MemberProductHeaderActions({
           className={secondary}
         />
       )}
-      {deletePath && (
-        <Button
-          asChild
-          variant="outline"
-          size="auto"
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-red-200 bg-white px-3 text-sm font-medium text-red-700 hover:bg-red-50"
+      {deletion && (
+        <DeleteConfirmation
+          title={`Delete ${deletion.name}?`}
+          confirmLabel="Delete product"
+          action={deletion.action}
+          initiallyOpen={deletion.initiallyOpen}
+          onClose={() => {
+            if (!deletion.initiallyOpen) return
+            const url = new URL(window.location.href)
+            url.searchParams.delete("delete")
+            window.history.replaceState(null, "", url.href)
+          }}
+          trigger={
+            <Button
+              type="button"
+              variant="outline"
+              size="auto"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-red-200 bg-white px-3 text-sm font-medium text-red-700 hover:bg-red-50"
+            >
+              <Trash2 aria-hidden />
+              Delete product
+            </Button>
+          }
         >
-          <Link href={deletePath}>
-            <Trash2 aria-hidden />
-            Delete product
-          </Link>
-        </Button>
+          This permanently removes the listing, its media and its traffic
+          history. You can’t undo this.
+          {deletion.hasSubscription && (
+            <span className="mt-3 grid justify-items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-950">
+              Deleting this product won’t cancel recurring charges. Manage your
+              subscription in Billing first.
+              <BillingPortalButton>Manage subscription</BillingPortalButton>
+            </span>
+          )}
+        </DeleteConfirmation>
       )}
     </div>
   )

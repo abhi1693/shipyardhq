@@ -1,5 +1,6 @@
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { revalidatePath } from "next/cache"
+import { notFound, redirect, RedirectType } from "next/navigation"
 import { connection } from "next/server"
 import {
   ArrowRight,
@@ -19,7 +20,7 @@ import {
 } from "lucide-react"
 
 import { generateVerificationTxtFromWebsite } from "@/lib/products/verification"
-import { getProductById } from "@/actions/products/actions"
+import { deleteProductAction, getProductById } from "@/actions/products/actions"
 import { getListingStartingPrice } from "@/actions/public/plans/actions"
 import { Button } from "@/components/atoms/button"
 import { Image } from "@/components/atoms/image"
@@ -38,8 +39,10 @@ import { formatPricingOfferPrice } from "@/lib/pricing/offer"
 import { getProductTypeMeta } from "@/lib/product-types/models"
 import { platformSchemaLabel } from "@/lib/products/page-cache"
 import {
+  MEMBER_OVERVIEW_PATH,
+  MEMBER_PRODUCTS_PATH,
   memberProductAnalyticsPath,
-  memberProductDeletePath,
+  memberProductsStatusPath,
   memberProductEditPath,
   memberProductPath,
   memberProductUpgradePath,
@@ -111,6 +114,20 @@ export default async function ViewUserProductPage({
   const published = product.status === "published"
   const productId = product.id
   const productSlug = product.slug
+
+  async function removeProduct() {
+    "use server"
+    const result = await deleteProductAction(productId)
+    if ("error" in result) {
+      if (result.error === "Product not found")
+        redirect(memberProductsStatusPath("not-found"), RedirectType.replace)
+      return { error: "We couldn’t delete this product. Please try again." }
+    }
+    revalidatePath(MEMBER_PRODUCTS_PATH)
+    revalidatePath(MEMBER_OVERVIEW_PATH)
+    redirect(memberProductsStatusPath("deleted"), RedirectType.replace)
+  }
+
   const publicPath = productPath(productSlug)
   const analyticsPath = memberProductAnalyticsPath(productSlug)
   const editPath = memberProductEditPath(productSlug)
@@ -141,7 +158,9 @@ export default async function ViewUserProductPage({
   const upgradePath = memberProductUpgradePath(productSlug)
   const recurring = product.plan?.type === "recurring_price" && !isFreePlan
   const hasSubscription =
-    recurring || product.sponsorships.some((s) => s.type === "recurring_price")
+    product.hasSubscription ||
+    recurring ||
+    product.sponsorships.some((s) => s.type === "recurring_price")
   const change = trafficSummary?.change ?? 0
   const hasMedia = Boolean(product.bannerImage || product.ProductMedia.length)
   const website = URL.parse(product.websiteUrl)
@@ -203,7 +222,12 @@ export default async function ViewUserProductPage({
           celebrate={celebrate}
           publishPath={product.status === "draft" ? upgradePath : undefined}
           editPath={editPath}
-          deletePath={memberProductDeletePath(productSlug)}
+          deletion={{
+            name: product.name,
+            hasSubscription,
+            initiallyOpen: sp.delete === "1" && !celebrate,
+            action: removeProduct,
+          }}
           className={styles.actions}
         />
       </header>

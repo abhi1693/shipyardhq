@@ -167,6 +167,14 @@ export async function getProductById(id: string, by: "id" | "slug" = "id") {
         bannerImage: true,
         category: { select: { name: true } },
         analytics: { select: { websiteClicks: true } },
+        subscriptionId: true,
+        _count: {
+          select: {
+            planGrants: {
+              where: { source: "dodo_subscription", status: "active" },
+            },
+          },
+        },
         verification: {
           select: { isVerified: true, verificationTxt: true, verifiedAt: true },
         },
@@ -205,7 +213,7 @@ export async function getProductById(id: string, by: "id" | "slug" = "id") {
     })
     if (!product) return null
 
-    const { planGrants, ...productRecord } = product
+    const { planGrants, subscriptionId, _count, ...productRecord } = product
     const sponsorships = planGrants.filter(({ plan }) =>
       isStandalonePlacementPlan(plan.slug),
     )
@@ -217,6 +225,7 @@ export async function getProductById(id: string, by: "id" | "slug" = "id") {
       : await getDefaultPlanWithFeatures()
     return {
       ...productRecord,
+      hasSubscription: Boolean(subscriptionId || _count.planGrants),
       planExpiresAt: effectiveGrant?.expiresAt,
       sponsorships: sponsorships.map(({ id, plan, expiresAt }) => ({
         id,

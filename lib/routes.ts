@@ -150,7 +150,7 @@ export const memberProductAnalyticsPath = (slug: string) =>
   `${memberProductPath(slug)}/analytics`
 
 export const memberProductDeletePath = (slug: string) =>
-  `${memberProductPath(slug)}/delete`
+  `${memberProductPath(slug)}?delete=1`
 
 export const memberProductUpgradePath = (slug: string) =>
   `${memberProductPath(slug)}/upgrade`

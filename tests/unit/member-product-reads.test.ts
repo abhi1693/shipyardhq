@@ -83,7 +83,12 @@ import {
   generateVerificationTxtFromWebsite,
 } from "@/lib/products/verification"
 
-const ownerProduct = { id: "owned-product", userId: "owner", planGrants: [] }
+const ownerProduct = {
+  id: "owned-product",
+  userId: "owner",
+  planGrants: [],
+  _count: { planGrants: 0 },
+}
 const otherProduct = {
   id: "other-product",
   userId: "someone-else",
@@ -287,6 +292,27 @@ it("keeps a standalone sponsorship separate from the free listing plan", async (
     sponsorships: [{ id: "spot", name: "Weekly sponsor" }],
   })
 })
+
+it.each([
+  [null, 0, false],
+  ["legacy-subscription", 0, true],
+  [null, 1, true],
+] as const)(
+  "preserves the deletion warning for active subscriptions without returning billing IDs (%s, %i)",
+  async (subscriptionId, active, expected) => {
+    mocks.protect.mockResolvedValue({ userId: "clerk-owner" })
+    mocks.activeUser.mockResolvedValue({ id: "owner" })
+    mocks.findUnique.mockResolvedValueOnce({
+      ...ownerProduct,
+      subscriptionId,
+      _count: { planGrants: active },
+    })
+    const result = await getProductById(ownerProduct.id)
+    expect(result).toHaveProperty("hasSubscription", expected)
+    expect(result).not.toHaveProperty("subscriptionId")
+    expect(result).not.toHaveProperty("_count")
+  },
+)
 
 it("scopes deletion to the current owner and leaves uploads alone on a failed delete", async () => {
   const { deleteProductAction } = await import("@/actions/products/actions")

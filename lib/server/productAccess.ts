@@ -9,7 +9,6 @@ export type ManageableProductSummary = {
   name: string
   slug: string
   userId: string
-  hasSubscription: boolean
 }
 
 type ActiveUser = NonNullable<
@@ -19,7 +18,6 @@ type ActiveUser = NonNullable<
 type RequireOptions = {
   unauthorizedRedirect?: string | null
   missingRedirect?: string | null
-  includeBilling?: boolean
 }
 
 function handleMissing(redirectPath: string | null | undefined): never {
@@ -62,16 +60,6 @@ export async function requireManageableProduct(
       name: true,
       slug: true,
       userId: true,
-      subscriptionId: true,
-      _count: options.includeBilling
-        ? {
-            select: {
-              planGrants: {
-                where: { source: "dodo_subscription", status: "active" },
-              },
-            },
-          }
-        : false,
     },
   })
 
@@ -81,12 +69,8 @@ export async function requireManageableProduct(
 
   if (product.userId !== currentUser.id)
     handleUnauthorized(unauthorizedRedirect)
-  const { subscriptionId, _count, ...summary } = product
   return {
-    product: {
-      ...summary,
-      hasSubscription: Boolean(subscriptionId || _count?.planGrants),
-    },
+    product,
     currentUser,
   }
 }
