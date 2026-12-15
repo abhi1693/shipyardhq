@@ -16,7 +16,7 @@ const productTitles: Record<string, string> = {
   edit: "Edit product",
   analytics: "Analytics",
   delete: "Delete product",
-  upgrade: "Upgrade",
+  upgrade: "Launch & promotion",
 }
 
 export default function PrivateHeader({

@@ -27,7 +27,10 @@ export function ScheduledLaunchReview({
       <header className="member-heading">
         <div>
           <h1>Schedule your launch</h1>
-          <p>Choose a date or select today to launch immediately.</p>
+          <p>
+            Compete from launch day through Sunday. Choose Monday for a full
+            week.
+          </p>
         </div>
         <Link href={back} className="member-link">
           Back to product

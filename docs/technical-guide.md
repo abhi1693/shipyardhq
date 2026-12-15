@@ -127,6 +127,10 @@ Payments:
 - `DODO_API_KEY`
 - `DODO_ENV`
 - `DODO_WEBHOOK_SECRET`
+- `DODO_RELAUNCH_PRODUCT_ID` selects the separate fixed-price, one-time USD
+  product for each relaunch. Use the matching test or live catalog. A missing
+  ID, variable amount, recurring price or discounted item disables new purchases.
+  The first launch, existing bookings and paid credits still work.
 - `MONTHLY_WINNER_PLAN_SLUG`
 
 The Dodo webhook endpoint is `/api/webhooks/dodo`. For renewal recovery, include
@@ -238,6 +242,35 @@ npm run worker
 ```
 
 Use it in production when scheduled jobs, BullMQ queues, cache refresh tasks, and placement/plan expiration work should run outside web requests.
+
+## Weekly launches
+
+Run `npm run prisma:deploy` before starting the updated web app and worker.
+Migration `20261216000200_product_launches` backfills published and archived
+listings from the original publication time, falling back to creation time.
+The first publication consumes the free launch. The site key survives deletion
+to prevent resets. Each subdomain has its own key, with `www` treated as an alias.
+
+Each Monday at 00:00 UTC starts a new competition. The worker checks for due
+launches every minute. A first listing stays private until activation. An
+existing public listing keeps its original publication date on relaunch. A
+delayed worker uses the actual activation day. Scores include completed UTC
+traffic days from launch day and votes from activation up to the next Monday.
+Daily and monthly recaps use the same eligibility window. Each product’s best
+appearance counts once in a monthly recap.
+
+Enable `payment.succeeded`, `refund.succeeded`, `dispute.accepted` and
+`dispute.lost` at the existing Dodo webhook. Shipyard reads the price from the
+configured product, then checks the [checkout session](https://docs.dodopayments.com/api-reference/checkout-sessions/create)
+against the [payment record](https://docs.dodopayments.com/api-reference/payments/get-payments-1).
+A canceled paid date or late payment leaves a product-specific credit. Refunds
+and lost or accepted disputes revoke the booking or the weekly score.
+
+For rollback, disable new purchases by unsetting `DODO_RELAUNCH_PRODUCT_ID`.
+Keep the updated worker and payment handler running while reconciling outstanding
+checkouts, credits and dates. Before reverting the app and worker together, export
+the launch records and settle any remaining paid obligations. Keep the additive
+table and trigger so launch history survives rollback.
 
 ## Authenticated Products API
 

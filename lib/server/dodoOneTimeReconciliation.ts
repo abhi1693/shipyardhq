@@ -1,5 +1,7 @@
 import { dodoClient } from "@/lib/dodo"
 import prisma from "@/lib/prisma"
+import { isRelaunchPayment, reconcileRelaunchPayment } from "./relaunchPayment"
+import { weekOf } from "@/lib/homepage/edition"
 import { readMetadataString } from "@/lib/server/subscriptionMetadata"
 import { refreshProductPlanGrantCachesFromWorker } from "@/lib/server/productPlanGrantCache"
 import {
@@ -22,7 +24,7 @@ function metadataRecord(value: unknown): Record<string, unknown> | null {
     : null
 }
 
-function belongsToProductPlanPayment(payment: {
+function belongsToProductPayment(payment: {
   metadata?: unknown
   subscription_id?: string | null
   charge_type?: string | null
@@ -37,6 +39,7 @@ function belongsToProductPlanPayment(payment: {
       ))
   )
     return false
+  if (isRelaunchPayment(payment)) return true
   const metadata = metadataRecord(payment.metadata)
   return Boolean(
     readMetadataString(metadata, "productId", "product_id") &&
@@ -55,7 +58,7 @@ function shouldRefreshResult(result: ProductPlanGrantResult) {
 export async function reconcileRecentDodoOneTimePayments(
   now: Date = new Date(),
 ) {
-  const [longestPlan, activeGrants] = await Promise.all([
+  const [longestPlan, activeGrants, activeLaunches] = await Promise.all([
     prisma.plan.aggregate({
       where: {
         isDefault: false,
@@ -71,6 +74,17 @@ export async function reconcileRecentDodoOneTimePayments(
       },
       select: { externalPaymentId: true },
     }),
+    prisma.productLaunch.findMany({
+      where: {
+        paymentId: { not: null },
+        productId: { not: null },
+        OR: [
+          { state: { in: ["credit", "scheduled"] } },
+          { state: "launched", launchDate: { gte: new Date(weekOf(now)) } },
+        ],
+      },
+      select: { paymentId: true },
+    }),
   ])
   const lookbackDays = Math.max(
     MINIMUM_LOOKBACK_DAYS,
@@ -82,6 +96,8 @@ export async function reconcileRecentDodoOneTimePayments(
       grant.externalPaymentId ? [grant.externalPaymentId] : [],
     ),
   )
+  for (const { paymentId } of activeLaunches)
+    if (paymentId) paymentIds.add(paymentId)
   const touchedProductIds = new Set<string>()
   const changedProductIds = new Set<string>()
   const outcomeCounts: Record<ProductPlanGrantResult["outcome"], number> = {
@@ -99,7 +115,7 @@ export async function reconcileRecentDodoOneTimePayments(
       created_at_gte: cutoff.toISOString(),
       page_size: 100,
     })) {
-      if (belongsToProductPlanPayment(payment)) {
+      if (belongsToProductPayment(payment)) {
         paymentIds.add(payment.payment_id)
       }
     }
@@ -114,6 +130,17 @@ export async function reconcileRecentDodoOneTimePayments(
   for (const paymentId of paymentIds) {
     try {
       const payment = await dodoClient.payments.retrieve(paymentId)
+      if (isRelaunchPayment(payment)) {
+        const receipt = await reconcileRelaunchPayment(payment, { now })
+        outcomeCounts[receipt.outcome]++
+        if (receipt.outcome === "invalid")
+          throw new Error("Relaunch payment does not match its checkout")
+        if (receipt.productId && receipt.outcome === "applied") {
+          touchedProductIds.add(receipt.productId)
+          changedProductIds.add(receipt.productId)
+        }
+        continue
+      }
       const result = await reconcileDodoOneTimePaymentState(payment, { now })
       outcomeCounts[result.outcome] += 1
       if (result.outcome === "invalid") {

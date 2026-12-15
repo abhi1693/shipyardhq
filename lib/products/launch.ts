@@ -45,6 +45,7 @@ export function formatLaunchWeek(day: string) {
 export type LaunchSummary = {
   today: string
   lastLaunch: string | null
+  lastPublicLaunch: string | null
   scheduled: string | null
   paid: boolean
   hasCredit: boolean

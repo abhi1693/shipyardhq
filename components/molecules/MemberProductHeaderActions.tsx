@@ -35,6 +35,7 @@ export default function MemberProductHeaderActions({
     logo: string | null
     website: string
     hasSubscription: boolean
+    hasPaidLaunch?: boolean
     initiallyOpen?: boolean
     action: () => Promise<{ error: string }>
   }
@@ -114,6 +115,11 @@ export default function MemberProductHeaderActions({
             </Button>
           }
         >
+          {deletion.hasPaidLaunch && (
+            <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-950">
+              Deleting this product also removes its unused paid relaunch.
+            </p>
+          )}
           {deletion.hasSubscription && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-950">
               <p className="grow basis-44">

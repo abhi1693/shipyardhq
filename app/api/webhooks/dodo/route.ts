@@ -1,3 +1,8 @@
+import type { Payment } from "dodopayments/resources/payments"
+import {
+  isRelaunchPayment,
+  reconcileRelaunchPayment,
+} from "@/lib/server/relaunchPayment"
 import { NextResponse } from "next/server"
 
 import { dodoClient } from "@/lib/dodo"
@@ -31,6 +36,15 @@ async function refreshChangedProjection(
   await refreshProductPlanGrantCaches(grantResult.productId, reason)
 }
 
+async function applyRelaunch(payment: Payment, revoke = false) {
+  const result = await reconcileRelaunchPayment(payment, { revoke })
+  if (result.outcome === "invalid")
+    throw new Error("Relaunch payment does not match its checkout")
+  if (result.productId) {
+    await refreshProductPlanGrantCaches(result.productId, "dodo.relaunch")
+  }
+}
+
 export async function POST(req: Request) {
   if (!WEBHOOK_SECRET) {
     console.error("[dodo-webhook] missing DODO_WEBHOOK_SECRET")
@@ -60,6 +74,13 @@ export async function POST(req: Request) {
     switch (event.type) {
       case "payment.succeeded": {
         const payment = event.data
+        if (isRelaunchPayment(payment)) {
+          // A late success must see any refund or dispute that already arrived.
+          await applyRelaunch(
+            await dodoClient.payments.retrieve(payment.payment_id),
+          )
+          break
+        }
         let grantResult: ProductPlanGrantResult
         if (payment.is_multi_subscription) {
           if (!payment.subscription_ids.length)
@@ -129,6 +150,10 @@ export async function POST(req: Request) {
           throw new Error("Missing payment id for refund.succeeded")
         }
         const payment = await dodoClient.payments.retrieve(paymentId)
+        if (isRelaunchPayment(payment)) {
+          await applyRelaunch(payment, true)
+          break
+        }
         const grantResult = await refundDodoOneTimePayment(payment, refund)
         await refreshChangedProjection(grantResult, "dodo.refund.succeeded")
 
@@ -157,6 +182,10 @@ export async function POST(req: Request) {
           throw new Error(`Missing payment id for ${event.type}`)
         }
         const payment = await dodoClient.payments.retrieve(paymentId)
+        if (isRelaunchPayment(payment)) {
+          await applyRelaunch(payment, true)
+          break
+        }
         const grantResult = await revokeDodoOneTimePaymentForDispute(
           payment,
           dispute,

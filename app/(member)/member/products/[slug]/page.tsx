@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import Link from "next/link"
 import { revalidatePath } from "next/cache"
 import { notFound, redirect, RedirectType } from "next/navigation"
@@ -36,6 +37,8 @@ import {
 import { ProductMediaGallery } from "@/components/organisms/ProductMediaGallery"
 import { ListingDescription } from "@/components/pages/products/_components/ListingPreview"
 import { ProductLaunchPanel } from "@/components/templates/member/products/ProductLaunchPanel"
+import type { LaunchSummary } from "@/lib/products/launch"
+import { getRelaunchQuote } from "@/lib/server/relaunchCheckout"
 import { getLaunchSummary } from "@/lib/server/productLaunches"
 import { MemberAnalyticsCharts } from "@/components/templates/member/overview/analytics-charts"
 import { formatPricingOfferPrice } from "@/lib/pricing/offer"
@@ -89,6 +92,28 @@ function ListingFact({
 function humanize(value?: string | null) {
   if (!value) return "Not set"
   return value.replace(/_/g, " ")
+}
+
+async function LaunchOptions({
+  productId,
+  launch,
+  published,
+}: {
+  productId: string
+  launch: LaunchSummary
+  published: boolean
+}) {
+  if (!launch.lastLaunch && !launch.scheduled && !launch.hasCredit) return null
+  const price =
+    launch.scheduled || launch.hasCredit ? null : await getRelaunchQuote()
+  return (
+    <ProductLaunchPanel
+      productId={productId}
+      launch={launch}
+      price={price}
+      published={published}
+    />
+  )
 }
 
 export default async function ViewUserProductPage({
@@ -231,12 +256,20 @@ export default async function ViewUserProductPage({
             logo: product.logo,
             website: websiteLabel,
             hasSubscription,
+            hasPaidLaunch: launch?.paid || launch?.hasCredit,
             initiallyOpen: sp.delete === "1" && !celebrate,
             action: removeProduct,
           }}
           className={styles.actions}
         />
       </header>
+      {(sp.relaunch === "pending" || sp.relaunch === "failed") && (
+        <p className="member-panel px-5 py-3 text-sm" role="status">
+          {sp.relaunch === "pending"
+            ? "We’re checking your payment. Refresh this page before trying again."
+            : "Your relaunch payment didn’t go through. No new date was booked."}
+        </p>
+      )}
       {recoveryNotice && (
         <SubscriptionRecoveryNotice message={recoveryNotice} />
       )}
@@ -366,7 +399,13 @@ export default async function ViewUserProductPage({
         </div>
         <aside className={styles.sidebar}>
           {launch && (
-            <ProductLaunchPanel productId={productId} launch={launch} />
+            <Suspense fallback={null}>
+              <LaunchOptions
+                productId={productId}
+                launch={launch}
+                published={published}
+              />
+            </Suspense>
           )}
           {published && (
             <section className="member-panel p-5 sm:px-6">

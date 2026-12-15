@@ -3,6 +3,7 @@
 import { auth } from "@clerk/nextjs/server"
 import { revalidatePath } from "next/cache"
 import { getActiveUserByClerkId } from "@/lib/server/userStatus"
+import { beginRelaunchCheckout } from "@/lib/server/relaunchCheckout"
 import { changeLaunchDate } from "@/lib/server/productLaunches"
 import { refreshProductPlanGrantCaches } from "@/lib/server/productPlanGrantCache"
 import { purchaseErrorMessage } from "@/lib/pricing/checkout"
@@ -51,4 +52,31 @@ export async function updateProductLaunch(
   revalidatePath(MEMBER_PRODUCTS_PATH)
   revalidatePath(MEMBER_OVERVIEW_PATH)
   return { error: null }
+}
+
+export async function checkoutProductRelaunch(
+  productId: string,
+  day: string,
+  price: number,
+) {
+  if (
+    typeof productId !== "string" ||
+    !productId ||
+    productId.length > 128 ||
+    !isLaunchDay(day) ||
+    !Number.isSafeInteger(price) ||
+    price <= 0
+  )
+    return { error: purchaseErrorMessage("invalid_launch_date") }
+  const { userId } = await auth()
+  const user = userId && (await getActiveUserByClerkId(userId))
+  if (!user) return { error: "Sign in again to continue." }
+  const result = await beginRelaunchCheckout(user, productId, day, price).catch(
+    () => {
+      console.error("Could not start relaunch checkout", { productId })
+      return { error: "checkout_init_failed" }
+    },
+  )
+  if ("error" in result) return { error: purchaseErrorMessage(result.error) }
+  return result
 }

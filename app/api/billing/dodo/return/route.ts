@@ -23,6 +23,10 @@ import {
 } from "@/lib/server/productPlanGrants"
 import { getActiveUserByClerkId } from "@/lib/server/userStatus"
 import { hasVerifiedDodoSubscriptionPlanChangePayment } from "@/lib/server/dodoSubscriptionPayments"
+import {
+  isRelaunchPayment,
+  reconcileRelaunchPayment,
+} from "@/lib/server/relaunchPayment"
 import { readMetadataString } from "@/lib/server/subscriptionMetadata"
 
 type BillingRedirectCorrelation = {
@@ -129,6 +133,20 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL(HOME_PATH, getAppBaseUrl()))
   }
 
+  const ownerId = user.id
+  async function relaunchDestination(
+    productId: string | undefined,
+    issue?: "pending" | "failed",
+  ) {
+    const destination = await resolveOwnedProductDestination(productId, ownerId)
+    const url = new URL(destination.path, getAppBaseUrl())
+    if (issue && destination.productId) url.searchParams.set("relaunch", issue)
+    return NextResponse.redirect(url)
+  }
+  const returningLaunch = requestUrl.searchParams.get("relaunch") === "1"
+  if (returningLaunch && !paymentId)
+    return relaunchDestination(fallbackProductId, "pending")
+
   let grantResult: ProductPlanGrantResult | null = null
   let resolvedProductId = fallbackProductId
   let expectedPlanId = fallbackPlanId
@@ -136,6 +154,30 @@ export async function GET(request: Request) {
   try {
     if (paymentId && !(enrollment && subscriptionId)) {
       const payment = await dodoClient.payments.retrieve(paymentId)
+      if (isRelaunchPayment(payment)) {
+        const result = await reconcileRelaunchPayment(payment, {
+          expectedUserId: user.id,
+        })
+        if (result.productId && result.outcome === "applied") {
+          await refreshProductPlanGrantCaches(
+            result.productId,
+            "dodo.return.relaunch",
+          )
+        }
+        if (result.outcome === "invalid") return relaunchDestination(undefined)
+        const issue =
+          payment.status === "failed" ||
+          payment.status === "cancelled" ||
+          result.state === "revoked"
+            ? "failed"
+            : result.outcome === "ignored"
+              ? "pending"
+              : undefined
+        return relaunchDestination(
+          result.productId ?? readMetadataString(payment.metadata, "productId"),
+          issue,
+        )
+      }
       const metadata = metadataRecord(payment.metadata)
       resolvedProductId =
         readMetadataString(metadata, "productId", "product_id") ??
@@ -213,6 +255,8 @@ export async function GET(request: Request) {
     })
   }
 
+  if (returningLaunch && provisioningFailed)
+    return relaunchDestination(fallbackProductId, "pending")
   const productId = grantResult?.productId ?? resolvedProductId
   if (!expectedPlanId && grantResult?.grantId) {
     try {

@@ -43,18 +43,23 @@ export async function readLaunchHistory(
   const [history] = await tx.$queryRaw<
     {
       last: Date | null
+      lastPublic: Date | null
       scheduledId: string | null
       scheduledDate: Date | null
       paid: boolean
       creditId: string | null
     }[]
   >`
+    -- A refunded appearance still used that week, but is no longer ranked.
     SELECT greatest(
       (SELECT max(l."launchDate") FROM "ProductLaunch" l
-        WHERE l."productId" = p.id AND l.state = 'launched'),
+        WHERE l."productId" = p.id AND l.state IN ('launched','revoked') AND l."launchedAt" IS NOT NULL),
       (SELECT max(l."launchDate") FROM "ProductLaunch" l
-        WHERE l."siteKey" = product_launch_site_key(p."websiteUrl") AND l.state = 'launched')
-    ) AS last, s.id AS "scheduledId", s."launchDate" AS "scheduledDate",
+        WHERE l."siteKey" = product_launch_site_key(p."websiteUrl") AND l.state IN ('launched','revoked') AND l."launchedAt" IS NOT NULL)
+    ) AS last,
+    (SELECT max(l."launchDate") FROM "ProductLaunch" l
+      WHERE l."productId" = p.id AND l.state = 'launched') AS "lastPublic",
+    s.id AS "scheduledId", s."launchDate" AS "scheduledDate",
     s."paymentId" IS NOT NULL AS paid,
     (SELECT id FROM "ProductLaunch" l WHERE l."productId" = p.id AND l.state = 'credit'
       ORDER BY l."createdAt", l.id LIMIT 1) AS "creditId"
@@ -69,6 +74,9 @@ export async function readLaunchHistory(
         }
       : null
   return {
+    lastPublicLaunch: history?.lastPublic
+      ? launchDay(history.lastPublic)
+      : null,
     lastLaunch: history?.last ? launchDay(history.last) : null,
     scheduled,
     credit: history?.creditId ? { id: history.creditId } : null,
@@ -78,13 +86,12 @@ export async function readLaunchHistory(
 export async function getLaunchSummary(
   productId: string,
 ): Promise<LaunchSummary> {
-  const { lastLaunch, scheduled, credit } = await readLaunchHistory(
-    prisma,
-    productId,
-  )
+  const { lastLaunch, lastPublicLaunch, scheduled, credit } =
+    await readLaunchHistory(prisma, productId)
   return {
     today: launchDay(new Date()),
     lastLaunch,
+    lastPublicLaunch,
     scheduled: scheduled ? launchDay(scheduled.launchDate) : null,
     paid: scheduled?.paid ?? false,
     hasCredit: Boolean(credit),

@@ -4,6 +4,7 @@ const returnMocks = vi.hoisted(() => ({
   auth: vi.fn(),
   getActiveUserByClerkId: vi.fn(),
   paymentRetrieve: vi.fn(),
+  relaunch: vi.fn(),
   subscriptionRetrieve: vi.fn(),
   fulfillPayment: vi.fn(),
   syncSubscription: vi.fn(),
@@ -21,6 +22,10 @@ vi.mock("@/lib/dodo", () => ({
     payments: { retrieve: returnMocks.paymentRetrieve },
     subscriptions: { retrieve: returnMocks.subscriptionRetrieve },
   },
+}))
+vi.mock("@/lib/server/relaunchPayment", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/relaunchPayment")>()),
+  reconcileRelaunchPayment: returnMocks.relaunch,
 }))
 vi.mock("@/lib/server/productPlanGrants", () => ({
   fulfillDodoOneTimePayment: returnMocks.fulfillPayment,
@@ -81,6 +86,49 @@ describe("Dodo billing return route", () => {
     returnMocks.grantFindUnique.mockResolvedValue({ planId: PLAN_ID })
     returnMocks.verifyPlanChangePayment.mockResolvedValue(false)
     returnMocks.planFindUnique.mockResolvedValue({ id: PLAN_ID })
+  })
+
+  it("uses the verified relaunch payment and owner, ignoring the browser's plan, product and date", async () => {
+    const payment = {
+      payment_id: "pay_1",
+      status: "succeeded",
+      metadata: { purpose: "product_relaunch", productId: PRODUCT_ID },
+    }
+    returnMocks.paymentRetrieve.mockResolvedValueOnce(payment)
+    returnMocks.relaunch.mockResolvedValueOnce({
+      outcome: "applied",
+      state: "scheduled",
+      productId: PRODUCT_ID,
+    })
+    const response = await GET(
+      returnRequest(
+        "payment_id=pay_1&productId=other&launchDate=1999-12-31&planId=pro",
+      ),
+    )
+    const location = new URL(response.headers.get("location")!)
+    expect(returnMocks.relaunch).toHaveBeenCalledWith(payment, {
+      expectedUserId: "user_1",
+    })
+    expect(returnMocks.productFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: PRODUCT_ID, userId: "user_1" } }),
+    )
+    expect(returnMocks.refreshCaches).toHaveBeenCalledWith(
+      PRODUCT_ID,
+      "dodo.return.relaunch",
+    )
+    expect(returnMocks.fulfillPayment).not.toHaveBeenCalled()
+    expect(location.pathname).toBe("/member/products/shipyard")
+    expect(location.search).toBe("")
+  })
+  it("does not grant a relaunch based on a success parameter", async () => {
+    const response = await GET(
+      returnRequest("relaunch=1&status=succeeded&productId=product_1"),
+    )
+    expect(
+      new URL(response.headers.get("location")!).searchParams.get("relaunch"),
+    ).toBe("pending")
+    expect(returnMocks.relaunch).not.toHaveBeenCalled()
+    expect(returnMocks.fulfillPayment).not.toHaveBeenCalled()
   })
 
   it("preserves product and expected-plan correlation while fulfillment is processing", async () => {

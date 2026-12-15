@@ -51,7 +51,8 @@ export function LaunchDatePicker({
       <DialogContent className="date-picker-dialog launch-dialog">
         <DialogTitle>Choose a launch date</DialogTitle>
         <DialogDescription>
-          Launch today or go live at midnight UTC on a future date.
+          Launch today or at midnight UTC on a future date. Each competition
+          ends on Sunday.
         </DialogDescription>
         <LaunchCalendar
           today={today}

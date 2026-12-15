@@ -2,18 +2,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const {
   listPayments,
+  relaunch,
   prismaMock,
   reconcilePaymentState,
   refreshCaches,
   retrievePayment,
 } = vi.hoisted(() => ({
   listPayments: vi.fn(),
+  relaunch: vi.fn(),
   retrievePayment: vi.fn(),
   reconcilePaymentState: vi.fn(),
   refreshCaches: vi.fn(),
   prismaMock: {
     plan: { aggregate: vi.fn() },
     productPlanGrant: { findMany: vi.fn() },
+    productLaunch: { findMany: vi.fn() },
   },
 }))
 
@@ -28,6 +31,10 @@ vi.mock("@/lib/dodo", () => ({
 vi.mock("@/lib/prisma", () => ({ default: prismaMock }))
 vi.mock("@/lib/server/productPlanGrantCache", () => ({
   refreshProductPlanGrantCachesFromWorker: refreshCaches,
+}))
+vi.mock("@/lib/server/relaunchPayment", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/relaunchPayment")>()),
+  reconcileRelaunchPayment: relaunch,
 }))
 vi.mock("@/lib/server/productPlanGrants", () => ({
   reconcileDodoOneTimePaymentState: reconcilePaymentState,
@@ -61,8 +68,41 @@ describe("reconcileRecentDodoOneTimePayments", () => {
       _max: { boostForDays: 30 },
     })
     prismaMock.productPlanGrant.findMany.mockResolvedValue([])
+    prismaMock.productLaunch.findMany.mockResolvedValue([])
     listPayments.mockReturnValue(paymentResults([]))
     refreshCaches.mockResolvedValue(undefined)
+  })
+
+  it("recovers missed relaunch payments and checks older booked dates without applying a plan", async () => {
+    const metadata = {
+      purpose: "product_relaunch",
+      userId: "owner",
+      productId: "product_1",
+    }
+    prismaMock.productLaunch.findMany.mockResolvedValueOnce([
+      { paymentId: "paid" },
+    ])
+    listPayments.mockReturnValueOnce(
+      paymentResults([
+        { metadata, payment_id: "paid" },
+        { metadata, payment_id: "missed" },
+      ]),
+    )
+    retrievePayment
+      .mockImplementationOnce(async () => ({ metadata, payment_id: "paid" }))
+      .mockImplementationOnce(async () => ({ metadata, payment_id: "missed" }))
+    relaunch
+      .mockResolvedValueOnce({ outcome: "duplicate", productId: "product_1" })
+      .mockResolvedValueOnce({ outcome: "applied", productId: "product_1" })
+    const summary = await reconcileRecentDodoOneTimePayments(NOW)
+    expect(relaunch).toHaveBeenCalledTimes(2)
+    expect(reconcilePaymentState).not.toHaveBeenCalled()
+    expect(summary).toMatchObject({
+      paymentCount: 2,
+      touchedProducts: 1,
+      changedProducts: 1,
+      failures: 0,
+    })
   })
 
   it("deduplicates recent discovery against active grants and retrieves full payments", async () => {
