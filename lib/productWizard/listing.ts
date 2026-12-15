@@ -41,3 +41,23 @@ export function listingErrors(values: ProductWizardInputAdd) {
   if (fields.logo && !values.logo) fields.logo = "Add a product logo."
   return fields
 }
+
+export const requiredListingFields = [
+  ["websiteUrl", "Website"],
+  ["name", "Product name"],
+  ["tagline", "Tagline"],
+  ["description", "Description"],
+  ["categoryIds", "Category"],
+  ["logo", "Product logo"],
+  ["pricingModel", "Pricing"],
+] as const
+
+export function listingProgress(values: ProductWizardInputAdd) {
+  const errors = listingErrors(values)
+  const incomplete = requiredListingFields.filter(([key]) =>
+    key === "pricingModel"
+      ? Object.keys(errors).some((k) => panelForField(k) === "commercial")
+      : errors[key],
+  )
+  return { incomplete, done: requiredListingFields.length - incomplete.length }
+}

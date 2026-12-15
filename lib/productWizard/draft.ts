@@ -1,3 +1,4 @@
+import { listingProgress } from "./listing"
 import { z } from "zod"
 
 import { PLATFORMS, PRICING_MODELS, PRODUCT_TYPES } from "./constants"
@@ -187,4 +188,33 @@ export function productDraftStepPath(
   step: ProductDraftStep,
 ) {
   return `/member/products/add/${draftId}/${step}`
+}
+
+export function draftTitle(payload: unknown) {
+  if (payload && typeof payload === "object") {
+    if (
+      "name" in payload &&
+      typeof payload.name === "string" &&
+      payload.name.trim()
+    )
+      return payload.name.trim()
+    if ("websiteUrl" in payload && typeof payload.websiteUrl === "string") {
+      const domain = URL.parse(payload.websiteUrl)?.hostname
+      if (domain) return domain
+    }
+  }
+  return "Untitled product"
+}
+
+export function summarizeDraft(payload: unknown, step: string) {
+  const values = mergeDraftPayload(payload)
+  const { done, incomplete } = listingProgress(values)
+  return {
+    title: draftTitle(payload),
+    currentStep: isProductDraftStep(step) ? step : ("configuration" as const),
+    websiteUrl: typeof values.websiteUrl === "string" ? values.websiteUrl : "",
+    tagline: typeof values.tagline === "string" ? values.tagline : "",
+    done,
+    incomplete,
+  }
 }

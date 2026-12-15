@@ -3,19 +3,25 @@ import { within } from "@testing-library/dom"
 import { expect, it, vi } from "vitest"
 import { MemberProductsPageContent } from "@/components/templates/member/products/page-content"
 
-const mocks = vi.hoisted(() => ({ products: vi.fn(), drafts: vi.fn() }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }))
+const mocks = vi.hoisted(() => ({ products: vi.fn() }))
 vi.mock("@/actions/member/products/actions", () => ({
   getUserProducts: mocks.products,
 }))
 vi.mock("@/actions/product-drafts/actions", () => ({
-  getMemberDrafts: mocks.drafts,
   deleteProductDraftAction: vi.fn(),
 }))
 
 const listing = {
   id: "listed",
   name: "Calendar",
+  category: { name: "Productivity" },
   slug: "calendar",
+  updatedAt: new Date("2026-12-12"),
+  plan: "Free",
+  planId: "free",
+  analytics: { websiteClicks: 12 },
+  websiteUrl: "https://calendar.example.com",
   logo: "",
   status: "published",
 }
@@ -23,7 +29,7 @@ const listing = {
 async function renderPage(planId?: string) {
   const node = document.createElement("div")
   node.innerHTML = renderToStaticMarkup(
-    await MemberProductsPageContent({ planId }),
+    await MemberProductsPageContent({ query: { planId } }),
   )
   return within(node)
 }
@@ -31,36 +37,123 @@ async function renderPage(planId?: string) {
 it.each([0, 1])(
   "shows resumable drafts alongside %i listings",
   async (total) => {
+    const saved = {
+      id: "saved",
+      title: "Planner",
+      updatedAt: new Date("2026-12-12"),
+      currentStep: "assets",
+      done: 5,
+      websiteUrl: "https://plan.example.com",
+    }
     mocks.products.mockResolvedValue({
-      products: total ? [listing] : [],
-      total,
+      rows: total ? [listing, saved] : [saved],
+      total: total + 1,
+      totals: { draft: 1, published: total, archived: 0 },
     })
-    mocks.drafts.mockResolvedValue([
-      { id: "saved", title: "Planner", updated: "Jan 1", step: "assets" },
-    ])
     const page = await renderPage()
-    expect(mocks.drafts).toHaveBeenCalledWith("all")
+    expect(page.getByRole("table", { name: "Your products" })).toBeTruthy()
     expect(page.queryByText("List your first product")).toBeNull()
-    expect(page.getByText(/· 1 draft$/)).toBeTruthy()
+    expect(
+      page.getByRole("link", { name: "Drafts 1" }).getAttribute("href"),
+    ).toBe("/member/products?status=draft")
     expect(
       page.getByRole("link", { name: /Resume/ }).getAttribute("href"),
     ).toBe("/member/products/add/saved/assets")
-    expect(
-      page.getByRole("button", { name: "Delete draft for Planner" }),
-    ).toBeTruthy()
+    expect(page.queryByRole("button", { name: /Delete draft/ })).toBeNull()
     if (total) expect(page.getByText("Calendar")).toBeTruthy()
   },
 )
 
 it("keeps the first listing prompt for an empty workspace", async () => {
-  mocks.products.mockResolvedValue({ products: [], total: 0 })
-  mocks.drafts.mockResolvedValue([])
+  mocks.products.mockResolvedValue({
+    rows: [],
+    total: 0,
+    totals: { draft: 0, published: 0, archived: 0 },
+  })
   expect((await renderPage()).getByText("List your first product")).toBeTruthy()
 })
 
 it("does not include unfinished drafts in promotion choices", async () => {
-  mocks.products.mockResolvedValue({ products: [listing], total: 1 })
+  mocks.products.mockResolvedValue({
+    rows: [listing],
+    total: 1,
+    totals: { draft: 0, published: 1, archived: 0 },
+  })
   const page = await renderPage("plan")
   expect(page.getByText("Choose a product to promote")).toBeTruthy()
-  expect(mocks.drafts).not.toHaveBeenCalled()
+  expect(page.queryByRole("table")).toBeNull()
+  expect(
+    page.getByRole("link", { name: /Calendar/ }).getAttribute("href"),
+  ).toBe("/member/products/calendar/upgrade?planId=plan")
+})
+
+it("exposes reviewable search and keeps the active filters when paging", async () => {
+  mocks.products.mockResolvedValue({
+    rows: [listing],
+    total: 30,
+    totals: { draft: 0, published: 30, archived: 0 },
+  })
+  const node = document.createElement("div")
+  node.innerHTML = renderToStaticMarkup(
+    await MemberProductsPageContent({
+      query: { q: "calendar", status: "published", page: "2", sort: "az" },
+    }),
+  )
+  const page = within(node)
+  const search = page.getByRole("search")
+  expect(search.getAttribute("toolname")).toBe("search_member_listings")
+  expect(search.hasAttribute("toolautosubmit")).toBe(false)
+  expect(page.getByText("Page 2 of 3")).toBeTruthy()
+  expect(page.getByRole("link", { name: "Next" }).getAttribute("href")).toBe(
+    "/member/products?q=calendar&sort=az&status=published&page=3",
+  )
+  expect(
+    page.getByRole("link", { name: "Previous" }).getAttribute("href"),
+  ).toBe("/member/products?q=calendar&sort=az&status=published")
+})
+
+it("keeps a clear reset action for searches without matches", async () => {
+  mocks.products.mockResolvedValue({
+    rows: [],
+    total: 0,
+    totals: { draft: 0, published: 0, archived: 0 },
+  })
+  const node = document.createElement("div")
+  node.innerHTML = renderToStaticMarkup(
+    await MemberProductsPageContent({
+      query: { q: "unknown", planId: "special" },
+    }),
+  )
+  const page = within(node)
+  expect(page.queryByText("List your first product")).toBeNull()
+  expect(page.getByText(/No listings match/)).toBeTruthy()
+  expect(page.getByRole("link", { name: "Reset" }).getAttribute("href")).toBe(
+    "/member/products?planId=special",
+  )
+})
+
+it("uses one management table, even when a member has a single product", async () => {
+  mocks.products.mockResolvedValue({
+    rows: [listing],
+    total: 1,
+    totals: { draft: 0, published: 1, archived: 0 },
+  })
+  const page = await renderPage()
+  const table = within(page.getByRole("table", { name: "Your products" }))
+  expect(table.getAllByRole("row")).toHaveLength(2)
+  expect(
+    table.getByRole("columnheader", { name: "Website clicks" }),
+  ).toBeTruthy()
+  expect(table.getByText("12")).toBeTruthy()
+  expect(table.getByRole("link", { name: "Promote Calendar" })).toBeTruthy()
+  expect(
+    table
+      .getByRole("link", { name: /Calendar calendar.example/ })
+      .getAttribute("href"),
+  ).toBe("/member/products/calendar")
+  for (const action of ["Edit", "Analytics", "Delete"]) {
+    expect(table.queryByRole("link", { name: action + " Calendar" })).toBeNull()
+  }
+  expect(page.queryByText("Edit listing sections")).toBeNull()
+  expect(page.queryByRole("search")).toBeNull()
 })

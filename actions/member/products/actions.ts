@@ -16,12 +16,11 @@ import {
   matchesPlacementPrice,
 } from "@/lib/server/dodoCheckout"
 import { Prisma, ProductStatus } from "@/lib/vendor/prisma/client"
-import { getDefaultPlanWithFeatures } from "@/lib/server/planDefaults"
+import { getDefaultPlanName } from "@/lib/server/planDefaults"
 import {
   getActiveUserByClerkId,
   INACTIVE_ACCOUNT_MESSAGE,
 } from "@/lib/server/userStatus"
-import { hasPlanFeature } from "@/lib/features"
 import { fetchDodoCustomerByEmail } from "@/lib/fetchDodoCustomer"
 import { createDodoCustomerPortalLinkByEmail } from "@/lib/dodoCustomerPortal"
 import { revalidateProduct } from "@/lib/cache/revalidate"
@@ -36,7 +35,13 @@ import { enqueueProductPlanGrantBoundaryJobs } from "@/lib/server/productPlanGra
 
 import { redirect } from "next/navigation"
 
-type ListParams = Record<string, string | string[] | undefined>
+import { isStandalonePlacementPlan } from "@/lib/constants"
+import { memberProductIndex } from "@/lib/server/memberProductList"
+import { summarizeDraft } from "@/lib/productWizard/draft"
+import {
+  listingFilters,
+  type ProductListQuery,
+} from "@/lib/products/member-list"
 
 const MANAGED_SUBSCRIPTION_STATUSES = new Set(["active", "past_due", "on_hold"])
 
@@ -87,27 +92,10 @@ const memberProductPlanGrantSelect = {
       id: true,
       name: true,
       price: true,
-      isDefault: true,
-      assignments: {
-        select: {
-          enabled: true,
-          feature: { select: { key: true } },
-        },
-      },
+      slug: true,
     },
   },
 } satisfies Prisma.ProductPlanGrantSelect
-
-type ProductListItem = Prisma.ProductGetPayload<{
-  include: {
-    category: { select: { id: true; name: true; slug: true } }
-    planGrants: {
-      select: typeof memberProductPlanGrantSelect
-    }
-    verification: { select: { isVerified: true } }
-    analytics: { select: { upvotes: true } }
-  }
-}>
 
 async function hasManagedSubscriptionForProduct(args: {
   slugs: string[]
@@ -152,134 +140,100 @@ async function hasManagedSubscriptionForProduct(args: {
   return false
 }
 
-export async function getUserProducts(params?: ListParams) {
+export async function getUserProducts(params?: ProductListQuery) {
   const { userId } = await auth()
   if (!userId) throw new Error("Unauthenticated")
   const user = await getActiveUserByClerkId(userId)
   if (!user) throw new Error(INACTIVE_ACCOUNT_MESSAGE)
 
-  const verification = (params?.verification as string) || undefined
-  const rawStatus = (params?.status as string) || undefined
-  const validStatuses: readonly ProductStatus[] = [
-    "draft",
-    "published",
-    "archived",
-  ]
-  const status =
-    rawStatus && validStatuses.includes(rawStatus as ProductStatus)
-      ? (rawStatus as ProductStatus)
-      : undefined
-  const q = ((params?.q as string) || "").trim()
-  const sort = (params?.sort as string) || "new"
-  const page = Math.max(1, parseInt((params?.page as string) || "1", 10) || 1)
-  const limit = Math.max(
-    1,
-    parseInt((params?.limit as string) || "10", 10) || 10,
+  const filters = listingFilters(params)
+  const { items, published, drafts, archived } = await memberProductIndex(
+    user.id,
+    filters,
   )
-  const skip = (page - 1) * limit
-
-  const where: any = { userId: user.id }
-  const andFilters: any[] = []
-
-  if (verification === "verified") {
-    andFilters.push({ verification: { isVerified: true } })
-  } else if (verification === "unverified") {
-    andFilters.push({ verification: { isVerified: false } })
-  }
-
-  if (status) {
-    andFilters.push({ status })
-  }
-
-  if (q.length) {
-    andFilters.push({
-      OR: [
-        { name: { contains: q, mode: "insensitive" } },
-        { slug: { contains: q, mode: "insensitive" } },
-      ],
-    })
-  }
-
-  if (andFilters.length) {
-    where.AND = andFilters
-  }
-
-  let orderBy: any = { createdAt: "desc" as const }
-  switch (sort) {
-    case "updated":
-      orderBy = { updatedAt: "desc" }
-      break
-    case "az":
-      orderBy = { name: "asc" }
-      break
-    case "upvotes":
-      orderBy = { analytics: { upvotes: "desc" } }
-      break
-    case "new":
-    default:
-      orderBy = { createdAt: "desc" }
-  }
-
+  const all = published + drafts + archived
+  const totals = { published, draft: drafts, archived }
+  const total = filters.status ? totals[filters.status] : all
+  const ids = items.filter((item) => !item.working).map((item) => item.id)
+  const draftIds = items.filter((item) => item.working).map((item) => item.id)
   const now = new Date()
-  const [products, total] = (await Promise.all([
-    prisma.product.findMany({
-      where,
-      orderBy,
-      skip,
-      take: limit,
-      include: {
-        category: { select: { id: true, name: true, slug: true } },
-        planGrants: {
-          where: {
-            status: "active",
-            startsAt: { lte: now },
-            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+  const where = { userId: user.id, id: { in: ids } }
+  const summary = {
+    id: true,
+    slug: true,
+    name: true,
+    logo: true,
+    status: true,
+    planId: true,
+    websiteUrl: true,
+    updatedAt: true,
+    category: { select: { name: true } },
+  } satisfies Prisma.ProductSelect
+  const [products, working] = await Promise.all([
+    !ids.length
+      ? []
+      : filters.planId
+        ? prisma.product.findMany({ where, select: summary }).then((rows) =>
+            rows.map((row) => ({
+              ...row,
+              verification: null,
+              analytics: null,
+              planGrants: [],
+            })),
+          )
+        : prisma.product.findMany({
+            where,
+            select: {
+              ...summary,
+              verification: { select: { isVerified: true } },
+              analytics: { select: { websiteClicks: true } },
+              planGrants: {
+                where: {
+                  status: "active",
+                  startsAt: { lte: now },
+                  OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+                },
+                select: memberProductPlanGrantSelect,
+              },
+            },
+          }),
+    !draftIds.length
+      ? []
+      : prisma.productDraft.findMany({
+          where: { userId: user.id, mode: "member", id: { in: draftIds } },
+          select: {
+            id: true,
+            payload: true,
+            currentStep: true,
+            updatedAt: true,
           },
-          select: memberProductPlanGrantSelect,
-        },
-        verification: { select: { isVerified: true } },
-        analytics: { select: { upvotes: true } },
-      },
-    }),
-    prisma.product.count({ where }),
-  ])) as [ProductListItem[], number]
-
-  // Fallback to the default plan when no active grant exists.
-  const defaultPlan = products.some((product) => !product.planGrants.length)
-    ? await getDefaultPlanWithFeatures()
-    : null
-
-  const productsWithPermissions = products.map((product: ProductListItem) => {
-    const { planGrants, ...rest } = product
-    const effectiveGrant = resolveEffectivePlanGrant(planGrants)
-    const planForAccess = effectiveGrant?.plan ?? defaultPlan
-
-    const hasAdvancedAnalytics = hasPlanFeature(
-      planForAccess ?? null,
-      "analytics.advanced",
-    )
-    const canViewAnalytics =
-      hasAdvancedAnalytics ||
-      hasPlanFeature(planForAccess ?? null, "analytics.basic")
-
-    const planForDisplay = planForAccess
-    const planSummary = planForDisplay
-      ? {
-          id: planForDisplay.id,
-          name: planForDisplay.name,
-        }
-      : undefined
-
-    return {
-      ...rest,
-      plan: planSummary,
-      hasValidatedPlan: Boolean(product.planId),
-      canDelete: product.userId === user.id,
-      canViewAnalytics,
-    }
-  })
-
-  return { products: productsWithPermissions, total, page, limit }
+        }),
+  ])
+  const listed = products.map(({ planGrants, ...product }) => ({
+    product,
+    plan: resolveEffectivePlanGrant(
+      planGrants.filter(({ plan }) => !isStandalonePlacementPlan(plan.slug)),
+    )?.plan,
+  }))
+  const fallback =
+    !filters.planId && listed.some(({ plan }) => !plan)
+      ? await getDefaultPlanName()
+      : null
+  const listings = listed.map(({ product, plan }) => ({
+    ...product,
+    plan: plan?.name ?? fallback ?? "Free",
+  }))
+  const unfinished = working.map((draft) => ({
+    id: draft.id,
+    updatedAt: draft.updatedAt,
+    ...summarizeDraft(draft.payload, draft.currentStep),
+  }))
+  const draftsById = new Map(unfinished.map((row) => [row.id, row]))
+  const productsById = new Map(listings.map((row) => [row.id, row]))
+  const rows = items
+    .map((item) => (item.working ? draftsById : productsById).get(item.id))
+    .filter((row) => row !== undefined)
+  return { total, totals, rows }
 }
 
 // Attach or remove a plan from a product owned by the current user

@@ -1,40 +1,49 @@
+import { Button } from "@/components/atoms/button"
+import { Badge } from "@/components/atoms/badge"
+import { DraftWebsiteForm } from "@/components/molecules/DraftWebsiteForm"
 import Image from "next/image"
-import { Plus } from "lucide-react"
+import { Plus, BadgeCheck } from "lucide-react"
 import Link from "next/link"
 import { MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
 import { isOptimizedImageSrc } from "@/lib/images/sources"
 
 export function NewListing() {
   return (
-    <Link href={MEMBER_PRODUCTS_ADD_PATH} className="member-primary">
-      <Plus className="size-4" aria-hidden />
-      Add product
-    </Link>
+    <Button asChild size="auto" className="rounded-md bg-primary shadow-none">
+      <Link href={MEMBER_PRODUCTS_ADD_PATH} className="member-primary">
+        <Plus className="size-4" aria-hidden />
+        Add product
+      </Link>
+    </Button>
   )
 }
 
-export function FirstListing() {
+export function FirstListing({
+  heading: Heading = "h2",
+}: {
+  heading?: "h1" | "h2"
+}) {
   return (
-    <section className="member-panel">
-      <div className="relative aspect-[3/1] min-h-36 bg-[#e8f0ec]">
+    <section className="member-panel grid items-stretch xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="relative min-h-44 bg-[#e8f0ec] xl:col-start-2 xl:row-start-1">
         <Image
           src="/images/shipyard-sailboat.avif"
           fill
-          sizes="(min-width: 1280px) 55vw, 90vw"
+          sizes="(min-width: 1280px) 38vw, 90vw"
           alt=""
           className="object-cover object-[center_57%]"
-          priority
+          preload
         />
       </div>
-      <div className="p-6 sm:p-8">
-        <h2 className="text-xl font-semibold tracking-tight">
+      <div className="p-5 sm:p-8">
+        <Heading className="text-xl font-semibold tracking-tight">
           List your first product
-        </h2>
+        </Heading>
         <p className="mt-2 mb-5 max-w-lg text-sm leading-6 text-[#516660]">
-          Start with your website, a short description and a screenshot. Once
-          your listing is live, you can track visits and clicks here.
+          Enter your website to start a private draft. Review the suggested
+          details and add your images before you publish.
         </p>
-        <NewListing />
+        <DraftWebsiteForm />
       </div>
     </section>
   )
@@ -43,13 +52,15 @@ export function FirstListing() {
 export function ListingIdentity({
   product,
   detail,
+  verified,
 }: {
   product: { name: string; logo: string }
   detail: string
+  verified?: boolean
 }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
-      <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-[#dce6df] bg-[#f6f9f7] font-semibold text-[#245c4c]">
+      <span className="listing-logo grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-[#dce6df] bg-[#f6f9f7] font-semibold text-[#245c4c]">
         {isOptimizedImageSrc(product.logo) ? (
           <Image
             src={product.logo}
@@ -63,9 +74,19 @@ export function ListingIdentity({
         )}
       </span>
       <span className="min-w-0">
-        <strong className="block truncate text-sm font-semibold">
-          {product.name}
-        </strong>
+        <span className="flex items-center gap-1.5">
+          <strong className="truncate text-sm font-semibold">
+            {product.name}
+          </strong>
+          {verified && (
+            <BadgeCheck
+              size={15}
+              aria-label="Verified"
+              role="img"
+              className="shrink-0 text-primary"
+            />
+          )}
+        </span>
         <span className="block truncate text-xs text-[#526964]">{detail}</span>
       </span>
     </span>
@@ -74,8 +95,12 @@ export function ListingIdentity({
 
 export function ListingStatus({ status }: { status: string }) {
   return (
-    <span className="member-status" data-status={status}>
+    <Badge
+      variant="outline"
+      className="member-status border-0 shadow-none"
+      data-status={status}
+    >
       {status}
-    </span>
+    </Badge>
   )
 }

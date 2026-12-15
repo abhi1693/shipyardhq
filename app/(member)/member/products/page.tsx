@@ -2,6 +2,7 @@ import { connection } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 
 import { MemberProductsPageContent } from "@/components/templates/member/products/page-content"
+import type { ProductListQuery } from "@/lib/products/member-list"
 import { buildPageMetadata } from "@/lib/metadata"
 
 export const metadata = buildPageMetadata({
@@ -12,11 +13,9 @@ export const metadata = buildPageMetadata({
 export default async function MemberProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ planId?: string }>
+  searchParams: Promise<ProductListQuery>
 }) {
   await connection()
   await auth.protect()
-  const { planId } = await searchParams
-
-  return <MemberProductsPageContent planId={planId} />
+  return <MemberProductsPageContent query={await searchParams} />
 }
