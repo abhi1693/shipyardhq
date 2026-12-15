@@ -63,7 +63,7 @@ export default function CopyButton({
           return false
         }
 
-        const ok = await modernCopy(toCopy)
+        const ok = await modernCopy(toCopy).catch(() => false)
         if (ok) {
           setCopied(true)
           toast.success("Copied to clipboard")

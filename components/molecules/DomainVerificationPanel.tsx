@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react"
 import {
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Globe2,
   Loader2,
@@ -84,6 +85,7 @@ type Props = {
   website: string
   productId?: string
   record?: string
+  collapsible?: boolean
   verified: boolean
   verifiedDate?: ReactNode
   onResult?: (verified: boolean, record: string) => void
@@ -94,6 +96,7 @@ export function DomainVerificationPanel({
   productId,
   record,
   verified,
+  collapsible = false,
   verifiedDate,
   onResult,
 }: Props) {
@@ -156,19 +159,8 @@ export function DomainVerificationPanel({
         Add a product website to see your DNS record.
       </p>
     )
-  return (
-    <div className="space-y-5 text-sm text-[#193832]" aria-busy={pending}>
-      <div className="flex flex-wrap items-center gap-3 rounded-md border border-[#d7e5dc] bg-[#f4f9f5] p-3">
-        {success ? (
-          <CheckCircle2 size={19} className="text-[#247253]" />
-        ) : (
-          <Globe2 size={19} className="text-[#245c4c]" />
-        )}
-        <strong className="min-w-0 flex-1 break-all">{domain}</strong>
-        <span className="text-xs font-medium text-[#346351]" role="status">
-          {success ? "Verified" : "Optional"}
-        </span>
-      </div>
+  const controls = (
+    <>
       {success ? (
         <>
           <p className="leading-6 text-[#526964]">
@@ -262,6 +254,59 @@ export function DomainVerificationPanel({
               ? "Check again"
               : "Verify domain"}
       </Button>
+    </>
+  )
+  if (collapsible) {
+    return (
+      <details className="group text-sm">
+        <summary className="flex cursor-pointer list-none items-center gap-3 p-5 hover:bg-[#f7faf8] sm:px-6 [&::-webkit-details-marker]:hidden">
+          <ShieldCheck
+            size={21}
+            className="shrink-0 text-primary"
+            aria-hidden
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Domain verification</span>
+            <span className="mt-0.5 block text-[13px] wrap-anywhere text-[#526964]">
+              {domain}
+            </span>
+          </span>
+          <span
+            role="status"
+            className={
+              success
+                ? "font-medium text-[#206343]"
+                : "font-medium text-[#81560e]"
+            }
+          >
+            {success ? "Verified" : "Verify"}
+          </span>
+          <ChevronDown
+            aria-hidden
+            size={16}
+            className="shrink-0 group-open:rotate-180"
+          />
+        </summary>
+        <div className="space-y-4 border-t p-5 sm:px-6" aria-busy={pending}>
+          {controls}
+        </div>
+      </details>
+    )
+  }
+  return (
+    <div className="space-y-5 text-sm text-[#193832]" aria-busy={pending}>
+      <div className="flex flex-wrap items-center gap-3 rounded-md border border-[#d7e5dc] bg-[#f4f9f5] p-3">
+        {success ? (
+          <CheckCircle2 size={19} className="text-[#247253]" />
+        ) : (
+          <Globe2 size={19} className="text-[#245c4c]" />
+        )}
+        <strong className="min-w-0 flex-1 break-all">{domain}</strong>
+        <span className="text-xs font-medium text-[#346351]" role="status">
+          {success ? "Verified" : "Optional"}
+        </span>
+      </div>
+      {controls}
     </div>
   )
 }

@@ -1,15 +1,44 @@
-import { SubscriptionRecoveryNotice } from "@/components/molecules/SubscriptionRecoveryNotice"
-import { getSubscriptionRecoveryNotice } from "@/lib/server/subscriptionRecoveryNotice"
+import Link from "next/link"
+import { notFound, redirect } from "next/navigation"
 import { connection } from "next/server"
 import { auth } from "@clerk/nextjs/server"
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  ChartNoAxesCombined,
+  Copy,
+  Globe2,
+  ImagePlus,
+  LayoutGrid,
+  Link2,
+  Monitor,
+  Package,
+  ShieldCheck,
+  Tag,
+  type LucideIcon,
+} from "lucide-react"
 
-import { notFound, redirect } from "next/navigation"
-import { formatDate } from "@/lib/ui/formatters"
-import { DomainVerificationPanel } from "@/components/molecules/DomainVerificationPanel"
-import { CarbonAd } from "@/components/molecules/CarbonAd"
 import { getProductById } from "@/actions/products/actions"
-import { requireManageableProduct } from "@/lib/server/productAccess"
-import Link from "next/link"
+import { getPublicPlans } from "@/actions/public/plans/actions"
+import { Image } from "@/components/atoms/image"
+import { CarbonAd } from "@/components/molecules/CarbonAd"
+import CopyButton from "@/components/molecules/CopyButton"
+import { DomainVerificationPanel } from "@/components/molecules/DomainVerificationPanel"
+import MemberProductHeaderActions from "@/components/molecules/MemberProductHeaderActions"
+import ProductBadgeCelebrationGate from "@/components/molecules/ProductBadgeCelebrationGate"
+import { SubscriptionRecoveryNotice } from "@/components/molecules/SubscriptionRecoveryNotice"
+import { ProductMediaGallery } from "@/components/organisms/ProductMediaGallery"
+import { ListingDescription } from "@/components/pages/products/_components/ListingPreview"
+import { MemberAnalyticsCharts } from "@/components/templates/member/overview/analytics-charts"
+import { ANALYTICS_REPORTING_WINDOW_DAYS } from "@/lib/analytics/reportingWindow"
+import { isStandalonePlacementPlan } from "@/lib/constants"
+import {
+  formatPricingOfferPrice,
+  getDiscountedPriceCents,
+} from "@/lib/pricing/offer"
+import { getProductTypeMeta } from "@/lib/product-types/models"
+import { platformSchemaLabel } from "@/lib/products/page-cache"
 import {
   memberProductAnalyticsPath,
   memberProductDeletePath,
@@ -18,29 +47,42 @@ import {
   memberProductUpgradePath,
   productPath,
 } from "@/lib/routes"
-import {
-  ArrowUpRight,
-  ChartNoAxesCombined,
-  Layers,
-  ShieldCheck,
-  Megaphone,
-  ArrowRight,
-} from "lucide-react"
-import { getPublicPlans } from "@/actions/public/plans/actions"
-import { isStandalonePlacementPlan } from "@/lib/constants"
-import {
-  formatPricingOfferPrice,
-  getDiscountedPriceCents,
-} from "@/lib/pricing/offer"
-import { MemberAnalyticsCharts } from "@/components/templates/member/overview/analytics-charts"
 import { resolveProductAnalyticsAccess } from "@/lib/server/analytics/productAnalytics"
-import ProductBadgeCelebrationGate from "@/components/molecules/ProductBadgeCelebrationGate"
-import MemberProductHeaderActions from "@/components/molecules/MemberProductHeaderActions"
 import { getProductTrafficSummary } from "@/lib/server/analytics/productTrafficSummary"
-import { Image } from "@/components/atoms/image"
-import { ANALYTICS_REPORTING_WINDOW_DAYS } from "@/lib/analytics/reportingWindow"
+import { requireManageableProduct } from "@/lib/server/productAccess"
+import { getSubscriptionRecoveryNotice } from "@/lib/server/subscriptionRecoveryNotice"
+import { siteConfig } from "@/lib/siteConfig"
+import styles from "./details.module.css"
 
-const title = "flex items-center gap-2 [&>svg]:size-4 [&>svg]:text-primary"
+const listingDate = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+})
+
+function ListingFact({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon
+  label: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3 py-2.5">
+      <dt className="flex shrink-0 items-center gap-2 text-[#526964]">
+        <Icon aria-hidden size={15} />
+        {label}
+      </dt>
+      <dd className="min-w-0 text-right font-medium wrap-anywhere">
+        {children}
+      </dd>
+    </div>
+  )
+}
+
 function initials(value: string) {
   const parts = value.trim().split(/\s+/).filter(Boolean)
   return (parts[0]?.[0] ?? "P") + (parts[1]?.[0] ?? "")
@@ -121,18 +163,18 @@ export default async function ViewUserProductPage({
   const change = trafficSummary?.previousViews
     ? Math.round(trafficSummary.totalViewsChange * 10) / 10
     : 0
-  const cover = product.bannerImage || product.ProductMedia[0]?.imageUrl
+  const hasMedia = Boolean(product.bannerImage || product.ProductMedia.length)
+  const website = URL.parse(product.websiteUrl)
+  const publicUrl = new URL(publicPath, siteConfig.url)
   const trafficHeading = (
-    <div className="member-panel-heading border-b">
-      <h2 className={title}>
-        <ChartNoAxesCombined />
-        Listing traffic
-      </h2>
+    <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 sm:px-6">
+      <h2 className={styles.title}>Listing traffic</h2>
       <Link
-        className="member-link flex items-center gap-1"
+        className="member-link inline-flex items-center gap-1.5"
         href={canViewAnalytics ? analyticsPath : upgradePath}
       >
-        {canViewAnalytics ? "Open analytics" : "Unlock analytics"}
+        <ChartNoAxesCombined size={16} />
+        {canViewAnalytics ? "View analytics" : "Unlock analytics"}
         <ArrowUpRight size={15} />
       </Link>
       {trafficSummary && change !== 0 && (
@@ -144,20 +186,20 @@ export default async function ViewUserProductPage({
     </div>
   )
   return (
-    <>
+    <div className={styles.page}>
       <ProductBadgeCelebrationGate
         initialOpen={celebrate}
         productPublicPath={publicPath}
       />
-      <header className="member-heading">
-        <div className="flex min-w-0 flex-[1_1_24rem] items-center gap-4">
-          <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg border bg-white text-lg font-semibold text-primary">
+      <header className={styles.header}>
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border bg-white text-xl font-semibold text-primary sm:size-16">
             {product.logo ? (
               <Image
                 src={product.logo}
                 alt=""
-                width={54}
-                height={54}
+                width={64}
+                height={64}
                 className="size-full object-contain"
                 eager
               />
@@ -166,13 +208,15 @@ export default async function ViewUserProductPage({
             )}
           </div>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1>{product.name}</h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="text-2xl leading-tight font-semibold tracking-tight wrap-anywhere sm:text-[30px]">
+                {product.name}
+              </h1>
               <span className="member-status" data-status={product.status}>
                 {humanize(product.status)}
               </span>
             </div>
-            <p className="[overflow-wrap:anywhere]">
+            <p className="mt-1 text-sm leading-5 wrap-anywhere text-[#526964] sm:text-[15px]">
               {product.tagline || product.websiteUrl}
             </p>
           </div>
@@ -192,125 +236,207 @@ export default async function ViewUserProductPage({
       {recoveryNotice && (
         <SubscriptionRecoveryNotice message={recoveryNotice} />
       )}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,32%)]">
-        <div className="min-w-0 space-y-5">
-          {trafficSummary ? (
-            <MemberAnalyticsCharts
-              traffic={{
-                views: trafficSummary.totalViews,
-                visitors: trafficSummary.uniqueVisitors,
-                clicks: product.analytics?.websiteClicks ?? 0,
-                points: trafficSummary.viewsOverTime,
-              }}
-              rangeDays={trafficSummary.rangeDays}
-              heading={trafficHeading}
-            />
-          ) : (
-            <section className="member-panel">
-              {trafficHeading}
-              <p className="p-5 text-sm">
-                Traffic data is temporarily unavailable.
-              </p>
+      <div className={styles.layout}>
+        <div className="grid min-w-0 content-start gap-5">
+          <section className={`member-panel p-5 sm:p-6 ${styles.listing}`}>
+            <div className={styles.snapshot}>
+              <div className={styles.gallery}>
+                {hasMedia ? (
+                  <ProductMediaGallery
+                    bannerImage={product.bannerImage}
+                    media={product.ProductMedia.map(
+                      ({ id, imageUrl, altText }) => ({
+                        id,
+                        imageUrl,
+                        altText,
+                      }),
+                    )}
+                    productName={product.name}
+                  />
+                ) : (
+                  <Link
+                    href={`${editPath}/assets`}
+                    className="flex aspect-video flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-[#f4f8f5] text-sm font-medium text-primary hover:bg-[#e9f3ec]"
+                  >
+                    <ImagePlus aria-hidden size={24} />
+                    Add product images
+                  </Link>
+                )}
+              </div>
+              <div className="min-w-0">
+                <h2 className={styles.title}>Listing details</h2>
+                <dl className="mt-2 divide-y divide-[#eaf0ec] text-sm">
+                  <ListingFact icon={Globe2} label="Website">
+                    {website &&
+                    ["https:", "http:"].includes(website.protocol) ? (
+                      <a
+                        className="text-primary hover:underline"
+                        href={website.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {product.websiteUrl
+                          .replace(/^https?:\/\//i, "")
+                          .replace(/\/$/, "")}
+                        <ArrowUpRight
+                          className="ml-1 inline"
+                          size={14}
+                          aria-hidden
+                        />
+                      </a>
+                    ) : (
+                      product.websiteUrl
+                    )}
+                  </ListingFact>
+                  <ListingFact icon={LayoutGrid} label="Category">
+                    {product.category.name}
+                  </ListingFact>
+                  <ListingFact icon={Package} label="Type">
+                    {getProductTypeMeta(product.type)?.label ||
+                      humanize(product.type)}
+                  </ListingFact>
+                  <ListingFact icon={Tag} label="Pricing">
+                    <span className="block first-letter:uppercase">
+                      {humanize(product.pricingModel)}
+                    </span>
+                  </ListingFact>
+                  {product.platforms.length > 0 && (
+                    <ListingFact
+                      icon={Monitor}
+                      label={
+                        product.platforms.length === 1
+                          ? "Platform"
+                          : "Platforms"
+                      }
+                    >
+                      {product.platforms.map(platformSchemaLabel).join(", ")}
+                    </ListingFact>
+                  )}
+                  {published && product.publishedAt && (
+                    <ListingFact icon={CalendarDays} label="Published">
+                      {listingDate.format(product.publishedAt)}
+                    </ListingFact>
+                  )}
+                </dl>
+              </div>
+            </div>
+            {(product.description || product.keywords.length > 0) && (
+              <div className={styles.about}>
+                {product.description && (
+                  <>
+                    <h2 className={styles.title}>Description</h2>
+                    <ListingDescription description={product.description} />
+                  </>
+                )}
+                {product.keywords.length > 0 && (
+                  <ul aria-label="Keywords" className="flex flex-wrap gap-1.5">
+                    {product.keywords.map((tag) => (
+                      <li
+                        key={tag}
+                        className="rounded-md bg-[#edf4f0] px-2.5 py-1 text-xs font-medium wrap-anywhere text-[#31594c]"
+                      >
+                        {tag}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </section>
+          <div className={styles.traffic}>
+            {trafficSummary ? (
+              <MemberAnalyticsCharts
+                traffic={{
+                  views: trafficSummary.totalViews,
+                  visitors: trafficSummary.uniqueVisitors,
+                  clicks: product.analytics?.websiteClicks ?? 0,
+                  points: trafficSummary.viewsOverTime,
+                }}
+                rangeDays={trafficSummary.rangeDays}
+                heading={trafficHeading}
+              />
+            ) : (
+              <section className="member-panel">
+                {trafficHeading}
+                <p className="p-5 text-sm text-[#526964]">
+                  Traffic data is temporarily unavailable.
+                </p>
+              </section>
+            )}
+          </div>
+        </div>
+        <aside className={styles.sidebar}>
+          {published && (
+            <section className="member-panel p-5 sm:px-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className={styles.title}>Share listing</h2>
+                <CopyButton
+                  text={publicUrl.href}
+                  className="min-w-24 rounded-md border-[#d4e3da] bg-white text-[13px] text-primary shadow-none"
+                >
+                  <Copy size={14} aria-hidden />
+                  Copy link
+                </CopyButton>
+              </div>
+              <Link
+                className="mt-3 flex items-start gap-2 text-sm wrap-anywhere text-primary hover:underline"
+                href={publicPath}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Link2 className="mt-0.5 shrink-0" size={16} aria-hidden />
+                <span>
+                  {publicUrl.host}
+                  {publicPath}
+                </span>
+              </Link>
             </section>
           )}
-          <section className="member-panel">
-            <div className="member-panel-heading border-b">
-              <h2 className={title}>
-                <Layers />
-                Listing details
-              </h2>
-              {published && (
-                <Link
-                  className="member-link flex min-w-0 items-center gap-1"
-                  href={publicPath}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <span className="truncate">shipyardhq.dev{publicPath}</span>
-                  <ArrowUpRight size={15} className="shrink-0" />
-                </Link>
-              )}
-            </div>
-            <div className="flex flex-col items-start gap-5 p-4 sm:p-5 xl:flex-row">
-              {cover && (
+          <section className={`member-panel ${styles.offer}`}>
+            <div className={styles.plan}>
+              <span className={styles.planArtwork}>
                 <Image
-                  src={cover}
-                  width={480}
-                  height={270}
-                  alt={
-                    product.bannerImage ? "Social banner" : "Product screenshot"
-                  }
-                  className="aspect-video w-full rounded-md border bg-[#f7faf8] object-contain xl:w-[38%]"
+                  src="/images/shipyard-sailboat.avif"
+                  alt=""
+                  fill
+                  sizes="182px"
+                  className="object-cover object-[50%_31%]"
                 />
-              )}
-              <dl className="flex w-full min-w-0 flex-1 flex-wrap gap-x-8 gap-y-4 text-sm [overflow-wrap:anywhere] [&_dt]:mb-1 [&_dt]:text-xs [&_dt]:text-[#526964]">
-                <div>
-                  <dt>Website</dt>
-                  <dd>{product.websiteUrl}</dd>
-                </div>
-
-                <div>
-                  <dt>Category</dt>
-                  <dd>{product.category.name}</dd>
-                </div>
-                <div>
-                  <dt>Pricing</dt>
-                  <dd className="first-letter:uppercase">
-                    {humanize(product.pricingModel)}
-                  </dd>
-                </div>
-                {product.keywords.length > 0 && (
-                  <div className="basis-full">
-                    <dt>Keywords</dt>
-                    <dd className="flex flex-wrap gap-1.5">
-                      {product.keywords.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded bg-[#edf5f0] px-2 py-1 text-xs text-primary"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </div>
-          </section>
-        </div>
-        <aside className="min-w-0 space-y-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <section className="member-panel">
-            <div className="member-panel-heading border-b">
-              <h2 className={title}>
-                <Megaphone />
-                Listing plan
-              </h2>
-              <span className="rounded bg-[#e6f4ec] px-2 py-1 text-sm font-semibold text-primary">
-                {product.plan.name}
               </span>
+              <div className="relative z-10">
+                <h2 className="text-sm font-medium text-white/85">
+                  Listing plan
+                </h2>
+                <p className="mt-1 text-[26px] leading-tight font-semibold tracking-tight wrap-anywhere">
+                  {product.plan.name}
+                </p>
+                {!isFreePlan && (
+                  <p className="mt-2 text-sm">
+                    {recurring ? "Subscription" : "One-time placement"}
+                    {product.planExpiresAt && (
+                      <span className="block">
+                        Active through{" "}
+                        {listingDate.format(product.planExpiresAt)}
+                      </span>
+                    )}
+                  </p>
+                )}
+              </div>
             </div>
-            <div className="space-y-4 p-5 text-sm leading-6 text-[#526964]">
-              {isFreePlan ? (
+            <div className="space-y-4 p-5 text-sm leading-6 text-[#526964] sm:px-6">
+              {isFreePlan && (
                 <p>
-                  Get a sponsored card in the launch feed or reach buyers
-                  browsing a specific category or tag.
+                  Promote your product in the launch feed or a relevant category
                   {fromPrice !== null && (
                     <>
                       {" "}
-                      Paid plans start at{" "}
+                      from{" "}
                       <strong className="text-[#182e33]">
                         {formatPricingOfferPrice(fromPrice)}
                       </strong>
-                      .
                     </>
                   )}
-                </p>
-              ) : (
-                <p>
-                  {recurring ? "Subscription" : "One-time placement"}
-                  {product.planExpiresAt && (
-                    <> · Active through {formatDate(product.planExpiresAt)}</>
-                  )}
+                  .
                 </p>
               )}
               {product.sponsorships.length > 0 && (
@@ -324,7 +450,7 @@ export default async function ViewUserProductPage({
                         {s.name}
                         {s.expiresAt && (
                           <span className="block text-xs">
-                            Active through {formatDate(s.expiresAt)}
+                            Active through {listingDate.format(s.expiresAt)}
                           </span>
                         )}
                       </li>
@@ -332,7 +458,10 @@ export default async function ViewUserProductPage({
                   </ul>
                 </div>
               )}
-              <Link className="member-primary w-full" href={upgradePath}>
+              <Link
+                className="member-primary w-full py-2 text-center leading-5"
+                href={upgradePath}
+              >
                 {isFreePlan
                   ? "Compare plans & sponsorships"
                   : "Add sponsorships"}
@@ -340,40 +469,38 @@ export default async function ViewUserProductPage({
               </Link>
             </div>
           </section>
-          <section className="member-panel">
-            <div className="member-panel-heading border-b">
-              <h2 className={title}>
-                <ShieldCheck />
-                Domain verification
-              </h2>
-            </div>
-            <div className="p-5">
-              {product.verification ? (
-                <DomainVerificationPanel
-                  website={product.websiteUrl}
-                  productId={product.id}
-                  record={product.verification.verificationTxt}
-                  verified={product.verification.isVerified}
-                  verifiedDate={
-                    product.verification.verifiedAt
-                      ? formatDate(product.verification.verifiedAt)
-                      : undefined
-                  }
-                />
-              ) : (
-                <p className="text-sm text-[#526964]">
+          <section aria-label="Domain verification" className="member-panel">
+            {product.verification ? (
+              <DomainVerificationPanel
+                collapsible
+                website={product.websiteUrl}
+                productId={product.id}
+                record={product.verification.verificationTxt}
+                verified={product.verification.isVerified}
+                verifiedDate={
+                  product.verification.verifiedAt
+                    ? listingDate.format(product.verification.verifiedAt)
+                    : undefined
+                }
+              />
+            ) : (
+              <div className="p-5">
+                <h2 className="flex items-center gap-2 font-semibold">
+                  <ShieldCheck size={17} /> Domain verification
+                </h2>
+                <p className="mt-1 text-sm text-[#526964]">
                   No verification record has been generated for this product.
                 </p>
-              )}
-            </div>
+              </div>
+            )}
           </section>
+          <CarbonAd
+            pathname={memberProductPath(productSlug)}
+            variant="banner"
+            className="mx-auto"
+          />
         </aside>
-        <CarbonAd
-          pathname={memberProductPath(productSlug)}
-          variant="banner"
-          className="mx-auto lg:col-start-1 lg:row-start-2"
-        />
       </div>
-    </>
+    </div>
   )
 }
