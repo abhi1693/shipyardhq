@@ -1,14 +1,8 @@
 "use client"
 
-import React, { useEffect, useMemo, useState } from "react"
+import { useState } from "react"
 import { useFormContext, useWatch } from "react-hook-form"
-import {
-  BadgeDollarSign,
-  Database,
-  HandHeart,
-  Info,
-  Repeat,
-} from "lucide-react"
+import { BadgeDollarSign } from "lucide-react"
 import {
   FormField,
   FormItem,
@@ -16,76 +10,31 @@ import {
   FormControl,
   FormMessage,
 } from "@/components/atoms/form"
-import { Input } from "@/components/atoms/input"
-import { SearchableSelect } from "@/components/molecules/SearchableSelect"
+import { Radio } from "@/components/atoms/radio"
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/atoms/tooltip"
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectValue,
+  SelectItem,
+} from "@/components/atoms/select"
+import { Input } from "@/components/atoms/input"
 import { DraftFormSection } from "@/components/pages/products/_components/DraftFormSection"
-import { PRODUCT_WIZARD_DROPDOWN_TRIGGER_CLASS } from "@/components/pages/products/_shared/dropdownStyles"
+import {
+  CURRENCIES,
+  priceInputError,
+  parsePrice,
+  wholeCurrency,
+} from "@/lib/productWizard/price"
+import type { ProductWizardInputEdit } from "@/lib/productWizard/schema"
 
-type CurrencyOption = { code: string; name: string }
-
-const INFO_TRIGGER_CLASS =
-  "inline-flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-
-const CURRENCIES: readonly CurrencyOption[] = [
-  { code: "USD", name: "US Dollar" },
-  { code: "EUR", name: "Euro" },
-  { code: "GBP", name: "British Pound" },
-  { code: "CAD", name: "Canadian Dollar" },
-  { code: "AUD", name: "Australian Dollar" },
-  { code: "INR", name: "Indian Rupee" },
-  { code: "JPY", name: "Japanese Yen" },
-  { code: "CHF", name: "Swiss Franc" },
-  { code: "SEK", name: "Swedish Krona" },
-  { code: "NOK", name: "Norwegian Krone" },
-  { code: "DKK", name: "Danish Krone" },
-  { code: "PLN", name: "Polish Złoty" },
-  { code: "CZK", name: "Czech Koruna" },
-  { code: "BRL", name: "Brazilian Real" },
-  { code: "MXN", name: "Mexican Peso" },
-  { code: "SGD", name: "Singapore Dollar" },
-  { code: "HKD", name: "Hong Kong Dollar" },
-  { code: "NZD", name: "New Zealand Dollar" },
-  { code: "ZAR", name: "South African Rand" },
-  { code: "KRW", name: "South Korean Won" },
-]
-
-const PRICING_OPTIONS = [
-  {
-    value: "free",
-    label: "Free",
-    description: "No payment required.",
-    icon: HandHeart,
-  },
-  {
-    value: "freemium",
-    label: "Freemium",
-    description: "Free entry with paid upgrades.",
-    icon: BadgeDollarSign,
-  },
-  {
-    value: "subscription",
-    label: "Subscription",
-    description: "Monthly or annual recurring revenue.",
-    icon: Repeat,
-  },
-  {
-    value: "one_time",
-    label: "One-time",
-    description: "Flat purchase or perpetual license.",
-    icon: Database,
-  },
-  {
-    value: "custom",
-    label: "Custom",
-    description: "Sales-led, usage-based, or quote-only.",
-    icon: BadgeDollarSign,
-  },
-]
+const pricingOptions = [
+  ["free", "Free", "No payment required."],
+  ["freemium", "Freemium", "Free to start, with optional paid features."],
+  ["subscription", "Subscription", "Customers pay on a recurring basis."],
+  ["one_time", "One-time", "Customers pay once."],
+  ["custom", "Custom", "Pricing depends on usage or a quote."],
+] as const
 
 function getDefaultCurrencyFromLocale() {
   if (typeof navigator === "undefined") return "USD"
@@ -106,305 +55,173 @@ function getDefaultCurrencyFromLocale() {
   return "USD"
 }
 
-function getCurrencySymbol(currency: string) {
-  try {
-    const parts = new Intl.NumberFormat(undefined, {
-      style: "currency",
-      currency,
-      currencyDisplay: "narrowSymbol",
-    }).formatToParts(0)
-    return parts.find((p) => p.type === "currency")?.value ?? currency
-  } catch {
-    return currency
-  }
-}
-
-function getCurrencyFractionDigits(currency?: string) {
-  if (!currency) return 2
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: "currency",
-      currency,
-    }).resolvedOptions().maximumFractionDigits
-  } catch {
-    return 2
-  }
-}
-
-function normalizeMoneyInput(raw: string) {
-  const cleaned = raw.replace(",", ".").replace(/[^\d.]/g, "")
-  const parts = cleaned.split(".")
-  let head = parts[0] ?? ""
-  const tail = parts.slice(1)
-  if (head === "") head = "0"
-  if (!tail.length) return head
-  return `${head}.${tail.join("")}`
-}
-
-export default function Step2({
-  rightOfPricing,
-}: {
-  rightOfPricing?: React.ReactNode
-}) {
-  const form = useFormContext()
-  const pricingModel = useWatch({
+export default function ProductPricing() {
+  const form = useFormContext<ProductWizardInputEdit>()
+  const [model, cents, currency] = useWatch({
     control: form.control,
-    name: "pricingModel",
-  }) as string
-  const startingPriceCents = useWatch({
-    control: form.control,
-    name: "startingPriceCents",
-  }) as number | string | undefined
-  const currencyCode = useWatch({
-    control: form.control,
-    name: "currencyCode",
-  }) as string | undefined
-  const disablePrice = pricingModel === "free" || pricingModel === "custom"
-  const requirePrice =
-    pricingModel === "subscription" || pricingModel === "one_time"
-  const [editingPrice, setEditingPrice] = useState<string | null>(null)
-  const currencySymbol = useMemo(() => {
-    if (!currencyCode) return ""
-    return getCurrencySymbol(currencyCode)
-  }, [currencyCode])
+    name: ["pricingModel", "startingPriceCents", "currencyCode"],
+  })
+  const [editing, setEditing] = useState<string | null>(null)
+  const showPrice = model !== "free" && model !== "custom"
+  const required = model === "subscription" || model === "one_time"
+  const amount =
+    editing ??
+    (cents == null || !Number.isFinite(cents) ? "" : String(cents / 100))
+  const options =
+    currency && !CURRENCIES.some((item) => item.code === currency)
+      ? [{ code: currency, name: currency }, ...CURRENCIES]
+      : CURRENCIES
 
-  const fractionDigits = useMemo(
-    () => getCurrencyFractionDigits(currencyCode),
-    [currencyCode],
-  )
-
-  const currencyOptions = useMemo(() => {
-    return CURRENCIES.map((c) => {
-      const symbol = getCurrencySymbol(c.code)
-      return {
-        value: c.code,
-        label: `${c.code} — ${c.name}`,
-        icon: (
-          <span
-            className="tabular-nums text-muted-foreground"
-            aria-hidden="true"
-          >
-            {symbol}
-          </span>
-        ),
-      }
-    })
-  }, [])
-
-  const priceText =
-    editingPrice ??
-    (startingPriceCents == null
-      ? ""
-      : (
-          Number(startingPriceCents) / Math.pow(10, fractionDigits || 2)
-        ).toFixed(fractionDigits || 2))
-  const parsedPrice = useMemo(() => {
-    const normalized = normalizeMoneyInput(priceText)
-    if (!normalized) return null
-    const num = Number(normalized)
-    if (!Number.isFinite(num)) return null
-    return num
-  }, [priceText])
-
-  const formattedPrice = useMemo(() => {
-    if (disablePrice || !currencyCode || parsedPrice == null) return null
-    try {
-      return new Intl.NumberFormat(undefined, {
-        style: "currency",
-        currency: currencyCode,
-      }).format(parsedPrice)
-    } catch {
-      return `${currencyCode} ${parsedPrice.toFixed(fractionDigits)}`
-    }
-  }, [currencyCode, disablePrice, fractionDigits, parsedPrice])
-
-  useEffect(() => {
-    if (disablePrice) return
-    if (currencyCode) return
-    form.setValue("currencyCode" as any, getDefaultCurrencyFromLocale(), {
-      shouldDirty: false,
-      shouldTouch: false,
-      shouldValidate: false,
-    })
-  }, [currencyCode, disablePrice, form])
-
-  function setCentsFromPriceText(
-    nextText: string,
-    opts?: { validate?: boolean },
-  ) {
-    const normalized = normalizeMoneyInput(nextText)
-    if (!normalized) {
-      form.setValue("startingPriceCents" as any, undefined, {
-        shouldDirty: true,
-        shouldValidate: false,
-      })
-      return
-    }
-    const num = Number(normalized)
-    if (!Number.isFinite(num)) return
-    const cents = Math.round(num * Math.pow(10, fractionDigits || 2))
-    form.setValue("startingPriceCents" as any, cents, {
-      shouldDirty: true,
-      shouldValidate: Boolean(opts?.validate),
-    })
+  function changeAmount(raw: string, nextCurrency = currency) {
+    setEditing(raw)
+    const code = nextCurrency || getDefaultCurrencyFromLocale()
+    if (!nextCurrency && raw.trim())
+      form.setValue("currencyCode", code, { shouldDirty: true })
+    const next = parsePrice(raw, code)
+    form.setValue("startingPriceCents", next ?? null, { shouldDirty: true })
+    const message = priceInputError(next, code)
+    if (message) form.setError("startingPriceCents", { message })
+    else form.clearErrors("startingPriceCents")
   }
 
   return (
     <DraftFormSection
       title="Pricing"
       icon={BadgeDollarSign}
-      contentClassName="space-y-4"
+      contentClassName="space-y-5"
     >
       <FormField
         name="pricingModel"
         control={form.control}
         render={({ field }) => (
           <FormItem>
-            <FormLabel className="sr-only">Pricing model</FormLabel>
-            <div
-              role="group"
-              aria-label="Pricing model"
-              className="flex flex-wrap gap-2"
-            >
-              {PRICING_OPTIONS.map(
-                ({ value, label, icon: Icon, description }) => (
-                  <button
-                    type="button"
-                    key={value}
-                    title={description}
-                    aria-pressed={field.value === value}
-                    className="flex min-h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm text-[#526964] hover:bg-[#f5faf7] aria-pressed:border-[#245c4c] aria-pressed:bg-[#e7f2eb] aria-pressed:font-semibold aria-pressed:text-[#245c4c]"
-                    onClick={() => field.onChange(value)}
-                  >
-                    <Icon size={15} aria-hidden />
-                    {label}
-                  </button>
-                ),
-              )}
-            </div>
+            <fieldset className="grid gap-2">
+              <legend className="mb-2 text-sm font-semibold">
+                How do customers pay?
+              </legend>
+              {pricingOptions.map(([value, label, description]) => (
+                <label
+                  key={value}
+                  className="flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2.5 hover:bg-[#f5faf7] has-checked:border-[#245c4c] has-checked:bg-[#edf5f0]"
+                >
+                  <Radio
+                    name={field.name}
+                    value={value}
+                    checked={field.value === value}
+                    onChange={() => {
+                      field.onChange(value)
+                      if (value === "custom" || value === "free") {
+                        form.setValue("startingPriceCents", null, {
+                          shouldDirty: true,
+                        })
+                        form.setValue("currencyCode", null, {
+                          shouldDirty: true,
+                        })
+                        setEditing(null)
+                      } else if (!currency)
+                        form.setValue(
+                          "currencyCode",
+                          getDefaultCurrencyFromLocale(),
+                          { shouldDirty: true },
+                        )
+                      form.clearErrors([
+                        "startingPriceCents",
+                        "currencyCode",
+                        "pricingModel",
+                      ])
+                    }}
+                    className="size-4 shrink-0 accent-[#245c4c]"
+                  />
+                  <span className="grid gap-0.5">
+                    <span className="text-sm font-medium">{label}</span>
+                    <span className="text-[13px] text-[#526964]">
+                      {description}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
             <FormMessage />
           </FormItem>
         )}
       />
-      {!disablePrice && (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,165px),1fr))] gap-3">
+      {showPrice && (
+        <div className="grid items-start gap-4 sm:grid-cols-2">
           <FormField
             name="startingPriceCents"
             control={form.control}
             render={({ field }) => (
-              <FormItem>
-                <div className="flex items-center justify-between gap-3">
-                  <FormLabel className="flex items-center gap-2">
-                    Starting price
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          className={INFO_TRIGGER_CLASS}
-                          aria-label="Starting price help"
-                        >
-                          <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="top" sideOffset={6}>
-                        Enter a number like 9.99.
-                      </TooltipContent>
-                    </Tooltip>
-                  </FormLabel>
-                  {formattedPrice ? (
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      {formattedPrice}
-                    </span>
-                  ) : null}
-                </div>
-
-                <FormControl>
-                  <div className="relative">
-                    {currencySymbol ? (
-                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                        {currencySymbol}
-                      </span>
-                    ) : null}
-                    <Input
-                      ref={field.ref}
-                      name={field.name}
-                      inputMode="decimal"
-                      placeholder="e.g. 9.99"
-                      value={priceText}
-                      aria-required={requirePrice || undefined}
-                      onChange={(e) => {
-                        const normalized = normalizeMoneyInput(
-                          e.currentTarget.value,
-                        )
-                        setEditingPrice(normalized)
-                        form.clearErrors(field.name)
-                        setCentsFromPriceText(normalized, { validate: false })
-                      }}
-                      onBlur={() => {
-                        const normalized = normalizeMoneyInput(priceText)
-                        setEditingPrice(null)
-                        setCentsFromPriceText(normalized, { validate: true })
-                        field.onBlur()
-                      }}
-                      className={currencySymbol ? "pl-7" : undefined}
-                    />
-                  </div>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            name="currencyCode"
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="flex items-center gap-2">
-                  Currency
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        className={INFO_TRIGGER_CLASS}
-                        aria-label="Currency help"
-                      >
-                        <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="top" sideOffset={6}>
-                      Used to format the price and display the right symbol.
-                    </TooltipContent>
-                  </Tooltip>
+              <FormItem className="min-w-0">
+                <FormLabel>
+                  Starting price{!required && " (optional)"}
                 </FormLabel>
                 <FormControl>
-                  <SearchableSelect
-                    value={(field.value as string) ?? ""}
-                    onValueChange={(v) => {
-                      const next = v.toUpperCase()
-                      field.onChange(next)
-                      if (priceText.trim().length) {
-                        setCentsFromPriceText(priceText, { validate: false })
-                      }
+                  <Input
+                    ref={field.ref}
+                    name={field.name}
+                    value={amount}
+                    aria-required={required}
+                    maxLength={24}
+                    data-entry-error={priceInputError(
+                      parsePrice(amount, currency),
+                      currency,
+                    )}
+                    inputMode={wholeCurrency(currency) ? "numeric" : "decimal"}
+                    placeholder={
+                      wholeCurrency(currency) ? "e.g. 900" : "e.g. 9.99"
+                    }
+                    onChange={(event) => changeAmount(event.target.value)}
+                    onBlur={() => {
+                      field.onBlur()
+                      if (
+                        !priceInputError(parsePrice(amount, currency), currency)
+                      )
+                        setEditing(null)
                     }}
-                    options={currencyOptions}
-                    placeholder="Select currency"
-                    title="Choose a currency"
-                    description="Search by code or name."
-                    searchPlaceholder="Search currencies…"
-                    emptyText="No currencies match your search."
-                    className={PRODUCT_WIZARD_DROPDOWN_TRIGGER_CLASS}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
+          <FormField
+            name="currencyCode"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem className="min-w-0">
+                <FormLabel>Currency</FormLabel>
+                <Select
+                  name={field.name}
+                  value={field.value ?? ""}
+                  onValueChange={(next) => {
+                    field.onChange(next)
+                    form.clearErrors("currencyCode")
+                    if (amount) changeAmount(amount, next)
+                  }}
+                >
+                  <FormControl>
+                    <SelectTrigger
+                      ref={field.ref}
+                      onBlur={field.onBlur}
+                      className="w-full min-w-0 border-[#c9d9d0] bg-white shadow-none data-[size=default]:h-11"
+                    >
+                      <SelectValue placeholder="Choose a currency" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {options.map(({ code, name }) => (
+                      <SelectItem key={code} value={code}>
+                        {code} — {name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </div>
       )}
-      {rightOfPricing ? (
-        <div className="space-y-3 pt-6">{rightOfPricing}</div>
-      ) : null}
     </DraftFormSection>
   )
 }
