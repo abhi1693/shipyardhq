@@ -41,7 +41,20 @@ describe("proxy routing", () => {
     expect(shouldRunClerkMiddleware("/api/products/savefbs/upvote")).toBe(true)
   })
 
-  it("leaves only the product listing endpoint to its own bearer authentication", () => {
+  it("serves public badges and suggestions without a session handshake", () => {
+    for (const path of [
+      "/api/embed/products/shipyard-hq",
+      "/api/search/suggestions",
+    ]) {
+      expect(shouldRunClerkMiddleware(path)).toBe(false)
+      expect(shouldRunClerkMiddleware(path + "/")).toBe(false)
+      expect(shouldRunClerkMiddleware(path + "/manage")).toBe(true)
+    }
+    expect(shouldRunClerkMiddleware("/api/embed/products")).toBe(true)
+    expect(shouldRunClerkMiddleware("/api/search/suggestions-other")).toBe(true)
+  })
+
+  it("leaves the product listing endpoint to its own bearer authentication", () => {
     expect(shouldRunClerkMiddleware("/api/products")).toBe(false)
     expect(shouldRunClerkMiddleware("/api/products/")).toBe(false)
     expect(shouldRunClerkMiddleware("/api/products/autofill")).toBe(true)

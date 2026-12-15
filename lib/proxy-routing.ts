@@ -28,6 +28,14 @@ export function isMemberPath(pathname: string) {
 }
 
 export function shouldRunClerkMiddleware(pathname: string) {
+  // These public reads never use a session. Embeds must also work on other sites.
+  if (
+    /^\/api\/embed\/products\/[^/]+\/?$/.test(pathname) ||
+    /^\/api\/search\/suggestions\/?$/.test(pathname)
+  ) {
+    return false
+  }
+
   // This endpoint authenticates its own opaque bearer token. Clerk must not
   // attempt to interpret it as a session JWT.
   if (pathname === "/api/products" || pathname === "/api/products/") {

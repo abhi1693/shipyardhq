@@ -46,3 +46,9 @@ BEGIN
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
 END $$;
+
+-- A booked first launch remains a private draft until the worker activates it.
+INSERT INTO "ProductLaunch" (id, "productId", "siteKey", "launchDate", state)
+SELECT 'smoke-scheduled', id, product_launch_site_key("websiteUrl"),
+  (now() AT TIME ZONE 'UTC')::date + 1, 'scheduled'
+FROM "Product" WHERE id = 'smoke-product-draft';

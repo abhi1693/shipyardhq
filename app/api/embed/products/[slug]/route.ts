@@ -64,12 +64,7 @@ function parseParam<T extends string>(
   return allowed.includes(normalized as T) ? (normalized as T) : fallback
 }
 
-function buildBaseSvg(options: {
-  theme: Theme
-  badgeType: BadgeType
-  slug: string
-  productName: string
-}): string {
+function buildBaseSvg(options: { theme: Theme; badgeType: BadgeType }): string {
   const { card, border, text, accent, panel, mark } =
     THEME_STYLES[options.theme]
   const brand = getBrandPathData()
@@ -110,8 +105,8 @@ export async function GET(_req: NextRequest, context: RouteContext) {
   const { slug } = await context.params
   const url = _req.nextUrl
   const product = await prisma.product.findUnique({
-    where: { slug },
-    select: { name: true },
+    where: { slug, status: "published" },
+    select: { id: true },
   })
   if (!product) {
     return new NextResponse("Badge not found", {
@@ -119,7 +114,6 @@ export async function GET(_req: NextRequest, context: RouteContext) {
       headers: { "Content-Type": "text/plain" },
     })
   }
-  const productName = product?.name ?? slug
   const theme = parseParam<Theme>(
     url.searchParams.get("theme"),
     ["light", "dark"],
@@ -134,8 +128,6 @@ export async function GET(_req: NextRequest, context: RouteContext) {
   const svg = buildBaseSvg({
     theme,
     badgeType,
-    slug,
-    productName,
   })
 
   const headers = new Headers({

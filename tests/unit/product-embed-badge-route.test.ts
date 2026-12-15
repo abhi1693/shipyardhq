@@ -26,7 +26,7 @@ describe("product embed badge route", () => {
   beforeEach(() => {
     prismaMocks.findUnique.mockReset()
     prismaMocks.findUnique.mockResolvedValue({
-      name: "OpenClaw Mission Control",
+      id: "public-listing",
     })
   })
 
@@ -90,6 +90,10 @@ describe("product embed badge route", () => {
       "missing-product",
     )
 
+    expect(prismaMocks.findUnique).toHaveBeenCalledWith({
+      where: { slug: "missing-product", status: "published" },
+      select: { id: true },
+    })
     expect(response.status).toBe(404)
     expect(await response.text()).toBe("Badge not found")
   })

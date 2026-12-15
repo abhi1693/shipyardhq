@@ -68,6 +68,17 @@ for path in sorted(assets.paths):
         "Content-Type", ""
     )
 
+# The public badge URL must not reveal whether a private launch exists.
+status, headers, body = get("/api/embed/products/smoke-product-draft")
+assert status == 404 and body == b"Badge not found"
+status, headers, body = get("/api/embed/products/smoke-product-two?theme=dark")
+assert status == 200 and headers.get("Content-Type", "").startswith("image/svg+xml")
+assert b"<svg" in body
+status, _, body = get("/api/search/suggestions?q=Private%20CI%20Draft")
+assert status == 200 and b"smoke-product-draft" not in body
+status, _, body = get("/products/smoke-product-draft", accept="text/html")
+assert status in (200, 404) and b"Private CI Draft" not in body
+
 status, headers, body = get("/api/products")
 assert status == 401 and json.loads(body) == {"error": "unauthorized"}
 assert headers.get("WWW-Authenticate") == "Bearer"
@@ -129,4 +140,4 @@ while time.monotonic() < deadline:
 else:
     raise AssertionError(f"/categories never went from STALE to HIT (last state: {cache_state})")
 
-print(json.dumps({"checks": ["homepage", "compiled-js-css", "products-auth", "products-db-pagination", "plan-isolation", "private-field-boundary", "local-image-http", "discovery-links-after-revalidation"], "assetCount": len(assets.paths), "authorizationVary": "authorization" in vary, "database": "isolated synthetic PostgreSQL"}))
+print(json.dumps({"checks": ["homepage", "compiled-js-css", "products-auth", "products-db-pagination", "plan-isolation", "launch-privacy", "private-field-boundary", "local-image-http", "discovery-links-after-revalidation"], "assetCount": len(assets.paths), "authorizationVary": "authorization" in vary, "database": "isolated synthetic PostgreSQL"}))
