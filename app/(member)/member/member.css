@@ -380,32 +380,6 @@ a.member-listing:hover,
     font-size: 11px;
   }
 }
-.member-workspace
-  :is(.product-edit-step-content, .product-draft-step-content)
-  label {
-  color: var(--member-ink);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: normal;
-  line-height: 1.5;
-  text-transform: none;
-}
-.member-workspace
-  :is(.product-edit-step-content, .product-draft-step-content)
-  :is(input, textarea, button[role="combobox"]):focus-visible {
-  border-color: var(--member-green);
-  box-shadow: 0 0 0 3px #245c4c22;
-}
-.member-workspace
-  :is(.product-edit-step-content, .product-draft-step-content)
-  button.bg-black {
-  background: var(--member-green);
-  font-size: 14px;
-  font-weight: 600;
-  text-transform: none;
-  letter-spacing: normal;
-}
-
 .member-shell {
   --sidebar-width: 15rem !important;
   --sidebar-width-icon: 4rem !important;
@@ -458,6 +432,42 @@ a.member-listing:hover,
 .product-draft-step-content,
 .product-edit-step-content {
   container: editor / inline-size;
+  --member-line: #dbe5df;
+  --member-green: #245c4c;
+  --member-muted: #526964;
+  --primary: var(--member-green);
+  --border: var(--member-line);
+  color: #182e33;
+
+  & label {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  & [data-slot="form-label"] {
+    font-weight: 600;
+  }
+
+  /* Leave radio indicators, file pickers and checkboxes to their app components. */
+  &
+    :is(
+      input[data-slot="form-control"],
+      input[data-slot="input"]:not([type="file"]),
+      textarea,
+      button[role="combobox"]
+    ) {
+    min-height: 44px;
+    background-color: white;
+    border-color: #c9d9d0;
+    box-shadow: none;
+    &:focus-visible {
+      border-color: var(--member-green);
+      outline: 2px solid var(--member-green);
+      outline-offset: 1px;
+    }
+    &[aria-invalid="true"] {
+      border-color: #b42318;
+    }
+  }
 }
 @container editor (min-width:960px) {
   .product-basics {
@@ -479,16 +489,6 @@ a.member-listing:hover,
   padding: clamp(16px, 3vw, 32px);
   border: 1px solid var(--member-line);
   border-radius: 8px;
-}
-.product-draft-step-content {
-  --member-line: #dbe5df;
-  --member-green: #245c4c;
-  --member-muted: #526964;
-}
-.product-draft-step-content label {
-  font-size: 14px;
-  text-transform: none;
-  letter-spacing: normal;
 }
 .product-draft-step-content .member-panel > div:first-child:has(h2) {
   display: flex;
@@ -534,11 +534,6 @@ a.member-listing:hover,
     gap: 24px;
   }
 }
-.product-draft-step-content {
-  --primary: #245c4c;
-  --border: #dbe5df;
-  color: #182e33;
-}
 .product-draft-step-content .member-panel {
   border: none;
   box-shadow: none;
@@ -561,11 +556,6 @@ a.member-listing:hover,
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 5px;
-}
-.product-draft-step-content
-  :is(input:not([type="file"]), textarea, button[aria-haspopup]) {
-  border-color: #c9d9d0;
-  box-shadow: none;
 }
 .product-draft-step-content [data-slot="form-label"][data-error="true"] {
   color: #a53429;
