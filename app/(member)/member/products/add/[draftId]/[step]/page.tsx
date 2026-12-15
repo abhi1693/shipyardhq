@@ -3,7 +3,7 @@ import { auth } from "@clerk/nextjs/server"
 
 import { notFound, redirect } from "next/navigation"
 
-import { getAlternativeProducts, getCategories } from "@/lib/server/catalog"
+import { getProductWizardChoices } from "@/lib/server/catalog"
 import { getProductDraftForCurrentUser } from "@/actions/product-drafts/actions"
 import ProductDraftStepForm from "@/components/pages/products/ProductDraftStepForm"
 import {
@@ -16,7 +16,7 @@ export default async function MemberProductDraftStepPage({
   params,
   searchParams,
 }: {
-  searchParams: Promise<{ start?: string }>
+  searchParams: Promise<{ start?: string; panel?: string }>
   params: Promise<{ draftId: string; step: string }>
 }) {
   await connection()
@@ -30,25 +30,26 @@ export default async function MemberProductDraftStepPage({
   const draft = await getProductDraftForCurrentUser(draftId, "member")
   if (!draft) return notFound()
 
-  const [categories, alternatives, query] = await Promise.all([
-    getCategories({ orderBy: { name: "asc" } }),
-    getAlternativeProducts({
-      select: { id: true, slug: true, name: true, websiteUrl: true },
-      orderBy: { name: "asc" },
-    }),
+  const [choices, query] = await Promise.all([
+    getProductWizardChoices(),
     searchParams,
   ])
+  const initialPanel =
+    query.panel === "category" || query.panel === "configuration"
+      ? query.panel
+      : undefined
   return (
     <ProductDraftStepForm
       key={draft.id}
       start={query.start === "1"}
       mode="member"
       draftId={draft.id}
+      updatedAt={draft.updatedAt.toISOString()}
       productId={draft.productId}
       step={rawStep}
       initialValues={mergeDraftPayload(draft.payload)}
-      categories={categories}
-      alternatives={alternatives}
+      {...choices}
+      initialPanel={initialPanel}
     />
   )
 }

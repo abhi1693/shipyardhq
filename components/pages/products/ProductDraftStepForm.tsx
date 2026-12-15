@@ -30,6 +30,7 @@ import {
   publishProductDraftAction,
   saveProductDraftAction,
 } from "@/actions/product-drafts/actions"
+import { Progress } from "@/components/atoms/progress"
 import { Button } from "@/components/atoms/button"
 import Step1 from "@/app/(member)/member/products/shared/step1"
 import Step2 from "@/app/(member)/member/products/shared/step2"
@@ -37,15 +38,12 @@ import Step3 from "@/app/(member)/member/products/shared/step3"
 import Step4 from "@/app/(member)/member/products/shared/step4"
 import Step5 from "@/app/(member)/member/products/shared/step5"
 import {
+  productDraftStepPath,
   type ProductDraftMode,
   type ProductDraftStep,
 } from "@/lib/productWizard/draft"
 import { PLATFORMS } from "@/lib/productWizard/constants"
-import {
-  MEMBER_OVERVIEW_PATH,
-  MEMBER_PRODUCTS_PATH,
-  memberProductUpgradePath,
-} from "@/lib/routes"
+import { MEMBER_PRODUCTS_PATH, memberProductUpgradePath } from "@/lib/routes"
 
 import type {
   ProductWizardAlternativeOption,
@@ -56,19 +54,25 @@ import type { ProductWizardInputAdd } from "@/lib/productWizard/schema"
 import { Dialog, DialogContent, DialogTitle } from "@/components/atoms/dialog"
 import {
   listingErrors,
+  listingProgress,
+  requiredListingFields as required,
   panels,
   panelForField,
+  pendingListingInput,
   type ListingPanel,
 } from "@/lib/productWizard/listing"
 import { ListingIntro } from "./ProductDraftStarter"
 import Image from "next/image"
+import { UnsavedChangesDialog } from "@/components/molecules/UnsavedChangesDialog"
 
 type ProductDraftValues = ProductWizardInputAdd
 
 export type ProductDraftStepFormProps = {
   start?: boolean
+  initialPanel?: ListingPanel
   mode: ProductDraftMode
   draftId: string
+  updatedAt: string
   productId: string
   step: ProductDraftStep
   initialValues: ProductDraftValues
@@ -76,22 +80,14 @@ export type ProductDraftStepFormProps = {
   alternatives: ProductWizardAlternativeOption[]
 }
 
-const required = [
-  ["websiteUrl", "Website"],
-  ["name", "Product name"],
-  ["tagline", "Tagline"],
-  ["description", "Description"],
-  ["categoryIds", "Category"],
-  ["logo", "Product logo"],
-  ["pricingModel", "Pricing"],
-] as const
-
 function DraftLogo({ src }: { src?: string }) {
-  if (!src || !/^https?:\/\//i.test(src))
+  const [failed, setFailed] = useState<string>()
+  if (src === failed || !src || !/^https?:\/\//i.test(src))
     return <ImagePlus size={24} strokeWidth={1.5} />
   return (
     <Image
       src={src}
+      onError={() => setFailed(src)}
       alt=""
       unoptimized
       referrerPolicy="no-referrer"
@@ -103,6 +99,7 @@ function DraftLogo({ src }: { src?: string }) {
 
 export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
   const router = useRouter()
+  const revision = useRef(props.updatedAt)
   const form = useForm<ProductDraftValues>({
     defaultValues: props.initialValues,
   })
@@ -111,19 +108,13 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
     Boolean(props.start && values.websiteUrl && !values.name),
   )
   const [panel, setPanel] = useState<ListingPanel | null>(
-    props.step === "configuration" ? null : props.step,
+    props.initialPanel ?? (props.step === "configuration" ? null : props.step),
   )
   const [pending, startTransition] = useTransition()
   const [importing, setImporting] = useState(false)
   const [error, setError] = useState("")
   const content = useRef<HTMLDivElement>(null)
-  const errors = listingErrors(values)
-  const incomplete = required.filter(([key]) =>
-    key === "pricingModel"
-      ? Object.keys(errors).some((k) => panelForField(k) === "commercial")
-      : errors[key],
-  )
-  const done = required.length - incomplete.length
+  const { incomplete, done } = listingProgress(values)
   const categories = props.categories
     .filter((c) => values.categoryIds?.includes(c.id))
     .map((c) => c.name)
@@ -139,8 +130,9 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
   )
   function canProceed() {
     if (busy) return false
-    if (content.current?.querySelector('[aria-busy="true"]')) {
-      setError("Wait for the current operation to finish.")
+    const message = pendingListingInput(content.current)
+    if (message) {
+      setError(message)
       return false
     }
     return true
@@ -149,20 +141,35 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
     if (!canProceed()) return
     form.clearErrors()
     setError("")
+    if (!next) resetAddress()
     setPanel(next)
+  }
+  function resetAddress() {
+    const path = productDraftStepPath(
+      props.mode,
+      props.draftId,
+      "configuration",
+    )
+    if (window.location.pathname !== path || window.location.search)
+      window.history.replaceState(null, "", path)
   }
   function highlight(fields: Record<string, string>) {
     const first = Object.keys(fields)[0]
     if (!first) return
-    if (!intro) setPanel(panelForField(first))
+    const target = panelForField(first)
+    if (!intro || target !== "configuration") {
+      setIntro(false)
+      setPanel(target)
+    }
     for (const [key, message] of Object.entries(fields))
       form.setError(key as FieldPath<ProductDraftValues>, { message })
     setError(fields[first])
-    requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      form.setFocus(first as FieldPath<ProductDraftValues>)
       content.current
         ?.querySelector('[data-slot="form-message"]')
-        ?.scrollIntoView({ block: "center" }),
-    )
+        ?.scrollIntoView?.({ block: "center" })
+    })
   }
   function save(action: "exit" | "finish" | "apply") {
     if (!canProceed()) return
@@ -180,45 +187,44 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
     }
     startTransition(async () => {
       try {
+        if (action === "finish") {
+          const result = await publishProductDraftAction({
+            draftId: props.draftId,
+            expectedUpdatedAt: revision.current,
+            values: data,
+          })
+          if ("error" in result) {
+            if (result.fieldErrors && Object.keys(result.fieldErrors).length)
+              highlight(result.fieldErrors)
+            else setError(result.error)
+            return
+          }
+          form.reset(data)
+          router.replace(memberProductUpgradePath(result.slug))
+          return
+        }
         const saved = await saveProductDraftAction({
           draftId: props.draftId,
+          expectedUpdatedAt: revision.current,
           step: "configuration",
           values: data,
-          validate: false,
         })
         if ("error" in saved) {
-          if (saved.fieldErrors) highlight(saved.fieldErrors)
+          if (saved.fieldErrors && Object.keys(saved.fieldErrors).length)
+            highlight(saved.fieldErrors)
           else setError(saved.error || "Unable to save the draft.")
           return
         }
+        revision.current = saved.updatedAt
+        form.reset(data)
         if (action === "exit") {
           toast.success("Draft saved")
-          router.push(MEMBER_OVERVIEW_PATH)
+          router.replace(MEMBER_PRODUCTS_PATH)
           return
         }
-        form.reset(data)
-        if (action === "apply") {
-          if (intro)
-            window.history.replaceState(null, "", window.location.pathname)
-          setIntro(false)
-          setPanel(null)
-          return
-        }
-        const result = await publishProductDraftAction({
-          draftId: props.draftId,
-          values: data,
-        })
-        if (result.error) {
-          if (result.fieldErrors && Object.keys(result.fieldErrors).length)
-            highlight(result.fieldErrors)
-          else setError(result.error)
-          return
-        }
-        router.push(
-          result.slug
-            ? memberProductUpgradePath(result.slug)
-            : MEMBER_PRODUCTS_PATH,
-        )
+        resetAddress()
+        setIntro(false)
+        setPanel(null)
       } catch {
         setError("Couldn’t save your changes. Please try again.")
       }
@@ -272,6 +278,10 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
   ] as const
   return (
     <FormProvider {...form}>
+      <UnsavedChangesDialog
+        dirty={form.formState.isDirty}
+        discard={() => form.reset()}
+      />
       {intro ? (
         <ListingIntro>
           <div
@@ -285,15 +295,25 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
             <p className="mt-1 mb-5 text-sm text-[#526964]">
               Review your listing before adding images and pricing.
             </p>
-            <fieldset disabled={pending} className="min-w-0">
-              {details}
-            </fieldset>
+            <form
+              id="listing-intro"
+              noValidate
+              onSubmit={(event) => {
+                event.preventDefault()
+                save("apply")
+              }}
+            >
+              <fieldset disabled={pending} className="min-w-0">
+                {details}
+              </fieldset>
+            </form>
             {message}
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Button
                 className={primary}
                 disabled={busy}
-                onClick={() => save("apply")}
+                type="submit"
+                form="listing-intro"
               >
                 {pending ? "Saving…" : "Continue"}
               </Button>
@@ -356,13 +376,15 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
           <div className="listing-body">
             <section className="member-panel min-w-0 p-4 pb-1 sm:p-5 sm:pb-1">
               <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-                <button
+                <Button
+                  variant="ghost"
+                  size="auto"
                   aria-label="Edit logo"
                   onClick={() => open("assets")}
                   className="relative grid size-10 sm:row-span-2 sm:size-14 shrink-0 place-items-center overflow-hidden rounded-md border bg-[#f4f8f5] text-[#245c4c]"
                 >
                   <DraftLogo src={values.logo} />
-                </button>
+                </Button>
                 <h1 className="text-lg sm:text-xl font-semibold tracking-tight wrap-anywhere">
                   {values.name || "Your product"}
                 </h1>
@@ -387,10 +409,12 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
               />
               <div className="mt-5 divide-y border-t">
                 {rows.map(({ key, icon: Icon, value }) => (
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="auto"
                     key={key}
                     onClick={() => open(key)}
-                    className="listing-detail grid w-full items-center gap-x-3 gap-y-1 py-3.5 text-left text-sm hover:text-[#245c4c]"
+                    className="listing-detail grid w-full items-center whitespace-normal rounded-none gap-x-3 gap-y-1 py-3.5 text-left text-sm hover:text-[#245c4c]"
                   >
                     <Icon size={17} className="text-[#245c4c]" />
                     <span className="font-medium">{panels[key]}</span>
@@ -398,7 +422,7 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
                       {value}
                     </span>
                     <ChevronRight className="text-[#6a8278]" size={16} />
-                  </button>
+                  </Button>
                 ))}
               </div>
             </section>
@@ -409,8 +433,8 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
                   {done} of {required.length}
                 </span>
               </h2>
-              <progress
-                className="my-3 h-1.5 w-full appearance-none overflow-hidden rounded bg-[#e4ede8] [&::-webkit-progress-bar]:bg-[#e4ede8] [&::-webkit-progress-value]:bg-[#245c4c] [&::-moz-progress-bar]:bg-[#245c4c]"
+              <Progress
+                className="my-3"
                 aria-label="Required details"
                 value={done}
                 max={required.length}
@@ -418,9 +442,11 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
               {required.map(([key, label]) => {
                 const missing = incomplete.some(([k]) => k === key)
                 return (
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="auto"
                     key={key}
-                    className="flex w-full items-center gap-2.5 rounded py-1.5 text-left text-[13px] hover:bg-[#f4f8f5] hover:underline"
+                    className="flex w-full items-center justify-start gap-2.5 rounded py-1.5 text-left text-[13px] hover:bg-[#f4f8f5] hover:underline"
                     onClick={() => open(panelForField(key))}
                   >
                     {missing ? (
@@ -437,7 +463,7 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
                       />
                     )}
                     {label}
-                  </button>
+                  </Button>
                 )
               })}
               <div className="mt-4 rounded-md bg-[#edf5ef] p-3">

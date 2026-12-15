@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/atoms/button"
 import { forwardRef, useState, type ReactNode } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
@@ -79,28 +80,36 @@ const MarkdownEditor = forwardRef<HTMLTextAreaElement, MarkdownEditorProps>(
         >
           {toolbarLeft ? <div>{toolbarLeft}</div> : null}
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              variant="ghost"
+              size="auto"
               type="button"
               className={cn(
-                "rounded border px-2 py-1 transition",
-                mode === "write" ? "bg-muted text-foreground" : "opacity-60",
+                "rounded border border-border px-2 py-1 text-xs transition",
+                mode === "write"
+                  ? "bg-muted text-foreground"
+                  : "text-muted-foreground hover:bg-muted",
               )}
               onClick={() => setMode("write")}
               aria-pressed={mode === "write"}
             >
               Write
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="auto"
               type="button"
               className={cn(
-                "rounded border px-2 py-1 transition",
-                mode === "preview" ? "bg-muted text-foreground" : "opacity-60",
+                "rounded border border-border px-2 py-1 text-xs transition",
+                mode === "preview"
+                  ? "bg-muted text-foreground"
+                  : "text-muted-foreground hover:bg-muted",
               )}
               onClick={() => setMode("preview")}
               aria-pressed={mode === "preview"}
             >
               Preview
-            </button>
+            </Button>
           </div>
         </div>
 

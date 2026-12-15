@@ -9,23 +9,6 @@ export function parseKeywords(text?: string): string[] {
   return Array.from(set)
 }
 
-export function uppercaseCurrency(code?: string | null): string | undefined {
-  return code ? code.toUpperCase() : undefined
-}
-
-export function sanitizeTextFields<T extends Record<string, any>>(
-  values: T,
-): T {
-  const clone: any = { ...values }
-  for (const k of ["name", "tagline", "websiteUrl", "logo"]) {
-    if (typeof clone[k] === "string") clone[k] = clone[k].trim()
-  }
-  if (typeof clone.websiteUrl === "string") {
-    clone.websiteUrl = cleanWebsiteUrlInput(clone.websiteUrl)
-  }
-  return clone
-}
-
 export function productWebsitePathError(url: URL | null) {
   return url && url.pathname !== "/"
     ? "Use a domain or subdomain without a path, such as https://app.example.com."
@@ -34,14 +17,20 @@ export function productWebsitePathError(url: URL | null) {
 
 export function productWebsiteInputError(raw: string) {
   const url = URL.parse(cleanWebsiteUrlInput(raw))
+  const hostname = url?.hostname.replace(/\.$/, "") ?? ""
   if (
     raw.length > 2048 ||
     !url ||
     !/^https?:$/.test(url.protocol) ||
-    !url.hostname.includes(".") ||
+    !hostname.includes(".") ||
+    !hostname
+      .split(".")
+      .every((label) =>
+        /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label),
+      ) ||
     /[\\@]/.test(raw.split(/[?#]/)[0]) ||
-    url.hostname.endsWith(".local") ||
-    url.hostname.endsWith(".localhost")
+    hostname.endsWith(".local") ||
+    hostname.endsWith(".localhost")
   )
     return "Enter a public website, such as app.example.com."
   return productWebsitePathError(url)
@@ -64,6 +53,7 @@ export function cleanWebsiteUrlInput(raw?: string | null): string {
 
   try {
     const url = new URL(candidate)
+    if (url.username || url.password || value.includes("\\")) return value
     const isRootPath = !url.pathname || url.pathname === "/"
     const hasQueryOrHash = Boolean(url.search || url.hash)
     if (isRootPath && !hasQueryOrHash) {
@@ -75,20 +65,44 @@ export function cleanWebsiteUrlInput(raw?: string | null): string {
   }
 }
 
-export function normalizeUrl(url?: string | null): string | undefined {
-  if (!url) return undefined
-  const s = url.trim()
-  if (!s) return undefined
-  if (/^https?:\/\//i.test(s)) return s
-  return `https://${s}`
+export function coercePricing<
+  T extends {
+    pricingModel: string
+    startingPriceCents?: number | null
+    currencyCode?: string | null
+  },
+>(values: T) {
+  if (
+    values.pricingModel === "free" ||
+    values.pricingModel === "custom" ||
+    values.startingPriceCents == null
+  ) {
+    return { ...values, startingPriceCents: null, currencyCode: null }
+  }
+  return values
 }
 
-export function coercePricing<T extends Record<string, any>>(values: T): T {
-  const v: T = { ...values }
-  const pm = (v as any).pricingModel
-  if (pm === "free" || pm === "custom") {
-    ;(v as any).startingPriceCents = undefined
-    ;(v as any).currencyCode = undefined
+export function normalizeLinkInput(raw: string) {
+  const trimmed = raw.trim()
+  if (!trimmed) return ""
+  if (/^https?:\/\//i.test(trimmed)) return trimmed
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) return trimmed
+  if (trimmed.includes(".") || trimmed.includes("/")) {
+    return `https://${trimmed.replace(/^\/+/, "")}`
   }
-  return v
+  return trimmed
+}
+
+export function normalizeXUrl(raw: string) {
+  const trimmed = raw.trim()
+  if (!trimmed) return ""
+  if (/^https?:\/\//i.test(trimmed)) return trimmed
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) return trimmed
+
+  const handle = trimmed.replace(/^@/, "")
+  if (/^[A-Za-z0-9_]{1,30}$/.test(handle)) {
+    return `https://x.com/${handle}`
+  }
+
+  return normalizeLinkInput(trimmed)
 }

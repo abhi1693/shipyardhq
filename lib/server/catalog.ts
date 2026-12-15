@@ -59,3 +59,20 @@ export async function getAlternativeProducts(
     throw new Error("Failed to fetch alternative products")
   }
 }
+
+/** Only public choices are cached. Private draft and owner data stay request scoped. */
+export async function getProductWizardChoices() {
+  "use cache"
+  applyCache([TAGS.categories, TAGS.alternativeProducts], DEFAULT_TTL.slow)
+  const [categories, alternatives] = await Promise.all([
+    prisma.category.findMany({
+      select: { id: true, name: true, icon: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.alternativeProduct.findMany({
+      select: { id: true, name: true, slug: true, websiteUrl: true },
+      orderBy: { name: "asc" },
+    }),
+  ])
+  return { categories, alternatives }
+}

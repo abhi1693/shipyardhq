@@ -22,6 +22,9 @@ vi.mock("@/lib/server/userStatus", () => ({
   getActiveUserByClerkId: mocks.activeUser,
   INACTIVE_ACCOUNT_MESSAGE: "Inactive account",
 }))
+vi.mock("@/lib/server/productImages", () => ({
+  removeUnusedProductImages: vi.fn(),
+}))
 vi.mock("@/lib/blob", () => ({ deleteBlobPrefix: mocks.cleanup }))
 vi.mock("@/lib/prisma", () => {
   const client = {
@@ -30,11 +33,10 @@ vi.mock("@/lib/prisma", () => {
     product: { findMany: mocks.products, findUnique: mocks.listing },
     productDraft: {
       create: mocks.create,
-      update: mocks.update,
+      updateManyAndReturn: mocks.update,
       delete: mocks.remove,
       findFirst: mocks.findDraft,
       findMany: mocks.drafts,
-      fields: { createdAt: "createdAt" },
     },
   }
   return {
@@ -50,7 +52,7 @@ vi.mock("@/actions/products/actions", () => ({ createProductAction: vi.fn() }))
 import {
   createProductDraft,
   deleteProductDraftAction,
-  getMemberDrafts,
+  getRecentMemberDrafts,
   saveProductDraftAction,
 } from "@/actions/product-drafts/actions"
 
@@ -154,10 +156,12 @@ describe("starting a product listing", () => {
     expect(mocks.revalidate).toHaveBeenCalledWith("/member/products")
   })
 
-  it("checks edited URLs even when saving without step validation", async () => {
+  it("checks edited URLs even when saving an incomplete draft", async () => {
     mocks.findDraft.mockResolvedValue({
       id: "draft",
       payload: { websiteUrl: "https://old.test" },
+      updatedAt: new Date(0),
+      productId: "prod_1",
     })
     mocks.products.mockResolvedValue([
       { websiteUrl: "http://www.example.com/?utm_source=demo" },
@@ -165,7 +169,7 @@ describe("starting a product listing", () => {
     const input = {
       draftId: "draft",
       step: "configuration" as const,
-      validate: false,
+      expectedUpdatedAt: new Date(0).toISOString(),
       values: { websiteUrl: "https://example.com/" },
     }
     expect(
@@ -181,14 +185,51 @@ describe("starting a product listing", () => {
       fieldErrors: { websiteUrl: expect.stringMatching(/already exists/) },
     })
     expect(mocks.update).not.toHaveBeenCalled()
-    mocks.update.mockResolvedValueOnce({ id: "draft" })
+    mocks.update.mockResolvedValueOnce([{ updatedAt: new Date(1) }])
     expect(
       await saveProductDraftAction({
         ...input,
         values: { websiteUrl: "https://app.example.com" },
       }),
-    ).toEqual({ success: true })
+    ).toEqual({ success: true, updatedAt: new Date(1).toISOString() })
     expect(mocks.revalidate).toHaveBeenCalledWith("/member/products")
+  })
+
+  it("rejects a stale draft both at load time and when a save races with another tab", async () => {
+    mocks.findDraft.mockResolvedValue({
+      id: "draft",
+      productId: "prod_1",
+      payload: {},
+      updatedAt: new Date(2),
+    })
+    const input = {
+      draftId: "draft",
+      values: { name: "Test" },
+      step: "configuration" as const,
+      expectedUpdatedAt: new Date(1).toISOString(),
+    }
+    expect((await saveProductDraftAction(input)).error).toMatch(/another tab/)
+    expect(mocks.update).not.toHaveBeenCalled()
+    mocks.update.mockResolvedValueOnce([])
+    expect(
+      (
+        await saveProductDraftAction({
+          ...input,
+          expectedUpdatedAt: new Date(2).toISOString(),
+        })
+      ).error,
+    ).toMatch(/another tab/)
+    expect(mocks.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: "draft",
+          mode: "member",
+          userId: "member",
+          updatedAt: new Date(2),
+        },
+      }),
+    )
+    expect(mocks.revalidate).not.toHaveBeenCalled()
   })
 
   it("requires sign-in before writing a draft", async () => {
@@ -208,7 +249,7 @@ describe("member draft lists", () => {
     mocks.drafts.mockResolvedValue([])
   })
 
-  it("includes untouched drafts and keeps the saved step on Your products", async () => {
+  it("includes untouched drafts and keeps the saved step on Add product", async () => {
     mocks.drafts.mockResolvedValueOnce([
       {
         id: "new",
@@ -223,32 +264,19 @@ describe("member draft lists", () => {
         updatedAt: new Date(),
       },
     ])
-    expect(await getMemberDrafts("all")).toMatchObject([
+    expect(await getRecentMemberDrafts()).toMatchObject([
       { id: "new", title: "example.com", step: "configuration" },
       { id: "saved", title: "Calendar", step: "assets" },
     ])
     const query = mocks.drafts.mock.calls[0][0]
     expect(query.where).toEqual({ userId: "member", mode: "member" })
-    expect(query.take).toBeUndefined()
-  })
-
-  it("keeps Add product limited to the latest four edited drafts", async () => {
-    await getMemberDrafts("recent")
-    expect(mocks.drafts).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          userId: "member",
-          mode: "member",
-          updatedAt: { gt: "createdAt" },
-        },
-        take: 4,
-      }),
-    )
+    expect(query.take).toBe(4)
+    expect(query.orderBy).toEqual([{ updatedAt: "desc" }, { id: "desc" }])
   })
 
   it("does not load private drafts for an inactive account", async () => {
     mocks.activeUser.mockResolvedValueOnce(null)
-    expect(await getMemberDrafts("all")).toEqual([])
+    expect(await getRecentMemberDrafts()).toEqual([])
     expect(mocks.drafts).not.toHaveBeenCalled()
   })
 })

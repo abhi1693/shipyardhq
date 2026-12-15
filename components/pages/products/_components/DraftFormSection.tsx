@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 type DraftFormSectionProps = {
+  id?: string
   title: string
   description?: string
   icon: LucideIcon
@@ -21,6 +22,7 @@ const accentClassNames = {
 }
 
 export function DraftFormSection({
+  id,
   title,
   description,
   icon: Icon,
@@ -31,7 +33,7 @@ export function DraftFormSection({
   action,
 }: DraftFormSectionProps) {
   return (
-    <section className={cn("member-panel", className)}>
+    <section id={id} className={cn("member-panel scroll-mt-40", className)}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#dbe5df] px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <div

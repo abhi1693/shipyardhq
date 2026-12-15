@@ -1,5 +1,10 @@
 "use client"
 
+import { Button } from "@/components/atoms/button"
+import {
+  normalizeLinkInput,
+  normalizeXUrl,
+} from "@/lib/productWizard/transform"
 import { useMemo, useState } from "react"
 import { useFormContext } from "react-hook-form"
 import { Check, ChevronDown, Link2, Search, Target } from "lucide-react"
@@ -28,36 +33,7 @@ type AlternativeOption = {
   websiteUrl?: string | null
 }
 
-function normalizeGenericUrl(raw: string) {
-  const trimmed = raw.trim()
-  if (!trimmed) return ""
-  if (/^https?:\/\//i.test(trimmed)) return trimmed
-  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) return trimmed
-  if (trimmed.includes(".") || trimmed.includes("/")) {
-    return `https://${trimmed.replace(/^\/+/, "")}`
-  }
-  return trimmed
-}
-
-function normalizeXUrl(raw: string) {
-  const trimmed = raw.trim()
-  if (!trimmed) return ""
-  if (/^https?:\/\//i.test(trimmed)) return trimmed
-  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) return trimmed
-
-  const handle = trimmed.replace(/^@/, "")
-  if (/^[A-Za-z0-9_]{1,30}$/.test(handle)) {
-    return `https://x.com/${handle}`
-  }
-
-  if (trimmed.includes(".") || trimmed.includes("/")) {
-    return `https://${trimmed.replace(/^\/+/, "")}`
-  }
-
-  return trimmed
-}
-
-export default function Step4({
+export default function ProductLinks({
   alternatives = [],
 }: {
   alternatives?: AlternativeOption[]
@@ -100,6 +76,8 @@ export default function Step4({
                 <FormLabel>Contact email</FormLabel>
                 <FormControl>
                   <Input
+                    type="email"
+                    maxLength={254}
                     placeholder="support@example.com"
                     {...field}
                     onBlur={(e) => {
@@ -123,11 +101,13 @@ export default function Step4({
                 <FormLabel>GitHub URL</FormLabel>
                 <FormControl>
                   <Input
+                    inputMode="url"
+                    maxLength={2048}
                     placeholder="github.com/org/repo"
                     {...field}
                     onBlur={(e) => {
                       const raw = e.currentTarget.value ?? ""
-                      const next = normalizeGenericUrl(raw)
+                      const next = normalizeLinkInput(raw)
                       if (next !== raw) field.onChange(next)
                       field.onBlur()
                     }}
@@ -145,6 +125,7 @@ export default function Step4({
                 <FormLabel>X (Twitter) URL</FormLabel>
                 <FormControl>
                   <Input
+                    maxLength={2048}
                     placeholder="x.com/yourapp"
                     {...field}
                     onBlur={(e) => {
@@ -166,7 +147,11 @@ export default function Step4({
               <FormItem>
                 <FormLabel>UTM campaign</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g. shipyard-launch" {...field} />
+                  <Input
+                    maxLength={128}
+                    placeholder="e.g. shipyard-launch"
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -203,7 +188,9 @@ export default function Step4({
                 </div>
 
                 <div className="mt-3 space-y-3">
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="auto"
                     type="button"
                     className={`${PRODUCT_WIZARD_DROPDOWN_TRIGGER_CLASS} flex items-center justify-between gap-3 text-left focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50`}
                     onClick={() => setAlternativesOpen(true)}
@@ -228,7 +215,7 @@ export default function Step4({
                       className="size-4 shrink-0 text-[#74777d]"
                       aria-hidden="true"
                     />
-                  </button>
+                  </Button>
 
                   {!alternatives.length ? (
                     <p className="text-xs text-muted-foreground">
@@ -282,7 +269,9 @@ export default function Step4({
                             const atLimit =
                               selectedSet.size >= maxAlternatives && !isSelected
                             return (
-                              <button
+                              <Button
+                                variant="ghost"
+                                size="auto"
                                 key={alternative.id}
                                 type="button"
                                 disabled={atLimit}
@@ -325,7 +314,7 @@ export default function Step4({
                                     aria-hidden="true"
                                   />
                                 ) : null}
-                              </button>
+                              </Button>
                             )
                           })
                         )}

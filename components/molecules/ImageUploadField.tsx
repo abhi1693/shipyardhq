@@ -1,9 +1,11 @@
 "use client"
 
+import { Button } from "@/components/atoms/button"
 import { useState } from "react"
 import { ExternalLink, ImagePlus, Loader2, Upload, X } from "lucide-react"
 import { useFormContext, useWatch } from "react-hook-form"
 import { Image } from "@/components/atoms/image"
+import { imageError, uploadListingImage } from "@/lib/productWizard/images"
 import { MediaDropzone } from "./MediaDropzone"
 
 export default function ImageUploadField({
@@ -11,7 +13,7 @@ export default function ImageUploadField({
   productId,
 }: {
   name: "logo" | "bannerImage"
-  productId?: string
+  productId: string
 }) {
   const { setValue, control } = useFormContext()
   const value = useWatch({ control, name })
@@ -23,47 +25,37 @@ export default function ImageUploadField({
   async function upload(file: File) {
     if (busy) return
     setRetry(null)
-    if (!file.type.startsWith("image/"))
-      return setError("Choose an image file.")
-    if (file.size > 5 * 1024 * 1024)
-      return setError("Choose an image under 5 MB.")
+    const problem = imageError(file)
+    if (problem) return setError(problem)
     setError("")
     setBusy(true)
     try {
-      const fd = new FormData()
-      fd.append("file", file)
-      fd.append("folder", logo ? "logos" : "banners")
-      if (productId) fd.append("productId", productId)
-      const res = await fetch("/api/uploads", { method: "POST", body: fd })
-      if (res.status === 401) return setError("Sign in again to upload images.")
-      if (!res.ok) throw new Error()
-      const { url } = await res.json()
-      if (!url) throw new Error()
+      const url = await uploadListingImage(
+        file,
+        productId,
+        logo ? "logos" : "banners",
+      )
       setValue(name, url, { shouldDirty: true, shouldValidate: true })
-    } catch {
+    } catch (reason) {
       setRetry(file)
-      setError("Upload failed. Try again in a moment.")
+      setError(
+        reason instanceof Error && reason.constructor === Error
+          ? reason.message
+          : "Upload failed. Please try again.",
+      )
     } finally {
       setBusy(false)
     }
   }
-  async function remove() {
-    setBusy(true)
+
+  function remove() {
     setError("")
-    try {
-      await fetch("/api/uploads?" + new URLSearchParams({ url: value }), {
-        method: "DELETE",
-      })
-    } catch {
-      // External images may only be removed from the listing.
-    } finally {
-      setValue(name, "", { shouldDirty: true, shouldValidate: true })
-      setBusy(false)
-    }
+    setRetry(null)
+    setValue(name, "", { shouldDirty: true, shouldValidate: true })
   }
   const shape = logo
     ? "size-24 shrink-0"
-    : "w-full " + (value ? "aspect-[1200/628]" : "min-h-28")
+    : "w-full " + (value ? "aspect-[1200/628] max-h-64" : "min-h-28")
   const picker = value ? (
     <div
       className={`relative overflow-hidden rounded-md border border-[#dbe5df] bg-white ${shape}`}
@@ -73,7 +65,7 @@ export default function ImageUploadField({
         alt={label}
         fill
         className="object-contain"
-        quality={95}
+        sizes="(min-width: 1280px) 32vw, 90vw"
       />
       <div className="absolute top-1 right-1 flex gap-1">
         <a
@@ -85,7 +77,9 @@ export default function ImageUploadField({
         >
           <ExternalLink size={14} />
         </a>
-        <button
+        <Button
+          variant="ghost"
+          size="auto"
           type="button"
           className="grid size-7 place-items-center rounded bg-white/95 shadow-sm hover:bg-red-50 hover:text-red-700"
           aria-label={`Remove ${label}`}
@@ -93,7 +87,7 @@ export default function ImageUploadField({
           onClick={remove}
         >
           <X size={16} />
-        </button>
+        </Button>
       </div>
     </div>
   ) : (
@@ -101,7 +95,11 @@ export default function ImageUploadField({
       className={shape}
       label={`Upload ${label}`}
       disabled={busy}
-      onFiles={(files) => upload(files[0])}
+      onFiles={(files) =>
+        files.length === 1
+          ? upload(files[0])
+          : setError("Choose one image at a time.")
+      }
     >
       {busy ? (
         <Loader2 className="animate-spin" size={18} />
@@ -143,7 +141,9 @@ export default function ImageUploadField({
           <p role="alert" className="pt-1 text-[13px] text-[#9a382e]">
             {error}{" "}
             {retry && (
-              <button
+              <Button
+                variant="ghost"
+                size="auto"
                 type="button"
                 className="font-semibold underline underline-offset-2"
                 onClick={() => {
@@ -151,7 +151,7 @@ export default function ImageUploadField({
                 }}
               >
                 Retry
-              </button>
+              </Button>
             )}
           </p>
         )}

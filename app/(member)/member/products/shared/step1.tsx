@@ -1,14 +1,13 @@
 "use client"
 
-import { useFormContext, useWatch } from "react-hook-form"
 import {
-  ReactNode,
-  useEffect,
-  useEffectEvent,
-  useMemo,
-  useRef,
-  useState,
-} from "react"
+  NAME_MAX_CHARS,
+  TAGLINE_MAX_CHARS,
+  platformsForType,
+} from "@/lib/productWizard/constants"
+
+import { useFormContext, useWatch } from "react-hook-form"
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import {
   ChevronDown,
   Check,
@@ -46,9 +45,10 @@ import { Checkbox } from "@/components/atoms/checkbox"
 import {
   parseKeywords,
   cleanWebsiteUrlInput,
-  productWebsitePathError,
+  productWebsiteInputError,
 } from "@/lib/productWizard/transform"
 
+import { partialProductSchema } from "@/lib/productWizard/schema"
 import type { ProductAutofillSuggestion } from "@/lib/productWizard/autofill"
 import { DescriptionSuggestion } from "@/components/molecules/DescriptionSuggestion"
 import { MarkdownEditor } from "@/components/molecules/MarkdownEditor"
@@ -101,9 +101,6 @@ const PRODUCT_TYPE_OPTIONS: { v: string; l: string; Icon: LucideIcon }[] = [
   { v: "other", l: "Other", Icon: Globe },
 ]
 
-const NAME_MAX_CHARS = 60
-const TAGLINE_MAX_CHARS = 90
-
 const INFO_TRIGGER_CLASS =
   "inline-flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
 
@@ -111,7 +108,6 @@ type Props = {
   categories: { id: string; name: string; icon?: string | null }[]
   platforms: readonly string[]
   lockWebsiteUrl?: boolean
-  rightOfWebsite?: ReactNode
   enableAutofill?: boolean
   onAutofillChange?: (busy: boolean) => void
   part?: "details" | "category"
@@ -122,7 +118,6 @@ export default function Step1({
   categories,
   platforms,
   lockWebsiteUrl,
-  rightOfWebsite,
   enableAutofill,
   onAutofillChange,
   part,
@@ -183,34 +178,16 @@ export default function Step1({
     )
   }, [categories, categoryQuery])
 
-  const allowedPlatforms = useMemo(() => {
-    switch (productType) {
-      case "saas":
-        return null
-      case "browser_extension":
-        return new Set<string>(["chrome_extension", "firefox_extension"])
-      case "mobile_app":
-        return new Set<string>(["ios", "android"])
-      case "desktop_app":
-        return new Set<string>(["mac", "windows", "linux"])
-      case "api":
-        return new Set<string>(["web"])
-      case "open_source":
-      case "other":
-      default:
-        return null
-    }
-  }, [productType])
-
+  const allowedPlatforms = platformsForType(productType ?? "")
   const visiblePlatforms = useMemo(() => {
     if (!allowedPlatforms) return platforms
-    return platforms.filter((p) => allowedPlatforms.has(p))
+    return platforms.filter((p) => allowedPlatforms.includes(p))
   }, [allowedPlatforms, platforms])
 
   useEffect(() => {
     if (!allowedPlatforms) return
     const current = Array.isArray(selectedPlatforms) ? selectedPlatforms : []
-    const next = current.filter((p) => allowedPlatforms.has(p))
+    const next = current.filter((p) => allowedPlatforms.includes(p))
     if (next.length !== current.length) {
       form.setValue("platforms", next, {
         shouldDirty: true,
@@ -239,7 +216,7 @@ export default function Step1({
 
   function checkWebsitePath(value: string) {
     if (lockWebsiteUrl) return true
-    const message = productWebsitePathError(URL.parse(value))
+    const message = productWebsiteInputError(value)
     if (!message) return true
     form.setError("websiteUrl", { message })
     return false
@@ -247,20 +224,20 @@ export default function Step1({
 
   async function handleAutofill(automatic = false) {
     importStarted.current = true
-    const currentUrl = cleanWebsiteUrlInput(
-      (form.getValues("websiteUrl") as string) || "",
-    )
+    const raw = String(form.getValues("websiteUrl") ?? "").trim()
+    const currentUrl = cleanWebsiteUrlInput(raw)
     if (!currentUrl) {
       onAutofillChange?.(false)
       setImportMessage("Enter a website first.")
       return
     }
-    if (!checkWebsitePath(currentUrl)) return
+    if (!checkWebsitePath(raw)) return
 
-    form.setValue("websiteUrl", currentUrl, {
-      shouldDirty: true,
-      shouldValidate: true,
-    })
+    if (!lockWebsiteUrl)
+      form.setValue("websiteUrl", currentUrl, {
+        shouldDirty: true,
+        shouldValidate: true,
+      })
 
     onAutofillChange?.(true)
     setImportMessage("")
@@ -282,7 +259,8 @@ export default function Step1({
 
       const suggestion = payload?.suggestion as
         ProductAutofillSuggestion | undefined
-      if (currentUrl !== form.getValues("websiteUrl")) return
+      if (currentUrl !== cleanWebsiteUrlInput(form.getValues("websiteUrl")))
+        return
       const needsDetails =
         payload.needsProductDetails && !form.getValues("description")?.trim()
       if (
@@ -311,7 +289,10 @@ export default function Step1({
   function applySuggestion(suggestion: ProductAutofillSuggestion) {
     // The maker can keep typing while the website is being analyzed.
     let count = 0
-    function fill(key: string, value: unknown) {
+    function fill(
+      key: keyof typeof partialProductSchema.shape,
+      value: unknown,
+    ) {
       if (
         value == null ||
         value === "" ||
@@ -329,7 +310,12 @@ export default function Step1({
           : current != null && current !== "" && !isDefault
       )
         return
-      form.setValue(key, value, { shouldDirty: true, shouldValidate: true })
+      const parsed = partialProductSchema.shape[key].safeParse(value)
+      if (!parsed.success) return
+      form.setValue(key, parsed.data, {
+        shouldDirty: true,
+        shouldValidate: true,
+      })
       count++
     }
 
@@ -400,7 +386,7 @@ export default function Step1({
     <div className="space-y-5">
       {part !== "category" && (
         <DraftFormSection title="Product details" icon={Globe}>
-          <div className="space-y-4">
+          <div className="product-basics">
             <FormField
               name="websiteUrl"
               control={form.control}
@@ -428,13 +414,17 @@ export default function Step1({
                             form.setValue("verificationChecked", false)
                             form.setValue("verificationSuccess", false)
                           }}
-                          disabled={!!lockWebsiteUrl}
+                          inputMode="url"
+                          autoComplete="url"
+                          autoCapitalize="none"
+                          maxLength={2048}
                           readOnly={!!lockWebsiteUrl}
                           onBlur={(e) => {
                             const sanitized = cleanWebsiteUrlInput(
                               e.target.value,
                             )
-                            const validPath = checkWebsitePath(sanitized)
+                            if (lockWebsiteUrl) return field.onBlur()
+                            const validPath = checkWebsitePath(e.target.value)
                             if (sanitized !== field.value) {
                               form.setValue("websiteUrl", sanitized, {
                                 shouldDirty: true,
@@ -477,10 +467,6 @@ export default function Step1({
                 </FormItem>
               )}
             />
-
-            {rightOfWebsite ? (
-              <div className="max-w-xl">{rightOfWebsite}</div>
-            ) : null}
 
             <div className="min-w-0">
               <div className="grid grid-cols-1 gap-4">
@@ -559,7 +545,7 @@ export default function Step1({
                 />
               </div>
             </div>
-            <div className="min-w-0">
+            <div className="product-description-input min-w-0">
               <FormField
                 name="description"
                 control={form.control}
@@ -604,7 +590,7 @@ export default function Step1({
               name="keywordsText"
               control={form.control}
               render={({ field }) => (
-                <FormItem>
+                <FormItem id="keywords" className="scroll-mt-40">
                   <div className="flex items-center justify-between">
                     <FormLabel>Keywords</FormLabel>
                     <span className="text-xs tabular-nums text-muted-foreground">
@@ -613,6 +599,7 @@ export default function Step1({
                   </div>
                   <FormControl>
                     <KeywordsInput
+                      inputRef={field.ref}
                       value={(field.value as string) ?? ""}
                       onChange={field.onChange}
                       onBlur={field.onBlur}
@@ -627,6 +614,7 @@ export default function Step1({
       )}
       {part !== "details" && (
         <DraftFormSection
+          id="categories"
           title="Category and platforms"
 
           icon={Tags}
@@ -646,7 +634,9 @@ export default function Step1({
                       </span>
                     </div>
                     <div className="space-y-3">
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="auto"
                         type="button"
                         className={`${PRODUCT_WIZARD_DROPDOWN_TRIGGER_CLASS} flex items-center justify-between gap-3 text-left focus-visible:outline-none`}
                         onClick={() => setCategoryPickerOpen(true)}
@@ -670,7 +660,7 @@ export default function Step1({
                           className="size-4 shrink-0 text-[#74777d]"
                           aria-hidden="true"
                         />
-                      </button>
+                      </Button>
                     </div>
                     <Dialog
                       open={categoryPickerOpen}
@@ -713,7 +703,9 @@ export default function Step1({
                                   selectedCategoryIds.length >= 3 && !checked
 
                                 return (
-                                  <button
+                                  <Button
+                                    variant="ghost"
+                                    size="auto"
                                     key={category.id}
                                     type="button"
                                     disabled={atLimit}
@@ -765,7 +757,7 @@ export default function Step1({
                                         aria-hidden="true"
                                       />
                                     ) : null}
-                                  </button>
+                                  </Button>
                                 )
                               })
                             ) : (
@@ -788,9 +780,15 @@ export default function Step1({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Product type</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select
+                      name={field.name}
+                      onValueChange={field.onChange}
+                      value={field.value}
+                    >
                       <FormControl>
                         <SelectTrigger
+                          ref={field.ref}
+                          onBlur={field.onBlur}
                           className={PRODUCT_WIZARD_DROPDOWN_TRIGGER_CLASS}
                         >
                           {(() => {
@@ -843,13 +841,15 @@ export default function Step1({
                       Platforms
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="auto"
                             type="button"
                             className={INFO_TRIGGER_CLASS}
                             aria-label="Platform guidance"
                           >
                             <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
+                          </Button>
                         </TooltipTrigger>
                         <TooltipContent side="top" sideOffset={6}>
                           Select all that apply. Options may be filtered by

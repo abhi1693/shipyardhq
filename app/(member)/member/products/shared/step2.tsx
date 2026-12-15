@@ -1,9 +1,16 @@
 "use client"
 
+import { Button } from "@/components/atoms/button"
 import { YouTubeThumbnail } from "@/components/molecules/YouTubeThumbnail"
 import { useFormContext, useWatch } from "react-hook-form"
-import { useMemo, useState } from "react"
-import { useRouter } from "next/navigation"
+import { useState } from "react"
+import {
+  imageError,
+  uploadListingImage,
+  MAX_SCREENSHOTS,
+} from "@/lib/productWizard/images"
+import { normalizeLinkInput } from "@/lib/productWizard/transform"
+import type { ProductWizardInputEdit } from "@/lib/productWizard/schema"
 import { Images, Link2, Plus, X } from "lucide-react"
 import {
   FormControl,
@@ -16,248 +23,61 @@ import { Input } from "@/components/atoms/input"
 import ImageUploadField from "@/components/molecules/ImageUploadField"
 import { MediaDropzone } from "@/components/molecules/MediaDropzone"
 import { Image } from "@/components/atoms/image"
-type GalleryMedia = { id: string; imageUrl: string }
-type UploadProgress = { total: number; done?: number } | null
 
-const MAX_BYTES = 5 * 1024 * 1024 // 5MB
-
-function normalizeGenericUrl(value: string) {
-  const trimmed = value.trim()
-  if (!trimmed) return ""
-  if (/^https?:\/\//i.test(trimmed)) return trimmed
-  return `https://${trimmed.replace(/^\/+/, "")}`
-}
-
-export default function StepMedia({
-  productId,
-  productSlug,
-  galleryMedia = [],
-  canEditGallery = false,
-  maxGallery = 6,
-}: {
-  productId?: string
-  productSlug?: string
-  galleryMedia?: GalleryMedia[]
-  canEditGallery?: boolean
-  maxGallery?: number
-}) {
-  const router = useRouter()
-  const form = useFormContext()
-  const draftGalleryUrls = useWatch({
-    control: form.control,
-    name: "galleryMedia" as any,
-  }) as string[] | undefined
-  const draftGalleryMedia = useMemo(() => {
-    const urls = Array.isArray(draftGalleryUrls) ? draftGalleryUrls : []
-    return urls
-      .filter((url) => typeof url === "string" && url.length)
-      .map((url) => ({ id: url, imageUrl: url }))
-  }, [draftGalleryUrls])
-  const [busy, setBusy] = useState<null | "upload" | "delete">(null)
-  const [uploadProgress, setUploadProgress] = useState<UploadProgress>(null)
-  const [deletingUrl, setDeletingUrl] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  const isDraftMode = !productSlug
-  const effectiveMedia = isDraftMode ? draftGalleryMedia : galleryMedia
-  const remaining = Math.max(0, (maxGallery ?? 6) - effectiveMedia.length)
-  const canEdit = isDraftMode ? true : canEditGallery
-  const canUpload =
-    remaining > 0 && (isDraftMode ? Boolean(productId) : canEditGallery)
-
-  function validateAndSliceFiles(files: FileList | File[]) {
-    const all = Array.from(files || [])
-    const selected = all.slice(0, remaining)
-    if (!selected.length)
-      return { selected: [] as File[], error: null as string | null }
-
-    const invalidType = selected.find((f) => !f.type?.startsWith("image/"))
-    if (invalidType) {
-      return {
-        selected: [] as File[],
-        error: `Only images allowed (got ${invalidType.type || "unknown"}).`,
-      }
-    }
-
-    const tooLarge = selected.find((f) => f.size > MAX_BYTES)
-    if (tooLarge) {
-      return {
-        selected: [] as File[],
-        error: `File too large (max 5MB): ${tooLarge.name || "image"}.`,
-      }
-    }
-
-    return { selected, error: null as string | null }
+export default function StepMedia({ productId }: { productId: string }) {
+  const form = useFormContext<ProductWizardInputEdit>()
+  const gallery =
+    useWatch({ control: form.control, name: "galleryMedia" }) ?? []
+  const [progress, setProgress] = useState<{
+    total: number
+    done: number
+  } | null>(null)
+  const [error, setError] = useState("")
+  const remaining = MAX_SCREENSHOTS - gallery.length
+  function setGallery(next: string[]) {
+    setError("")
+    form.setValue("galleryMedia", next, {
+      shouldDirty: true,
+      shouldValidate: true,
+    })
   }
-
-  async function uploadDraftFiles(files: FileList | File[]) {
-    if (!productId) {
-      setError("Missing product ID for uploads")
-      return
-    }
-    if (!files || remaining === 0) return
-
-    setBusy("upload")
-    setUploadProgress(null)
-    setError(null)
-    try {
-      const { selected, error: validationError } = validateAndSliceFiles(files)
-      if (validationError) {
-        setError(validationError)
-        return
-      }
-      setUploadProgress({ total: selected.length, done: 0 })
-      const results = await Promise.allSettled(
-        selected.map(async (file) => {
-          try {
-            const fd = new FormData()
-            fd.append("file", file)
-            fd.append("folder", "media")
-            fd.append("productId", productId)
-            const res = await fetch("/api/uploads", {
-              method: "POST",
-              body: fd,
-            })
-            if (!res.ok) throw new Error()
-            const { url } = await res.json()
-            if (!url) throw new Error()
-            return url as string
-          } finally {
-            setUploadProgress((prev) =>
-              prev
-                ? { ...prev, done: Math.min(prev.total, (prev.done ?? 0) + 1) }
-                : prev,
-            )
-          }
-        }),
+  async function uploadFiles(files: File[]) {
+    if (progress || !files.length) return
+    if (files.length > remaining)
+      return setError(
+        `Choose up to ${remaining} more ${remaining === 1 ? "screenshot" : "screenshots"}.`,
       )
-      const uploadedUrls = results.flatMap((result) =>
-        result.status === "fulfilled" ? [result.value] : [],
+    for (const file of files) {
+      const message = imageError(file)
+      if (message) return setError(message)
+    }
+    setError("")
+    setProgress({ total: files.length, done: 0 })
+    const results = await Promise.allSettled(
+      files.map(async (file) => {
+        try {
+          return await uploadListingImage(file, productId, "media")
+        } finally {
+          setProgress((prev) => prev && { ...prev, done: prev.done + 1 })
+        }
+      }),
+    )
+    const urls = results.flatMap((result) =>
+      result.status === "fulfilled" ? [result.value] : [],
+    )
+    if (urls.length) setGallery([...gallery, ...urls])
+    const failures = files.length - urls.length
+    if (failures)
+      setError(
+        failures === 1
+          ? "One image couldn’t be uploaded. Check the file and try again."
+          : `${failures} uploads failed. Check the files and try again.`,
       )
-      const failures = results.filter((result) => result.status === "rejected")
-      if (failures.length) {
-        setError(
-          failures.length === 1
-            ? "One screenshot couldn’t upload. Try that file again."
-            : `${failures.length} screenshots couldn’t upload. Try those files again.`,
-        )
-      }
-      if (uploadedUrls.length) {
-        const current =
-          (form.getValues("galleryMedia" as any) as string[]) || []
-        const next = Array.from(new Set([...current, ...uploadedUrls])).slice(
-          0,
-          maxGallery,
-        )
-        form.setValue("galleryMedia" as any, next as any, {
-          shouldDirty: true,
-          shouldValidate: true,
-        })
-      }
-    } catch {
-      setError("Couldn’t upload screenshots. Try again in a moment.")
-    } finally {
-      setBusy(null)
-      setUploadProgress(null)
-    }
-  }
-
-  async function removeDraftUrl(url: string) {
-    setBusy("delete")
-    setDeletingUrl(url)
-    setError(null)
-    try {
-      const qp = new URLSearchParams({ url })
-      const res = await fetch(`/api/uploads?${qp.toString()}`, {
-        method: "DELETE",
-      })
-      if (!res.ok && res.status !== 204) throw new Error()
-      const current = (form.getValues("galleryMedia" as any) as string[]) || []
-      form.setValue(
-        "galleryMedia" as any,
-        current.filter((u) => u !== url) as any,
-        { shouldDirty: true, shouldValidate: true },
-      )
-    } catch {
-      setError("Couldn’t remove the screenshot. Try again.")
-    } finally {
-      setDeletingUrl(null)
-      setBusy(null)
-    }
-  }
-
-  async function uploadSavedFiles(files: FileList | File[]) {
-    if (!productSlug || !canEditGallery || remaining === 0) return
-
-    setBusy("upload")
-    setUploadProgress(null)
-    setError(null)
-    try {
-      const { selected, error: validationError } = validateAndSliceFiles(files)
-      if (validationError) {
-        setError(validationError)
-        return
-      }
-      const fd = new FormData()
-      setUploadProgress({ total: selected.length })
-      for (const file of selected) {
-        fd.append("file", file)
-      }
-      const res = await fetch(`/api/products/${productSlug}/media`, {
-        method: "POST",
-        body: fd,
-      })
-      if (!res.ok) throw new Error()
-      router.refresh()
-    } catch {
-      setError("Couldn’t upload screenshots. Try again in a moment.")
-    } finally {
-      setBusy(null)
-      setUploadProgress(null)
-    }
-  }
-
-  async function removeSavedMedia(id: string) {
-    if (!productSlug || !canEditGallery) return
-
-    setBusy("delete")
-    setDeletingUrl(id)
-    setError(null)
-    try {
-      const res = await fetch(`/api/products/${productSlug}/media/${id}`, {
-        method: "DELETE",
-      })
-      if (!res.ok && res.status !== 204) throw new Error()
-      router.refresh()
-    } catch {
-      setError("Couldn’t remove the screenshot. Try again.")
-    } finally {
-      setDeletingUrl(null)
-      setBusy(null)
-    }
-  }
-
-  async function uploadFiles(files: FileList | File[]) {
-    if (isDraftMode) return uploadDraftFiles(files)
-    return uploadSavedFiles(files)
-  }
-
-  function uploadingText() {
-    if (busy !== "upload") return null
-    if (
-      uploadProgress?.total &&
-      uploadProgress.done !== null &&
-      uploadProgress.done !== undefined
-    ) {
-      return `Uploading ${uploadProgress.done}/${uploadProgress.total}…`
-    }
-    if (uploadProgress?.total)
-      return `Uploading ${uploadProgress.total} image${uploadProgress.total === 1 ? "" : "s"}…`
-    return "Uploading…"
+    setProgress(null)
   }
 
   return (
-    <div aria-busy={Boolean(busy)} className="space-y-5 text-[#182e33]">
+    <div aria-busy={!!progress} className="space-y-5 text-[#182e33]">
       {(["logo", "bannerImage"] as const).map((name) => (
         <FormField
           key={name}
@@ -279,9 +99,14 @@ export default function StepMedia({
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold">Screenshots</h3>
           <span className="text-xs text-[#526964] tabular-nums">
-            {effectiveMedia.length} of {maxGallery}
+            {gallery.length} of {MAX_SCREENSHOTS}
           </span>
         </div>
+        {form.formState.errors.galleryMedia?.message && (
+          <p role="alert" className="text-sm text-destructive">
+            {form.formState.errors.galleryMedia.message}
+          </p>
+        )}
         {error ? (
           <div
             role="alert"
@@ -291,72 +116,56 @@ export default function StepMedia({
           </div>
         ) : null}
 
-        {!canUpload && isDraftMode && !productId ? (
-          <div className="mb-4 rounded-lg border border-[#dbe5df] bg-[#f7faf8] px-3 py-2 text-sm text-[#526964]">
-            Save your draft to upload screenshots.
-          </div>
-        ) : null}
-
         <div
           className={
-            effectiveMedia.length ? "grid grid-cols-2 gap-2 sm:grid-cols-3" : ""
+            gallery.length ? "grid grid-cols-2 gap-2 sm:grid-cols-3" : ""
           }
         >
-          {effectiveMedia.map((media, index) => (
+          {gallery.map((media, index) => (
             <div
-              key={media.id}
+              key={media}
               className="relative aspect-video overflow-hidden rounded-md border border-[#dbe5df] bg-[#f7faf8]"
             >
               <Image
-                src={media.imageUrl}
+                src={media}
                 alt={`Screenshot ${index + 1}`}
                 fill
                 className="object-contain"
-                quality={95}
+                sizes="(min-width: 1280px) 32vw, 90vw"
               />
-              {canEdit && (
-                <button
-                  type="button"
-                  disabled={!!busy}
-                  aria-label={`Remove screenshot ${index + 1}`}
-                  className="absolute top-1 right-1 grid size-7 place-items-center rounded bg-white/95 shadow-sm hover:bg-red-50 hover:text-red-700"
-                  onClick={() =>
-                    isDraftMode
-                      ? removeDraftUrl(media.imageUrl)
-                      : removeSavedMedia(media.id)
-                  }
-                >
-                  {deletingUrl === media.id ||
-                  deletingUrl === media.imageUrl ? (
-                    <span className="size-3 animate-spin rounded-full border border-t-transparent" />
-                  ) : (
-                    <X size={16} />
-                  )}
-                </button>
-              )}
+
+              <Button
+                variant="ghost"
+                size="auto"
+                type="button"
+                disabled={!!progress}
+                aria-label={`Remove screenshot ${index + 1}`}
+                className="absolute top-1 right-1 grid size-7 place-items-center rounded bg-white/95 shadow-sm hover:bg-red-50 hover:text-red-700"
+                onClick={() =>
+                  setGallery(gallery.filter((url) => url !== media))
+                }
+              >
+                <X size={16} />
+              </Button>
             </div>
           ))}
-          {canUpload && (
+          {remaining > 0 && (
             <MediaDropzone
-              disabled={!!busy}
+              disabled={!!progress}
               multiple
               label="Upload screenshots"
-              className={effectiveMedia.length ? "aspect-video" : "min-h-28"}
+              className={gallery.length ? "aspect-video" : "min-h-28"}
               onFiles={uploadFiles}
             >
-              {effectiveMedia.length ? (
-                <Plus size={18} />
-              ) : (
-                <Images size={20} />
-              )}
-              {busy === "upload"
-                ? uploadingText()
-                : effectiveMedia.length
+              {gallery.length ? <Plus size={18} /> : <Images size={20} />}
+              {progress
+                ? `Uploading ${progress.done} of ${progress.total}…`
+                : gallery.length
                   ? "Add more"
                   : "Choose screenshots"}
-              {!effectiveMedia.length && !busy && (
+              {!gallery.length && !progress && (
                 <span className="text-xs font-normal text-[#526964]">
-                  Or drop up to {maxGallery} images here
+                  Or drop up to {MAX_SCREENSHOTS} images here
                 </span>
               )}
             </MediaDropzone>
@@ -380,11 +189,12 @@ export default function StepMedia({
                 <FormControl>
                   <Input
                     className="min-h-10! rounded-md! border-[#bdcdc5] bg-white pl-10 focus-visible:border-[#38816b]! focus-visible:shadow-none! focus-visible:ring-[#38816b]/15"
+                    type="url"
                     placeholder="https://youtube.com/watch?v=..."
                     {...field}
                     onBlur={(e) => {
                       const raw = e.currentTarget.value ?? ""
-                      const next = normalizeGenericUrl(raw)
+                      const next = normalizeLinkInput(raw)
                       if (next !== raw) field.onChange(next)
                       field.onBlur()
                     }}

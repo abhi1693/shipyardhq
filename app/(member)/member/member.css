@@ -418,6 +418,30 @@ a.member-listing:hover,
   justify-content: center;
 }
 
+.product-basics {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.product-draft-step-content,
+.product-edit-step-content {
+  container: editor / inline-size;
+}
+@container editor (min-width:960px) {
+  .product-basics {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    column-gap: 24px;
+    align-items: start;
+  }
+  .product-description-input {
+    grid-column: 2;
+    grid-row: 1/4;
+  }
+  .product-basics .product-description-input textarea {
+    min-height: 296px;
+    max-height: 440px;
+  }
+}
 .listing-intro > .product-draft-step-content {
   background: #fff;
   padding: clamp(16px, 3vw, 32px);

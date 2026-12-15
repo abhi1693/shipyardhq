@@ -1,65 +1,71 @@
-import { Check } from "lucide-react"
+import { Button } from "@/components/atoms/button"
+import { InlineSelect } from "@/components/molecules/InlineSelect"
 import {
-  PRODUCT_DRAFT_STEPS,
-  PRODUCT_DRAFT_STEP_META,
+  Images,
+  FileText,
+  CircleDollarSign,
+  ShieldCheck,
+  Link2,
+} from "lucide-react"
+import {
+  PRODUCT_DRAFT_STEP_LABELS,
   type ProductDraftStep,
 } from "@/lib/productWizard/draft"
+
+const sections = [
+  ["configuration", FileText],
+  ["assets", Images],
+  ["commercial", CircleDollarSign],
+  ["positioning", Link2],
+  ["validation", ShieldCheck],
+] as const
 
 export function ProductStepNav({
   step,
   disabled,
   onSelect,
-  title,
+  changed,
 }: {
   step: ProductDraftStep
   disabled: boolean
-  onSelect: (step: ProductDraftStep) => void
-  title: string
+  onSelect: (section: ProductDraftStep) => void
+  changed: Set<ProductDraftStep>
 }) {
-  const index = PRODUCT_DRAFT_STEPS.indexOf(step)
   return (
-    <header>
-      <div className="member-heading">
-        <div>
-          <h1>{title}</h1>
-          <p>
-            Step {index + 1} of {PRODUCT_DRAFT_STEPS.length} ·{" "}
-            {PRODUCT_DRAFT_STEP_META[step].label}
-          </p>
-        </div>
-      </div>
-      <nav
-        className="member-panel grid grid-cols-5 gap-1 p-2"
-        aria-label="Product setup"
-      >
-        {PRODUCT_DRAFT_STEPS.map((key, i) => (
-          <button
-            type="button"
+    <nav aria-label="Listing sections" className="min-w-0 flex-1">
+      <InlineSelect
+        value={step}
+        disabled={disabled}
+        ariaLabel="Listing section"
+        onValueChange={(value) => onSelect(value as ProductDraftStep)}
+        triggerClassName="w-full bg-white text-sm font-medium shadow-none data-[size=default]:h-10 min-[1120px]:hidden"
+        options={sections.map(([key]) => ({
+          value: key,
+          label:
+            PRODUCT_DRAFT_STEP_LABELS[key] + (changed.has(key) ? " •" : ""),
+        }))}
+      />
+      <div className="hidden items-center gap-1 min-[1120px]:flex">
+        {sections.map(([key, Icon]) => (
+          <Button
+            variant="ghost"
             key={key}
             disabled={disabled}
-            aria-current={step === key ? "step" : undefined}
-            aria-label={PRODUCT_DRAFT_STEP_META[key].label}
-            title={PRODUCT_DRAFT_STEP_META[key].label}
-            onClick={() => {
-              if (step !== key) onSelect(key)
-            }}
-            className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg px-1 py-2 text-sm font-medium text-[#526964] hover:bg-[#f3f8f5] disabled:cursor-wait aria-[current=step]:bg-[#e7f2eb] aria-[current=step]:text-[#205643] xl:flex-row"
+            aria-current={key === step ? "page" : undefined}
+            type="button"
+            className="inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-sm font-medium text-[#49635b] hover:bg-[#f3f7f5] aria-[current=page]:bg-[#e4f2e9] aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+            onClick={() => onSelect(key)}
           >
-            <span
-              className={
-                i <= index
-                  ? "grid size-6 shrink-0 place-content-center rounded-full bg-[#245c4c] text-xs text-white"
-                  : "grid size-6 shrink-0 place-content-center rounded-full border text-xs"
-              }
-            >
-              {i < index ? <Check className="size-3.5" aria-hidden /> : i + 1}
-            </span>
-            <span className="hidden max-w-full truncate lg:block">
-              {PRODUCT_DRAFT_STEP_META[key].label}
-            </span>
-          </button>
+            <Icon size={16} aria-hidden />
+            {PRODUCT_DRAFT_STEP_LABELS[key]}
+            {changed.has(key) && (
+              <span className="size-1.5 rounded-full bg-[#a86508]">
+                <span className="sr-only">Unsaved</span>
+              </span>
+            )}
+          </Button>
         ))}
-      </nav>
-    </header>
+      </div>
+    </nav>
   )
 }

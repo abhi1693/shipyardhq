@@ -12,6 +12,7 @@ type Option = { value: string; label: string }
 
 export function InlineSelect({
   value,
+  disabled,
   onValueChange,
   options,
   triggerClassName,
@@ -21,6 +22,7 @@ export function InlineSelect({
   ariaLabel,
   ariaLabelledBy,
 }: {
+  disabled?: boolean
   value: string
   onValueChange: (v: string) => void
   options: Option[]
@@ -32,7 +34,7 @@ export function InlineSelect({
   ariaLabelledBy?: string
 }) {
   return (
-    <Select value={value} onValueChange={onValueChange}>
+    <Select disabled={disabled} value={value} onValueChange={onValueChange}>
       <SelectTrigger
         className={triggerClassName ?? "h-8 w-[200px]"}
         data-testid={testId}

@@ -82,6 +82,7 @@ it("keeps manual entry available while importing and after a 503, without retryi
               start
               mode="member"
               draftId="draft"
+              updatedAt={new Date(0).toISOString()}
               productId="product"
               step="configuration"
               initialValues={mergeDraftPayload({

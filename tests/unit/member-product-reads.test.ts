@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   invalidateArchive: vi.fn(),
   activeUser: vi.fn(),
   findUnique: vi.fn(),
+  draft: vi.fn(),
   transaction: vi.fn(),
   defaultPlan: vi.fn(),
 }))
@@ -23,6 +24,7 @@ vi.mock("@/lib/prisma", () => ({
       update: mocks.update,
       delete: mocks.remove,
     },
+    productDraft: { findUnique: mocks.draft },
     $transaction: mocks.transaction,
   },
 }))
@@ -271,4 +273,76 @@ it("only purges the deleted listing folder after a successful owner delete", asy
     "clerk-owner/products/owned-product/",
   )
   expect(mocks.remove).toHaveBeenCalledBefore(vi.mocked(deleteBlobPrefix))
+})
+
+describe("member product updates", () => {
+  const fields = {
+    name: "Demo",
+    categoryId: "category",
+    tagline: "Description",
+    description: "A public listing",
+    websiteUrl: "https://demo.example.org/legacy",
+    logo: "https://demo.example.org/logo.svg",
+    type: "saas" as const,
+    pricingModel: "free" as const,
+  }
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.auth.mockResolvedValue({ userId: "clerk-owner" })
+    mocks.activeUser.mockResolvedValue({ id: "owner" })
+    mocks.findUnique.mockResolvedValue({
+      ...ownerProduct,
+      ...fields,
+      status: "published",
+      updatedAt: new Date(5),
+    })
+  })
+  it("rejects stale edits and attempted changes to the locked website or listing status", async () => {
+    for (const patch of [
+      { expectedUpdatedAt: new Date(1).toISOString() },
+      { websiteUrl: "https://new.example.org" },
+      { status: "draft" as const },
+      { name: "" },
+    ]) {
+      expect(
+        await updateProductAction(ownerProduct.id, { ...fields, ...patch }),
+      ).toHaveProperty("error")
+    }
+    expect(mocks.update).not.toHaveBeenCalled()
+  })
+  it("rejects stale or unavailable drafts before attempting to create a product", async () => {
+    const input = {
+      draftId: "mine",
+      values: {},
+      expectedUpdatedAt: new Date(1).toISOString(),
+    }
+    mocks.draft
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ updatedAt: new Date(2) })
+    expect(await createProductAction(input)).toHaveProperty("error")
+    expect(await createProductAction(input)).toMatchObject({
+      error: expect.stringContaining("another tab"),
+    })
+    expect(mocks.draft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "mine", userId: "owner", mode: "member" },
+      }),
+    )
+    expect(mocks.transaction).not.toHaveBeenCalled()
+  })
+  it("checks the timestamp on the database write and leaves unaffected relations alone", async () => {
+    mocks.update.mockResolvedValue({ id: "owned-product", slug: "demo" })
+    await updateProductAction(ownerProduct.id, {
+      ...fields,
+      expectedUpdatedAt: new Date(5).toISOString(),
+    })
+    expect(mocks.update.mock.calls[0][0]).toMatchObject({
+      where: { id: "owned-product", userId: "owner", updatedAt: new Date(5) },
+      data: {
+        categories: undefined,
+        alternatives: undefined,
+        ProductMedia: undefined,
+      },
+    })
+  })
 })

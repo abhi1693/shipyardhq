@@ -1,9 +1,12 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { Input } from "@/components/atoms/input"
+import { Button } from "@/components/atoms/button"
+import { useId, useMemo, useRef, useState } from "react"
 import { X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { MAX_KEYWORDS, MAX_KEYWORD_LENGTH } from "@/lib/productWizard/constants"
 import { parseKeywords } from "@/lib/productWizard/transform"
 
 function normalizeKeyword(raw: string) {
@@ -17,15 +20,21 @@ function toKeywordsText(keywords: string[]) {
 
 export function KeywordsInput({
   id,
+  inputRef: onInput,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
   value,
   onChange,
   onBlur,
   placeholder = "Type a keyword and press Enter",
-  maxKeywords = 10,
-  maxKeywordLength = 32,
+  maxKeywords = MAX_KEYWORDS,
+  maxKeywordLength = MAX_KEYWORD_LENGTH,
   className,
 }: {
   id?: string
+  inputRef?: (input: HTMLInputElement | null) => void
+  "aria-describedby"?: string
+  "aria-invalid"?: boolean
   value?: string
   onChange: (next: string) => void
   onBlur?: () => void
@@ -34,6 +43,7 @@ export function KeywordsInput({
   maxKeywordLength?: number
   className?: string
 }) {
+  const errorId = useId()
   const rootRef = useRef<HTMLDivElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [draft, setDraft] = useState("")
@@ -59,17 +69,25 @@ export function KeywordsInput({
 
     if (!parts.length) return
     if (!canAddMore) {
+      setDraft(input)
       setLocalError(`Up to ${maxKeywords} keywords.`)
       return
     }
 
     const tooLong = parts.find((p) => p.length > maxKeywordLength)
     if (tooLong) {
-      setLocalError(`"${tooLong}" is too long (max ${maxKeywordLength}).`)
+      setDraft(input)
+      setLocalError(`Use up to ${maxKeywordLength} characters per keyword.`)
       return
     }
 
-    const next = [...keywords, ...parts]
+    const next = Array.from(new Set([...keywords, ...parts]))
+    if (next.length > maxKeywords) {
+      setDraft(input)
+      return setLocalError(
+        `Up to ${maxKeywords} keywords. Remove one before adding more.`,
+      )
+    }
     commitKeywords(next)
     setDraft("")
   }
@@ -89,7 +107,9 @@ export function KeywordsInput({
         onClick={() => inputRef.current?.focus()}
       >
         {keywords.map((k) => (
-          <button
+          <Button
+            variant="ghost"
+            size="auto"
             key={k}
             type="button"
             className="inline-flex max-w-[14rem] cursor-pointer items-center gap-1 rounded-md border border-[#d8e6dd] bg-[#edf5ef] px-2.5 py-1 text-xs font-medium leading-none text-[#0b1c30] hover:bg-[#dbece2]"
@@ -102,12 +122,18 @@ export function KeywordsInput({
           >
             <span className="truncate">{k}</span>
             <X className="h-3.5 w-3.5 shrink-0 text-[#74777d]" />
-          </button>
+          </Button>
         ))}
 
-        <input
+        <Input
           id={id}
-          ref={inputRef}
+          ref={(node) => {
+            inputRef.current = node
+            onInput?.(node)
+          }}
+          aria-invalid={!!localError || invalid}
+          aria-describedby={localError ? errorId : describedBy}
+          data-entry-error={localError ?? undefined}
           value={draft}
           onChange={(e) => {
             setDraft(e.target.value)
@@ -126,7 +152,7 @@ export function KeywordsInput({
           }}
           placeholder={keywords.length ? "" : placeholder}
           disabled={!canAddMore}
-          className="h-7 min-w-20 flex-1 border-0 bg-transparent p-0 text-sm outline-none placeholder:text-[#74777d] disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-7 w-auto min-w-20 flex-1 border-0 shadow-none focus-visible:ring-0 bg-transparent p-0 text-sm outline-none placeholder:text-[#74777d] disabled:cursor-not-allowed disabled:opacity-60"
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === ",") {
               e.preventDefault()
@@ -143,13 +169,20 @@ export function KeywordsInput({
             if (!text) return
             if (!/[,\n]/.test(text)) return
             e.preventDefault()
-            addFromString(text)
+            const { selectionStart, selectionEnd } = e.currentTarget
+            addFromString(
+              draft.slice(0, selectionStart ?? 0) +
+                text +
+                draft.slice(selectionEnd ?? draft.length),
+            )
           }}
         />
       </div>
 
       {localError ? (
-        <div className="text-sm text-destructive">{localError}</div>
+        <div id={errorId} role="alert" className="text-sm text-red-800">
+          {localError}
+        </div>
       ) : null}
     </div>
   )

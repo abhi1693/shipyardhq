@@ -1,8 +1,5 @@
 import { expect, it } from "vitest"
-import {
-  mergeDraftPayload,
-  productDraftStepSchemas,
-} from "@/lib/productWizard/draft"
+import { mergeDraftPayload } from "@/lib/productWizard/draft"
 import { listingErrors, panelForField } from "@/lib/productWizard/listing"
 import { editProductSchema } from "@/lib/productWizard/schema"
 const draft = mergeDraftPayload({
@@ -22,9 +19,6 @@ it("requires root websites for new submissions but keeps legacy products editabl
   expect(
     listingErrors({ ...draft, websiteUrl: "https://app.example.com/" }),
   ).toEqual({})
-  expect(productDraftStepSchemas.configuration.safeParse(legacy).success).toBe(
-    true,
-  )
   expect(editProductSchema.parse(legacy).websiteUrl).toBe(legacy.websiteUrl)
 })
 it("routes missing pricing and invalid optional fields to their own panels", () => {

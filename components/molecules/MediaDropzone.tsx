@@ -1,5 +1,7 @@
 "use client"
 
+import { Input } from "@/components/atoms/input"
+import { IMAGE_TYPES } from "@/lib/productWizard/images"
 import { useState, type ReactNode } from "react"
 
 export function MediaDropzone({
@@ -33,11 +35,11 @@ export function MediaDropzone({
           onFiles(Array.from(e.dataTransfer.files))
       }}
     >
-      <input
+      <Input
         className="sr-only"
         type="file"
         aria-label={label}
-        accept="image/*"
+        accept={IMAGE_TYPES.join(",")}
         multiple={multiple}
         disabled={disabled}
         onChange={(e) => {

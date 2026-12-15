@@ -9,6 +9,7 @@ export type ProductWizardCategoryOption = {
 export const productForEditWizardSelect = {
   id: true,
   slug: true,
+  updatedAt: true,
   name: true,
   tagline: true,
   description: true,
@@ -34,7 +35,10 @@ export const productForEditWizardSelect = {
     },
   },
   alternatives: { select: { id: true } },
-  ProductMedia: { select: { id: true, imageUrl: true } },
+  ProductMedia: {
+    select: { id: true, imageUrl: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  },
   verification: { select: { isVerified: true, verificationTxt: true } },
 } satisfies Prisma.ProductSelect
 

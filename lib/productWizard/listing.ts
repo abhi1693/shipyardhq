@@ -1,4 +1,8 @@
-import { addProductSchema, type ProductWizardInputAdd } from "./schema"
+import {
+  addProductSchema,
+  fieldErrors,
+  type ProductWizardInputAdd,
+} from "./schema"
 import type { ProductDraftStep } from "./draft"
 
 export const panels = {
@@ -31,15 +35,8 @@ export function panelForField(field: string): ListingPanel {
   return "configuration"
 }
 export function listingErrors(values: ProductWizardInputAdd) {
-  const fields: Record<string, string> = {}
   const result = addProductSchema.safeParse(values)
-  if (!result.success)
-    for (const issue of result.error.issues)
-      fields[issue.path.join(".")] ??= issue.message
-  for (const key of ["name", "tagline", "description"] as const)
-    if (!values[key]?.trim()) fields[key] = "Required"
-  if (fields.logo && !values.logo) fields.logo = "Add a product logo."
-  return fields
+  return result.success ? {} : fieldErrors(result.error.issues)
 }
 
 export const requiredListingFields = [
@@ -60,4 +57,15 @@ export function listingProgress(values: ProductWizardInputAdd) {
       : errors[key],
   )
   return { incomplete, done: requiredListingFields.length - incomplete.length }
+}
+
+/** Don’t unmount a panel with text that has not yet become a form value. */
+export function pendingListingInput(container: HTMLElement | null) {
+  const input = container?.querySelector<HTMLInputElement>("[data-entry-error]")
+  if (input) {
+    input.focus()
+    return input.dataset.entryError
+  }
+  if (container?.querySelector('[aria-busy="true"]'))
+    return "Wait for the current operation to finish."
 }
