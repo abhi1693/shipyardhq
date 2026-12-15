@@ -1,3 +1,4 @@
+import { draftVerificationTxt } from "@/lib/products/verification"
 import { connection } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 
@@ -34,6 +35,16 @@ export default async function MemberProductDraftStepPage({
     getProductWizardChoices(),
     searchParams,
   ])
+  const initialValues = mergeDraftPayload(draft.payload)
+  const record = draftVerificationTxt(
+    initialValues.websiteUrl,
+    initialValues.verificationExpectedTxt,
+  )
+  if (record !== initialValues.verificationExpectedTxt) {
+    initialValues.verificationExpectedTxt = record
+    initialValues.verificationChecked = false
+    initialValues.verificationSuccess = false
+  }
   const initialPanel =
     query.panel === "category" || query.panel === "configuration"
       ? query.panel
@@ -47,7 +58,7 @@ export default async function MemberProductDraftStepPage({
       updatedAt={draft.updatedAt.toISOString()}
       productId={draft.productId}
       step={rawStep}
-      initialValues={mergeDraftPayload(draft.payload)}
+      initialValues={initialValues}
       {...choices}
       initialPanel={initialPanel}
     />

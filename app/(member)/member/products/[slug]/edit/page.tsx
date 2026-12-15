@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation"
+import { generateVerificationTxtFromWebsite } from "@/lib/products/verification"
 import { getProductForEditWizard } from "@/actions/products/actions"
 import EditProductWizard from "@/components/pages/products/EditProductWizard"
 import { isProductDraftStep } from "@/lib/productWizard/draft"
@@ -17,6 +18,10 @@ export default async function EditProductPage({
     getProductWizardChoices(),
   ])
   if (!product) notFound()
+  product.verification ??= {
+    isVerified: false,
+    verificationTxt: generateVerificationTxtFromWebsite(product.websiteUrl),
+  }
   return (
     <EditProductWizard
       key={product.id}

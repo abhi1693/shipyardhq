@@ -8,7 +8,10 @@ import { deleteBlobPrefix } from "@/lib/blob"
 import "@/lib/server/plans" // register default-plan listeners
 import { Prisma } from "@/lib/vendor/prisma/client"
 import { slugify } from "@/lib/utils"
-import { generateVerificationTxtFromWebsite } from "@/lib/products/verification"
+import {
+  draftVerificationTxt,
+  generateVerificationTxtFromWebsite,
+} from "@/lib/products/verification"
 import {
   revalidateCategory,
   revalidateCategories,
@@ -336,21 +339,15 @@ export async function createProductAction(
   const keywords = parseKeywords(listing.keywordsText)
   try {
     const finalSlug = await generateUniqueSlug(name)
-    const verificationTxt = generateVerificationTxtFromWebsite(websiteUrl)
-    // Attempt live DNS check so new products can start verified if TXT already set
-    let initialVerified = false
-    try {
-      const domain = getRootDomain(websiteUrl)
-      if (domain) {
-        const txtRecords = await resolveTxtRecords(domain)
-        const flattened = txtRecords.flat().map((t) => t.trim())
-        initialVerified = flattened.some(
-          (txt) => txt === verificationTxt.trim(),
-        )
-      }
-    } catch {
-      // Ignore DNS errors during creation; user can verify later
-    }
+    const verificationTxt = draftVerificationTxt(
+      websiteUrl,
+      listing.verificationExpectedTxt,
+    )
+    const domain = getRootDomain(websiteUrl)
+    // Verification is optional. A DNS outage must not prevent publication.
+    const initialVerified = domain
+      ? await hasVerificationRecord(domain, verificationTxt).catch(() => false)
+      : false
 
     const createArgs = {
       data: {
@@ -750,40 +747,38 @@ export async function verifyProductDomainAction(productId: string) {
   const currentUser = await getActiveUserByClerkId(clerkId)
   if (!currentUser) return { error: INACTIVE_ACCOUNT_MESSAGE }
 
+  if (typeof productId !== "string" || !productId)
+    return { error: "Product not found." }
   const product = await prisma.product.findUnique({
-    where: { id: productId },
-    include: {
-      verification: true,
+    where: { id: productId, userId: currentUser.id },
+    select: {
+      websiteUrl: true,
+      verification: { select: { verificationTxt: true, isVerified: true } },
     },
   })
-
-  if (product && product.userId !== currentUser.id) {
-    return { error: "Only the owner can verify this product." }
-  }
-
-  if (!product || !product.verification || !product.websiteUrl) {
-    return { error: "Invalid product or missing verification info." }
-  }
+  if (!product) return { error: "Product not found." }
+  const domain = getRootDomain(product.websiteUrl)
+  if (!domain) return { error: "Enter a valid product website first." }
 
   try {
-    const domain = getRootDomain(product.websiteUrl)
-    if (!domain) {
-      return { error: "Unable to derive root domain for verification." }
-    }
-
-    const matched = await hasVerificationRecord(
-      domain,
-      product.verification.verificationTxt,
-    )
-
-    await prisma.productVerification.update({
-      where: { productId },
-      data: {
+    const verificationTxt =
+      product.verification?.verificationTxt ||
+      generateVerificationTxtFromWebsite(product.websiteUrl)
+    const matched = await hasVerificationRecord(domain, verificationTxt)
+    if (matched || product.verification?.isVerified) {
+      const status = {
         isVerified: matched,
         verifiedAt: matched ? new Date() : null,
-      },
-    })
-
+      }
+      await prisma.productVerification.upsert({
+        where: { productId },
+        create: { productId, verificationTxt, ...status },
+        update: status,
+        select: { productId: true },
+      })
+      if (matched !== product.verification?.isVerified)
+        revalidateProduct(productId)
+    }
     return { success: matched }
   } catch (error: unknown) {
     console.error("DNS verification failed:", error)
@@ -804,17 +799,28 @@ async function hasVerificationRecord(domain: string, expected: string) {
   }
 }
 
+// Only needed when a member changes the website before saving the draft.
 export async function getVerificationRecordAction(websiteUrl: string) {
   const { userId } = await auth()
-  if (!userId || !websiteUrl || !getRootDomain(websiteUrl)) return null
-  return generateVerificationTxtFromWebsite(websiteUrl)
+  if (!userId) return null
+  const { website } = parseProductWebsite(websiteUrl)
+  return website ? draftVerificationTxt(website.href) : null
 }
 
-export async function checkDomainTxtAction(websiteUrl: string) {
-  const domain = getRootDomain(websiteUrl)
+export async function checkDomainTxtAction(
+  websiteUrl: string,
+  previous?: string,
+) {
+  const { userId } = await auth()
+  if (!userId) return { error: "Sign in to check DNS." }
+  const { website, error } = parseProductWebsite(websiteUrl)
+  if (!website) return { error }
+  const domain = getRootDomain(website.href)
   if (!domain) return { error: "Enter a valid product website first." }
+  if (!(await getActiveUserByClerkId(userId)))
+    return { error: INACTIVE_ACCOUNT_MESSAGE }
   try {
-    const expected = generateVerificationTxtFromWebsite(websiteUrl)
+    const expected = draftVerificationTxt(website.href, previous)
     return { success: await hasVerificationRecord(domain, expected), expected }
   } catch {
     return { error: "We couldn’t reach DNS. Try again in a few minutes." }

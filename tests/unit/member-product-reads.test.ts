@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   invalidateArchive: vi.fn(),
   activeUser: vi.fn(),
+  persistDns: vi.fn(),
+  records: vi.fn(),
   findUnique: vi.fn(),
   draft: vi.fn(),
   transaction: vi.fn(),
@@ -25,6 +27,7 @@ vi.mock("@/lib/prisma", () => ({
       delete: mocks.remove,
     },
     productDraft: { findUnique: mocks.draft },
+    productVerification: { upsert: mocks.persistDns },
     $transaction: mocks.transaction,
   },
 }))
@@ -63,14 +66,22 @@ vi.mock("@/lib/server/search/suggestions-cache", () => ({
 vi.mock("@/lib/server/analytics/productAnalytics", () => ({
   invalidateProductAnalyticsRecordCache: vi.fn(),
 }))
-vi.mock("@/lib/server/dns", () => ({ resolveTxtRecords: vi.fn() }))
+vi.mock("@/lib/server/dns", () => ({ resolveTxtRecords: mocks.records }))
 
 import {
+  checkDomainTxtAction,
+  getVerificationRecordAction,
+  verifyProductDomainAction,
   createProductAction,
   getProductById,
   getProductForEditWizard,
   updateProductAction,
 } from "@/actions/products/actions"
+
+import {
+  draftVerificationTxt,
+  generateVerificationTxtFromWebsite,
+} from "@/lib/products/verification"
 
 const ownerProduct = { id: "owned-product", userId: "owner", planGrants: [] }
 const otherProduct = {
@@ -363,6 +374,96 @@ describe("member product updates", () => {
         alternatives: undefined,
         ProductMedia: undefined,
       },
+    })
+  })
+})
+
+describe("listing DNS verification", () => {
+  const website = "https://app.example.com"
+  const record = generateVerificationTxtFromWebsite(website)
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.auth.mockResolvedValue({ userId: "clerk-owner" })
+    mocks.activeUser.mockResolvedValue({ id: "owner" })
+    mocks.records.mockResolvedValue([])
+  })
+
+  it("uses one value from draft to launch and accepts split TXT records", async () => {
+    expect(await getVerificationRecordAction(website + "/")).toBe(record)
+    expect(draftVerificationTxt(website + "/", "forged")).toBe(record)
+    mocks.records.mockResolvedValueOnce([
+      [record.slice(0, 10), record.slice(10)],
+    ])
+    await expect(checkDomainTxtAction(website + "/")).resolves.toMatchObject({
+      success: true,
+      expected: record,
+    })
+    expect(mocks.records).toHaveBeenCalledWith("example.com")
+    const legacy = generateVerificationTxtFromWebsite(website + "/")
+    expect(draftVerificationTxt(website, legacy)).toBe(legacy)
+    expect(draftVerificationTxt("https://other.example.com", legacy)).not.toBe(
+      legacy,
+    )
+    mocks.records.mockResolvedValueOnce([["unrelated"]])
+    await expect(
+      checkDomainTxtAction(website, "unrelated"),
+    ).resolves.toMatchObject({ success: false, expected: record })
+  })
+
+  it("skips DNS for invalid websites and unavailable accounts", async () => {
+    expect(await checkDomainTxtAction(website + "/path")).toHaveProperty(
+      "error",
+    )
+    expect(await checkDomainTxtAction("localhost")).toHaveProperty("error")
+    mocks.auth.mockResolvedValueOnce({ userId: null })
+    expect(await checkDomainTxtAction(website)).toHaveProperty("error")
+    mocks.activeUser.mockResolvedValueOnce(null)
+    expect(await checkDomainTxtAction(website)).toHaveProperty("error")
+    mocks.findUnique.mockResolvedValueOnce(null)
+    expect(await verifyProductDomainAction("other")).toHaveProperty("error")
+    expect(mocks.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "other", userId: "owner" } }),
+    )
+    expect(mocks.records).not.toHaveBeenCalled()
+    expect(mocks.persistDns).not.toHaveBeenCalled()
+  })
+
+  it("creates a missing verification for an older listing only after a match", async () => {
+    const websiteUrl = website + "/legacy"
+    mocks.findUnique.mockResolvedValue({ websiteUrl, verification: null })
+    await expect(verifyProductDomainAction("owned")).resolves.toEqual({
+      success: false,
+    })
+    expect(mocks.persistDns).not.toHaveBeenCalled()
+    const expected = generateVerificationTxtFromWebsite(websiteUrl)
+    mocks.records.mockResolvedValueOnce([[expected]])
+    await expect(verifyProductDomainAction("owned")).resolves.toEqual({
+      success: true,
+    })
+    expect(mocks.persistDns).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { productId: "owned" },
+        create: expect.objectContaining({
+          productId: "owned",
+          verificationTxt: expected,
+          isVerified: true,
+        }),
+      }),
+    )
+  })
+
+  it("keeps an existing record even when the website used a legacy path", async () => {
+    mocks.findUnique.mockResolvedValueOnce({
+      websiteUrl: website + "/legacy",
+      verification: { verificationTxt: "original-record", isVerified: false },
+    })
+    mocks.records.mockResolvedValueOnce([["original-record"]])
+    await expect(verifyProductDomainAction("owned")).resolves.toEqual({
+      success: true,
+    })
+    expect(mocks.persistDns.mock.calls[0][0].update).toEqual({
+      isVerified: true,
+      verifiedAt: expect.any(Date),
     })
   })
 })

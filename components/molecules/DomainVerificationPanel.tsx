@@ -140,7 +140,7 @@ export function DomainVerificationPanel({
     try {
       const response = productId
         ? await verifyProductDomainAction(productId)
-        : await checkDomainTxtAction(website)
+        : await checkDomainTxtAction(website, txt)
       if (!active.current) return
       if (response.error) {
         setError(response.error)

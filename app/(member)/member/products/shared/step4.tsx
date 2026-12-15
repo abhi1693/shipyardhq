@@ -1,6 +1,7 @@
 "use client"
 
 import { useFormContext, useWatch } from "react-hook-form"
+import { productWebsiteInputError } from "@/lib/productWizard/transform"
 import { DomainVerificationPanel } from "@/components/molecules/DomainVerificationPanel"
 
 export default function DomainVerification({
@@ -15,6 +16,15 @@ export default function DomainVerification({
     control,
     name: ["websiteUrl", "verificationExpectedTxt", "verificationSuccess"],
   })
+  if (!persistOnVerify && website) {
+    const issue = productWebsiteInputError(website)
+    if (issue)
+      return (
+        <p role="alert" className="text-sm text-destructive">
+          {issue}
+        </p>
+      )
+  }
   return (
     <section
       className={persistOnVerify ? "member-panel space-y-4 p-5" : undefined}

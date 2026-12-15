@@ -14,11 +14,11 @@ import {
   Link2,
   Monitor,
   Package,
-  ShieldCheck,
   Tag,
   type LucideIcon,
 } from "lucide-react"
 
+import { generateVerificationTxtFromWebsite } from "@/lib/products/verification"
 import { getProductById } from "@/actions/products/actions"
 import { getListingStartingPrice } from "@/actions/public/plans/actions"
 import { Button } from "@/components/atoms/button"
@@ -455,29 +455,21 @@ export default async function ViewUserProductPage({
             </section>
           )}
           <section aria-label="Domain verification" className="member-panel">
-            {product.verification ? (
-              <DomainVerificationPanel
-                collapsible
-                website={product.websiteUrl}
-                productId={product.id}
-                record={product.verification.verificationTxt}
-                verified={product.verification.isVerified}
-                verifiedDate={
-                  product.verification.verifiedAt
-                    ? listingDate.format(product.verification.verifiedAt)
-                    : undefined
-                }
-              />
-            ) : (
-              <div className="p-5">
-                <h2 className="flex items-center gap-2 font-semibold">
-                  <ShieldCheck size={17} /> Domain verification
-                </h2>
-                <p className="mt-1 text-sm text-[#526964]">
-                  No verification record has been generated for this product.
-                </p>
-              </div>
-            )}
+            <DomainVerificationPanel
+              collapsible
+              website={product.websiteUrl}
+              productId={product.id}
+              record={
+                product.verification?.verificationTxt ||
+                generateVerificationTxtFromWebsite(product.websiteUrl)
+              }
+              verified={!!product.verification?.isVerified}
+              verifiedDate={
+                product.verification?.verifiedAt
+                  ? listingDate.format(product.verification.verifiedAt)
+                  : undefined
+              }
+            />
           </section>
           <CarbonAd
             pathname={memberProductPath(productSlug)}
