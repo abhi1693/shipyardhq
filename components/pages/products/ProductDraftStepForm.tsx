@@ -2,7 +2,7 @@
 
 import { ListingDescription, ListingMedia } from "./_components/ListingPreview"
 import { DeleteDraftButton } from "@/components/molecules/DeleteDraftButton"
-import { useState, useTransition, useRef } from "react"
+import { useState, useTransition, useRef, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import {
   FormProvider,
@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   Circle,
   ChevronRight,
+  ExternalLink,
   ImagePlus,
   Pencil,
   CloudCheck,
@@ -112,7 +113,7 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
   )
   const [pending, startTransition] = useTransition()
   const [importing, setImporting] = useState(false)
-  const [error, setError] = useState("")
+  const [error, setError] = useState<ReactNode>(null)
   const content = useRef<HTMLDivElement>(null)
   const { incomplete, done } = listingProgress(values)
   const categories = values.categoryIds
@@ -153,7 +154,7 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
     if (window.location.pathname !== path || window.location.search)
       window.history.replaceState(null, "", path)
   }
-  function highlight(fields: Record<string, string>) {
+  function highlight(fields: Record<string, string>, existingDraftId?: string) {
     const first = Object.keys(fields)[0]
     if (!first) return
     const target = panelForField(first)
@@ -163,7 +164,24 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
     }
     for (const [key, message] of Object.entries(fields))
       form.setError(key as FieldPath<ProductDraftValues>, { message })
-    setError(fields[first])
+    setError(
+      existingDraftId ? (
+        <a
+          href={productDraftStepPath(
+            props.mode,
+            existingDraftId,
+            "configuration",
+          )}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 font-semibold text-[#245c4c] underline underline-offset-2"
+        >
+          Open existing draft <ExternalLink size={15} aria-hidden />
+        </a>
+      ) : (
+        fields[first]
+      ),
+    )
     requestAnimationFrame(() => {
       form.setFocus(first as FieldPath<ProductDraftValues>)
       content.current
@@ -195,7 +213,7 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
           })
           if ("error" in result) {
             if (result.fieldErrors && Object.keys(result.fieldErrors).length)
-              highlight(result.fieldErrors)
+              highlight(result.fieldErrors, result.existingDraftId)
             else setError(result.error)
             return
           }
@@ -209,9 +227,9 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
           step: "configuration",
           values: data,
         })
-        if ("error" in saved) {
+        if (!("success" in saved)) {
           if (saved.fieldErrors && Object.keys(saved.fieldErrors).length)
-            highlight(saved.fieldErrors)
+            highlight(saved.fieldErrors, saved.existingDraftId)
           else setError(saved.error || "Unable to save the draft.")
           return
         }

@@ -133,15 +133,16 @@ describe("starting a product listing", () => {
     expect(mocks.create).not.toHaveBeenCalled()
   })
 
-  it("keeps an existing path-based listing's domain reserved", async () => {
-    mocks.products.mockResolvedValueOnce([
-      { websiteUrl: "https://example.com/legacy" },
-    ])
-    expect(await createProductDraft("member", "example.com")).toMatchObject({
-      error: expect.stringMatching(/already exists/),
-    })
-    expect(mocks.create).not.toHaveBeenCalled()
-  })
+  it.each(["https://example.com/legacy", "www.example.com/legacy"])(
+    "keeps the domain reserved for %s",
+    async (websiteUrl) => {
+      mocks.products.mockResolvedValueOnce([{ websiteUrl }])
+      expect(await createProductDraft("member", "example.com")).toMatchObject({
+        error: expect.stringMatching(/already exists/),
+      })
+      expect(mocks.create).not.toHaveBeenCalled()
+    },
+  )
 
   it("allows distinct subdomains, including when the parent is listed", async () => {
     mocks.products.mockResolvedValueOnce([
@@ -193,6 +194,39 @@ describe("starting a product listing", () => {
       }),
     ).toEqual({ success: true, updatedAt: new Date(1).toISOString() })
     expect(mocks.revalidate).toHaveBeenCalledWith("/member/products")
+  })
+
+  it("preserves both drafts when an edited website matches a different draft", async () => {
+    mocks.findDraft.mockResolvedValue({
+      productId: "product",
+      payload: { websiteUrl: "https://old.example.org/" },
+      updatedAt: new Date(0),
+    })
+    mocks.matchingDrafts.mockResolvedValueOnce([
+      { id: "existing", websiteUrl: "http://www.example.org/?ref=launch" },
+    ])
+    const input = {
+      draftId: "mine",
+      step: "configuration" as const,
+      expectedUpdatedAt: new Date(0).toISOString(),
+      values: { websiteUrl: "https://example.org" },
+    }
+    await expect(saveProductDraftAction(input)).resolves.toMatchObject({
+      existingDraftId: "existing",
+      fieldErrors: {
+        websiteUrl: expect.stringContaining("already have a draft"),
+      },
+    })
+    expect(mocks.update).not.toHaveBeenCalled()
+    expect(mocks.revalidate).not.toHaveBeenCalled()
+    mocks.update.mockResolvedValueOnce([{ updatedAt: new Date(1) }])
+    await expect(
+      saveProductDraftAction({
+        ...input,
+        values: { websiteUrl: "https://old.example.org?ref=same" },
+      }),
+    ).resolves.toHaveProperty("success", true)
+    expect(mocks.matchingDrafts).toHaveBeenCalledTimes(1)
   })
 
   it("rejects a stale draft both at load time and when a save races with another tab", async () => {

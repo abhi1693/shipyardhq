@@ -1,7 +1,10 @@
 import "server-only"
 
 import prisma from "@/lib/prisma"
-import { productWebsiteInputError } from "@/lib/productWizard/transform"
+import {
+  cleanWebsiteUrlInput,
+  productWebsiteInputError,
+} from "@/lib/productWizard/transform"
 import { normalizePublicUrl } from "@/lib/server/public-html"
 import type { Prisma } from "@/lib/vendor/prisma/client"
 
@@ -32,6 +35,10 @@ function websiteIdentity(url: URL) {
   return { hostname, key: `${hostname}:${url.port}` }
 }
 
+function storedWebsite(value?: string) {
+  return value ? URL.parse(cleanWebsiteUrlInput(value)) : null
+}
+
 /** Called while holding the same host lock as new listings. */
 export async function findMemberDraftForWebsite(
   tx: Prisma.TransactionClient,
@@ -46,9 +53,29 @@ export async function findMemberDraftForWebsite(
       AND strpos(lower(payload->>'websiteUrl'),${hostname}) > 0
     ORDER BY "updatedAt" DESC,id DESC`
   return matches.find((row) => {
-    const url = URL.parse(row.websiteUrl)
+    const url = storedWebsite(row.websiteUrl)
     return url && websiteIdentity(url).key === key
   })?.id
+}
+
+/** Under the same lock, prevent retargeting one private draft onto another. */
+export async function conflictingMemberDraft(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  website: URL | null,
+  previousUrl?: string,
+) {
+  if (!website) return
+  const previous = storedWebsite(previousUrl)
+  if (
+    previous &&
+    websiteIdentity(previous).key === websiteIdentity(website).key
+  )
+    return
+  const existingDraftId = await findMemberDraftForWebsite(tx, userId, website)
+  if (!existingDraftId) return
+  const error = "You already have a draft for this website."
+  return { error, fieldErrors: { websiteUrl: error }, existingDraftId }
 }
 
 export async function withAvailableProductWebsite<T>(
@@ -66,7 +93,7 @@ export async function withAvailableProductWebsite<T>(
       select: { websiteUrl: true },
     })
     for (const { websiteUrl } of candidates) {
-      const existing = URL.parse(websiteUrl)
+      const existing = storedWebsite(websiteUrl)
       if (existing && websiteIdentity(existing).key === key) return null
     }
     return write(tx)

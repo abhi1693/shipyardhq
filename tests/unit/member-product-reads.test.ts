@@ -138,6 +138,42 @@ it("checks for an existing product again at final submission", async () => {
   expect(create).not.toHaveBeenCalled()
 })
 
+it("does not convert or delete a draft that targets another of the member’s drafts", async () => {
+  mocks.auth.mockResolvedValue({ userId: "clerk-owner" })
+  mocks.activeUser.mockResolvedValue({ id: "owner" })
+  mocks.draft.mockResolvedValueOnce({
+    id: "first",
+    productId: "product",
+    updatedAt: new Date(0),
+    payload: { websiteUrl: "https://first.example.org" },
+  })
+  mocks.findUnique.mockResolvedValue(null)
+  const create = vi.fn(),
+    remove = vi.fn()
+  mocks.transaction.mockImplementationOnce((run) =>
+    run({
+      $executeRaw: vi.fn(),
+      $queryRaw: async () => [
+        { id: "second", websiteUrl: "https://second.example.org/" },
+      ],
+      product: { findMany: async () => [], create },
+      productDraft: { delete: remove },
+    }),
+  )
+  const values = Object.fromEntries(
+    productForm("https://www.second.example.org"),
+  )
+  await expect(
+    createProductAction({
+      draftId: "first",
+      expectedUpdatedAt: new Date(0).toISOString(),
+      values: { ...values, categoryIds: ["category"] },
+    }),
+  ).resolves.toMatchObject({ existingDraftId: "second" })
+  expect(create).not.toHaveBeenCalled()
+  expect(remove).not.toHaveBeenCalled()
+})
+
 describe.each([getProductById, getProductForEditWizard])(
   "%s resource protection",
   (read) => {

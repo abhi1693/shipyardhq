@@ -56,6 +56,7 @@ import {
   type ProductWizardInputAdd,
 } from "@/lib/productWizard/schema"
 import {
+  conflictingMemberDraft,
   duplicateWebsiteError,
   parseProductWebsite,
   withAvailableProductWebsite,
@@ -262,7 +263,11 @@ type NewProduct =
     }
 type CreateResult =
   | { success: true; productId: string; slug: string }
-  | { error: string; fieldErrors?: Record<string, string> }
+  | {
+      error: string
+      fieldErrors?: Record<string, string>
+      existingDraftId?: string
+    }
 
 export async function createProductAction(
   input: NewProduct,
@@ -273,6 +278,7 @@ export async function createProductAction(
   if (!currentUser) return { error: INACTIVE_ACCOUNT_MESSAGE }
   const userId = currentUser.id
   let draft: { id: string; productId: string; updatedAt: Date } | null = null
+  let previousWebsiteUrl: string | undefined
   let listing: ProductWizardInputAdd
 
   if (input instanceof FormData) {
@@ -300,8 +306,10 @@ export async function createProductAction(
     if (input.expectedUpdatedAt !== owned.updatedAt.toISOString())
       return { error: draftChangedMessage }
     draft = owned
+    const previous = mergeDraftPayload(owned.payload)
+    previousWebsiteUrl = previous.websiteUrl
     const parsed = addProductSchema.safeParse({
-      ...mergeDraftPayload(owned.payload),
+      ...previous,
       ...input.values,
       status: "draft",
     })
@@ -408,6 +416,13 @@ export async function createProductAction(
       },
     } satisfies Prisma.ProductCreateArgs
     const created = await withAvailableProductWebsite(website, async (tx) => {
+      const conflict = await conflictingMemberDraft(
+        tx,
+        userId,
+        website,
+        previousWebsiteUrl,
+      )
+      if (conflict) return conflict
       // Leave a recoverable draft if either half of the conversion fails.
       if (draft)
         await tx.productDraft.delete({
@@ -425,6 +440,7 @@ export async function createProductAction(
       })
     })
     if (!created) return duplicateWebsiteError
+    if ("error" in created) return created
     // Fire domain event for listeners (e.g., auto badges) without blocking the response
     dispatchEventAsync(
       "product.created",

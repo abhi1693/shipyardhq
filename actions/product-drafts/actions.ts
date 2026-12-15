@@ -11,6 +11,7 @@ import { auth } from "@clerk/nextjs/server"
 
 import { createProductAction } from "@/actions/products/actions"
 import {
+  conflictingMemberDraft,
   duplicateWebsiteError,
   findMemberDraftForWebsite,
   parseProductWebsite,
@@ -112,9 +113,16 @@ export async function saveProductDraftAction(input: {
   expectedUpdatedAt: string
   step: ProductDraftStep
   values: Record<string, unknown>
-}) {
+}): Promise<
+  | { success: true; updatedAt: string; error?: never }
+  | {
+      error: string
+      fieldErrors?: Record<string, string>
+      existingDraftId?: string
+    }
+> {
   const { error, user } = await getCurrentDraftUser()
-  if (error || !user) return { error }
+  if (!user) return { error: error || "Sign in to save this draft." }
 
   if (
     !input ||
@@ -148,17 +156,25 @@ export async function saveProductDraftAction(input: {
   )
   if (partial.data.websiteUrl && websiteError)
     return { error: websiteError, fieldErrors: { websiteUrl: websiteError } }
-  const saved = await withAvailableProductWebsite(website, (tx) =>
-    tx.productDraft.updateManyAndReturn({
+  const saved = await withAvailableProductWebsite(website, async (tx) => {
+    const conflict = await conflictingMemberDraft(
+      tx,
+      user.id,
+      website,
+      previous.websiteUrl,
+    )
+    if (conflict) return conflict
+    return tx.productDraft.updateManyAndReturn({
       where: { ...where, updatedAt: draft.updatedAt },
       data: {
         currentStep: input.step,
         payload: { ...partial.data, websiteUrl: website?.href ?? "" },
       },
       select: { updatedAt: true },
-    }),
-  )
+    })
+  })
   if (!saved) return duplicateWebsiteError
+  if ("error" in saved) return saved
   if (!saved.length) return { error: draftChangedMessage }
   refreshDraftLists()
   await removeUnusedProductImages(
