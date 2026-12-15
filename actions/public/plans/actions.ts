@@ -1,4 +1,6 @@
 import prisma from "@/lib/prisma"
+import { isStandalonePlacementPlan } from "@/lib/constants"
+import { getDiscountedPriceCents } from "@/lib/pricing/offer"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import { PlanType } from "@/lib/vendor/prisma/client"
 import type { Prisma } from "@/lib/vendor/prisma/client"
@@ -117,4 +119,17 @@ async function getPublicPlansCached(type?: PlanType) {
 
 export async function getPublicPlans(opts?: { type?: PlanType }) {
   return getPublicPlansCached(opts?.type)
+}
+
+export async function getListingStartingPrice() {
+  "use cache"
+  applyCache([TAGS.plans], DEFAULT_TTL.slow)
+  const plans = await prisma.plan.findMany({
+    where: { isDefault: false, price: { gt: 0 } },
+    select: { slug: true, price: true, discount: true },
+  })
+  const prices = plans
+    .filter(({ slug }) => !isStandalonePlacementPlan(slug))
+    .map(getDiscountedPriceCents)
+  return prices.length ? Math.min(...prices) : null
 }

@@ -1,13 +1,13 @@
 import Link from "next/link"
-import { notFound, redirect } from "next/navigation"
+import { notFound } from "next/navigation"
 import { connection } from "next/server"
-import { auth } from "@clerk/nextjs/server"
 import {
   ArrowRight,
   ArrowUpRight,
   CalendarDays,
   ChartNoAxesCombined,
   Copy,
+  CreditCard,
   Globe2,
   ImagePlus,
   LayoutGrid,
@@ -20,23 +20,22 @@ import {
 } from "lucide-react"
 
 import { getProductById } from "@/actions/products/actions"
-import { getPublicPlans } from "@/actions/public/plans/actions"
+import { getListingStartingPrice } from "@/actions/public/plans/actions"
+import { Button } from "@/components/atoms/button"
 import { Image } from "@/components/atoms/image"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
 import CopyButton from "@/components/molecules/CopyButton"
 import { DomainVerificationPanel } from "@/components/molecules/DomainVerificationPanel"
 import MemberProductHeaderActions from "@/components/molecules/MemberProductHeaderActions"
 import ProductBadgeCelebrationGate from "@/components/molecules/ProductBadgeCelebrationGate"
-import { SubscriptionRecoveryNotice } from "@/components/molecules/SubscriptionRecoveryNotice"
+import {
+  BillingPortalButton,
+  SubscriptionRecoveryNotice,
+} from "@/components/molecules/SubscriptionRecoveryNotice"
 import { ProductMediaGallery } from "@/components/organisms/ProductMediaGallery"
 import { ListingDescription } from "@/components/pages/products/_components/ListingPreview"
 import { MemberAnalyticsCharts } from "@/components/templates/member/overview/analytics-charts"
-import { ANALYTICS_REPORTING_WINDOW_DAYS } from "@/lib/analytics/reportingWindow"
-import { isStandalonePlacementPlan } from "@/lib/constants"
-import {
-  formatPricingOfferPrice,
-  getDiscountedPriceCents,
-} from "@/lib/pricing/offer"
+import { formatPricingOfferPrice } from "@/lib/pricing/offer"
 import { getProductTypeMeta } from "@/lib/product-types/models"
 import { platformSchemaLabel } from "@/lib/products/page-cache"
 import {
@@ -49,7 +48,6 @@ import {
 } from "@/lib/routes"
 import { resolveProductAnalyticsAccess } from "@/lib/server/analytics/productAnalytics"
 import { getProductTrafficSummary } from "@/lib/server/analytics/productTrafficSummary"
-import { requireManageableProduct } from "@/lib/server/productAccess"
 import { getSubscriptionRecoveryNotice } from "@/lib/server/subscriptionRecoveryNotice"
 import { siteConfig } from "@/lib/siteConfig"
 import styles from "./details.module.css"
@@ -101,7 +99,6 @@ export default async function ViewUserProductPage({
   searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
   await connection()
-  await auth.protect()
 
   const { slug } = await params
   const sp = (await searchParams) || {}
@@ -110,20 +107,11 @@ export default async function ViewUserProductPage({
     ? celebrateValue.includes("1")
     : celebrateValue === "1"
 
-  const { product: manageableProduct, currentUser } =
-    await requireManageableProduct(slug, {
-      unauthorizedRedirect: null,
-      missingRedirect: null,
-    })
-
-  const product = await getProductById(manageableProduct.id)
+  const product = await getProductById(slug, "slug")
   if (!product) return notFound()
-  if (!product.plan) {
-    redirect(memberProductUpgradePath(product.slug))
-  }
+  const published = product.status === "published"
   const productId = product.id
   const productSlug = product.slug
-  const isOwner = manageableProduct.userId === currentUser.id
   const publicPath = productPath(productSlug)
   const analyticsPath = memberProductAnalyticsPath(productSlug)
   const editPath = memberProductEditPath(productSlug)
@@ -131,38 +119,28 @@ export default async function ViewUserProductPage({
     plan: product.plan,
   })
   const canViewAnalytics = hasBasicAnalytics
-  const isFreePlan = product.plan.isDefault
-  const [allPlans, recoveryNotice, trafficSummary] = await Promise.all([
-    getPublicPlans().catch(() => []),
+  const isFreePlan = product.plan?.isDefault ?? true
+  const [fromPrice, recoveryNotice, trafficSummary] = await Promise.all([
+    published && isFreePlan
+      ? getListingStartingPrice().catch(() => null)
+      : null,
     getSubscriptionRecoveryNotice(productId),
-    getProductTrafficSummary(productId, {
-      rangeDays: ANALYTICS_REPORTING_WINDOW_DAYS,
-      includeAdvanced: false,
-      previousComparison: true,
-    }).catch((error) => {
-      console.error("Failed to load product traffic summary", {
-        productId,
-        error,
-      })
-      return null
-    }),
+    published
+      ? getProductTrafficSummary({ productId }).catch((error) => {
+          console.error("Failed to load product traffic summary", {
+            productId,
+            error,
+          })
+          return null
+        })
+      : null,
   ])
 
   const upgradePath = memberProductUpgradePath(productSlug)
-  const published = product.status === "published"
-  const recurring = product.plan.type === "recurring_price" && !isFreePlan
-  const offers = allPlans.filter(
-    (plan) =>
-      !plan.isDefault &&
-      !isStandalonePlacementPlan(plan.slug) &&
-      plan.price > 0,
-  )
-  const fromPrice = offers.length
-    ? Math.min(...offers.map(getDiscountedPriceCents))
-    : null
-  const change = trafficSummary?.previousViews
-    ? Math.round(trafficSummary.totalViewsChange * 10) / 10
-    : 0
+  const recurring = product.plan?.type === "recurring_price" && !isFreePlan
+  const hasSubscription =
+    recurring || product.sponsorships.some((s) => s.type === "recurring_price")
+  const change = trafficSummary?.change ?? 0
   const hasMedia = Boolean(product.bannerImage || product.ProductMedia.length)
   const website = URL.parse(product.websiteUrl)
   const publicUrl = new URL(publicPath, siteConfig.url)
@@ -180,17 +158,20 @@ export default async function ViewUserProductPage({
       {trafficSummary && change !== 0 && (
         <p className="basis-full text-xs text-[#526964]">
           Page views {change > 0 ? "up" : "down"} {Math.abs(change)}% compared
-          with the previous {trafficSummary.rangeDays} days.
+          with the previous {trafficSummary.points.length}{" "}
+          {trafficSummary.points.length === 1 ? "day" : "days"}.
         </p>
       )}
     </div>
   )
   return (
-    <div className={styles.page}>
-      <ProductBadgeCelebrationGate
-        initialOpen={celebrate}
-        productPublicPath={publicPath}
-      />
+    <div data-product-details className={styles.page}>
+      {published && (
+        <ProductBadgeCelebrationGate
+          initialOpen={celebrate}
+          productPublicPath={publicPath}
+        />
+      )}
       <header className={styles.header}>
         <div className="flex min-w-0 flex-1 items-center gap-4">
           <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border bg-white text-xl font-semibold text-primary sm:size-16">
@@ -223,14 +204,10 @@ export default async function ViewUserProductPage({
         </div>
         <MemberProductHeaderActions
           publicPath={published ? publicPath : undefined}
+          publishPath={product.status === "draft" ? upgradePath : undefined}
           editPath={editPath}
-          deletePath={
-            isOwner ? memberProductDeletePath(productSlug) : undefined
-          }
-          subscription={
-            recurring ||
-            product.sponsorships.some((s) => s.type === "recurring_price")
-          }
+          deletePath={memberProductDeletePath(productSlug)}
+          className={styles.actions}
         />
       </header>
       {recoveryNotice && (
@@ -244,13 +221,7 @@ export default async function ViewUserProductPage({
                 {hasMedia ? (
                   <ProductMediaGallery
                     bannerImage={product.bannerImage}
-                    media={product.ProductMedia.map(
-                      ({ id, imageUrl, altText }) => ({
-                        id,
-                        imageUrl,
-                        altText,
-                      }),
-                    )}
+                    media={product.ProductMedia}
                     productName={product.name}
                   />
                 ) : (
@@ -319,51 +290,54 @@ export default async function ViewUserProductPage({
                   )}
                 </dl>
               </div>
+              {(product.description || product.keywords.length > 0) && (
+                <div className={styles.about}>
+                  {product.description && (
+                    <>
+                      <h2 className={styles.title}>Description</h2>
+                      <ListingDescription description={product.description} />
+                    </>
+                  )}
+                  {product.keywords.length > 0 && (
+                    <ul
+                      aria-label="Keywords"
+                      className="flex flex-wrap gap-1.5"
+                    >
+                      {product.keywords.map((tag) => (
+                        <li
+                          key={tag}
+                          className="rounded-md bg-[#edf4f0] px-2.5 py-1 text-xs font-medium wrap-anywhere text-[#31594c]"
+                        >
+                          {tag}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
             </div>
-            {(product.description || product.keywords.length > 0) && (
-              <div className={styles.about}>
-                {product.description && (
-                  <>
-                    <h2 className={styles.title}>Description</h2>
-                    <ListingDescription description={product.description} />
-                  </>
-                )}
-                {product.keywords.length > 0 && (
-                  <ul aria-label="Keywords" className="flex flex-wrap gap-1.5">
-                    {product.keywords.map((tag) => (
-                      <li
-                        key={tag}
-                        className="rounded-md bg-[#edf4f0] px-2.5 py-1 text-xs font-medium wrap-anywhere text-[#31594c]"
-                      >
-                        {tag}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
           </section>
-          <div className={styles.traffic}>
-            {trafficSummary ? (
-              <MemberAnalyticsCharts
-                traffic={{
-                  views: trafficSummary.totalViews,
-                  visitors: trafficSummary.uniqueVisitors,
-                  clicks: product.analytics?.websiteClicks ?? 0,
-                  points: trafficSummary.viewsOverTime,
-                }}
-                rangeDays={trafficSummary.rangeDays}
-                heading={trafficHeading}
-              />
-            ) : (
-              <section className="member-panel">
-                {trafficHeading}
-                <p className="p-5 text-sm text-[#526964]">
-                  Traffic data is temporarily unavailable.
-                </p>
-              </section>
-            )}
-          </div>
+          {published && (
+            <div className={styles.traffic}>
+              {trafficSummary ? (
+                <MemberAnalyticsCharts
+                  publishedAt={product.publishedAt}
+                  traffic={{
+                    ...trafficSummary,
+                    clicks: product.analytics?.websiteClicks ?? 0,
+                  }}
+                  heading={trafficHeading}
+                />
+              ) : (
+                <section className="member-panel">
+                  {trafficHeading}
+                  <p className="p-5 text-sm text-[#526964]">
+                    Traffic data is temporarily unavailable.
+                  </p>
+                </section>
+              )}
+            </div>
+          )}
         </div>
         <aside className={styles.sidebar}>
           {published && (
@@ -392,83 +366,97 @@ export default async function ViewUserProductPage({
               </Link>
             </section>
           )}
-          <section className={`member-panel ${styles.offer}`}>
-            <div className={styles.plan}>
-              <span className={styles.planArtwork}>
-                <Image
-                  src="/images/shipyard-sailboat.avif"
-                  alt=""
-                  fill
-                  sizes="182px"
-                  className="object-cover object-[50%_31%]"
-                />
-              </span>
-              <div className="relative z-10">
-                <h2 className="text-sm font-medium text-white/85">
-                  Listing plan
-                </h2>
-                <p className="mt-1 text-[26px] leading-tight font-semibold tracking-tight wrap-anywhere">
-                  {product.plan.name}
-                </p>
-                {!isFreePlan && (
-                  <p className="mt-2 text-sm">
-                    {recurring ? "Subscription" : "One-time placement"}
-                    {product.planExpiresAt && (
-                      <span className="block">
-                        Active through{" "}
-                        {listingDate.format(product.planExpiresAt)}
-                      </span>
+          {(published || hasSubscription) && (
+            <section className={`member-panel ${styles.offer}`}>
+              <div className={styles.plan}>
+                <span className={styles.planArtwork}>
+                  <Image
+                    src="/images/shipyard-sailboat.avif"
+                    alt=""
+                    fill
+                    sizes="182px"
+                    className="object-cover object-[50%_31%]"
+                  />
+                </span>
+                <div className="relative z-10">
+                  <h2 className="text-sm font-medium text-white/85">
+                    Listing plan
+                  </h2>
+                  <p className="mt-1 text-[26px] leading-tight font-semibold tracking-tight wrap-anywhere">
+                    {product.plan?.name ?? "No plan assigned"}
+                  </p>
+                  {!isFreePlan && (
+                    <p className="mt-2 text-sm">
+                      {recurring ? "Subscription" : "One-time placement"}
+                      {product.planExpiresAt && (
+                        <span className="block">
+                          Active through{" "}
+                          {listingDate.format(product.planExpiresAt)}
+                        </span>
+                      )}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="space-y-4 p-5 text-sm leading-6 text-[#526964] sm:px-6">
+                {isFreePlan && (
+                  <p>
+                    Promote your product in the launch feed or a relevant
+                    category
+                    {fromPrice !== null && (
+                      <>
+                        {" "}
+                        from{" "}
+                        <strong className="text-[#182e33]">
+                          {formatPricingOfferPrice(fromPrice)}
+                        </strong>
+                      </>
                     )}
+                    .
                   </p>
                 )}
+                {product.sponsorships.length > 0 && (
+                  <div>
+                    <h3 className="font-semibold text-[#182e33]">
+                      Active sponsorships
+                    </h3>
+                    <ul className="divide-y">
+                      {product.sponsorships.map((s) => (
+                        <li key={s.id} className="py-2">
+                          {s.name}
+                          {s.expiresAt && (
+                            <span className="block text-xs">
+                              Active through {listingDate.format(s.expiresAt)}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {published && (
+                  <Button
+                    asChild
+                    size="auto"
+                    className="member-primary w-full py-2 text-center leading-5 whitespace-normal"
+                  >
+                    <Link href={upgradePath}>
+                      {isFreePlan
+                        ? "Compare plans & sponsorships"
+                        : "Add sponsorships"}
+                      <ArrowRight size={16} />
+                    </Link>
+                  </Button>
+                )}
+                {hasSubscription && (
+                  <BillingPortalButton className="h-10 w-full rounded-md border-[#d4e3da] text-primary shadow-none">
+                    <CreditCard aria-hidden />
+                    Manage subscription
+                  </BillingPortalButton>
+                )}
               </div>
-            </div>
-            <div className="space-y-4 p-5 text-sm leading-6 text-[#526964] sm:px-6">
-              {isFreePlan && (
-                <p>
-                  Promote your product in the launch feed or a relevant category
-                  {fromPrice !== null && (
-                    <>
-                      {" "}
-                      from{" "}
-                      <strong className="text-[#182e33]">
-                        {formatPricingOfferPrice(fromPrice)}
-                      </strong>
-                    </>
-                  )}
-                  .
-                </p>
-              )}
-              {product.sponsorships.length > 0 && (
-                <div>
-                  <h3 className="font-semibold text-[#182e33]">
-                    Active sponsorships
-                  </h3>
-                  <ul className="divide-y">
-                    {product.sponsorships.map((s) => (
-                      <li key={s.id} className="py-2">
-                        {s.name}
-                        {s.expiresAt && (
-                          <span className="block text-xs">
-                            Active through {listingDate.format(s.expiresAt)}
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              <Link
-                className="member-primary w-full py-2 text-center leading-5"
-                href={upgradePath}
-              >
-                {isFreePlan
-                  ? "Compare plans & sponsorships"
-                  : "Add sponsorships"}
-                <ArrowRight size={16} />
-              </Link>
-            </div>
-          </section>
+            </section>
+          )}
           <section aria-label="Domain verification" className="member-panel">
             {product.verification ? (
               <DomainVerificationPanel

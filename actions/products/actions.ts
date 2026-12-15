@@ -115,7 +115,7 @@ async function generateUniqueSlug(base: string): Promise<string> {
   }
 }
 
-export async function getProductById(id: string) {
+export async function getProductById(id: string, by: "id" | "slug" = "id") {
   const { userId } = await auth.protect()
   const currentUser = await getActiveUserByClerkId(userId)
   if (!currentUser) return null
@@ -123,15 +123,34 @@ export async function getProductById(id: string) {
   try {
     const now = new Date()
     const product = await prisma.product.findUnique({
-      where: { id, userId: currentUser.id },
-      include: {
-        category: true,
-        user: true,
-        metadata: true,
-        analytics: true,
-        verification: true,
-        ProductMedia: true,
-        ProductBadge: true,
+      where: {
+        ...(by === "slug" ? { slug: id } : { id }),
+        userId: currentUser.id,
+      },
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        tagline: true,
+        description: true,
+        websiteUrl: true,
+        type: true,
+        platforms: true,
+        pricingModel: true,
+        keywords: true,
+        status: true,
+        publishedAt: true,
+        logo: true,
+        bannerImage: true,
+        category: { select: { name: true } },
+        analytics: { select: { websiteClicks: true } },
+        verification: {
+          select: { isVerified: true, verificationTxt: true, verifiedAt: true },
+        },
+        ProductMedia: {
+          select: { id: true, imageUrl: true, altText: true },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        },
         planGrants: {
           where: {
             status: "active",
@@ -151,20 +170,12 @@ export async function getProductById(id: string) {
                 slug: true,
                 price: true,
                 type: true,
-                boostForDays: true,
                 isDefault: true,
                 assignments: {
-                  include: {
-                    feature: true,
-                  },
+                  select: { enabled: true, feature: { select: { key: true } } },
                 },
               },
             },
-          },
-        },
-        alternatives: {
-          include: {
-            categories: true,
           },
         },
       },

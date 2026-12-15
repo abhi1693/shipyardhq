@@ -1,5 +1,6 @@
 "use client"
 
+import { Button } from "@/components/atoms/button"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import Image from "next/image"
 import { Film, ImagePlus, Pencil, Play } from "lucide-react"
@@ -28,7 +29,9 @@ export function ListingDescription({ description }: { description?: string }) {
         description={description || "Describe what your product does."}
       />
       {(clipped || expanded) && (
-        <button
+        <Button
+          variant="ghost"
+          size="auto"
           type="button"
           aria-expanded={expanded}
           onClick={() => {
@@ -43,7 +46,7 @@ export function ListingDescription({ description }: { description?: string }) {
           className="mt-1.5 text-[13px] font-semibold text-[#245c4c] hover:underline"
         >
           {expanded ? "Show less" : "Read full description"}
-        </button>
+        </Button>
       )}
     </div>
   )
@@ -61,13 +64,15 @@ function MediaTile({
   empty: boolean
 }) {
   return (
-    <button
+    <Button
+      variant="ghost"
+      size="auto"
       type="button"
       onClick={onClick}
-      className="group min-w-0 rounded-md text-[#245c4c] focus-visible:outline-2 focus-visible:outline-offset-2"
+      className="group block min-w-0 whitespace-normal rounded-md text-[#245c4c] focus-visible:outline-2 focus-visible:outline-offset-2"
     >
       <span
-        className={`relative grid aspect-video place-items-center overflow-hidden rounded-md border bg-[#f4f8f5] transition-colors group-hover:border-[#38816b]! ${empty ? "border-dashed border-[#b4cfc1]!" : ""}`}
+        className={`relative grid aspect-video max-h-64 place-items-center overflow-hidden rounded-md border bg-[#f4f8f5] transition-colors group-hover:border-[#38816b]! ${empty ? "border-dashed border-[#b4cfc1]!" : ""}`}
       >
         {children}
       </span>
@@ -75,7 +80,7 @@ function MediaTile({
         {!empty && <Pencil size={13} aria-hidden />}
         {label}
       </span>
-    </button>
+    </Button>
   )
 }
 
@@ -88,7 +93,8 @@ export function ListingMedia({
   videoUrl?: string
   edit: () => void
 }) {
-  const hasImage = !!cover && /^https?:\/\//i.test(cover)
+  const [failed, setFailed] = useState<string>()
+  const hasImage = cover !== failed && !!cover && /^https?:\/\//i.test(cover)
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4">
       <MediaTile
@@ -99,6 +105,7 @@ export function ListingMedia({
         {hasImage ? (
           <Image
             src={cover}
+            onError={() => setFailed(cover)}
             alt=""
             unoptimized
             referrerPolicy="no-referrer"

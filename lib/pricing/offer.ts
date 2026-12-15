@@ -245,7 +245,9 @@ export function resolveRecommendedPlanId(plans: OfferPlan[]) {
   return chooseMiddlePlan(plans)?.id ?? chooseProPlan(plans)?.id
 }
 
-export function getDiscountedPriceCents(plan: OfferPlan) {
+export function getDiscountedPriceCents(
+  plan: Pick<OfferPlan, "price" | "discount">,
+) {
   const discount = Math.min(Math.max(plan.discount ?? 0, 0), 100)
 
   if (discount <= 0 || discount >= 100) return plan.price

@@ -1,103 +1,80 @@
 "use client"
 
+import { Button } from "@/components/atoms/button"
 import Link from "next/link"
-import { useTransition } from "react"
-import {
-  Award,
-  CreditCard,
-  Ellipsis,
-  ExternalLink,
-  Pencil,
-  Trash2,
-} from "lucide-react"
-import { toast } from "sonner"
-import { createBillingPortalAction } from "@/actions/member/billing/portal"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/atoms/dropdown-menu"
+import { Award, ArrowRight, ExternalLink, Pencil, Trash2 } from "lucide-react"
 import { BADGE_CELEBRATION_EVENT } from "@/components/molecules/ProductBadgeCelebrationGate"
 
 const secondary =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-md border bg-white px-3 text-sm font-medium hover:bg-accent"
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-md border bg-white px-3 text-sm font-medium hover:bg-accent"
+
 export default function MemberProductHeaderActions({
   publicPath,
+  publishPath,
   editPath,
   deletePath,
-  subscription,
+  className,
 }: {
   publicPath?: string
+  publishPath?: string
   editPath: string
   deletePath?: string
-  subscription: boolean
+  className?: string
 }) {
-  const [pending, start] = useTransition()
-  function openPortal() {
-    start(async () => {
-      try {
-        const result = await createBillingPortalAction()
-        if (result.link) window.location.assign(result.link)
-        else toast.error(result.error || "Unable to open billing portal")
-      } catch {
-        toast.error("Unable to open billing portal")
-      }
-    })
-  }
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {publicPath && (
-        <Link
-          href={publicPath}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={secondary}
-        >
-          View listing <ExternalLink size={15} />
-        </Link>
+    <div role="group" aria-label="Product actions" className={className}>
+      {publishPath && (
+        <Button asChild size="auto" className="member-primary">
+          <Link href={publishPath}>
+            Finish publishing <ArrowRight aria-hidden />
+          </Link>
+        </Button>
       )}
-      <Link href={editPath} className="member-primary">
-        <Pencil size={15} />
-        Edit listing
-      </Link>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          className={secondary}
-          aria-label="More product actions"
-          disabled={pending}
+      {publicPath && (
+        <Button asChild variant="outline" size="auto" className={secondary}>
+          <Link href={publicPath} target="_blank" rel="noopener noreferrer">
+            View listing <ExternalLink aria-hidden />
+          </Link>
+        </Button>
+      )}
+      <Button
+        asChild
+        size="auto"
+        variant={publishPath ? "outline" : "default"}
+        className={publishPath ? secondary : "member-primary"}
+      >
+        <Link href={editPath}>
+          <Pencil aria-hidden />
+          Edit listing
+        </Link>
+      </Button>
+      {publicPath && (
+        <Button
+          variant="outline"
+          size="auto"
+          type="button"
+          className={`${secondary} cursor-pointer`}
+          onClick={() =>
+            window.dispatchEvent(new CustomEvent(BADGE_CELEBRATION_EVENT))
+          }
         >
-          <Ellipsis size={16} />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            onSelect={() =>
-              window.dispatchEvent(new CustomEvent(BADGE_CELEBRATION_EVENT))
-            }
-          >
-            <Award />
-            Get listing badge
-          </DropdownMenuItem>
-          {subscription && (
-            <DropdownMenuItem onSelect={openPortal}>
-              <CreditCard />
-              Manage subscription
-            </DropdownMenuItem>
-          )}
-          {deletePath && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild variant="destructive">
-                <Link href={deletePath}>
-                  <Trash2 />
-                  Delete product
-                </Link>
-              </DropdownMenuItem>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <Award size={16} aria-hidden />
+          Get listing badge
+        </Button>
+      )}
+      {deletePath && (
+        <Button
+          asChild
+          variant="outline"
+          size="auto"
+          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-red-200 bg-white px-3 text-sm font-medium text-red-700 hover:bg-red-50"
+        >
+          <Link href={deletePath}>
+            <Trash2 aria-hidden />
+            Delete product
+          </Link>
+        </Button>
+      )}
     </div>
   )
 }

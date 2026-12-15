@@ -4,12 +4,12 @@ import { type ReactNode, useEffect, useRef, useState } from "react"
 import {
   Check,
   CheckCircle2,
-  ChevronDown,
   Copy,
   Globe2,
   Loader2,
   ShieldCheck,
 } from "lucide-react"
+import { Disclosure } from "@/components/atoms/disclosure"
 import { Button } from "@/components/atoms/button"
 import {
   checkDomainTxtAction,
@@ -54,14 +54,16 @@ function RecordRow({ label, value }: { label: string; value: string }) {
           {value}
         </code>
         {label !== "Type" && (
-          <button
+          <Button
+            variant="ghost"
+            size="auto"
             type="button"
             aria-label={`Copy ${label.toLowerCase()}`}
             onClick={copy}
             className="flex size-8 shrink-0 items-center justify-center rounded-md text-[#245c4c] hover:bg-[#e3efe7]"
           >
             {feedback === "Copied" ? <Check size={16} /> : <Copy size={15} />}
-          </button>
+          </Button>
         )}
       </dd>
       <span role="status" className="text-xs text-[#245c4c] empty:hidden">
@@ -171,12 +173,13 @@ export function DomainVerificationPanel({
             ownership again.
           </p>
           {txt && (
-            <details className="space-y-2">
-              <summary className="cursor-pointer text-sm font-medium text-[#245c4c]">
-                View TXT record
-              </summary>
+            <Disclosure
+              className="space-y-2"
+              summaryClassName="text-sm font-medium text-[#245c4c]"
+              summary="View TXT record"
+            >
               <RecordDetails txt={txt} />
-            </details>
+            </Disclosure>
           )}
         </>
       ) : (
@@ -239,6 +242,7 @@ export function DomainVerificationPanel({
         type="button"
         variant={success ? "outline" : "default"}
         size="sm"
+        aria-busy={pending}
         disabled={pending || (!success && !txt)}
         onClick={verify}
         className={
@@ -258,39 +262,39 @@ export function DomainVerificationPanel({
   )
   if (collapsible) {
     return (
-      <details className="group text-sm">
-        <summary className="flex cursor-pointer list-none items-center gap-3 p-5 hover:bg-[#f7faf8] sm:px-6 [&::-webkit-details-marker]:hidden">
-          <ShieldCheck
-            size={21}
-            className="shrink-0 text-primary"
-            aria-hidden
-          />
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold">Domain verification</span>
-            <span className="mt-0.5 block text-[13px] wrap-anywhere text-[#526964]">
-              {domain}
+      <Disclosure
+        className="text-sm"
+        summaryClassName="gap-3 p-5 hover:bg-[#f7faf8] sm:px-6"
+        summary={
+          <>
+            <ShieldCheck
+              size={21}
+              className="shrink-0 text-primary"
+              aria-hidden
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Domain verification</span>
+              <span className="mt-0.5 block text-[13px] wrap-anywhere text-[#526964]">
+                {domain}
+              </span>
             </span>
-          </span>
-          <span
-            role="status"
-            className={
-              success
-                ? "font-medium text-[#206343]"
-                : "font-medium text-[#81560e]"
-            }
-          >
-            {success ? "Verified" : "Verify"}
-          </span>
-          <ChevronDown
-            aria-hidden
-            size={16}
-            className="shrink-0 group-open:rotate-180"
-          />
-        </summary>
+            <span
+              role="status"
+              className={
+                success
+                  ? "font-medium text-[#206343]"
+                  : "font-medium text-[#81560e]"
+              }
+            >
+              {success ? "Verified" : "Verify"}
+            </span>
+          </>
+        }
+      >
         <div className="space-y-4 border-t p-5 sm:px-6" aria-busy={pending}>
           {controls}
         </div>
-      </details>
+      </Disclosure>
     )
   }
   return (
