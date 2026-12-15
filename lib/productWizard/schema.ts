@@ -1,10 +1,12 @@
 import { z } from "zod"
 import { PRODUCT_TYPES, PRICING_MODELS, PLATFORMS } from "./constants"
+import { productWebsitePathError } from "./transform"
 
-function makeProductSchema(opts: { allowArchived?: boolean } = {}) {
-  const statusValues = opts.allowArchived
-    ? (["draft", "published", "archived"] as const)
-    : (["draft", "published"] as const)
+function makeProductSchema(mode: "add" | "edit") {
+  const statusValues =
+    mode === "edit"
+      ? (["draft", "published", "archived"] as const)
+      : (["draft", "published"] as const)
 
   return z
     .object({
@@ -90,6 +92,11 @@ function makeProductSchema(opts: { allowArchived?: boolean } = {}) {
         .optional(),
     })
     .superRefine((val, ctx) => {
+      if (mode === "add") {
+        const message = productWebsitePathError(URL.parse(val.websiteUrl))
+        if (message)
+          ctx.addIssue({ path: ["websiteUrl"], code: "custom", message })
+      }
       // Pricing dependencies
       const pm = val.pricingModel
       const hasPrice =
@@ -129,8 +136,8 @@ function makeProductSchema(opts: { allowArchived?: boolean } = {}) {
     })
 }
 
-export const addProductSchema = makeProductSchema({ allowArchived: false })
-export const editProductSchema = makeProductSchema({ allowArchived: true })
+export const addProductSchema = makeProductSchema("add")
+export const editProductSchema = makeProductSchema("edit")
 
 export type ProductWizardInputAdd = z.infer<typeof addProductSchema>
 export type ProductWizardInputEdit = z.infer<typeof editProductSchema>

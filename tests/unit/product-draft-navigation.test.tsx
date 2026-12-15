@@ -109,10 +109,18 @@ it("keeps manual entry available while importing and after a 503, without retryi
       "Enter product name",
     ) as HTMLInputElement
     expect(name.closest("[hidden]")).toBeNull()
-    expect(screen.getByText("Stop autofill")).toBeTruthy()
+    const autofill = screen.getByRole("button", {
+      name: "AI Autofill",
+      busy: true,
+    }) as HTMLButtonElement
+    expect(autofill.disabled).toBe(true)
+    expect(screen.queryByText("Stop autofill")).toBeNull()
+    expect(screen.queryByText(/Reading your website/)).toBeNull()
     act(() => {
+      autofill.click()
       fireEvent.change(name, { target: { value: "Calendar" } })
     })
+    expect(fetch).toHaveBeenCalledTimes(1)
     await act(async () =>
       request.resolve(Response.json({ error: "Unavailable" }, { status: 503 })),
     )
@@ -120,12 +128,29 @@ it("keeps manual entry available while importing and after a 503, without retryi
       screen.getByRole("button", { name: "Continue" }).hasAttribute("disabled"),
     ).toBe(false)
     expect(name.value).toBe("Calendar")
+    expect(autofill.disabled).toBe(false)
+    expect(autofill.getAttribute("aria-busy")).toBe("false")
     await show(false)
     await show(true)
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 10))
     })
     expect(fetch).toHaveBeenCalledTimes(1)
+    const website = screen.getByLabelText("Website URL") as HTMLInputElement
+    await act(async () => {
+      fireEvent.change(website, { target: { value: "app.example.com/test" } })
+      fireEvent.focusOut(website)
+    })
+    expect(website.value).toBe("https://app.example.com/test")
+    expect(screen.getByText(/domain or subdomain without a path/)).toBeTruthy()
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "AI Autofill" }))
+    })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    act(() => {
+      fireEvent.change(website, { target: { value: "app.example.com" } })
+    })
+    expect(screen.queryByText(/without a path/)).toBeNull()
     vi.mocked(fetch).mockResolvedValueOnce(
       Response.json({
         needsProductDetails: true,
@@ -133,7 +158,7 @@ it("keeps manual entry available while importing and after a 503, without retryi
       }),
     )
     await act(async () => {
-      fireEvent.click(screen.getByText("Autofill"))
+      fireEvent.click(screen.getByRole("button", { name: "AI Autofill" }))
     })
     expect(
       screen.getByRole("dialog", { name: "Tell us about your product" }),
@@ -143,6 +168,11 @@ it("keeps manual entry available while importing and after a 503, without retryi
     })
     expect(name.value).toBe("Calendar")
     expect(screen.queryByRole("dialog")).toBeNull()
+    expect(
+      screen
+        .getByRole("button", { name: "AI Autofill", busy: false })
+        .hasAttribute("disabled"),
+    ).toBe(false)
     act(() => {
       fireEvent.click(screen.getByText("Write with AI"))
     })
@@ -169,7 +199,14 @@ it("keeps Resume separate and confirms deletion with retry on failure", async ()
       root.render(
         <Starter
           mode="member"
-          drafts={[{ id: "draft", title: "Calendar", updated: "Jan 4" }]}
+          drafts={[
+            {
+              id: "draft",
+              title: "Calendar",
+              updated: "Jan 4",
+              step: "configuration",
+            },
+          ]}
         />,
       ),
     )

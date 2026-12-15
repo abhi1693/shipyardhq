@@ -1,4 +1,4 @@
-import { recentMemberDrafts } from "@/actions/product-drafts/actions"
+import { getMemberDrafts } from "@/actions/product-drafts/actions"
 import { auth } from "@clerk/nextjs/server"
 
 import ProductDraftStarter from "@/components/pages/products/ProductDraftStarter"
@@ -15,7 +15,7 @@ export default async function AddProductPage({
     <ProductDraftStarter
       key={typeof websiteUrl === "string" ? websiteUrl : ""}
       mode="member"
-      drafts={websiteUrl ? [] : await recentMemberDrafts()}
+      drafts={websiteUrl ? [] : await getMemberDrafts("recent")}
       websiteUrl={typeof websiteUrl === "string" ? websiteUrl : undefined}
     />
   )

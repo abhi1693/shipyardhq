@@ -33,6 +33,12 @@ import { invalidateProductAnalyticsRecordCache } from "@/lib/server/analytics/pr
 import { resolveTxtRecords } from "@/lib/server/dns"
 import { isStandalonePlacementPlan } from "@/lib/constants"
 import { resolveEffectivePlanGrant } from "@/lib/products/effective-plan-grants"
+import { cleanWebsiteUrlInput } from "@/lib/productWizard/transform"
+import {
+  duplicateWebsiteError,
+  parseProductWebsite,
+  withAvailableProductWebsite,
+} from "@/lib/server/productWebsite"
 
 async function refreshHomepageFeedCacheAfterProductChange(
   reason: string,
@@ -219,7 +225,9 @@ export async function createProductAction(formData: FormData) {
   const name = formData.get("name")!.toString().trim()
   const tagline = formData.get("tagline")!.toString().trim()
   const description = formData.get("description")!.toString().trim()
-  const websiteUrl = formData.get("websiteUrl")!.toString().trim()
+  const { website, error } = parseProductWebsite(formData.get("websiteUrl"))
+  if (!website) return { error, fieldErrors: { websiteUrl: error } }
+  const websiteUrl = cleanWebsiteUrlInput(website.href)
   const logo = formData.get("logo")!.toString().trim()
   const categoryId = formData.get("categoryId")!.toString()
   const userId = currentUser.id
@@ -300,14 +308,6 @@ export async function createProductAction(formData: FormData) {
   } catch {}
 
   try {
-    // Uniqueness: websiteUrl must be unique
-    const existingWebsite = await prisma.product.findFirst({
-      where: { websiteUrl },
-    })
-    if (existingWebsite) {
-      return { error: "A product with this website URL already exists." }
-    }
-
     // Slug: auto-generate if missing, ensure unique
     const finalSlug = await generateUniqueSlug(
       slug && slug.length ? slug : name || new URL(websiteUrl).hostname,
@@ -338,7 +338,7 @@ export async function createProductAction(formData: FormData) {
       6,
     )
 
-    const created = await prisma.product.create({
+    const createArgs = {
       data: {
         id: providedId || undefined,
         name,
@@ -395,7 +395,11 @@ export async function createProductAction(formData: FormData) {
             }
           : undefined,
       },
-    })
+    } satisfies Prisma.ProductCreateArgs
+    const created = await withAvailableProductWebsite(website, (tx) =>
+      tx.product.create(createArgs),
+    )
+    if (!created) return duplicateWebsiteError
     // Fire domain event for listeners (e.g., auto badges) without blocking the response
     dispatchEventAsync(
       "product.created",

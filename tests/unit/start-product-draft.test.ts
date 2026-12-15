@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   activeUser: vi.fn(),
+  products: vi.fn(),
+  drafts: vi.fn(),
+  findDraft: vi.fn(),
+  update: vi.fn(),
   create: vi.fn(),
   remove: vi.fn(),
   revalidate: vi.fn(),
@@ -15,14 +19,34 @@ vi.mock("@/lib/server/userStatus", () => ({
   getActiveUserByClerkId: mocks.activeUser,
   INACTIVE_ACCOUNT_MESSAGE: "Inactive account",
 }))
-vi.mock("@/lib/prisma", () => ({
-  default: { productDraft: { create: mocks.create, deleteMany: mocks.remove } },
-}))
+vi.mock("@/lib/prisma", () => {
+  const client = {
+    $executeRaw: vi.fn(),
+    product: { findMany: mocks.products },
+    productDraft: {
+      create: mocks.create,
+      update: mocks.update,
+      deleteMany: mocks.remove,
+      findFirst: mocks.findDraft,
+      findMany: mocks.drafts,
+      fields: { createdAt: "createdAt" },
+    },
+  }
+  return {
+    default: {
+      ...client,
+      $transaction: (run: (tx: typeof client) => Promise<unknown>) =>
+        run(client),
+    },
+  }
+})
 vi.mock("@/actions/products/actions", () => ({ createProductAction: vi.fn() }))
 
 import {
   createProductDraft,
   deleteProductDraftAction,
+  getMemberDrafts,
+  saveProductDraftAction,
 } from "@/actions/product-drafts/actions"
 
 describe("starting a product listing", () => {
@@ -30,16 +54,15 @@ describe("starting a product listing", () => {
     mocks.auth.mockResolvedValue({ userId: "clerk-user" })
     mocks.activeUser.mockResolvedValue({ id: "member" })
     mocks.create.mockResolvedValue({ id: "new-draft" })
+    mocks.products.mockResolvedValue([])
   })
 
   it.each([
     [undefined, {}],
-    [
-      "example.com/app?lang=en",
-      { websiteUrl: "https://example.com/app?lang=en" },
-    ],
+    ["app.example.com", { websiteUrl: "https://app.example.com/" }],
+    ["example.com?lang=en", { websiteUrl: "https://example.com/?lang=en" }],
     ["example.com:8443", { websiteUrl: "https://example.com:8443/" }],
-    ["http://example.com/demo", { websiteUrl: "http://example.com/demo" }],
+    ["http://example.com/", { websiteUrl: "http://example.com/" }],
   ])(
     "starts a new draft for the member with %s",
     async (websiteUrl, payload) => {
@@ -64,12 +87,163 @@ describe("starting a product listing", () => {
     },
   )
 
+  it.each([
+    "https://shipyardhq.dev",
+    "shipyardhq.dev/",
+    "http://WWW.ShipyardHQ.dev:80/?utm_source=launch#about",
+    "https://shipyardhq.dev.:443/",
+  ])(
+    "rejects an existing listing before creating a draft for %s",
+    async (url) => {
+      mocks.products.mockResolvedValueOnce([
+        { websiteUrl: "https://shipyardhq.dev" },
+      ])
+      expect(await createProductDraft("member", url)).toEqual({
+        error: "A product with this website URL already exists.",
+      })
+      expect(mocks.products).toHaveBeenCalledWith({
+        where: {
+          websiteUrl: { contains: "shipyardhq.dev", mode: "insensitive" },
+        },
+        select: { websiteUrl: true },
+      })
+      expect(mocks.create).not.toHaveBeenCalled()
+      expect(mocks.revalidate).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([
+    "https://shipyardhq.dev/test",
+    "shipyardhq.dev/test/",
+    "https://app.shipyardhq.dev/test?utm_source=demo#start",
+    "app.shipyardhq.dev:8443/%74est",
+  ])("rejects a website path before starting a draft for %s", async (url) => {
+    expect(await createProductDraft("member", url)).toMatchObject({
+      error: expect.stringMatching(/domain or subdomain without a path/),
+    })
+    expect(mocks.products).not.toHaveBeenCalled()
+    expect(mocks.create).not.toHaveBeenCalled()
+  })
+
+  it("keeps an existing path-based listing's domain reserved", async () => {
+    mocks.products.mockResolvedValueOnce([
+      { websiteUrl: "https://example.com/legacy" },
+    ])
+    expect(await createProductDraft("member", "example.com")).toMatchObject({
+      error: expect.stringMatching(/already exists/),
+    })
+    expect(mocks.create).not.toHaveBeenCalled()
+  })
+
+  it("allows distinct subdomains, including when the parent is listed", async () => {
+    mocks.products.mockResolvedValueOnce([
+      { websiteUrl: "https://example.com/" },
+      { websiteUrl: "https://docs.example.com/app" },
+      { websiteUrl: "https://app.example.com:8443/" },
+      { websiteUrl: "https://app.example.com.test/" },
+    ])
+    expect(await createProductDraft("member", "app.example.com")).toEqual({
+      draftId: "new-draft",
+    })
+    expect(mocks.revalidate).toHaveBeenCalledWith("/member/products")
+  })
+
+  it("checks edited URLs even when saving without step validation", async () => {
+    mocks.findDraft.mockResolvedValue({
+      id: "draft",
+      payload: { websiteUrl: "https://old.test" },
+    })
+    mocks.products.mockResolvedValue([
+      { websiteUrl: "http://www.example.com/?utm_source=demo" },
+    ])
+    const input = {
+      draftId: "draft",
+      step: "configuration" as const,
+      validate: false,
+      values: { websiteUrl: "https://example.com/" },
+    }
+    expect(
+      await saveProductDraftAction({
+        ...input,
+        values: { websiteUrl: "https://app.example.com/test" },
+      }),
+    ).toMatchObject({
+      fieldErrors: { websiteUrl: expect.stringMatching(/without a path/) },
+    })
+    expect(mocks.products).not.toHaveBeenCalled()
+    expect(await saveProductDraftAction(input)).toMatchObject({
+      fieldErrors: { websiteUrl: expect.stringMatching(/already exists/) },
+    })
+    expect(mocks.update).not.toHaveBeenCalled()
+    mocks.update.mockResolvedValueOnce({ id: "draft" })
+    expect(
+      await saveProductDraftAction({
+        ...input,
+        values: { websiteUrl: "https://app.example.com" },
+      }),
+    ).toEqual({ success: true })
+    expect(mocks.revalidate).toHaveBeenCalledWith("/member/products")
+  })
+
   it("requires sign-in before writing a draft", async () => {
     mocks.auth.mockResolvedValue({ userId: null })
     expect(await createProductDraft("member", "example.com")).toHaveProperty(
       "error",
     )
     expect(mocks.create).not.toHaveBeenCalled()
+    expect(mocks.products).not.toHaveBeenCalled()
+  })
+})
+
+describe("member draft lists", () => {
+  beforeEach(() => {
+    mocks.auth.mockResolvedValue({ userId: "clerk-user" })
+    mocks.activeUser.mockResolvedValue({ id: "member" })
+    mocks.drafts.mockResolvedValue([])
+  })
+
+  it("includes untouched drafts and keeps the saved step on Your products", async () => {
+    mocks.drafts.mockResolvedValueOnce([
+      {
+        id: "new",
+        payload: { websiteUrl: "https://example.com/" },
+        currentStep: "configuration",
+        updatedAt: new Date(),
+      },
+      {
+        id: "saved",
+        payload: { name: "Calendar" },
+        currentStep: "assets",
+        updatedAt: new Date(),
+      },
+    ])
+    expect(await getMemberDrafts("all")).toMatchObject([
+      { id: "new", title: "example.com", step: "configuration" },
+      { id: "saved", title: "Calendar", step: "assets" },
+    ])
+    const query = mocks.drafts.mock.calls[0][0]
+    expect(query.where).toEqual({ userId: "member", mode: "member" })
+    expect(query.take).toBeUndefined()
+  })
+
+  it("keeps Add product limited to the latest four edited drafts", async () => {
+    await getMemberDrafts("recent")
+    expect(mocks.drafts).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: "member",
+          mode: "member",
+          updatedAt: { gt: "createdAt" },
+        },
+        take: 4,
+      }),
+    )
+  })
+
+  it("does not load private drafts for an inactive account", async () => {
+    mocks.activeUser.mockResolvedValueOnce(null)
+    expect(await getMemberDrafts("all")).toEqual([])
+    expect(mocks.drafts).not.toHaveBeenCalled()
   })
 })
 
@@ -95,6 +269,7 @@ describe("deleting a draft", () => {
     })
     expect(mocks.revalidate).toHaveBeenCalledWith("/member/overview")
     expect(mocks.revalidate).toHaveBeenCalledWith("/member/products/add")
+    expect(mocks.revalidate).toHaveBeenCalledWith("/member/products")
   })
   it("handles unavailable drafts without redirecting or disclosing ownership", async () => {
     mocks.remove.mockResolvedValueOnce({ count: 0 })

@@ -7,14 +7,19 @@ const mocks = vi.hoisted(() => ({
   invalidateArchive: vi.fn(),
   activeUser: vi.fn(),
   findUnique: vi.fn(),
+  transaction: vi.fn(),
   defaultPlan: vi.fn(),
 }))
 
+vi.mock("server-only", () => ({}))
 vi.mock("@clerk/nextjs/server", () => ({
   auth: Object.assign(mocks.auth, { protect: mocks.protect }),
 }))
 vi.mock("@/lib/prisma", () => ({
-  default: { product: { findUnique: mocks.findUnique, update: mocks.update } },
+  default: {
+    product: { findUnique: mocks.findUnique, update: mocks.update },
+    $transaction: mocks.transaction,
+  },
 }))
 vi.mock("@/lib/server/userStatus", () => ({
   getActiveUserByClerkId: mocks.activeUser,
@@ -52,6 +57,7 @@ vi.mock("@/lib/server/analytics/productAnalytics", () => ({
 vi.mock("@/lib/server/dns", () => ({ resolveTxtRecords: vi.fn() }))
 
 import {
+  createProductAction,
   getProductById,
   getProductForEditWizard,
   updateProductAction,
@@ -63,6 +69,54 @@ const otherProduct = {
   userId: "someone-else",
   planGrants: [],
 }
+
+function productForm(websiteUrl: string) {
+  const form = new FormData()
+  for (const [key, value] of Object.entries({
+    name: "Shipyard",
+    tagline: "Launch",
+    description: "Discover products",
+    websiteUrl,
+    logo: "https://shipyardhq.dev/logo.png",
+    categoryId: "category",
+    type: "saas",
+    pricingModel: "free",
+  }))
+    form.set(key, value)
+  return form
+}
+
+it("rejects paths on direct product creation before making any database writes", async () => {
+  mocks.auth.mockResolvedValue({ userId: "clerk-owner" })
+  mocks.activeUser.mockResolvedValue({ id: "owner" })
+  expect(
+    await createProductAction(productForm("https://shipyardhq.dev/test")),
+  ).toMatchObject({
+    fieldErrors: { websiteUrl: expect.stringMatching(/without a path/) },
+  })
+  expect(mocks.transaction).not.toHaveBeenCalled()
+})
+
+it("checks for an existing product again at final submission", async () => {
+  mocks.auth.mockResolvedValue({ userId: "clerk-owner" })
+  mocks.activeUser.mockResolvedValue({ id: "owner" })
+  mocks.findUnique.mockResolvedValue(null)
+  const create = vi.fn()
+  mocks.transaction.mockImplementationOnce((run) =>
+    run({
+      $executeRaw: vi.fn(),
+      product: {
+        findMany: async () => [{ websiteUrl: "https://shipyardhq.dev" }],
+        create,
+      },
+    }),
+  )
+  const form = productForm("https://www.shipyardhq.dev/")
+  expect(await createProductAction(form)).toMatchObject({
+    fieldErrors: { websiteUrl: expect.stringMatching(/already exists/) },
+  })
+  expect(create).not.toHaveBeenCalled()
+})
 
 describe.each([getProductById, getProductForEditWizard])(
   "%s resource protection",
@@ -130,7 +184,7 @@ describe("member referral campaign edits", () => {
       const current = {
         ...ownerProduct,
         categoryId: "category",
-        websiteUrl: "https://example.com",
+        websiteUrl: "https://example.com/legacy",
         metadata: { utmCampaign: "old-campaign" },
       }
       mocks.findUnique.mockResolvedValue(current)

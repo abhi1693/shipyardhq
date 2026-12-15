@@ -2,14 +2,23 @@
 
 import { revalidatePath } from "next/cache"
 import { redirect, RedirectType } from "next/navigation"
-import { MEMBER_OVERVIEW_PATH, MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
+import {
+  MEMBER_OVERVIEW_PATH,
+  MEMBER_PRODUCTS_ADD_PATH,
+  MEMBER_PRODUCTS_PATH,
+} from "@/lib/routes"
 import { auth } from "@clerk/nextjs/server"
 
 import { createProductAction } from "@/actions/products/actions"
-import { normalizePublicUrl } from "@/lib/server/public-html"
+import {
+  duplicateWebsiteError,
+  parseProductWebsite,
+  withAvailableProductWebsite,
+} from "@/lib/server/productWebsite"
 import prisma from "@/lib/prisma"
 import {
   mergeDraftPayload,
+  isProductDraftStep,
   productDraftStepSchemas,
   type ProductDraftMode,
   type ProductDraftStep,
@@ -27,6 +36,12 @@ import {
 function makeDraftProductId() {
   const rand = () => Math.random().toString(36).slice(2, 10)
   return `prod_${Date.now().toString(36)}_${rand()}_${rand()}`
+}
+
+function refreshDraftLists() {
+  revalidatePath(MEMBER_PRODUCTS_PATH)
+  revalidatePath(MEMBER_OVERVIEW_PATH)
+  revalidatePath(MEMBER_PRODUCTS_ADD_PATH)
 }
 
 function stripUndefined(value: unknown): unknown {
@@ -61,34 +76,23 @@ export async function createProductDraft(
   const { error, user } = await getCurrentDraftUser()
   if (error || !user) return { error }
 
-  const payload: { websiteUrl?: string } = {}
-  if (websiteUrl !== undefined) {
-    const invalidWebsite = {
-      error: "Enter a valid product website to start your listing.",
-    }
-    if (typeof websiteUrl !== "string" || websiteUrl.length > 2048)
-      return invalidWebsite
-    try {
-      const url = websiteUrl.trim()
-      payload.websiteUrl = normalizePublicUrl(
-        /^[^/:?#]+:\d+(?:[/?#]|$)/.test(url) ? `https://${url}` : url,
-      ).href
-    } catch {
-      return invalidWebsite
-    }
-  }
+  const { website, error: websiteError } = parseProductWebsite(websiteUrl)
+  if (websiteUrl !== undefined && websiteError) return { error: websiteError }
 
-  const draft = await prisma.productDraft.create({
-    data: {
-      userId: user.id,
-      mode,
-      productId: makeDraftProductId(),
-      currentStep: "configuration",
-      payload,
-    },
-    select: { id: true },
-  })
-
+  const draft = await withAvailableProductWebsite(website, (tx) =>
+    tx.productDraft.create({
+      data: {
+        userId: user.id,
+        mode,
+        productId: makeDraftProductId(),
+        currentStep: "configuration",
+        payload: website ? { websiteUrl: website.href } : {},
+      },
+      select: { id: true },
+    }),
+  )
+  if (!draft) return { error: duplicateWebsiteError.error }
+  revalidatePath(MEMBER_PRODUCTS_PATH)
   return { draftId: draft.id }
 }
 
@@ -151,14 +155,24 @@ export async function saveProductDraftAction(input: {
     }
   }
 
-  await prisma.productDraft.update({
-    where: { id: input.draftId },
-    data: {
-      currentStep: input.step,
-      payload: stripUndefined(merged) as any,
-    },
-  })
-
+  const { website, error: websiteError } = parseProductWebsite(
+    merged.websiteUrl,
+  )
+  if (merged.websiteUrl && websiteError) {
+    return { error: websiteError, fieldErrors: { websiteUrl: websiteError } }
+  }
+  const saved = await withAvailableProductWebsite(website, (tx) =>
+    tx.productDraft.update({
+      where: { id: input.draftId, userId: user.id },
+      data: {
+        currentStep: input.step,
+        payload: stripUndefined(merged) as any,
+      },
+      select: { id: true },
+    }),
+  )
+  if (!saved) return duplicateWebsiteError
+  refreshDraftLists()
   return { success: true }
 }
 
@@ -211,36 +225,46 @@ export async function publishProductDraftAction(input: {
   if ((result as any)?.error) return result as any
 
   await prisma.productDraft.delete({ where: { id: draft.id } }).catch(() => {})
+  refreshDraftLists()
   return result as any
 }
 
-export async function recentMemberDrafts() {
+export async function getMemberDrafts(scope: "recent" | "all") {
   const { user } = await getCurrentDraftUser()
   if (!user) return []
+  const recent = scope === "recent"
   const drafts = await prisma.productDraft.findMany({
     where: {
       userId: user.id,
       mode: "member",
-      updatedAt: { gt: prisma.productDraft.fields.createdAt },
+      ...(recent && {
+        updatedAt: { gt: prisma.productDraft.fields.createdAt },
+      }),
     },
-    orderBy: { updatedAt: "desc" },
-    take: 4,
-    select: { id: true, payload: true, updatedAt: true },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    ...(recent && { take: 4 }),
+    select: { id: true, payload: true, updatedAt: true, currentStep: true },
   })
-  return drafts.map(({ id, payload, updatedAt }) => {
+  return drafts.map(({ id, payload, updatedAt, currentStep }) => {
     const { websiteUrl, name } = mergeDraftPayload(payload)
     const domain =
       typeof websiteUrl === "string" ? URL.parse(websiteUrl)?.hostname : ""
     return {
       id,
+      step: isProductDraftStep(currentStep)
+        ? currentStep
+        : ("configuration" as const),
       title:
         typeof name === "string" && name.trim()
           ? name
           : domain || "Untitled product",
-      updated: updatedAt.toLocaleDateString("en-US", {
+      updated: updatedAt.toLocaleString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZoneName: "short",
         timeZone: "UTC",
       }),
     }
@@ -263,8 +287,7 @@ export async function deleteProductDraftAction(
   } catch {
     return { error: "Couldn’t delete the draft. Please try again." }
   }
-  revalidatePath(MEMBER_OVERVIEW_PATH)
-  revalidatePath(MEMBER_PRODUCTS_ADD_PATH)
+  refreshDraftLists()
   if (exitEditor) redirect(MEMBER_PRODUCTS_ADD_PATH, RedirectType.replace)
   return { error: null }
 }

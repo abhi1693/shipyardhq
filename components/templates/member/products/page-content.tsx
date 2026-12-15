@@ -7,6 +7,8 @@ import {
   NewListing,
 } from "./listing"
 import { getUserProducts } from "@/actions/member/products/actions"
+import { getMemberDrafts } from "@/actions/product-drafts/actions"
+import { ProductDraftList } from "@/components/molecules/ProductDraftList"
 
 import {
   memberProductAnalyticsPath,
@@ -69,11 +71,12 @@ function ProductActions({ product }: { product: MemberProductRow }) {
 export async function MemberProductsPageContent({
   planId,
 }: { planId?: string } = {}) {
-  const { products: productRows, total } = await getUserProducts({
-    limit: "1000",
-  })
+  const [{ products: productRows, total }, drafts] = await Promise.all([
+    getUserProducts({ limit: "1000" }),
+    planId ? [] : getMemberDrafts("all"),
+  ])
 
-  if (total === 0) {
+  if (total === 0 && !drafts.length) {
     return (
       <div className="mx-auto max-w-3xl">
         <FirstListing />
@@ -110,11 +113,13 @@ export async function MemberProductsPageContent({
             {total} {total === 1 ? "listing" : "listings"} ·{" "}
             {productRows.filter((p) => p.status === "published").length}{" "}
             published
+            {drafts.length > 0 &&
+              ` · ${drafts.length} ${drafts.length === 1 ? "draft" : "drafts"}`}
           </p>
         </div>
         <NewListing />
       </header>
-      <ul className="member-panel">
+      <ul className="member-panel empty:hidden">
         {productRows.map((product) => (
           <li className="member-product" key={product.id}>
             <Link
@@ -150,6 +155,7 @@ export async function MemberProductsPageContent({
           </li>
         ))}
       </ul>
+      <ProductDraftList drafts={drafts} />
     </section>
   )
 }

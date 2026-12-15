@@ -26,6 +26,12 @@ export function sanitizeTextFields<T extends Record<string, any>>(
   return clone
 }
 
+export function productWebsitePathError(url: URL | null) {
+  return url && url.pathname !== "/"
+    ? "Use a domain or subdomain without a path, such as https://app.example.com."
+    : null
+}
+
 export function cleanWebsiteUrlInput(raw?: string | null): string {
   const value = (raw ?? "").trim()
   if (!value) return ""

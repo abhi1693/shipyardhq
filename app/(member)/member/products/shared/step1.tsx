@@ -16,6 +16,7 @@ import {
   Code,
   Laptop,
   Info,
+  LoaderCircle,
   Monitor,
   Puzzle,
   Search,
@@ -32,6 +33,7 @@ import {
   FormControl,
   FormMessage,
 } from "@/components/atoms/form"
+import { Button } from "@/components/atoms/button"
 import { Input } from "@/components/atoms/input"
 import {
   Select,
@@ -44,6 +46,7 @@ import { Checkbox } from "@/components/atoms/checkbox"
 import {
   parseKeywords,
   cleanWebsiteUrlInput,
+  productWebsitePathError,
 } from "@/lib/productWizard/transform"
 
 import type { ProductAutofillSuggestion } from "@/lib/productWizard/autofill"
@@ -113,7 +116,6 @@ type Props = {
   onAutofillChange?: (busy: boolean) => void
   part?: "details" | "category"
   initialImport?: boolean
-  importRequest?: { current: AbortController | null }
 }
 
 export default function Step1({
@@ -125,11 +127,9 @@ export default function Step1({
   onAutofillChange,
   part,
   initialImport,
-  importRequest,
 }: Props) {
   const form = useFormContext()
   const [importMessage, setImportMessage] = useState("")
-  const [importedUrl, setImportedUrl] = useState("")
   const [questionsFor, setQuestionsFor] = useState("")
   const [autofilling, setAutofilling] = useState(false)
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false)
@@ -227,18 +227,26 @@ export default function Step1({
     })
   }, [form, primaryCategoryId, selectedCategoryIdsRaw?.length])
 
-  const imported = useRef(false)
+  const importStarted = useRef(false)
   const importWebsite = useEffectEvent(() => {
-    if (imported.current) return
-    imported.current = true
-    void handleAutofill()
+    if (!importStarted.current) void handleAutofill(true)
   })
   useEffect(() => {
     if (!initialImport) return
     const timer = window.setTimeout(() => importWebsite(), 0)
     return () => window.clearTimeout(timer)
   }, [initialImport])
-  async function handleAutofill() {
+
+  function checkWebsitePath(value: string) {
+    if (lockWebsiteUrl) return true
+    const message = productWebsitePathError(URL.parse(value))
+    if (!message) return true
+    form.setError("websiteUrl", { message })
+    return false
+  }
+
+  async function handleAutofill(automatic = false) {
+    importStarted.current = true
     const currentUrl = cleanWebsiteUrlInput(
       (form.getValues("websiteUrl") as string) || "",
     )
@@ -247,6 +255,7 @@ export default function Step1({
       setImportMessage("Enter a website first.")
       return
     }
+    if (!checkWebsitePath(currentUrl)) return
 
     form.setValue("websiteUrl", currentUrl, {
       shouldDirty: true,
@@ -256,15 +265,10 @@ export default function Step1({
     onAutofillChange?.(true)
     setImportMessage("")
     setAutofilling(true)
-    const controller = new AbortController()
-    if (importRequest) importRequest.current = controller
     try {
       const response = await fetch("/api/products/autofill", {
         method: "POST",
-        signal: AbortSignal.any([
-          controller.signal,
-          AbortSignal.timeout(20000),
-        ]),
+        signal: AbortSignal.timeout(20000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           url: currentUrl,
@@ -272,7 +276,6 @@ export default function Step1({
         }),
       })
       const payload = await response.json()
-      if (controller.signal.aborted) return
       if (!response.ok) {
         throw new Error(payload?.error || "Unable to auto-fill from this URL")
       }
@@ -290,19 +293,16 @@ export default function Step1({
         return
       }
       const count = suggestion ? applySuggestion(suggestion) : 0
-      setImportedUrl(currentUrl)
       if (needsDetails) {
         setQuestionsFor(currentUrl)
         return
       }
-      if (!count && !initialImport) setImportMessage("No empty fields to fill.")
+      if (!count && !automatic) setImportMessage("No empty fields to fill.")
     } catch {
-      if (controller.signal.aborted) return
       setImportMessage(
         "Autofill is unavailable. You can enter the details below.",
       )
     } finally {
-      if (importRequest) importRequest.current = null
       onAutofillChange?.(false)
       setAutofilling(false)
     }
@@ -399,48 +399,30 @@ export default function Step1({
   return (
     <div className="space-y-5">
       {part !== "category" && (
-        <DraftFormSection
-          title="Product details"
-
-          icon={Globe}
-        >
+        <DraftFormSection title="Product details" icon={Globe}>
           <div className="space-y-4">
             <FormField
               name="websiteUrl"
               control={form.control}
               render={({ field }) => (
                 <FormItem>
-                  <div className="flex items-center justify-between gap-3">
-                    <FormLabel>Website URL</FormLabel>
-                    {enableAutofill &&
-                      !autofilling &&
-                      (!importedUrl ||
-                        importedUrl !== cleanWebsiteUrlInput(field.value)) && (
-                        <button
-                          type="button"
-                          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#245c4c] hover:underline"
-                          onClick={handleAutofill}
-                        >
-                          <Sparkles size={14} aria-hidden />
-                          Autofill
-                        </button>
-                      )}
-                  </div>
-                  <div className="min-w-0">
+                  <FormLabel>Website URL</FormLabel>
+                  <div className="flex min-w-0 gap-2">
                     <div className="relative min-w-0 flex-1">
                       <Globe
-                        className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-[#bdcdc5]"
+                        className="pointer-events-none absolute left-3 top-1/2 hidden size-5 -translate-y-1/2 text-[#bdcdc5] sm:block"
                         aria-hidden="true"
                       />
                       <FormControl>
                         <Input
-                          className="pl-10"
+                          className="text-ellipsis focus:text-clip sm:pl-10"
                           placeholder="https://yourproduct.com"
                           name={field.name}
                           ref={field.ref}
                           value={field.value}
                           onChange={(event) => {
                             setImportMessage("")
+                            form.clearErrors(field.name)
                             field.onChange(event)
                             form.setValue("verificationExpectedTxt", "")
                             form.setValue("verificationChecked", false)
@@ -452,10 +434,11 @@ export default function Step1({
                             const sanitized = cleanWebsiteUrlInput(
                               e.target.value,
                             )
+                            const validPath = checkWebsitePath(sanitized)
                             if (sanitized !== field.value) {
                               form.setValue("websiteUrl", sanitized, {
                                 shouldDirty: true,
-                                shouldValidate: true,
+                                shouldValidate: validPath,
                               })
                             }
                             field.onBlur()
@@ -463,6 +446,27 @@ export default function Step1({
                         />
                       </FormControl>
                     </div>
+                    {enableAutofill && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-auto rounded-md border-[#c9d9d0] bg-[#edf5f0] font-semibold text-[#245c4c] shadow-none hover:bg-[#e1efe7] hover:text-[#194737] disabled:opacity-70"
+                        disabled={autofilling || !field.value?.trim()}
+                        aria-busy={autofilling}
+                        onClick={() => void handleAutofill()}
+                      >
+                        {autofilling ? (
+                          <LoaderCircle
+                            className="motion-safe:animate-spin"
+                            aria-hidden
+                          />
+                        ) : (
+                          <Sparkles aria-hidden />
+                        )}
+                        AI Autofill
+                      </Button>
+                    )}
                   </div>
                   {importMessage && (
                     <p role="status" className="text-sm text-[#526964]">

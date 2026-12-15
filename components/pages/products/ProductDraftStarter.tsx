@@ -1,6 +1,9 @@
 "use client"
 
-import { DeleteDraftButton } from "@/components/molecules/DeleteDraftButton"
+import {
+  ProductDraftList,
+  type ProductDraftSummary,
+} from "@/components/molecules/ProductDraftList"
 import {
   useCallback,
   useEffect,
@@ -12,7 +15,7 @@ import {
 import { useRouter } from "next/navigation"
 
 import Link from "next/link"
-import { BookOpen, FilePenLine, Sailboat, Images, Tags } from "lucide-react"
+import { BookOpen, Sailboat, Images, Tags } from "lucide-react"
 import { createProductDraft } from "@/actions/product-drafts/actions"
 import {
   productDraftStepPath,
@@ -47,7 +50,7 @@ export default function ProductDraftStarter({
 }: {
   mode: ProductDraftMode
   websiteUrl?: string
-  drafts?: { id: string; title: string; updated: string }[]
+  drafts?: ProductDraftSummary[]
 }) {
   const router = useRouter()
   const started = useRef(false)
@@ -194,34 +197,7 @@ export default function ProductDraftStarter({
               </Link>
             </div>
           </section>
-          {drafts.length > 0 && (
-            <section className="member-panel mt-6">
-              <div className="member-panel-heading">
-                <h2>Recent drafts</h2>
-              </div>
-              {drafts.map((draft) => (
-                <div className="member-listing" key={draft.id}>
-                  <Link
-                    className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
-                    href={productDraftStepPath(mode, draft.id, "configuration")}
-                  >
-                    <FilePenLine
-                      className="shrink-0 text-[#245c4c]"
-                      size={17}
-                    />
-                    <strong className="mr-auto truncate text-sm font-medium">
-                      {draft.title}
-                    </strong>
-                    <span className="hidden text-xs text-[#526964] sm:block">
-                      Updated {draft.updated}
-                    </span>
-                    <span className="member-link">Resume</span>
-                  </Link>
-                  <DeleteDraftButton draftId={draft.id} title={draft.title} />
-                </div>
-              ))}
-            </section>
-          )}
+          <ProductDraftList drafts={drafts} heading="Recent drafts" />
         </>
       )}
     </ListingIntro>

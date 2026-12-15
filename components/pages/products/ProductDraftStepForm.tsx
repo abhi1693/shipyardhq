@@ -116,7 +116,6 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
   const [pending, startTransition] = useTransition()
   const [importing, setImporting] = useState(false)
   const [error, setError] = useState("")
-  const importRequest = useRef<AbortController | null>(null)
   const content = useRef<HTMLDivElement>(null)
   const errors = listingErrors(values)
   const incomplete = required.filter(([key]) =>
@@ -187,8 +186,9 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
           values: data,
           validate: false,
         })
-        if (!saved.success) {
-          setError(saved.error || "Unable to save the draft.")
+        if ("error" in saved) {
+          if (saved.fieldErrors) highlight(saved.fieldErrors)
+          else setError(saved.error || "Unable to save the draft.")
           return
         }
         if (action === "exit") {
@@ -231,7 +231,6 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
       platforms={PLATFORMS}
       enableAutofill
       initialImport={intro}
-      importRequest={importRequest}
       onAutofillChange={setImporting}
     />
   )
@@ -283,22 +282,9 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
             <h1 className="text-2xl font-semibold tracking-tight">
               Product details
             </h1>
-            <div className="mt-1 mb-5 text-sm text-[#526964]" role="status">
-              {importing ? (
-                <>
-                  Reading your website…{" "}
-                  <button
-                    type="button"
-                    className="member-link underline"
-                    onClick={() => importRequest.current?.abort()}
-                  >
-                    Stop autofill
-                  </button>
-                </>
-              ) : (
-                "Review your listing before adding images and pricing."
-              )}
-            </div>
+            <p className="mt-1 mb-5 text-sm text-[#526964]">
+              Review your listing before adding images and pricing.
+            </p>
             <fieldset disabled={pending} className="min-w-0">
               {details}
             </fieldset>
