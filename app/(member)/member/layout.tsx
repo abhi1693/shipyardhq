@@ -1,4 +1,4 @@
-import { headers } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { Suspense } from "react"
 import { SidebarInset, SidebarProvider } from "@/components/atoms/sidebar"
 import { AppClerkProvider } from "@/components/layout/clerk-provider"
@@ -7,6 +7,7 @@ import AppSidebar, { BillingButton } from "@/components/layout/sidebar"
 import { auth } from "@clerk/nextjs/server"
 import { canOpenDodoBillingPortalByEmail } from "@/lib/dodoCustomerPortal"
 import MemberFooter from "@/components/layout/footers/member-footer"
+import { SIDEBAR_COOKIE_NAME } from "@/lib/ui/sidebar"
 import { IS_PROD } from "@/lib/constants"
 import { requireSyncedMember } from "@/lib/server/syncUserFromClerk"
 import { buildSectionMetadata } from "@/lib/metadata"
@@ -57,10 +58,12 @@ async function MemberGate({ children }: { children: React.ReactNode }) {
     )
   }
 
+  const sidebarOpen =
+    (await cookies()).get(SIDEBAR_COOKIE_NAME)?.value !== "false"
   return (
     <AppClerkProvider>
       <PurchasePlanToast />
-      <SidebarProvider className="member-shell">
+      <SidebarProvider defaultOpen={sidebarOpen} className="member-shell">
         <a
           href="#member-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-white focus:p-3"

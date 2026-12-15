@@ -54,7 +54,6 @@ export function UnsavedChangesDialog({
       )
         return
       event.preventDefault()
-      event.stopPropagation()
       setDestination(link.pathname + link.search + link.hash)
     }
     window.addEventListener("beforeunload", onUnload)

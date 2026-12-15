@@ -97,7 +97,7 @@ export default function AppSidebar({ billing }: { billing: ReactNode }) {
               variant="ghost"
               size="auto"
               type="button"
-              className="grid size-10 place-items-center"
+              className="grid size-10 place-items-center text-white hover:bg-[#275047] hover:text-white"
               aria-label="Close navigation"
               onClick={() => setOpenMobile(false)}
             >
