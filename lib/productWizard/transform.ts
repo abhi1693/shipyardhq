@@ -32,6 +32,21 @@ export function productWebsitePathError(url: URL | null) {
     : null
 }
 
+export function productWebsiteInputError(raw: string) {
+  const url = URL.parse(cleanWebsiteUrlInput(raw))
+  if (
+    raw.length > 2048 ||
+    !url ||
+    !/^https?:$/.test(url.protocol) ||
+    !url.hostname.includes(".") ||
+    /[\\@]/.test(raw.split(/[?#]/)[0]) ||
+    url.hostname.endsWith(".local") ||
+    url.hostname.endsWith(".localhost")
+  )
+    return "Enter a public website, such as app.example.com."
+  return productWebsitePathError(url)
+}
+
 export function cleanWebsiteUrlInput(raw?: string | null): string {
   const value = (raw ?? "").trim()
   if (!value) return ""

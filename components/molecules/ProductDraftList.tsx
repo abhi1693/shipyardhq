@@ -1,3 +1,4 @@
+import { MEMBER_PRODUCTS_PATH } from "@/lib/routes"
 import { FilePenLine } from "lucide-react"
 import Link from "next/link"
 import { DeleteDraftButton } from "@/components/molecules/DeleteDraftButton"
@@ -22,9 +23,15 @@ export function ProductDraftList({
 }) {
   if (!drafts.length) return null
   return (
-    <section className="member-panel mt-6">
+    <section className="member-panel">
       <div className="member-panel-heading">
         <h2>{heading}</h2>
+        <Link
+          className="member-link"
+          href={MEMBER_PRODUCTS_PATH + "?status=draft"}
+        >
+          All drafts
+        </Link>
       </div>
       <ul>
         {drafts.map((draft) => (

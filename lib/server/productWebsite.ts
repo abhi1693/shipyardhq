@@ -1,7 +1,7 @@
 import "server-only"
 
 import prisma from "@/lib/prisma"
-import { productWebsitePathError } from "@/lib/productWizard/transform"
+import { productWebsiteInputError } from "@/lib/productWizard/transform"
 import { normalizePublicUrl } from "@/lib/server/public-html"
 import type { Prisma } from "@/lib/vendor/prisma/client"
 
@@ -19,7 +19,7 @@ export function parseProductWebsite(raw: unknown) {
     const website = normalizePublicUrl(
       /^[^/:?#]+:\d+(?:[/?#]|$)/.test(url) ? `https://${url}` : url,
     )
-    const error = productWebsitePathError(website)
+    const error = productWebsiteInputError(url)
     return error ? { website: null, error } : { website, error: null }
   } catch {
     return invalid
@@ -30,6 +30,25 @@ function websiteIdentity(url: URL) {
   // Legacy paths still occupy their host. Keep product subdomains distinct.
   const hostname = url.hostname.replace(/^www\./, "").replace(/\.$/, "")
   return { hostname, key: `${hostname}:${url.port}` }
+}
+
+/** Called while holding the same host lock as new listings. */
+export async function findMemberDraftForWebsite(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  website: URL,
+) {
+  const { hostname, key } = websiteIdentity(website)
+  const matches = await tx.$queryRaw<Array<{ id: string; websiteUrl: string }>>`
+    SELECT id, payload->>'websiteUrl' AS "websiteUrl"
+    FROM "ProductDraft"
+    WHERE "userId"=${userId} AND mode='member'
+      AND strpos(lower(payload->>'websiteUrl'),${hostname}) > 0
+    ORDER BY "updatedAt" DESC,id DESC`
+  return matches.find((row) => {
+    const url = URL.parse(row.websiteUrl)
+    return url && websiteIdentity(url).key === key
+  })?.id
 }
 
 export async function withAvailableProductWebsite<T>(

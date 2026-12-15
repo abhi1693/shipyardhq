@@ -5,6 +5,9 @@ const mocks = vi.hoisted(() => ({
   activeUser: vi.fn(),
   products: vi.fn(),
   drafts: vi.fn(),
+  matchingDrafts: vi.fn(),
+  listing: vi.fn(),
+  cleanup: vi.fn(),
   findDraft: vi.fn(),
   update: vi.fn(),
   create: vi.fn(),
@@ -19,14 +22,16 @@ vi.mock("@/lib/server/userStatus", () => ({
   getActiveUserByClerkId: mocks.activeUser,
   INACTIVE_ACCOUNT_MESSAGE: "Inactive account",
 }))
+vi.mock("@/lib/blob", () => ({ deleteBlobPrefix: mocks.cleanup }))
 vi.mock("@/lib/prisma", () => {
   const client = {
     $executeRaw: vi.fn(),
-    product: { findMany: mocks.products },
+    $queryRaw: mocks.matchingDrafts,
+    product: { findMany: mocks.products, findUnique: mocks.listing },
     productDraft: {
       create: mocks.create,
       update: mocks.update,
-      deleteMany: mocks.remove,
+      delete: mocks.remove,
       findFirst: mocks.findDraft,
       findMany: mocks.drafts,
       fields: { createdAt: "createdAt" },
@@ -54,6 +59,7 @@ describe("starting a product listing", () => {
     mocks.auth.mockResolvedValue({ userId: "clerk-user" })
     mocks.activeUser.mockResolvedValue({ id: "member" })
     mocks.create.mockResolvedValue({ id: "new-draft" })
+    mocks.matchingDrafts.mockResolvedValue([])
     mocks.products.mockResolvedValue([])
   })
 
@@ -262,20 +268,56 @@ describe("deleting a draft", () => {
     expect(mocks.remove).not.toHaveBeenCalled()
   })
   it("deletes only the current member's draft and refreshes both lists", async () => {
-    mocks.remove.mockResolvedValueOnce({ count: 1 })
+    mocks.remove.mockResolvedValueOnce({ productId: "prod_demo" })
     expect((await deleteProductDraftAction("draft")).error).toBeNull()
     expect(mocks.remove).toHaveBeenCalledWith({
       where: { id: "draft", mode: "member", userId: "member" },
+      select: { productId: true },
     })
+    expect(mocks.cleanup).toHaveBeenCalledWith("clerk-user/products/prod_demo/")
     expect(mocks.revalidate).toHaveBeenCalledWith("/member/overview")
     expect(mocks.revalidate).toHaveBeenCalledWith("/member/products/add")
     expect(mocks.revalidate).toHaveBeenCalledWith("/member/products")
   })
+  it("leaves converted draft files available on the listing", async () => {
+    mocks.remove.mockResolvedValueOnce({ productId: "prod_demo" })
+    mocks.listing.mockResolvedValueOnce({ id: "prod_demo" })
+    expect((await deleteProductDraftAction("draft")).error).toBeNull()
+    expect(mocks.cleanup).not.toHaveBeenCalled()
+  })
   it("handles unavailable drafts without redirecting or disclosing ownership", async () => {
-    mocks.remove.mockResolvedValueOnce({ count: 0 })
+    mocks.remove.mockRejectedValueOnce({ code: "P2025" })
     expect((await deleteProductDraftAction("other", true)).error).toMatch(
       /no longer available/,
     )
     expect(mocks.revalidate).not.toHaveBeenCalled()
   })
+})
+
+it.each([
+  "demo.example.org",
+  "https://www.demo.example.org/?ref=link",
+  "http://demo.example.org.",
+])("resumes only this member’s matching draft for %s", async (website) => {
+  mocks.auth.mockResolvedValue({ userId: "clerk-user" })
+  mocks.activeUser.mockResolvedValue({ id: "member" })
+  mocks.products.mockResolvedValue([])
+  mocks.matchingDrafts.mockResolvedValueOnce([
+    { id: "other-subdomain", websiteUrl: "https://app.demo.example.org" },
+    { id: "different-port", websiteUrl: "https://demo.example.org:8443" },
+    {
+      id: "resume-me",
+      websiteUrl: "http://WWW.demo.example.org?utm_source=web",
+    },
+  ])
+  expect(await createProductDraft("member", website)).toEqual({
+    draftId: "resume-me",
+    resumed: true,
+  })
+  expect(mocks.matchingDrafts).toHaveBeenCalledWith(
+    expect.any(Array),
+    "member",
+    "demo.example.org",
+  )
+  expect(mocks.create).not.toHaveBeenCalled()
 })

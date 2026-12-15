@@ -12,10 +12,12 @@ import { auth } from "@clerk/nextjs/server"
 import { createProductAction } from "@/actions/products/actions"
 import {
   duplicateWebsiteError,
+  findMemberDraftForWebsite,
   parseProductWebsite,
   withAvailableProductWebsite,
 } from "@/lib/server/productWebsite"
 import prisma from "@/lib/prisma"
+import { deleteBlobPrefix } from "@/lib/blob"
 import {
   mergeDraftPayload,
   isProductDraftStep,
@@ -32,11 +34,6 @@ import {
   getActiveUserByClerkId,
   INACTIVE_ACCOUNT_MESSAGE,
 } from "@/lib/server/userStatus"
-
-function makeDraftProductId() {
-  const rand = () => Math.random().toString(36).slice(2, 10)
-  return `prod_${Date.now().toString(36)}_${rand()}_${rand()}`
-}
 
 function refreshDraftLists() {
   revalidatePath(MEMBER_PRODUCTS_PATH)
@@ -66,7 +63,7 @@ async function getCurrentDraftUser() {
   const user = await getActiveUserByClerkId(clerkId)
   if (!user) return { error: INACTIVE_ACCOUNT_MESSAGE, user: null }
 
-  return { error: null, user }
+  return { error: null, user: { ...user, clerkId } }
 }
 
 export async function createProductDraft(
@@ -79,21 +76,27 @@ export async function createProductDraft(
   const { website, error: websiteError } = parseProductWebsite(websiteUrl)
   if (websiteUrl !== undefined && websiteError) return { error: websiteError }
 
-  const draft = await withAvailableProductWebsite(website, (tx) =>
-    tx.productDraft.create({
+  if (mode !== "member") return { error: "Invalid draft type." }
+  const draft = await withAvailableProductWebsite(website, async (tx) => {
+    if (website) {
+      const draftId = await findMemberDraftForWebsite(tx, user.id, website)
+      if (draftId) return { draftId, resumed: true }
+    }
+    const created = await tx.productDraft.create({
       data: {
         userId: user.id,
         mode,
-        productId: makeDraftProductId(),
+        productId: `prod_${crypto.randomUUID()}`,
         currentStep: "configuration",
         payload: website ? { websiteUrl: website.href } : {},
       },
       select: { id: true },
-    }),
-  )
+    })
+    return { draftId: created.id }
+  })
   if (!draft) return { error: duplicateWebsiteError.error }
-  revalidatePath(MEMBER_PRODUCTS_PATH)
-  return { draftId: draft.id }
+  if (!draft.resumed) refreshDraftLists()
+  return draft
 }
 
 export async function getProductDraftForCurrentUser(
@@ -101,7 +104,8 @@ export async function getProductDraftForCurrentUser(
   mode: ProductDraftMode,
 ) {
   const { error, user } = await getCurrentDraftUser()
-  if (error || !user) return null
+  if (error || !user || mode !== "member" || typeof draftId !== "string")
+    return null
 
   return prisma.productDraft.findFirst({
     where: {
@@ -279,13 +283,37 @@ export async function deleteProductDraftAction(
   if (!user) return { error }
   const missing = { error: "This draft is no longer available." }
   if (typeof draftId !== "string" || !draftId.trim()) return missing
+  let removed
   try {
-    const { count } = await prisma.productDraft.deleteMany({
+    removed = await prisma.productDraft.delete({
       where: { id: draftId, userId: user.id, mode: "member" },
+      select: { productId: true },
     })
-    if (!count) return missing
-  } catch {
+  } catch (error) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "P2025"
+    )
+      return missing
     return { error: "Couldn’t delete the draft. Please try again." }
+  }
+  const { productId } = removed
+  // Older drafts could remain after conversion. Never delete a live listing’s files.
+  if (/^prod_[a-zA-Z0-9_-]+$/.test(productId)) {
+    try {
+      const listing = await prisma.product.findUnique({
+        where: { id: productId },
+        select: { id: true },
+      })
+      if (!listing)
+        await deleteBlobPrefix(`${user.clerkId}/products/${productId}/`)
+    } catch {
+      console.warn("Couldn’t remove uploaded files for discarded draft", {
+        draftId,
+      })
+    }
   }
   refreshDraftLists()
   if (exitEditor) redirect(MEMBER_PRODUCTS_ADD_PATH, RedirectType.replace)
