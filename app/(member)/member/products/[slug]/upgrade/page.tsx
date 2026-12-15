@@ -13,7 +13,6 @@ import { getPublicPlans } from "@/actions/public/plans/actions"
 import { requireManageableProduct } from "@/lib/server/productAccess"
 import {
   memberProductPath,
-  memberProductUpgradePath,
   memberProductsStatusPath,
   productPath,
 } from "@/lib/routes"
@@ -117,7 +116,6 @@ export default async function ProductUpgradePage({
       : null
 
   const productHref = memberProductPath(product.slug)
-  const productUpgradeHref = memberProductUpgradePath(product.slug)
   const publicProductHref = productPath(product.slug)
   const categories = Array.from(
     new Map(
@@ -164,7 +162,6 @@ export default async function ProductUpgradePage({
         }}
         traffic={traffic}
         redirectPath={productHref}
-        errorRedirectPath={productUpgradeHref}
         currentPlan={currentPlanPublic}
         subscriptionLocked={hasActivePaidSubscription}
         assignedAt={activeGrant?.startsAt.toISOString() ?? null}

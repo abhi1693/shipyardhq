@@ -1,3 +1,4 @@
+import { choosePlanForCheckout } from "@/actions/member/products/actions"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
 import { fireEvent, screen } from "@testing-library/dom"
@@ -6,7 +7,6 @@ import type { PublicPlan } from "@/actions/public/plans/actions"
 import { ProductUpgradeProvisioning } from "@/components/templates/member/products/ProductUpgradeProvisioning"
 
 vi.mock("@/actions/member/products/actions", () => ({
-  choosePlanAction: vi.fn(),
   choosePlanForCheckout: vi.fn(),
 }))
 vi.mock("@/actions/member/billing/portal", () => ({
@@ -100,7 +100,6 @@ function render(
         subscriptionLocked={currentPlan === subscription}
         checkoutAttemptId="test"
         redirectPath="/product"
-        errorRedirectPath="/upgrade"
         productPublicPath="/sample"
         assignedAt={null}
         boostEndsAt={null}
@@ -402,4 +401,24 @@ it("quotes one weekly card immediately and requires a card before checkout", () 
   act(() => fireEvent.click(screen.getByLabelText(/2 · Home/)))
   expect(summary.textContent).toContain("Due today$49")
   expect(selected()).toBe(once.id)
+})
+
+it("locks checkout while pending and preserves the cart for a retry", async () => {
+  const request = Promise.withResolvers<{ error: string }>()
+  vi.mocked(choosePlanForCheckout).mockReturnValueOnce(request.promise)
+  render(free, featured.id)
+  const button = screen.getByRole("button", { name: "Continue to checkout" })
+  await act(async () => {
+    fireEvent.click(button)
+  })
+  expect(button).toBeDisabled()
+  expect(choosePlanForCheckout).toHaveBeenCalledTimes(1)
+  await act(async () => {
+    request.resolve({ error: "Try again." })
+  })
+  expect(screen.getByRole("alert")).toHaveTextContent("Try again.")
+  expect(button).toBeEnabled()
+  expect(selected()).toBe(featured.id)
+  act(() => fireEvent.click(screen.getByRole("radio", { name: "Free" })))
+  expect(screen.queryByRole("alert")).toBeNull()
 })

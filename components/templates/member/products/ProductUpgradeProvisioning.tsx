@@ -66,7 +66,6 @@ type Props = {
   currentPlan: PublicPlan | null
   checkoutAttemptId: string
   redirectPath: string
-  errorRedirectPath: string
   productPublicPath: string
   subscriptionLocked: boolean
   assignedAt: string | null
@@ -249,7 +248,13 @@ function BasketCheckout({
 }) {
   const recurring = lines.some((l) => l.plan.type === "recurring_price")
   return (
-    <PlanCheckoutForm context={context}>
+    <PlanCheckoutForm
+      key={JSON.stringify(
+        lines.map((line) => [line.plan.id, ...line.positions]),
+      )}
+      label={recurring ? "Continue to subscription" : "Continue to checkout"}
+      context={context}
+    >
       {lines.map((l) => (
         <input type="hidden" key={l.plan.id} name="planId" value={l.plan.id} />
       ))}
@@ -258,9 +263,6 @@ function BasketCheckout({
         .map((id) => (
           <input type="hidden" key={id} name="position" value={id} />
         ))}
-      <button type="submit" className="member-primary w-full">
-        {recurring ? "Continue to subscription" : "Continue to checkout"}
-      </button>
     </PlanCheckoutForm>
   )
 }
@@ -284,7 +286,6 @@ export function ProductUpgradeProvisioning({
   traffic,
   checkoutAttemptId,
   redirectPath,
-  errorRedirectPath,
   productPublicPath,
   subscriptionLocked,
   assignedAt,
@@ -606,8 +607,6 @@ export function ProductUpgradeProvisioning({
               context={{
                 attemptId: checkoutAttemptId,
                 productId: product.id,
-                redirectPath,
-                errorRedirectPath,
               }}
             />
             <p className="text-xs text-[#526964]">
@@ -623,17 +622,13 @@ export function ProductUpgradeProvisioning({
           </div>
         ) : !lines.length ? (
           <PlanCheckoutForm
+            label="Publish for free"
             context={{
               attemptId: checkoutAttemptId,
               productId: product.id,
-              redirectPath,
-              errorRedirectPath,
             }}
           >
             <input type="hidden" name="planId" value={active.id} />
-            <button type="submit" className="member-primary w-full">
-              Publish for free
-            </button>
           </PlanCheckoutForm>
         ) : null}
         {(subscriptionLocked ||

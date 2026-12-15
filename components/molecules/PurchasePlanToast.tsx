@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { measureOrder, measureSubscription } from "@/lib/analytics/openaiPixel"
+import { purchaseErrorMessage } from "@/lib/pricing/checkout"
 import { toast } from "sonner"
 
 export const BILLING_STATUS_POLL_INTERVAL_MS = 2000
@@ -15,34 +16,6 @@ type BillingStatusResponse = {
   subscriptionEventId?: string
   orderEventId?: string
   state?: "active" | "processing"
-}
-
-function purchaseErrorMessage(error: string) {
-  if (error === "placement_price")
-    return "The billing price doesn’t match this offer. You haven’t been charged."
-  if (error === "position_taken")
-    return "Your product already sponsors this placement."
-  if (error === "choose_positions")
-    return "Select one available position for each sponsorship."
-  return error === "plan_not_configured"
-    ? "This plan isn't configured for checkout yet. Please contact support."
-    : error === "checkout_init_failed"
-      ? "Unable to start checkout. Please try again."
-      : error === "plan_already_paid"
-        ? "This plan or placement is already active on your product."
-        : error === "subscription_payment_pending"
-          ? "Finish your previous subscription payment before changing plans."
-          : error === "subscription_change_failed"
-            ? "Unable to change your subscription plan right now."
-            : error === "subscription_portal_failed"
-              ? "Unable to open the billing portal. Please try again."
-              : error === "plan_type_locked"
-                ? "You can't switch between subscription and one-time while a paid plan is active."
-                : error === "publish_failed"
-                  ? "Unable to publish your listing. Please try again."
-                  : error === "must_publish"
-                    ? "Publish your listing before boosting."
-                    : "Something went wrong. Please try again."
 }
 
 function cleanedUrl(pathname: string, search: string, keys: readonly string[]) {

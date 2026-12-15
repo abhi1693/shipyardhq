@@ -1,43 +1,53 @@
 "use client"
 
-import { type ReactNode, useTransition } from "react"
+import { useActionState, type ReactNode } from "react"
+import { LoaderCircle } from "lucide-react"
+import { Button } from "@/components/atoms/button"
 import { hasPixelConsent, pixelId } from "@/lib/analytics/openaiPixel"
-import {
-  choosePlanAction,
-  choosePlanForCheckout,
-} from "@/actions/member/products/actions"
-
-type PlanContext = Parameters<typeof choosePlanAction>[0]
+import { choosePlanForCheckout } from "@/actions/member/products/actions"
 
 export function PlanCheckoutForm({
   context,
   children,
+  label,
 }: {
-  context: PlanContext
+  context: Parameters<typeof choosePlanForCheckout>[0]
   children: ReactNode
+  label: string
 }) {
-  const [pending, startTransition] = useTransition()
+  const [error, submit, pending] = useActionState(
+    async (_: string | null, data: FormData) => {
+      const result = await choosePlanForCheckout(context, data)
+      if ("error" in result) return result.error
+      try {
+        if (pixelId && hasPixelConsent()) {
+          window.oaiq?.("measure", "checkout_started", { type: "contents" })
+        }
+      } finally {
+        window.location.assign(result.checkoutUrl)
+      }
+      return null
+    },
+    null,
+  )
+
   return (
-    <form
-      action={choosePlanAction.bind(null, context)}
-      onSubmit={(event) => {
-        if (!pixelId || !hasPixelConsent()) return
-        event.preventDefault()
-        if (pending) return
-        const data = new FormData(event.currentTarget)
-        startTransition(async () => {
-          const result = await choosePlanForCheckout(context, data)
-          if (!result) return
-          try {
-            if (hasPixelConsent())
-              window.oaiq?.("measure", "checkout_started", { type: "contents" })
-          } finally {
-            window.location.assign(result.checkoutUrl)
-          }
-        })
-      }}
-    >
-      <fieldset disabled={pending}>{children}</fieldset>
+    <form action={submit} aria-busy={pending}>
+      {children}
+      {error && !pending && (
+        <p className="mb-3 text-sm leading-5 text-red-700" role="alert">
+          {error}
+        </p>
+      )}
+      <Button
+        size="auto"
+        type="submit"
+        disabled={pending}
+        className="member-primary w-full bg-primary"
+      >
+        {pending && <LoaderCircle className="animate-spin" aria-hidden />}
+        {label}
+      </Button>
     </form>
   )
 }
