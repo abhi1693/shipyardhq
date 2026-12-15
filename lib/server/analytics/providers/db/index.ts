@@ -731,7 +731,11 @@ async function getProductTrafficFromDb(args: {
     const row = dailyByDate.get(key)
     timeseries.push({
       date: date.toISOString(),
-      label: format(date, "MMM d"),
+      label: date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      }),
       pageViews: row?.pageViews ?? 0,
       uniqueVisitors: row?.uniqueVisitors ?? 0,
     })

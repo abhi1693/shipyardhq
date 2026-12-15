@@ -35,7 +35,10 @@ function addUtcDays(date: Date, days: number) {
   return new Date(date.getTime() + days * DAY_IN_MS)
 }
 
-function buildWindow(end: Date, days: number): AnalyticsReportingWindow {
+export function analyticsWindowEndingOn(
+  end: Date,
+  days: number,
+): AnalyticsReportingWindow {
   const normalizedDays = Math.max(1, Math.floor(days))
   const normalizedEnd = startOfUtcDay(end)
   const start = addUtcDays(normalizedEnd, -(normalizedDays - 1))
@@ -53,11 +56,11 @@ export function getCompletedAnalyticsWindow(
   days = ANALYTICS_REPORTING_WINDOW_DAYS,
   referenceDate = new Date(),
 ): AnalyticsReportingWindow {
-  return buildWindow(addUtcDays(referenceDate, -1), days)
+  return analyticsWindowEndingOn(addUtcDays(referenceDate, -1), days)
 }
 
 export function getDirectoryVisitorWindow(end: Date) {
-  return buildWindow(end, ANALYTICS_REPORTING_WINDOW_DAYS)
+  return analyticsWindowEndingOn(end, ANALYTICS_REPORTING_WINDOW_DAYS)
 }
 
 export function getAnalyticsReportingWindow(
@@ -72,5 +75,8 @@ export function getAnalyticsReportingWindow(
 export function getPreviousAnalyticsReportingWindow(
   currentWindow: AnalyticsReportingWindow,
 ): AnalyticsReportingWindow {
-  return buildWindow(addUtcDays(currentWindow.start, -1), currentWindow.days)
+  return analyticsWindowEndingOn(
+    addUtcDays(currentWindow.start, -1),
+    currentWindow.days,
+  )
 }

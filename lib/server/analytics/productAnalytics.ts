@@ -31,9 +31,10 @@ const productAnalyticsSelect = {
   name: true,
   slug: true,
   status: true,
-  createdAt: true,
-  updatedAt: true,
-  analytics: { select: { upvotes: true, websiteClicks: true } },
+  publishedAt: true,
+  tagline: true,
+  bannerImage: true,
+  analytics: { select: { websiteClicks: true } },
   planGrants: {
     select: {
       id: true,
@@ -64,7 +65,7 @@ export type ProductAnalyticsRecord = Omit<
 }
 
 export async function getProductAnalyticsRecord(id: string) {
-  const cacheKey = buildCacheKey("analytics", "productAnalytics", "v5", id)
+  const cacheKey = buildCacheKey("analytics", "productAnalytics", "v6", id)
   const cacheTtlSeconds = resolveCacheTtl("fast")
 
   const cachedRecord = await cacheHit<ProductAnalyticsRecord | null>({
@@ -144,7 +145,7 @@ export async function invalidateProductAnalyticsRecordCache(
   reason = "manual",
 ) {
   return invalidateCacheByPrefix({
-    keyPrefix: buildCacheKey("analytics", "productAnalytics", "v5", productId),
+    keyPrefix: buildCacheKey("analytics", "productAnalytics", "v6", productId),
     onError: (error) => {
       console.error(
         "[analytics] failed to invalidate product analytics cache",

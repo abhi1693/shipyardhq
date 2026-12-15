@@ -126,7 +126,10 @@ export default async function ViewUserProductPage({
       : null,
     getSubscriptionRecoveryNotice(productId),
     published
-      ? getProductTrafficSummary({ productId }).catch((error) => {
+      ? getProductTrafficSummary({
+          productId,
+          publishedAt: product.publishedAt,
+        }).catch((error) => {
           console.error("Failed to load product traffic summary", {
             productId,
             error,

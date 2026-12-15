@@ -25,10 +25,13 @@ vi.mock("@/lib/prisma", () => ({
   },
 }))
 vi.mock("@/lib/server/analytics/reportingWindow", () => ({
-  getAvailableProductAnalyticsReportingWindow: async () => ({
-    days: 2,
-    start: new Date("2026-02-01"),
-    end: new Date("2026-02-02"),
+  getMemberTrafficPeriod: async ({ compare }: { compare?: boolean }) => ({
+    previous: compare ? { start: new Date("2026-01-30") } : null,
+    current: {
+      days: 2,
+      start: new Date("2026-02-01"),
+      end: new Date("2026-02-02"),
+    },
   }),
 }))
 

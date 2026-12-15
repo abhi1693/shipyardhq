@@ -19,7 +19,7 @@ export function MemberAnalyticsCharts({
   heading,
   publishedAt,
 }: {
-  traffic: Traffic
+  traffic: Omit<Traffic, "change">
   heading?: ReactNode
   publishedAt?: Date | null
 }) {

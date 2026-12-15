@@ -3,7 +3,9 @@ import { Prisma } from "@/lib/vendor/prisma/client"
 import { CLOUDFLARE_ANALYTICS_DATASET } from "@/lib/server/analytics/cloudflareAnalytics"
 import {
   ANALYTICS_REPORTING_WINDOW_DAYS,
+  analyticsWindowEndingOn,
   getCompletedAnalyticsWindow,
+  getPreviousAnalyticsReportingWindow,
   type AnalyticsReportingWindow,
 } from "@/lib/analytics/reportingWindow"
 import {
@@ -36,6 +38,51 @@ function toReportingWindow(
     end: range.end,
     startDate: range.start.toISOString().slice(0, 10),
     endDate: range.end.toISOString().slice(0, 10),
+  }
+}
+
+// Never fill unreported days with zeroes or compare a partial previous period.
+export async function getMemberTrafficPeriod({
+  advanced = false,
+  compare = false,
+  days,
+  publishedAt,
+  referenceDate = new Date(),
+}: {
+  advanced?: boolean
+  compare?: boolean
+  days?: string | string[]
+  publishedAt?: Date | null
+  referenceDate?: Date
+} = {}) {
+  const limit = ANALYTICS_REPORTING_WINDOW_DAYS
+  const target = getCompletedAnalyticsWindow(limit, referenceDate)
+  const coverage = await getAnalyticsIngestionCoveredRange(
+    productAnalyticsReportingJobs(advanced),
+    compare ? getCompletedAnalyticsWindow(2 * limit, referenceDate) : target,
+  )
+  if (!coverage || coverage.end < target.start) return null
+  const earliest = coverage.start > target.start ? coverage.start : target.start
+  const available =
+    1 + Math.round((coverage.end.getTime() - earliest.getTime()) / 86_400_000)
+  const options = [7, 14].filter((n) => n < available).concat(available)
+  const current = analyticsWindowEndingOn(
+    coverage.end,
+    options.find((n) => String(n) === days) ?? available,
+  )
+  const previous = getPreviousAnalyticsReportingWindow(current)
+  const published =
+    publishedAt && new Date(publishedAt).toISOString().slice(0, 10)
+  return {
+    options,
+    current,
+    previous:
+      compare &&
+      previous.start >= coverage.start &&
+      (!published || published <= previous.startDate)
+        ? previous
+        : null,
+    pending: Boolean(published && published > current.endDate),
   }
 }
 

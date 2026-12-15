@@ -1,6 +1,5 @@
-import { getPreviousAnalyticsReportingWindow } from "@/lib/analytics/reportingWindow"
 import prisma from "@/lib/prisma"
-import { getAvailableProductAnalyticsReportingWindow } from "./reportingWindow"
+import { getMemberTrafficPeriod } from "./reportingWindow"
 
 const dayLabel = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -11,20 +10,23 @@ const dayLabel = new Intl.DateTimeFormat("en-US", {
 // Only compare periods on the individual listing. The overview needs one
 // daily total across the member's products, regardless of portfolio size.
 export async function getProductTrafficSummary(
-  scope: { userId: string } | { productId: string },
+  scope: { userId: string } | { productId: string; publishedAt?: Date | null },
 ) {
-  const range = await getAvailableProductAnalyticsReportingWindow({
-    includeAdvanced: false,
-  })
-  const start =
+  const period = await getMemberTrafficPeriod(
     "productId" in scope
-      ? getPreviousAnalyticsReportingWindow(range).start
-      : range.start
+      ? { compare: true, publishedAt: scope.publishedAt }
+      : {},
+  )
+  if (!period) return { points: [], views: 0, visitors: 0, change: 0 }
+  const range = period.current
+  const start = period.previous?.start ?? range.start
 
   const rows = await prisma.productTrafficDaily.groupBy({
     by: ["date"],
     where: {
-      ...("productId" in scope ? scope : { product: { userId: scope.userId } }),
+      ...("productId" in scope
+        ? { productId: scope.productId }
+        : { product: { userId: scope.userId } }),
       source: "cloudflare",
       date: { gte: start, lte: range.end },
     },
