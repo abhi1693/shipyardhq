@@ -1,56 +1,49 @@
-// Server-side image processing helpers
-import { type BinaryInput, toNodeBuffer } from "@/lib/binary"
+import { putBlob } from "@/lib/blob"
+import { imageError } from "@/lib/productWizard/images"
 
-type ProcessResult = {
-  buffer: Buffer
-  contentType: string
-  extension: string
-}
+const formats = {
+  jpeg: ["image/jpeg", "jpg"],
+  png: ["image/png", "png"],
+  webp: ["image/webp", "webp"],
+  gif: ["image/gif", "gif"],
+  svg: ["image/svg+xml", "svg"],
+  heif: ["image/avif", "avif"],
+} as const
 
-function guessExtFromMime(mime: string): string {
-  if (mime.includes("png")) return "png"
-  if (mime.includes("jpeg") || mime.includes("jpg")) return "jpg"
-  if (mime.includes("gif")) return "gif"
-  if (mime.includes("webp")) return "webp"
-  if (mime.includes("svg")) return "svg"
-  return "bin"
-}
-
-export async function toWebpIfPossible(
-  input: BinaryInput,
-  originalMime: string,
-): Promise<ProcessResult> {
-  // Prefer lossless conversions so we never ship visibly degraded assets.
-  const effort = 6
-  const buf = toNodeBuffer(input)
-
+/** Verify the bytes as well as the declared MIME type before any public upload. */
+export async function prepareListingImage(file: File) {
+  if (imageError(file)) return null
   try {
+    const buffer = Buffer.from(await file.arrayBuffer())
     const sharp = (await import("sharp")).default
-    // Avoid breaking animated GIF/SVG — preserve original in those cases
-    if (originalMime.includes("gif") || originalMime.includes("svg")) {
-      return {
-        buffer: buf,
-        contentType: originalMime || "application/octet-stream",
-        extension: guessExtFromMime(originalMime),
-      }
-    }
-    // Convert to WebP (lossless) and only keep if it actually shrinks the asset.
-    const webp = await sharp(buf).webp({ lossless: true, effort }).toBuffer()
-    if (webp.length < buf.length) {
-      return { buffer: webp, contentType: "image/webp", extension: "webp" }
-    }
-    // Fallback: keep the original buffer to avoid quality loss.
-    return {
-      buffer: buf,
-      contentType: originalMime || "application/octet-stream",
-      extension: guessExtFromMime(originalMime),
-    }
+    const image = sharp(buffer, { limitInputPixels: 40_000_000 })
+    const { format, width, height, pages, compression } = await image.metadata()
+    if (!format || !width || !height || !Object.hasOwn(formats, format))
+      return null
+    const [contentType, extension] = formats[format as keyof typeof formats]
+    if (
+      contentType !== file.type ||
+      (format === "heif" && compression !== "av1")
+    )
+      return null
+    // Fully decode the first frame. Keep animations intact and rasterize SVGs.
+    const webp = await image.autoOrient().webp({ lossless: true }).toBuffer()
+    if (format === "svg" || ((pages ?? 1) === 1 && webp.length < buffer.length))
+      return { buffer: webp, extension: "webp", contentType: "image/webp" }
+    return { buffer, contentType, extension }
   } catch {
-    // Fallback if sharp is unavailable in the environment
-    return {
-      buffer: buf,
-      contentType: originalMime || "application/octet-stream",
-      extension: guessExtFromMime(originalMime),
-    }
+    return null
   }
+}
+
+type Image = NonNullable<Awaited<ReturnType<typeof prepareListingImage>>>
+export function storeListingImage(prefix: string, image: Image) {
+  return putBlob(
+    `${prefix}/${crypto.randomUUID()}.${image.extension}`,
+    image.buffer,
+    {
+      access: "public",
+      contentType: image.contentType,
+    },
+  )
 }
