@@ -2,20 +2,23 @@
 
 import { Button } from "@/components/atoms/button"
 import Link from "next/link"
-import { Award, ArrowRight, ExternalLink, Pencil, Trash2 } from "lucide-react"
-import { BADGE_CELEBRATION_EVENT } from "@/components/molecules/ProductBadgeCelebrationGate"
+import { ArrowRight, ExternalLink, Pencil, Trash2 } from "lucide-react"
+import { ListingBadgeButton } from "@/components/molecules/ListingBadgeButton"
+import { productPath } from "@/lib/routes"
 
 const secondary =
   "inline-flex min-h-10 items-center justify-center gap-2 rounded-md border bg-white px-3 text-sm font-medium hover:bg-accent"
 
 export default function MemberProductHeaderActions({
-  publicPath,
+  publishedSlug,
+  celebrate,
   publishPath,
   editPath,
   deletePath,
   className,
 }: {
-  publicPath?: string
+  publishedSlug?: string
+  celebrate?: boolean
   publishPath?: string
   editPath: string
   deletePath?: string
@@ -30,9 +33,13 @@ export default function MemberProductHeaderActions({
           </Link>
         </Button>
       )}
-      {publicPath && (
+      {publishedSlug && (
         <Button asChild variant="outline" size="auto" className={secondary}>
-          <Link href={publicPath} target="_blank" rel="noopener noreferrer">
+          <Link
+            href={productPath(publishedSlug)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             View listing <ExternalLink aria-hidden />
           </Link>
         </Button>
@@ -48,19 +55,12 @@ export default function MemberProductHeaderActions({
           Edit listing
         </Link>
       </Button>
-      {publicPath && (
-        <Button
-          variant="outline"
-          size="auto"
-          type="button"
-          className={`${secondary} cursor-pointer`}
-          onClick={() =>
-            window.dispatchEvent(new CustomEvent(BADGE_CELEBRATION_EVENT))
-          }
-        >
-          <Award size={16} aria-hidden />
-          Get listing badge
-        </Button>
+      {publishedSlug && (
+        <ListingBadgeButton
+          slug={publishedSlug}
+          celebrate={celebrate}
+          className={secondary}
+        />
       )}
       {deletePath && (
         <Button

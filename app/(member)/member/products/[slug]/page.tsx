@@ -27,7 +27,6 @@ import { CarbonAd } from "@/components/molecules/CarbonAd"
 import CopyButton from "@/components/molecules/CopyButton"
 import { DomainVerificationPanel } from "@/components/molecules/DomainVerificationPanel"
 import MemberProductHeaderActions from "@/components/molecules/MemberProductHeaderActions"
-import ProductBadgeCelebrationGate from "@/components/molecules/ProductBadgeCelebrationGate"
 import {
   BillingPortalButton,
   SubscriptionRecoveryNotice,
@@ -169,12 +168,6 @@ export default async function ViewUserProductPage({
   )
   return (
     <div data-product-details className={styles.page}>
-      {published && (
-        <ProductBadgeCelebrationGate
-          initialOpen={celebrate}
-          productPublicPath={publicPath}
-        />
-      )}
       <header className={styles.header}>
         <div className="flex min-w-0 flex-1 items-center gap-4">
           <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border bg-white text-xl font-semibold text-primary sm:size-16">
@@ -206,7 +199,8 @@ export default async function ViewUserProductPage({
           </div>
         </div>
         <MemberProductHeaderActions
-          publicPath={published ? publicPath : undefined}
+          publishedSlug={published ? productSlug : undefined}
+          celebrate={celebrate}
           publishPath={product.status === "draft" ? upgradePath : undefined}
           editPath={editPath}
           deletePath={memberProductDeletePath(productSlug)}

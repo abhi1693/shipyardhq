@@ -3,16 +3,12 @@
 import { Textarea } from "@/components/atoms/textarea"
 import { Button } from "@/components/atoms/button"
 import { useState } from "react"
-import dynamic from "next/dynamic"
-import { Award, Copy, Download, Link2, QrCode } from "lucide-react"
+import { ListingBadgeButton } from "@/components/molecules/ListingBadgeButton"
+import { Copy, Download, Link2, QrCode } from "lucide-react"
 import { toast } from "sonner"
 import CopyButton from "@/components/molecules/CopyButton"
 import { productPath } from "@/lib/routes"
 import { siteConfig } from "@/lib/siteConfig"
-
-const BadgeDialog = dynamic(
-  () => import("@/components/molecules/ProductBadgeCelebrationDialog"),
-)
 
 export function ListingShare({
   name,
@@ -26,7 +22,6 @@ export function ListingShare({
   const path = productPath(slug)
   const url = new URL(path, siteConfig.url)
   const [post, setPost] = useState(`${name} — ${tagline}\n\n${url.href}`)
-  const [badge, setBadge] = useState(false)
   const [downloading, setDownloading] = useState(false)
 
   async function downloadQr() {
@@ -96,16 +91,11 @@ export function ListingShare({
         </div>
       </div>
       <div className="grid divide-y border-t text-left text-sm font-medium">
-        <Button
+        <ListingBadgeButton
+          slug={slug}
           variant="ghost"
-          size="auto"
-          type="button"
-          onClick={() => setBadge(true)}
-          className="flex min-h-12 cursor-pointer justify-start rounded-none whitespace-normal items-center gap-3 px-5 py-3 text-primary hover:bg-accent"
-        >
-          <Award size={18} aria-hidden />
-          Get listing badge
-        </Button>
+          className="flex min-h-12 justify-start gap-3 whitespace-normal px-5 py-3 text-primary hover:bg-accent"
+        />
         <Button
           variant="ghost"
           size="auto"
@@ -119,9 +109,6 @@ export function ListingShare({
           <Download aria-hidden size={15} className="ml-auto" />
         </Button>
       </div>
-      {badge && (
-        <BadgeDialog open onOpenChange={setBadge} productPublicPath={path} />
-      )}
     </section>
   )
 }
