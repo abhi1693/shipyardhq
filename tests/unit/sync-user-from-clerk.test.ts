@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   upsert: vi.fn(),
   invalidate: vi.fn(),
   active: vi.fn(),
+  fresh: vi.fn(),
 }))
 vi.mock("server-only", () => ({}))
 vi.mock("@/lib/prisma", () => ({ default: { user: { upsert: mocks.upsert } } }))
@@ -15,6 +16,7 @@ vi.mock("@/lib/server/clerkUsers", () => ({
 vi.mock("@/lib/server/userStatus", () => ({
   invalidateActiveUserCache: mocks.invalidate,
   requireActiveUserOrRedirect: mocks.active,
+  loadActiveUser: mocks.fresh,
 }))
 
 const user = {
@@ -31,6 +33,19 @@ describe("member identity sync", () => {
   beforeEach(() => {
     mocks.getUser.mockResolvedValue(user)
     mocks.active.mockResolvedValue({ id: "member_1" })
+  })
+
+  it("leaves a matching active profile and its cache untouched", async () => {
+    const existing = {
+      id: "member_1",
+      firstName: "Alex",
+      lastName: "",
+      email: "new@example.com",
+    }
+    mocks.fresh.mockResolvedValueOnce(existing)
+    await expect(requireSyncedMember(user.id)).resolves.toEqual(existing)
+    expect(mocks.upsert).not.toHaveBeenCalled()
+    expect(mocks.invalidate).not.toHaveBeenCalled()
   })
 
   it("updates the same Clerk identity when its primary email changes", async () => {

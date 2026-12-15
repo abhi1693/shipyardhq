@@ -51,7 +51,7 @@ function buildActiveUserCacheKey(clerkId: string) {
   return buildCacheKey(ACTIVE_USER_CACHE_NAMESPACE, "clerk", clerkId)
 }
 
-async function loadActiveUser(clerkId: string) {
+export async function loadActiveUser(clerkId: string) {
   if (!clerkId) return null
 
   const user = await prisma.user.findUnique({
