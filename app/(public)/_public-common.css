@@ -4,14 +4,12 @@
 @source "../../components/atoms/Medal.tsx";
 @source "../../components/atoms/accordion.tsx";
 @source "../../components/atoms/checkbox.tsx";
-@source "../../components/atoms/avatar.tsx";
 @source "../../components/atoms/badge*.tsx";
 @source "../../components/atoms/button*.tsx";
 @source "../../components/atoms/card*.tsx";
 @source "../../components/atoms/heading.skeleton.tsx";
 @source "../../components/atoms/image.tsx";
 @source "../../components/atoms/input.tsx";
-@source "../../components/atoms/dropdown-menu.tsx";
 @source "../../components/atoms/scroll-area.tsx";
 @source "../../components/atoms/scroll-reset.tsx";
 @source "../../components/atoms/select.tsx";

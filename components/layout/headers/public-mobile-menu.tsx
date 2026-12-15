@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { LogIn, Menu, PackagePlus } from "lucide-react"
+import { Menu, PackagePlus } from "lucide-react"
 
 import { useIsMobile } from "@/hooks/use-mobile"
 import { Button } from "@/components/atoms/button"
@@ -78,20 +78,6 @@ export default function PublicMobileMenu() {
               <Link href={MEMBER_PRODUCTS_ADD_PATH} prefetch={false}>
                 <PackagePlus className="size-4" aria-hidden />
                 Submit product
-              </Link>
-            </Button>
-          </SheetClose>
-
-          <SheetClose asChild>
-            <Button
-              asChild
-              type="button"
-              variant="outline"
-              className="h-10 w-full rounded-[6px] border-[#D8E0EA] bg-white text-[#28384d] shadow-none"
-            >
-              <Link href="/login" prefetch={false}>
-                <LogIn className="size-4" aria-hidden />
-                Login
               </Link>
             </Button>
           </SheetClose>

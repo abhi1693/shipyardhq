@@ -1,5 +1,8 @@
 @source "../components/layout/headers/public-*.tsx";
+@source "../components/layout/user-nav.tsx";
 @source "../components/molecules/BrandWordmark.tsx";
+@source "../components/atoms/avatar.tsx";
 @source "../components/atoms/brand-logo.tsx";
 @source "../components/atoms/button.tsx";
+@source "../components/atoms/dropdown-menu.tsx";
 @source "../components/atoms/sheet.tsx";
