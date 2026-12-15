@@ -1,3 +1,4 @@
+import { Button } from "@/components/atoms/button"
 import { X } from "lucide-react"
 import type { PublicPlan } from "@/actions/public/plans/actions"
 import type { PositionGroup } from "@/lib/pricing/positions"
@@ -117,14 +118,16 @@ export function LaunchPackageSummary({
                       </a>
                     )}
                   </div>
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="auto"
                     type="button"
                     className="flex size-8 shrink-0 items-center justify-center rounded text-[#526964] hover:bg-[#edf4ef]"
                     aria-label={"Remove " + plan.name}
                     onClick={() => remove(extra)}
                   >
                     <X size={15} aria-hidden />
-                  </button>
+                  </Button>
                 </div>
               </li>
             )

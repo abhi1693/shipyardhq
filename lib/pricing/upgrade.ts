@@ -71,11 +71,11 @@ export function sponsorOptions(plans: PublicPlan[]) {
 }
 
 const summaries: Record<string, string> = {
-  sponsoredProducts: "Sponsored card in the homepage feed",
   priorityPlacement: "Priority in Browse and alternatives",
+  sponsoredProducts: "Sponsored card in the homepage feed",
   "analytics.basic": "Track page visits and website clicks",
   "analytics.advanced": "See device, location and AI crawler insights",
-  "product.aiSearchReady": "AI search badge and Markdown profile",
+  "product.aiSearchReady": "AI search badge and profile",
   partnerSpotlight: "Partner Spotlight eligibility across Shipyard",
   homepageFeaturedPartner: "Choose a featured partner position",
   homepageLaunch: "Launch of the Day eligibility",

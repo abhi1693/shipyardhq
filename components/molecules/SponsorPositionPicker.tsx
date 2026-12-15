@@ -1,3 +1,4 @@
+import { Button } from "@/components/atoms/button"
 import { useState } from "react"
 import { Search } from "lucide-react"
 import { Input } from "@/components/atoms/input"
@@ -154,13 +155,15 @@ export function SponsorPositionPicker({
               })}
             </div>
             {searchable && matches.length > limit && (
-              <button
+              <Button
+                variant="ghost"
+                size="auto"
                 type="button"
                 className="member-link mt-3"
                 onClick={() => setLimit((n) => n + 8)}
               >
                 Show more tags
-              </button>
+              </Button>
             )}
           </fieldset>
         )

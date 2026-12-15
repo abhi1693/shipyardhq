@@ -1,20 +1,19 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { Button } from "@/components/atoms/button"
+import { useState } from "react"
 import Link from "next/link"
 import {
   ArrowUpRight,
   ChartNoAxesCombined,
-  Check,
   CalendarDays,
   Layers,
   Tags,
-  ShieldCheck,
 } from "lucide-react"
-import { toast } from "sonner"
 import type { PublicPlan } from "@/actions/public/plans/actions"
-import { createBillingPortalAction } from "@/actions/member/billing/portal"
+import { useBillingPortal } from "@/hooks/useBillingPortal"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
+import { ListingPlanChoices } from "@/components/molecules/ListingPlanChoices"
 import { Checkbox } from "@/components/atoms/checkbox"
 import { Radio } from "@/components/atoms/radio"
 import { LaunchPackageSummary } from "@/components/molecules/LaunchPackageSummary"
@@ -27,17 +26,13 @@ import {
 } from "@/lib/pricing/positions"
 import type { occupiedPositions } from "@/lib/server/placementReservations"
 import { PlanCheckoutForm } from "@/components/molecules/PlanCheckoutForm"
-import ProductBadgeCelebrationDialog from "@/components/molecules/ProductBadgeCelebrationDialog"
 import {
-  comparisonBase,
   launchOptions,
   planRate,
   planTerm,
   sponsorOptions,
-  upgradeBenefits,
 } from "@/lib/pricing/upgrade"
 import {
-  getPricingPlanBenefits,
   formatPricingOfferPrice,
   getDiscountedPriceCents,
   resolveInitialPricingPlanType,
@@ -66,100 +61,10 @@ type Props = {
   currentPlan: PublicPlan | null
   checkoutAttemptId: string
   redirectPath: string
-  productPublicPath: string
   subscriptionLocked: boolean
   assignedAt: string | null
   boostEndsAt: string | null
   traffic: { visits: number; period: string } | null
-}
-
-function Benefits({ items }: { items: string[] }) {
-  return (
-    <span className="grid gap-2">
-      {items.map((item) => (
-        <span
-          key={item}
-          className="flex gap-2 text-[13px] leading-5 text-[#405c53]"
-        >
-          <Check
-            size={15}
-            className="mt-0.5 shrink-0 text-[#297259]"
-            aria-hidden
-          />
-          {item}
-        </span>
-      ))}
-    </span>
-  )
-}
-
-function PlanChoice({
-  plan,
-  baseline,
-  current,
-  selected,
-  choose,
-}: {
-  plan: PublicPlan
-  baseline?: PublicPlan
-  current: boolean
-  selected: boolean
-  choose: () => void
-}) {
-  const extras = upgradeBenefits(plan, baseline)
-  const purpose = plan.features.some(
-    (f) => f.enabled && f.key === "partnerSpotlight",
-  )
-    ? "Reach buyers across Shipyard"
-    : plan.features.some((f) => f.enabled && f.key === "sponsoredProducts")
-      ? "Stand out in the launch feed"
-      : plan.price
-        ? "Promote your product"
-        : "Get listed in the directory"
-  return (
-    <label className="upgrade-choice">
-      <span className="flex items-center justify-between gap-2 text-base font-semibold">
-        {plan.name}
-        <Radio
-          name="launch-plan"
-          value={plan.id}
-          checked={selected}
-          onClick={selected ? choose : undefined}
-          onChange={choose}
-          aria-label={plan.name}
-        />
-      </span>
-      <span className="text-[13px] text-[#526964]">{purpose}</span>
-      <span className="flex flex-wrap items-baseline gap-x-1.5">
-        <strong className="text-2xl tracking-tight">
-          {plan.price ? planRate(plan) : "$0"}
-        </strong>
-        <span className="text-xs text-[#526964]">
-          {plan.price ? planTerm(plan) : "forever"}
-        </span>
-      </span>
-      <span className="block border-t border-[#dbe5df] pt-3 text-[13px] font-semibold">
-        {current
-          ? "Current plan"
-          : baseline
-            ? `Everything in ${baseline.name}, plus`
-            : plan.price
-              ? "Included placements"
-              : "Start with a listing"}
-      </span>
-      <Benefits items={extras} />
-      <span className="upgrade-select">
-        {selected ? (
-          <>
-            <Check size={15} />
-            Selected
-          </>
-        ) : (
-          `Select ${plan.name}`
-        )}
-      </span>
-    </label>
-  )
 }
 
 type Slot = ReturnType<typeof sponsorOptions>[number]
@@ -187,7 +92,7 @@ function Placement({
           <Icon size={17} aria-hidden />
         </span>
       )}
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 wrap-anywhere">
         <span className="block font-semibold">{title}</span>
         {kind !== "partner" && (
           <span className="block text-[13px] text-[#526964]">
@@ -235,6 +140,15 @@ function Placement({
   )
 }
 
+type Cart = {
+  choice?: string
+  picks: Record<string, string>
+  extras: string[]
+  extraPicks: string[]
+}
+function newCart(choice?: string): Cart {
+  return { choice, picks: {}, extras: [], extraPicks: [] }
+}
 type Line = { plan: PublicPlan; positions: string[]; amountCents: number }
 function toggle(values: string[], id: string) {
   return values.includes(id) ? values.filter((v) => v !== id) : [...values, id]
@@ -286,13 +200,11 @@ export function ProductUpgradeProvisioning({
   traffic,
   checkoutAttemptId,
   redirectPath,
-  productPublicPath,
   subscriptionLocked,
   assignedAt,
   boostEndsAt,
 }: Props) {
-  const [pending, startPortal] = useTransition()
-  const [badge, setBadge] = useState(false)
+  const { pending, openPortal } = useBillingPortal()
   const locked =
     !!currentPlan && currentPlan.price > 0 && !currentPlan.isDefault
   const published = product.status === "published"
@@ -308,34 +220,31 @@ export function ProductUpgradeProvisioning({
   const requestedExtra = allSlots.find(
     (s) => s.plan && s.plan.id === requestedId,
   )
-  const [extraPicks, setExtraPicks] = useState<string[]>(() =>
-    Array.from(
-      new Map(remaining.map((id) => [positionScope(id), id])).values(),
-    ),
+  const remainingPicks = Array.from(
+    new Map(remaining.map((id) => [positionScope(id), id])).values(),
   )
-  const resumed = allSlots.flatMap(({ plan }) =>
-    plan &&
-    plan.type === "one_time_price" &&
+  const targets = { categories, keywords: product.keywords }
+  const positionsFor = (plan: PublicPlan) =>
     positionGroups(
       plan.slug,
       plan.features.filter((f) => f.enabled).map((f) => f.key),
-      { categories, keywords: product.keywords },
-    ).some((g) => g.options.some((o) => extraPicks.includes(o.id)))
-      ? [plan.id]
-      : [],
-  )
+      targets,
+    )
+  const resumed = remainingPicks.length
+    ? allSlots.flatMap(({ plan }) =>
+        plan?.type === "one_time_price" &&
+        positionsFor(plan).some((g) =>
+          g.options.some((o) => remainingPicks.includes(o.id)),
+        )
+          ? [plan.id]
+          : [],
+      )
+    : []
   const initialId =
     requestedExtra || resumed.length
       ? plans.find((p) => p.isDefault)?.id
       : requestedId
   const requested = plans.find((p) => p.id === initialId)
-  const [extras, setExtras] = useState<string[]>(() =>
-    resumed.length
-      ? resumed
-      : requestedExtra?.plan
-        ? [requestedExtra.plan.id]
-        : [],
-  )
   const available = [
     ...(locked ? [] : launch),
     ...allSlots.flatMap((s) => (s.plan && s.plan.price > 0 ? [s.plan] : [])),
@@ -352,36 +261,41 @@ export function ProductUpgradeProvisioning({
   const [type, setType] = useState(initialType)
   const slots = allSlots.filter((slot) => slot.plan?.type === type)
   const options = launchOptions(plans, type)
-  const [choice, choose] = useState(initialId)
-  const [picks, setPicks] = useState<Record<string, string>>({})
+  const [carts, setCarts] = useState<Partial<Record<PublicPlan["type"], Cart>>>(
+    () => ({
+      [initialType]: {
+        ...newCart(initialId),
+        extras: resumed.length
+          ? resumed
+          : requestedExtra?.plan
+            ? [requestedExtra.plan.id]
+            : [],
+        extraPicks: remainingPicks,
+      },
+    }),
+  )
+  const cart = carts[type]!
+  const { choice, picks, extras, extraPicks } = cart
+  function update(values: Partial<Cart>) {
+    setCarts({ ...carts, [type]: { ...cart, ...values } })
+  }
   const selected =
     options.find((p) => p.id === choice) ??
-    (published ? options.find((p) => p.price > 0) : null) ??
     options.find((p) => p.id === currentPlan?.id) ??
     options[0]
   const unavailable = !locked && !!choice && selected?.id !== choice
   const active = locked ? currentPlan : selected
   const isCurrent = published && currentPlan?.id === active?.id
-  const title = active?.name
   const canToggle = new Set(available.map((p) => p.type)).size > 1
 
   function switchType(next: PublicPlan["type"]) {
-    const corresponding = launchOptions(plans, next).find(
-      (plan) => plan.name === selected?.name,
-    )
+    if (!carts[next]) {
+      const corresponding = launchOptions(plans, next).find(
+        (plan) => plan.name === selected?.name,
+      )
+      setCarts({ ...carts, [next]: newCart(corresponding?.id) })
+    }
     setType(next)
-    choose(corresponding?.id)
-  }
-  function manage() {
-    startPortal(async () => {
-      try {
-        const result = await createBillingPortalAction()
-        if (result.link) window.location.assign(result.link)
-        else toast.error(result.error || "Couldn’t open billing.")
-      } catch {
-        toast.error("Couldn’t open billing. Please try again.")
-      }
-    })
   }
   if (!active)
     return (
@@ -402,11 +316,7 @@ export function ProductUpgradeProvisioning({
   const sponsored = active.features.some(
     (f) => f.enabled && f.key === "sponsoredProducts",
   )
-  const groups = positionGroups(
-    active.slug,
-    active.features.filter((f) => f.enabled).map((f) => f.key),
-    { categories, keywords: product.keywords },
-  )
+  const groups = positionsFor(active)
   const extrasByKind = (
     ["weekly", "category", "tag", "partner"] as const
   ).flatMap((kind) => {
@@ -430,28 +340,41 @@ export function ProductUpgradeProvisioning({
       )
     return plan.type === "recurring_price" && activeExtras.includes(plan.id)
   }
-  function addExtra(id: string, kind: Slot["kind"]) {
-    if (kind !== "partner") {
-      setExtras((prev) => [...prev, id])
+  function addExtra(plan: PublicPlan, kind: Slot["kind"]) {
+    if (kind === "partner") {
+      const partnerIds = slots
+        .filter((s) => s.kind === kind)
+        .map((s) => s.plan?.id)
+      update({
+        extras: [...extras.filter((id) => !partnerIds.includes(id)), plan.id],
+        extraPicks: extraPicks.filter(
+          (slot) => positionScope(slot) !== "partner",
+        ),
+      })
       return
     }
-    const partnerIds = new Set(
-      allSlots.filter((s) => s.kind === "partner").map((s) => s.plan?.id),
+    const spots = positionsFor(plan).flatMap((g) =>
+      g.options.filter((o) => !taken.includes(o.id)),
     )
-    setExtras((prev) => [...prev.filter((other) => !partnerIds.has(other)), id])
-    setExtraPicks((prev) =>
-      prev.filter((slot) => positionScope(slot) !== "partner"),
-    )
+    update({
+      extras: [...extras, plan.id],
+      extraPicks:
+        spots.length === 1 ? [...extraPicks, spots[0].id] : extraPicks,
+    })
+  }
+  function chooseSpot(id: string) {
+    const scope = positionScope(id)
+    const next =
+      scope === "weekly" || scope === "partner"
+        ? [...extraPicks.filter((slot) => positionScope(slot) !== scope), id]
+        : toggle(extraPicks, id)
+    update({ extraPicks: next })
   }
   const selectedExtras = extrasByKind.flatMap(({ offers }) =>
     offers
       .filter((s) => extras.includes(s.plan.id) && !alreadyActive(s))
       .map(({ plan }) => {
-        const options = positionGroups(
-          plan.slug,
-          plan.features.filter((f) => f.enabled).map((f) => f.key),
-          { categories, keywords: product.keywords },
-        )
+        const options = positionsFor(plan)
         const positions = options.flatMap((g) =>
           g.options
             .filter((o) => extraPicks.includes(o.id) && !taken.includes(o.id))
@@ -464,8 +387,10 @@ export function ProductUpgradeProvisioning({
       }),
   )
   function removeExtra({ plan, positions }: Pick<Line, "plan" | "positions">) {
-    setExtras((prev) => prev.filter((id) => id !== plan.id))
-    setExtraPicks((prev) => prev.filter((id) => !positions.includes(id)))
+    update({
+      extras: extras.filter((id) => id !== plan.id),
+      extraPicks: extraPicks.filter((id) => !positions.includes(id)),
+    })
   }
   const chosen = groups.flatMap((g) =>
     g.options.filter((o) =>
@@ -502,16 +427,22 @@ export function ProductUpgradeProvisioning({
       groups={groups}
       taken={inventory.taken}
       values={chosen.map((o) => o.id)}
-      onChange={(key, id) => setPicks((prev) => ({ ...prev, [key]: id }))}
+      onChange={(key, id) => update({ picks: { ...picks, [key]: id } })}
       heading={"Included with " + active.name}
     />
   )
   const billingToggle = canToggle && (
     <div className="upgrade-toggle" role="group" aria-label="Billing type">
       {(["one_time_price", "recurring_price"] as const).map((t) => (
-        <button key={t} aria-pressed={type === t} onClick={() => switchType(t)}>
+        <Button
+          variant="ghost"
+          size="auto"
+          key={t}
+          aria-pressed={type === t}
+          onClick={() => switchType(t)}
+        >
           {t === "one_time_price" ? "One-time" : "Subscription"}
-        </button>
+        </Button>
       ))}
     </div>
   )
@@ -534,7 +465,7 @@ export function ProductUpgradeProvisioning({
     >
       <div className="border-b bg-[#f2f7f4] p-4">
         <div className="mb-3 flex items-center justify-between text-xs font-medium text-[#44635a]">
-          Homepage preview
+          Listing preview
           {sponsored && (
             <span className="rounded border border-[#bed7c9] bg-white px-1.5 py-0.5 text-[11px]">
               Sponsored
@@ -554,7 +485,7 @@ export function ProductUpgradeProvisioning({
           </div>
           <div className="min-w-0">
             <strong className="block wrap-anywhere">{product.name}</strong>
-            <p className="line-clamp-2 text-[13px] text-[#526964]">
+            <p className="line-clamp-2 text-[13px] wrap-anywhere text-[#526964]">
               {product.tagline}
             </p>
           </div>
@@ -583,23 +514,22 @@ export function ProductUpgradeProvisioning({
         ) : unconfigured ? (
           <p role="status">Payment unavailable for a selected placement.</p>
         ) : missing ? (
-          <a className="member-primary w-full" href="#choose-positions">
-            Choose positions
-          </a>
+          <Button asChild size="auto" className="member-primary w-full">
+            <a href="#choose-positions">Choose positions</a>
+          </Button>
         ) : incomplete ? (
-          <a
-            className="member-primary w-full"
-            href={"#extra-" + incomplete.plan.id}
-          >
-            {(
-              {
-                weekly: "Choose a card",
-                partner: "Choose a side",
-                category: "Choose categories",
-                tag: "Choose tags",
-              } as Record<string, string>
-            )[incomplete.options[0]?.key] ?? "Choose a spot"}
-          </a>
+          <Button asChild size="auto" className="member-primary w-full">
+            <a href={"#extra-" + incomplete.plan.id}>
+              {(
+                {
+                  weekly: "Choose a card",
+                  partner: "Choose a side",
+                  category: "Choose categories",
+                  tag: "Choose tags",
+                } as Record<string, string>
+              )[incomplete.options[0]?.key] ?? "Choose a spot"}
+            </a>
+          </Button>
         ) : lines.length ? (
           <>
             <BasketCheckout
@@ -614,13 +544,7 @@ export function ProductUpgradeProvisioning({
             </p>
           </>
         ) : null}
-        {locked || isCurrent ? (
-          <div className="space-y-3">
-            <Link href={redirectPath} className="member-link block text-center">
-              View product dashboard
-            </Link>
-          </div>
-        ) : !lines.length ? (
+        {!locked && !isCurrent && !lines.length && (
           <PlanCheckoutForm
             label="Publish for free"
             context={{
@@ -630,28 +554,21 @@ export function ProductUpgradeProvisioning({
           >
             <input type="hidden" name="planId" value={active.id} />
           </PlanCheckoutForm>
-        ) : null}
+        )}
         {(subscriptionLocked ||
           plans.some(
             (p) => p.type === "recurring_price" && activeExtras.includes(p.id),
           )) && (
-          <button
+          <Button
+            variant="ghost"
+            size="auto"
             type="button"
-            className="member-link block"
+            className="member-link h-10 w-full border"
             disabled={pending}
-            onClick={manage}
+            onClick={openPortal}
           >
             {pending ? "Opening billing…" : "Manage subscription"}
-          </button>
-        )}
-        {!active.price && (
-          <button
-            className="member-link flex w-full items-center gap-1.5 border-t border-[#d6e3db] pt-4"
-            onClick={() => setBadge(true)}
-          >
-            <ShieldCheck size={15} />
-            Get an optional listing badge
-          </button>
+          </Button>
         )}
       </div>
     </aside>
@@ -670,8 +587,10 @@ export function ProductUpgradeProvisioning({
           </h1>
           <p>
             {locked
-              ? "Add sponsorships without changing your current plan."
-              : "Choose a listing plan, then add the placements you want."}
+              ? "Your plan stays active when you add a sponsorship."
+              : published
+                ? "Compare plans or sponsor a placement on your current plan."
+                : "Publish for free or choose a promotion."}
           </p>
         </div>
         <Link href={redirectPath} className="member-link">
@@ -687,40 +606,24 @@ export function ProductUpgradeProvisioning({
       )}
       <div className="upgrade-layout">
         <div className="min-w-0 space-y-6">
-          {locked ? (
-            <section className="member-panel space-y-4 p-5">
-              <h2>{"Included with " + active.name}</h2>
-              <Benefits
-                items={getPricingPlanBenefits(active).map((item) => item.label)}
-              />
-            </section>
-          ) : (
-            <section className="space-y-3">
+          <section className="space-y-3">
+            {!locked && (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2>Listing plan</h2>
                 {billingToggle}
               </div>
-              <div className="upgrade-plans">
-                {options.map((plan) => {
-                  const baseline = comparisonBase(plan, options)
-                  return (
-                    <PlanChoice
-                      key={plan.id}
-                      plan={plan}
-                      baseline={baseline}
-                      current={published && currentPlan?.id === plan.id}
-                      selected={!unavailable && active.id === plan.id}
-                      choose={() => choose(plan.id)}
-                    />
-                  )
-                })}
-              </div>
-            </section>
-          )}
-          {(picker || extrasByKind.length > 0) && (
+            )}
+            <ListingPlanChoices
+              options={options}
+              active={unavailable ? undefined : active}
+              locked={locked}
+              currentId={published ? currentPlan?.id : undefined}
+              onSelect={(choice) => update({ choice })}
+            />
+          </section>
+          {picker && (
             <p className="text-sm text-[#526964]">
-              Choose an exact spot. If several products sponsor it, they take
-              turns hourly.
+              Products sharing a spot take turns hourly.
             </p>
           )}
           {picker}
@@ -740,7 +643,10 @@ export function ProductUpgradeProvisioning({
                   ? "No additional spots are available for this billing type."
                   : type === "recurring_price"
                     ? "Each add-on renews independently. You can cancel it without changing your listing."
-                    : "Pay once per spot. Add-ons are available with Free, too."}
+                    : "Each spot is a one-time purchase."}{" "}
+                {!picker &&
+                  extrasByKind.length > 0 &&
+                  "Products sharing a spot take turns hourly."}
               </p>
               {extrasByKind.map(({ kind, offers }) => (
                 <div key={kind} className="member-panel divide-y">
@@ -785,10 +691,10 @@ export function ProductUpgradeProvisioning({
                           choose={
                             placementActive
                               ? undefined
-                              : (id) =>
+                              : () =>
                                   selected
                                     ? removeExtra(selected)
-                                    : addExtra(id, kind)
+                                    : addExtra(plan, kind)
                           }
                         />
                         {booked.length > 0 && (
@@ -813,28 +719,17 @@ export function ProductUpgradeProvisioning({
                                       ? "Choose one card"
                                       : "Choose one side"
                               }
-                              onChange={(_, id) =>
-                                setExtraPicks((prev) =>
-                                  kind === "weekly" || kind === "partner"
-                                    ? [
-                                        ...prev.filter(
-                                          (slot) =>
-                                            positionScope(slot) !==
-                                            positionScope(id),
-                                        ),
-                                        id,
-                                      ]
-                                    : toggle(prev, id),
-                                )
-                              }
+                              onChange={(_, id) => chooseSpot(id)}
                             />
-                            <button
+                            <Button
+                              variant="ghost"
+                              size="auto"
                               type="button"
                               className="member-link"
                               onClick={() => removeExtra(selected)}
                             >
                               Remove selection
-                            </button>
+                            </Button>
                           </div>
                         )}
                       </div>
@@ -847,68 +742,49 @@ export function ProductUpgradeProvisioning({
         </div>
         <div className="upgrade-side min-w-0 space-y-4">
           {summary}
-          {!unavailable && (priority || spotlight) && (
-            <div className="px-2 text-[13px] leading-5 text-[#526964]">
-              <h3 className="mb-1 font-semibold text-[#182e33]">
-                {spotlight
-                  ? "Beyond the homepage"
-                  : "When buyers compare tools"}
-              </h3>
-              <p>
-                {spotlight
-                  ? "Partner Spotlight can put your product on directory, leaderboard and product pages. Shared placements depend on availability."
-                  : `Give ${product.name} priority when buyers browse matching products or look for alternatives. Check how many click through to your site.`}
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-[13px]">
+            {!unavailable && (priority || spotlight) && (
               <Link
                 href={spotlight ? HOME_PATH : BROWSE_PATH}
                 target="_blank"
-                className="member-link mt-2 inline-flex items-center gap-1"
+                className="member-link inline-flex items-center gap-1"
               >
-                {spotlight ? "See the homepage" : "Explore Browse"}
-                <ArrowUpRight size={14} />
+                {spotlight ? "See the homepage" : "Explore Browse"}{" "}
+                <ArrowUpRight size={14} aria-hidden />
               </Link>
-            </div>
-          )}
-          <div className="px-2 text-[13px] leading-5 text-[#526964]">
-            <div className="mb-1 flex items-center gap-2 font-semibold text-[#182e33]">
-              <ChartNoAxesCombined size={16} />
-              Shipyard audience
-            </div>
-            {traffic && traffic.visits > 0 && (
-              <p>
-                <strong>
-                  {Intl.NumberFormat("en-US", {
-                    notation: "compact",
-                    maximumFractionDigits: 1,
-                  }).format(traffic.visits)}
-                </strong>{" "}
-                sitewide visits · {traffic.period}
-              </p>
             )}
             <Link
               href={ANALYTICS_PATH}
               target="_blank"
-              className="member-link mt-1 inline-flex items-center gap-1"
+              className="member-link inline-flex items-center gap-1"
             >
-              Explore traffic trends <ArrowUpRight size={14} />
+              <ChartNoAxesCombined size={16} aria-hidden />
+              {traffic && traffic.visits > 0
+                ? Intl.NumberFormat("en-US", {
+                    notation: "compact",
+                    maximumFractionDigits: 1,
+                  }).format(traffic.visits) +
+                  " visits · " +
+                  traffic.period
+                : "View site traffic"}
+              <ArrowUpRight size={14} aria-hidden />
             </Link>
           </div>
         </div>
       </div>
-      {(!locked || lines.length > 0) && !unavailable && (
-        <a className="upgrade-review" href="#plan-summary">
-          <span className="truncate">
-            {title} · {incomplete ? "Est. " : ""}
-            {formatPricingOfferPrice(total)}
-          </span>
-          <span className="shrink-0">Review package</span>
-        </a>
+      {((!isCurrent && !locked) || lines.length > 0) && !unavailable && (
+        <Button asChild size="auto" className="upgrade-review">
+          <a href="#plan-summary">
+            <span className="truncate">
+              {active.name} · {incomplete ? "Est. " : ""}
+              {formatPricingOfferPrice(total)}
+            </span>
+            <span className="shrink-0">
+              {lines.length ? "Review package" : "Review and publish"}
+            </span>
+          </a>
+        </Button>
       )}
-      <ProductBadgeCelebrationDialog
-        open={badge}
-        onOpenChange={setBadge}
-        productPublicPath={productPublicPath}
-      />
     </div>
   )
 }

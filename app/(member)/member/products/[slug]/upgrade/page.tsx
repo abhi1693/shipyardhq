@@ -10,14 +10,10 @@ import { getTrafficWindow } from "@/lib/server/analytics/trafficWindow"
 import { redirect, unstable_rethrow } from "next/navigation"
 
 import { getPublicPlans } from "@/actions/public/plans/actions"
-import { requireManageableProduct } from "@/lib/server/productAccess"
-import {
-  memberProductPath,
-  memberProductsStatusPath,
-  productPath,
-} from "@/lib/routes"
+import { getMemberUpgradeProduct } from "@/lib/server/memberUpgrade"
+import { getActiveUserByClerkId } from "@/lib/server/userStatus"
+import { memberProductPath, memberProductsStatusPath } from "@/lib/routes"
 import { ProductUpgradeProvisioning } from "@/components/templates/member/products/ProductUpgradeProvisioning"
-import prisma from "@/lib/prisma"
 import { resolveEffectivePlanGrant } from "@/lib/products/effective-plan-grants"
 export default async function ProductUpgradePage({
   params,
@@ -25,75 +21,38 @@ export default async function ProductUpgradePage({
 }: {
   searchParams: Promise<{
     attempt?: string | string[]
-    planId?: string
+    planId?: string | string[]
     nextPosition?: string | string[]
   }>
   params: Promise<{ slug: string }>
 }) {
   await connection()
-  await auth.protect()
+  const { userId } = await auth.protect()
+  const [{ slug }, query, user] = await Promise.all([
+    params,
+    searchParams,
+    getActiveUserByClerkId(userId),
+  ])
+  if (!user) redirect(memberProductsStatusPath("unauthorized"))
+  const product = await getMemberUpgradeProduct(slug, user.id)
+  if (!product) redirect(memberProductsStatusPath("not-found"))
+  const productHref = memberProductPath(product.slug)
+  if (product.status === "archived") redirect(productHref)
 
-  const { slug } = await params
-
-  if (!slug) {
-    redirect(memberProductsStatusPath("invalid"))
-  }
-
-  const { product } = await requireManageableProduct(slug, {
-    missingRedirect: memberProductsStatusPath("not-found"),
-    unauthorizedRedirect: memberProductsStatusPath("unauthorized"),
-  })
-
-  const now = new Date()
-  const [allPlans, recoveryNotice, traffic, productPlan] = await Promise.all([
+  const [plans, recoveryNotice, traffic] = await Promise.all([
     getPublicPlans(),
     getSubscriptionRecoveryNotice(product.id),
     getTrafficWindow().catch((error) => {
       unstable_rethrow(error)
       return null
     }),
-    prisma.product.findUniqueOrThrow({
-      where: { id: product.id },
-      select: {
-        status: true,
-        logo: true,
-        tagline: true,
-        category: { select: { name: true, slug: true } },
-        categories: {
-          select: { category: { select: { name: true, slug: true } } },
-        },
-        keywords: true,
-        planGrants: {
-          where: {
-            status: "active",
-            startsAt: { lte: now },
-            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-          },
-          select: {
-            id: true,
-            source: true,
-            startsAt: true,
-            expiresAt: true,
-            createdAt: true,
-            externalSubscriptionId: true,
-            plan: {
-              select: {
-                id: true,
-                name: true,
-                slug: true,
-                type: true,
-                price: true,
-                isDefault: true,
-                boostForDays: true,
-              },
-            },
-          },
-        },
-      },
-    }),
   ])
+  const allPlans = plans.map((plan) => ({
+    ...plan,
+    features: plan.features.filter((f) => f.enabled),
+  }))
   const activeGrant = resolveEffectivePlanGrant(
-    productPlan.planGrants.filter((g) => !standaloneKind(g.plan.slug)),
+    product.planGrants.filter((g) => !standaloneKind(g.plan.slug)),
   )
   const currentPlan = activeGrant?.plan ?? null
   const currentPlanPublic =
@@ -115,50 +74,55 @@ export default async function ProductUpgradePage({
       ? activeGrant.expiresAt.toISOString()
       : null
 
-  const productHref = memberProductPath(product.slug)
-  const publicProductHref = productPath(product.slug)
   const categories = Array.from(
     new Map(
-      [
-        productPlan.category,
-        ...productPlan.categories.map((c) => c.category),
-      ].map((c) => [c.slug, c]),
+      [product.category, ...product.categories.map((c) => c.category)].map(
+        (c) => [c.slug, c],
+      ),
     ).values(),
   )
-  const targets = { categories, keywords: productPlan.keywords }
-  const groupIds = allPlans.flatMap((plan) =>
-    positionGroups(
-      plan.slug,
-      plan.features.filter((f) => f.enabled).map((f) => f.key),
-      targets,
-    ).flatMap((g) => g.options.map((o) => o.id)),
+  const targets = { categories, keywords: product.keywords }
+  const groupIds = new Set(
+    allPlans.flatMap((plan) =>
+      positionGroups(
+        plan.slug,
+        plan.features.filter((f) => f.enabled).map((f) => f.key),
+        targets,
+      ).flatMap((g) => g.options.map((o) => o.id)),
+    ),
   )
-  const inventory = await occupiedPositions(product.id, [...new Set(groupIds)])
-  const query = await searchParams
+  const inventory = groupIds.size
+    ? await occupiedPositions(product.id, [...groupIds])
+    : { own: [], taken: [] }
+  const requestedId = Array.isArray(query.planId) ? "unavailable" : query.planId
+  const remaining = [query.nextPosition ?? []]
+    .flat()
+    .slice(0, 24)
+    .filter((slot) => groupIds.has(slot))
   return (
-    <div className="mx-auto w-full max-w-[1140px]">
+    <div>
       {recoveryNotice && (
         <SubscriptionRecoveryNotice message={recoveryNotice} />
       )}
       <ProductUpgradeProvisioning
-        key={JSON.stringify([query.planId, query.nextPosition, inventory])}
-        remaining={[query.nextPosition ?? []].flat().slice(0, 24)}
-        activeExtras={productPlan.planGrants
+        key={JSON.stringify([product.id, requestedId, remaining, inventory])}
+        remaining={remaining}
+        activeExtras={product.planGrants
           .filter((g) => standaloneKind(g.plan.slug))
           .map((g) => g.plan.id)}
         inventory={inventory}
         categories={categories}
-        requestedId={query.planId}
+        requestedId={requestedId}
         checkoutAttemptId={checkoutAttemptId(query.attempt)}
         plans={allPlans}
         product={{
           id: product.id,
           name: product.name,
-          logo: productPlan.logo,
-          tagline: productPlan.tagline,
-          category: productPlan.category.name,
-          keywords: productPlan.keywords,
-          status: productPlan.status,
+          logo: product.logo,
+          tagline: product.tagline,
+          category: product.category.name,
+          keywords: product.keywords,
+          status: product.status,
         }}
         traffic={traffic}
         redirectPath={productHref}
@@ -166,7 +130,6 @@ export default async function ProductUpgradePage({
         subscriptionLocked={hasActivePaidSubscription}
         assignedAt={activeGrant?.startsAt.toISOString() ?? null}
         boostEndsAt={boostEndsAt}
-        productPublicPath={publicProductHref}
       />
     </div>
   )

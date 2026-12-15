@@ -12,9 +12,6 @@ vi.mock("@/actions/member/products/actions", () => ({
 vi.mock("@/actions/member/billing/portal", () => ({
   createBillingPortalAction: vi.fn(),
 }))
-vi.mock("@/components/molecules/ProductBadgeCelebrationDialog", () => ({
-  default: () => null,
-}))
 
 function plan(slug: string, name: string, price: number, key: string) {
   return {
@@ -100,7 +97,6 @@ function render(
         subscriptionLocked={currentPlan === subscription}
         checkoutAttemptId="test"
         redirectPath="/product"
-        productPublicPath="/sample"
         assignedAt={null}
         boostEndsAt={null}
         traffic={null}
@@ -421,4 +417,59 @@ it("locks checkout while pending and preserves the cart for a retry", async () =
   expect(selected()).toBe(featured.id)
   act(() => fireEvent.click(screen.getByRole("radio", { name: "Free" })))
   expect(screen.queryByRole("alert")).toBeNull()
+})
+
+it("starts on the current plan and bills only the sponsorship the member adds", () => {
+  render()
+  expect(screen.getByRole("radio", { name: "Free" })).toBeChecked()
+  expect(selected()).toBeUndefined()
+  act(() =>
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tag sponsor" })),
+  )
+  act(() => fireEvent.click(screen.getByLabelText("music")))
+  expect(new FormData(node.querySelector("form")!).getAll("planId")).toEqual([
+    tag.id,
+  ])
+})
+
+it("keeps the chosen plan even when it has no equivalent subscription", () => {
+  render(free, pro.id)
+  act(() => fireEvent.click(screen.getByLabelText(/2 · Home/)))
+  act(() => fireEvent.click(screen.getByText("Subscription")))
+  expect(screen.getByRole("radio", { name: "Free" })).toBeChecked()
+  act(() => fireEvent.click(screen.getByText("One-time")))
+  expect(screen.getByRole("radio", { name: "Pro" })).toBeChecked()
+  expect(screen.getByLabelText(/2 · Home/)).toBeChecked()
+})
+
+it("does not carry selected tags into another billing type", () => {
+  const monthly = {
+    ...tag,
+    id: "monthly-tag",
+    slug: "tag-sponsor-recurring",
+    type: "recurring_price",
+    priceSuffix: "per month",
+  } as PublicPlan
+  render(free, tag.id, [], "published", [monthly])
+  act(() => fireEvent.click(screen.getByLabelText("audio")))
+  act(() => fireEvent.click(screen.getByText("Subscription")))
+  act(() =>
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tag sponsor" })),
+  )
+  expect(screen.getByLabelText("audio")).not.toBeChecked()
+  act(() => fireEvent.click(screen.getByLabelText("music")))
+  act(() => fireEvent.click(screen.getByText("One-time")))
+  expect(screen.getByLabelText("audio")).toBeChecked()
+  expect(screen.getByLabelText("music")).not.toBeChecked()
+})
+
+it("chooses the only eligible tag once the member requests sponsorship", () => {
+  render(free, free.id, ["tag:music", "tag:audio"])
+  act(() =>
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tag sponsor" })),
+  )
+  expect(screen.getByLabelText("audio tools")).toBeChecked()
+  expect(new FormData(node.querySelector("form")!).getAll("position")).toEqual([
+    "tag:audio tools",
+  ])
 })

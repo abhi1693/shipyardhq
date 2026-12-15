@@ -565,18 +565,64 @@ a.member-listing:hover,
 }
 .upgrade-plans {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  min-width: 0;
+}
+.upgrade-plans[data-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
 }
 .upgrade-choice {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  align-content: start;
   gap: 10px;
   padding: 16px;
   background: white;
   border: 1px solid var(--member-line);
   border-radius: 7px;
   cursor: pointer;
+}
+.upgrade-offer-details {
+  display: contents;
+}
+.upgrade-rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+}
+.upgrade-offer-copy {
+  display: grid;
+  gap: 9px;
+  padding-top: 12px;
+  border-top: 1px solid var(--member-line);
+}
+.upgrade-benefits {
+  display: grid;
+  gap: 8px;
+}
+@container upgrade (min-width:600px) {
+  .upgrade-plans[data-count="1"] .upgrade-choice {
+    grid-template-columns: minmax(124px, 20%) minmax(0, 1fr);
+    align-items: center;
+    gap: 0 16px;
+  }
+  .upgrade-plans[data-count="1"] .upgrade-offer-copy {
+    grid-column: 2;
+    grid-row: 1/3;
+    border: 0;
+    border-left: 1px solid var(--member-line);
+    padding: 0 0 0 16px;
+  }
+  .member-panel > .upgrade-benefits,
+  .upgrade-plans[data-count="1"] .upgrade-benefits {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  }
+}
+@container upgrade (min-width: 1090px) {
+  .upgrade-plans:not([data-count="1"], [data-count="2"]) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  }
 }
 .upgrade-choice:hover,
 .upgrade-slot:has(input, [data-slot="checkbox"]):hover {
@@ -639,23 +685,6 @@ a.member-listing:hover,
 .upgrade-summary {
   scroll-margin-top: 82px;
 }
-.upgrade-select {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 1px solid #cbded4;
-  border-radius: 5px;
-  padding: 7px;
-  color: #245c4c;
-  font-size: 13px;
-  font-weight: 600;
-}
-.upgrade-choice:has(:checked) .upgrade-select {
-  background: #d9efe2;
-  border-color: transparent;
-}
 .upgrade-review {
   display: none;
 }
@@ -667,7 +696,7 @@ a.member-listing:hover,
   }
 
   .upgrade-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(272px, 27%);
+    grid-template-columns: minmax(0, 1fr) minmax(292px, 26%);
   }
 }
 @container upgrade (max-width:921px) {
@@ -682,7 +711,8 @@ a.member-listing:hover,
   }
   .upgrade-review {
     position: sticky;
-    bottom: 8px;
+    z-index: 1;
+    bottom: max(8px, env(safe-area-inset-bottom));
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -699,36 +729,37 @@ a.member-listing:hover,
   .upgrade-side {
     position: static;
   }
-  .upgrade-plans {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-  }
 }
-@container upgrade (max-width:575px) {
+@container upgrade (max-width:599px) {
+  .upgrade-plans {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
   .upgrade-choice {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 6px 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 12px;
+    align-items: center;
   }
-  .upgrade-choice > span:first-child {
-    flex-direction: row-reverse;
-    justify-content: flex-end;
+  .upgrade-rate {
+    flex-direction: column;
+    align-items: flex-end;
   }
-  .upgrade-choice > span:nth-child(3) {
-    justify-content: end;
-    grid-row: 1;
-    grid-column: 2;
-  }
-  .upgrade-choice > span:nth-child(3) strong {
+  .upgrade-rate strong {
     font-size: 18px;
   }
-  .upgrade-choice > span:not(:first-child):not(:nth-child(3)) {
+  .upgrade-offer-copy {
     grid-column: 1/-1;
   }
-  .upgrade-select {
-    display: none;
+  .upgrade-choice:not(:has(:checked)) .upgrade-offer-copy {
+    padding: 0;
+    border: 0;
   }
-  .upgrade-plans {
-    grid-template-columns: 1fr;
+  .upgrade-choice:not(:has(:checked)) .upgrade-offer-copy > span:first-child,
+  .upgrade-choice:not(:has(:checked))
+    .upgrade-benefits
+    > span:not(:first-child) {
+    display: none;
   }
   .upgrade-slot {
     flex-wrap: wrap;
