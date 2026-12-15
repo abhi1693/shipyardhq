@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   protect: vi.fn(),
   update: vi.fn(),
+  remove: vi.fn(),
   invalidateArchive: vi.fn(),
   activeUser: vi.fn(),
   findUnique: vi.fn(),
@@ -17,7 +18,11 @@ vi.mock("@clerk/nextjs/server", () => ({
 }))
 vi.mock("@/lib/prisma", () => ({
   default: {
-    product: { findUnique: mocks.findUnique, update: mocks.update },
+    product: {
+      findUnique: mocks.findUnique,
+      update: mocks.update,
+      delete: mocks.remove,
+    },
     $transaction: mocks.transaction,
   },
 }))
@@ -40,6 +45,8 @@ vi.mock("@/actions/public/leaderboard/actions", () => ({
   invalidateHistoricalPeriodicLeaderboardCache: mocks.invalidateArchive,
 }))
 vi.mock("@/lib/cache/revalidate", () => ({
+  revalidateProducts: vi.fn(),
+  revalidateCategories: vi.fn(),
   revalidateProduct: vi.fn(),
   revalidateCategory: vi.fn(),
   revalidateLeaderboard: vi.fn(),
@@ -230,4 +237,38 @@ it("keeps a standalone sponsorship separate from the free listing plan", async (
     plan: { id: "free" },
     sponsorships: [{ id: "spot", name: "Weekly sponsor" }],
   })
+})
+
+it("scopes deletion to the current owner and leaves uploads alone on a failed delete", async () => {
+  const { deleteProductAction } = await import("@/actions/products/actions")
+  const { deleteBlobPrefix } = await import("@/lib/blob")
+  mocks.auth.mockResolvedValue({ userId: "clerk-owner" })
+  mocks.activeUser.mockResolvedValue({ id: "owner" })
+  mocks.remove.mockRejectedValueOnce(new Error("write failed"))
+  const log = vi.spyOn(console, "error").mockImplementation(() => {})
+  try {
+    expect(await deleteProductAction("other")).toHaveProperty("error")
+    expect(mocks.remove).toHaveBeenCalledWith({
+      where: { id: "other", userId: "owner" },
+      select: { id: true },
+    })
+    expect(deleteBlobPrefix).not.toHaveBeenCalled()
+  } finally {
+    log.mockRestore()
+  }
+})
+
+it("only purges the deleted listing folder after a successful owner delete", async () => {
+  const { deleteProductAction } = await import("@/actions/products/actions")
+  const { deleteBlobPrefix } = await import("@/lib/blob")
+  mocks.auth.mockResolvedValue({ userId: "clerk-owner" })
+  mocks.activeUser.mockResolvedValue({ id: "owner" })
+  mocks.remove.mockResolvedValueOnce({ id: "owned-product" })
+  expect(await deleteProductAction("owned-product")).toEqual({
+    id: "owned-product",
+  })
+  expect(deleteBlobPrefix).toHaveBeenCalledWith(
+    "clerk-owner/products/owned-product/",
+  )
+  expect(mocks.remove).toHaveBeenCalledBefore(vi.mocked(deleteBlobPrefix))
 })

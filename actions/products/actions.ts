@@ -719,32 +719,17 @@ export async function deleteProductAction(id: string) {
     const currentUser = await getActiveUserByClerkId(clerkId)
     if (!currentUser) return { error: INACTIVE_ACCOUNT_MESSAGE }
 
-    // Fetch user to compute blob prefix, then delete entire folder
-    const product = await prisma.product.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        userId: true,
-        user: { select: { clerkId: true } },
-      },
+    if (typeof id !== "string" || !id) return { error: "Product not found" }
+    // Check ownership in the delete itself. Keep uploads intact if the write fails.
+    const result = await prisma.product.delete({
+      where: { id, userId: currentUser.id },
+      select: { id: true },
     })
-    if (!product) return { error: "Product not found" }
-
-    if (product.userId !== currentUser.id) {
-      return { error: "Only the owner can delete this product" }
+    try {
+      await deleteBlobPrefix(`${clerkId}/products/${result.id}/`)
+    } catch {
+      console.warn("Product media cleanup failed", result.id)
     }
-
-    const userClerkId = product.user?.clerkId
-    if (userClerkId) {
-      const prefix = `${userClerkId}/products/${product.id}/`
-      try {
-        await deleteBlobPrefix(prefix)
-      } catch (e) {
-        console.warn("Failed to delete blob prefix (continuing):", prefix, e)
-      }
-    }
-
-    const result = await prisma.product.delete({ where: { id } })
     // Fire delete event (badges are cascaded in DB, but listeners may react)
     dispatchEventAsync(
       "product.deleted",
@@ -755,31 +740,17 @@ export async function deleteProductAction(id: string) {
     revalidateProducts()
     revalidateCategories()
     revalidateLeaderboard()
-    await refreshHomepageFeedCacheAfterProductChange("product.deleted", id)
-    await invalidateSearchSuggestionsAfterProductChange("product.deleted", id)
-    await invalidateProductAnalyticsAfterProductChange("product.deleted", id)
+    await Promise.allSettled([
+      refreshHomepageFeedCacheAfterProductChange("product.deleted", id),
+      invalidateSearchSuggestionsAfterProductChange("product.deleted", id),
+      invalidateProductAnalyticsAfterProductChange("product.deleted", id),
+    ])
     return result
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2025"
     ) {
-      console.warn("Delete skipped, product already removed:", id)
-      revalidateProducts()
-      revalidateCategories()
-      revalidateLeaderboard()
-      await refreshHomepageFeedCacheAfterProductChange(
-        "product.delete.missing",
-        id,
-      )
-      await invalidateSearchSuggestionsAfterProductChange(
-        "product.delete.missing",
-        id,
-      )
-      await invalidateProductAnalyticsAfterProductChange(
-        "product.delete.missing",
-        id,
-      )
       return { error: "Product not found" }
     }
     console.error("Error deleting product:", error)
