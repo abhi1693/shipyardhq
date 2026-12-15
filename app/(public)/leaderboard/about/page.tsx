@@ -18,7 +18,7 @@ const PAGE_TITLE = `How rankings work | ${BRAND_NAME}`
 
 export const metadata = buildPageMetadata({
   title: PAGE_TITLE,
-  description: `Understand ${BRAND_NAME} daily, weekly, and monthly product rankings.`,
+  description: `Learn how ${BRAND_NAME} ranks weekly launches and how to enter or relaunch a product.`,
   canonical: LEADERBOARD_GUIDE_PATH,
 })
 

@@ -70,7 +70,7 @@ export function HomepageSidebar({
       >
         <h2 id="sidebar-leaders-title">
           <Link href={leaderboardHref} prefetch={false}>
-            Top 3 this week
+            {current ? "Top 3 this week" : "Top 3 that week"}
           </Link>
         </h2>
         {leaders.length ? (
@@ -88,7 +88,11 @@ export function HomepageSidebar({
             ))}
           </ol>
         ) : (
-          <p>This week’s rankings are still taking shape.</p>
+          <p>
+            {current
+              ? "Scores update after each day ends at midnight UTC."
+              : "No launches scored that week."}
+          </p>
         )}
       </section>
       {pick && (

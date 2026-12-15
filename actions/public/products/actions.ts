@@ -12,6 +12,10 @@ import {
   buildPublicDiscoveryProductWhere,
   buildPublicDiscoverySqlFilter,
 } from "@/lib/products/public-discovery"
+import {
+  getPeriodWindow,
+  launchedBetween,
+} from "@/lib/server/leaderboard/windows"
 import { getCurrentLeaderboardRun } from "@/lib/server/leaderboard/v2"
 import { resolveEffectivePlanGrant } from "@/lib/products/effective-plan-grants"
 import { getDefaultPlanWithFeatures } from "@/lib/server/planDefaults"
@@ -115,6 +119,12 @@ const publicProductSelect = {
       badge: true,
       expiresAt: true,
     },
+  },
+  launches: {
+    where: { state: "launched" },
+    orderBy: { launchDate: "desc" },
+    take: 1,
+    select: { launchDate: true },
   },
   leaderboardScores: {
     orderBy: {
@@ -278,24 +288,6 @@ function addUtcDaysDate(date: Date, days: number) {
   return nextDate
 }
 
-function buildReleaseWindowWhere({
-  gte,
-  lt,
-}: {
-  gte: Date
-  lt: Date
-}): Prisma.ProductWhereInput {
-  return {
-    OR: [
-      { publishedAt: { gte, lt } },
-      {
-        publishedAt: null,
-        createdAt: { gte, lt },
-      },
-    ],
-  }
-}
-
 function buildHomepageSponsoredWhere(
   now: Date,
   sponsoredPlanIds: readonly string[],
@@ -350,43 +342,20 @@ async function getHomepageOrganicStaticSlugs({
   now: Date
   sponsoredPlanIds: readonly string[]
 }) {
-  const startToday = startOfUtcDayDate(now)
-  const startTomorrow = addUtcDaysDate(startToday, 1)
-  const startYesterday = addUtcDaysDate(startToday, -1)
-  const startThisWeek = addUtcDaysDate(startToday, -7)
-  const sponsoredWhere = buildHomepageSponsoredWhere(now, sponsoredPlanIds)
-  const organicBaseWhere: Prisma.ProductWhereInput = {
-    AND: [buildPublicDiscoveryProductWhere(), { NOT: sponsoredWhere }],
-  }
-  const releaseWindows = [
-    { gte: startToday, lt: startTomorrow },
-    { gte: startYesterday, lt: startToday },
-    { gte: startThisWeek, lt: startYesterday },
-  ]
-  const slugs: string[] = []
-  const seen = new Set<string>()
-
-  for (const releaseWindow of releaseWindows) {
-    const remaining = HOMEPAGE_INITIAL_FEED_PAGE_SIZE - slugs.length
-    if (remaining <= 0) break
-
-    const products = await prisma.product.findMany({
-      where: {
-        AND: [organicBaseWhere, buildReleaseWindowWhere(releaseWindow)],
-      },
-      orderBy: homepageProductStaticParamsOrderBy,
-      take: remaining,
-      select: { slug: true },
-    })
-
-    appendUniqueSlugs(
-      slugs,
-      seen,
-      products.map((product) => product.slug),
-    )
-  }
-
-  return slugs
+  const { periodStart, periodEnd } = getPeriodWindow("week", now)
+  const products = await prisma.productLaunch.findMany({
+    where: {
+      launchDate: { gte: periodStart, lt: periodEnd },
+      state: "launched",
+      product: buildPublicDiscoveryProductWhere({
+        NOT: buildHomepageSponsoredWhere(now, sponsoredPlanIds),
+      }),
+    },
+    orderBy: [{ launchDate: "desc" }, { launchedAt: "desc" }],
+    take: HOMEPAGE_INITIAL_FEED_PAGE_SIZE,
+    select: { product: { select: { slug: true } } },
+  })
+  return products.flatMap(({ product }) => (product ? [product.slug] : []))
 }
 
 async function getHomepageSponsoredStaticSlugs({
@@ -414,10 +383,7 @@ async function getHomepageSponsoredStaticSlugs({
 async function getHomepageLaunchStaticSlugs(now: Date) {
   const startToday = startOfUtcDayDate(now)
   const startTomorrow = addUtcDaysDate(startToday, 1)
-  const launchedTodayWhere = buildReleaseWindowWhere({
-    gte: startToday,
-    lt: startTomorrow,
-  })
+  const launchedTodayWhere = launchedBetween(startToday, startTomorrow)
   const baseWhere = buildPublicDiscoveryProductWhere()
   const run = await getCurrentLeaderboardRun(now)
   const slugs: string[] = []
@@ -448,7 +414,9 @@ async function getHomepageLaunchStaticSlugs(now: Date) {
       ? await prisma.productLeaderboardScore.findFirst({
           where: {
             runId: run.id,
-            product: baseWhere,
+            product: buildPublicDiscoveryProductWhere(
+              launchedBetween(run.periodStart, run.periodEnd),
+            ),
           },
           orderBy: [
             { score: "desc" },

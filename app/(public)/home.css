@@ -390,7 +390,7 @@
   font-weight: 550;
 }
 @container weekly-card (max-width: 30rem) {
-  .edition-meta:has(> .edition-category) {
+  .edition-meta > .edition-category {
     display: none;
   }
   .edition-tagline {

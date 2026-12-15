@@ -1,6 +1,6 @@
 import { DiscoverySidebar } from "../DiscoverySidebar"
 import Link from "next/link"
-import { ArrowRight, ListOrdered } from "lucide-react"
+import { ArrowRight, Clock3, ListOrdered } from "lucide-react"
 import type { ReactNode } from "react"
 import { ProductCategoryPills } from "@/components/molecules/ProductCategoryPills"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
@@ -49,8 +49,8 @@ export function rankingPath(
 }
 
 const periods = {
-  day: "Daily",
   week: "Weekly",
+  day: "Daily",
   month: "Monthly",
 } as const
 
@@ -135,12 +135,14 @@ export function RankingsLayout({
 
 export function RankedProducts({
   items,
+  unranked = [],
   pendingDaily,
 }: {
   items: (ProductCardBase & { rank: number })[]
+  unranked?: ProductCardBase[]
   pendingDaily?: { previousDayHref?: string }
 }) {
-  if (!items.length)
+  if (!items.length && !unranked.length)
     return (
       <section className="ranking-empty">
         {pendingDaily ? (
@@ -172,49 +174,71 @@ export function RankedProducts({
       </section>
     )
   return (
-    <ol className="ranking-list" aria-label="Ranked products">
-      {items.map((item) => {
-        return (
-          <li
-            key={item.id}
-            value={item.rank}
-            className="ranking-row"
-            data-top={item.rank <= 3 || undefined}
-          >
-            <span className="ranking-place" aria-label={`Rank ${item.rank}`}>
-              {item.rank}
-            </span>
-            <span className="ranking-logo" aria-hidden>
-              <ProductLogoImage
-                name={item.name}
-                src={item.logo}
-                width={46}
-                height={46}
-                sizes="46px"
-              />
-            </span>
-            <div className="ranking-product">
-              <h3>
-                <ProductPlacementLink product={item}>
-                  {item.name}
-                </ProductPlacementLink>
-                {item.sponsored && <small>Sponsored</small>}
-              </h3>
-              {item.tagline && <p>{item.tagline}</p>}
-              <div className="ranking-facts">
-                <ProductCategoryPills
-                  categories={item.categories}
-                  pillClassName="bg-transparent border-none p-0 font-normal"
-                />
-                {item.badges?.slice(0, 2).map((badge) => (
-                  <span key={badge}>{badge.replace(/[-_]+/g, " ")}</span>
-                ))}
-              </div>
-            </div>
-          </li>
-        )
-      })}
-    </ol>
+    <>
+      {!!items.length && (
+        <ol className="ranking-list" aria-label="Ranked products">
+          {items.map((item) => (
+            <RankingRow key={item.id} item={item} rank={item.rank} />
+          ))}
+        </ol>
+      )}
+      {!!unranked.length && (
+        <section className="ranking-pending">
+          <h2>Awaiting a score</h2>
+
+          <ul className="ranking-list">
+            {unranked.map((item) => (
+              <RankingRow key={item.id} item={item} />
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  )
+}
+
+function RankingRow({ item, rank }: { item: ProductCardBase; rank?: number }) {
+  return (
+    <li
+      value={rank}
+      className="ranking-row"
+      data-top={(rank && rank <= 3) || undefined}
+    >
+      {rank ? (
+        <span className="ranking-place" aria-label={`Rank ${rank}`}>
+          {rank}
+        </span>
+      ) : (
+        <Clock3 size={16} className="ranking-place mx-auto" aria-hidden />
+      )}
+      <span className="ranking-logo" aria-hidden>
+        <ProductLogoImage
+          name={item.name}
+          src={item.logo}
+          width={46}
+          height={46}
+          sizes="46px"
+        />
+      </span>
+      <div className="ranking-product">
+        <h3>
+          <ProductPlacementLink product={item}>
+            {item.name}
+          </ProductPlacementLink>
+          {item.sponsored && <small>Sponsored</small>}
+        </h3>
+        {item.tagline && <p>{item.tagline}</p>}
+        <div className="ranking-facts">
+          <ProductCategoryPills
+            categories={item.categories}
+            pillClassName="bg-transparent border-none p-0 font-normal"
+          />
+          {item.badges?.slice(0, 2).map((badge) => (
+            <span key={badge}>{badge.replace(/[-_]+/g, " ")}</span>
+          ))}
+        </div>
+      </div>
+    </li>
   )
 }
 

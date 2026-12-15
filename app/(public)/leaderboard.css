@@ -94,6 +94,27 @@
   line-height: 1.35;
   letter-spacing: -0.025em;
 }
+.ranking-interval,
+.ranking-pending {
+  margin-block-end: 16px;
+}
+.ranking-list + .ranking-pending {
+  margin-block-start: 26px;
+}
+.ranking-interval h2,
+.ranking-pending h2 {
+  font-weight: 650;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+}
+.ranking-pending h2 {
+  margin-block-end: 10px;
+}
+.ranking-interval p {
+  font-size: 0.9rem;
+  color: #496066;
+  margin-block: 4px 14px;
+}
 .ranking-list {
   overflow: clip;
   list-style: none;

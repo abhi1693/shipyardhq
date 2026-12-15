@@ -269,7 +269,7 @@ function SponsorPlaceholder() {
 }
 async function HomepageHighlights({ searchParams }: PageProps) {
   const { week, currentWeek, items } = await readEdition(searchParams)
-  const isoWeek = getIsoWeekYearAndNumber(new Date(currentWeek))
+  const isoWeek = getIsoWeekYearAndNumber(new Date(week))
   const [previous, leaderboard] = await Promise.all([
     getPreviousEditionPreview(week),
     getPeriodicLeaderboardByParams({ period: "week", ...isoWeek, limit: 3 }),

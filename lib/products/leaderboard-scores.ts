@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
+import { launchedBetween } from "@/lib/server/leaderboard/windows"
 import { getCurrentLeaderboardWindow } from "@/lib/server/leaderboard/v2"
 
 async function getCachedCurrentLeaderboardRunForScores(
@@ -21,39 +22,7 @@ async function getCachedCurrentLeaderboardRunForScores(
   })
 }
 
-async function addLatestPositiveScores(
-  scores: Map<string, number>,
-  productIds: string[],
-) {
-  const missingIds = productIds.filter((productId) => !scores.has(productId))
-  if (!missingIds.length) return
-
-  const fallbackRows = await prisma.productLeaderboardScore.findMany({
-    where: {
-      productId: { in: missingIds },
-      score: { gt: 0 },
-    },
-    orderBy: [{ run: { periodStart: "desc" } }, { score: "desc" }],
-    select: {
-      productId: true,
-      score: true,
-    },
-  })
-
-  for (const row of fallbackRows) {
-    if (!scores.has(row.productId)) {
-      scores.set(row.productId, row.score ?? 0)
-    }
-  }
-}
-
-/**
- * Fetch a map of productId -> Shipyard score.
- *
- * Prefer the active leaderboard window, then fall back to each product's latest
- * positive leaderboard score so public cards do not show zero when the current
- * monthly run has not scored that product yet.
- */
+// A past ranking belongs to its launch week, even if this week's run is empty.
 export async function getCurrentScoreMap(
   productIds: string[],
 ): Promise<Map<string, number>> {
@@ -71,6 +40,11 @@ export async function getCurrentScoreMap(
     const rows = await prisma.productLeaderboardScore.findMany({
       where: {
         runId: run.id,
+        score: { gt: 0 },
+        product: {
+          status: "published",
+          ...launchedBetween(periodStart, periodEnd),
+        },
         productId: { in: uniqueIds },
       },
       select: {
@@ -83,8 +57,6 @@ export async function getCurrentScoreMap(
       scores.set(row.productId, row.score ?? 0)
     }
   }
-
-  await addLatestPositiveScores(scores, uniqueIds)
 
   return scores
 }

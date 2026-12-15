@@ -157,7 +157,16 @@ export async function upsertScheduledJobs(): Promise<void> {
         data: {
           jobName: definition.id,
         },
-        opts: SCHEDULED_JOB_OPTIONS,
+        // Sunday’s rollup may arrive after the Monday highlights job.
+        // Retry over the next 21 hours without scheduling duplicate announcements.
+        opts:
+          definition.id === "leaderboard-highlights-week"
+            ? {
+                ...SCHEDULED_JOB_OPTIONS,
+                attempts: 9,
+                backoff: { type: "exponential", delay: 5 * 60 * 1000 },
+              }
+            : SCHEDULED_JOB_OPTIONS,
       },
     )
   }

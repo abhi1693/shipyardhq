@@ -4,6 +4,7 @@ import {
   productReferralUrl,
 } from "@/lib/products/referral-url"
 import prisma from "@/lib/prisma"
+import { launchedBetween } from "@/lib/server/leaderboard/windows"
 import { getAnalyticsReportingWindow } from "@/lib/analytics/reportingWindow"
 import { Prisma } from "@/lib/vendor/prisma/client"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
@@ -51,7 +52,7 @@ const HOMEPAGE_SPONSORED_LIMIT = 12
 const HOMEPAGE_SPONSORED_INTERVAL = 8
 const HOMEPAGE_FEED_POOL_LIMIT = 200
 const HOMEPAGE_ROTATION_SEED = "homepage-organic-rotation"
-const HOMEPAGE_FEED_CACHE_VERSION = "v6"
+const HOMEPAGE_FEED_CACHE_VERSION = "v7"
 const HOMEPAGE_FEED_POOL_CACHE_VERSION = "v7"
 const HOMEPAGE_FEED_CACHE_PREFIX = buildCacheKey("homepage", "feed")
 const HOMEPAGE_FEED_CACHE_TTL_SECONDS = resolveCacheTtl("slow")
@@ -289,45 +290,6 @@ function buildSponsoredPlacementWhere(
   }
 }
 
-function buildLaunchWindowWhere(
-  launchWindow: HomepageLaunchWindow | undefined,
-  now: Date,
-): Prisma.ProductWhereInput | null {
-  if (launchWindow !== "week") {
-    return null
-  }
-
-  const startThisWeek = addUtcDaysDate(startOfUtcDayDate(now), -7)
-
-  return {
-    OR: [
-      { publishedAt: { gte: startThisWeek } },
-      {
-        publishedAt: null,
-        createdAt: { gte: startThisWeek },
-      },
-    ],
-  }
-}
-
-function buildReleaseWindowWhere({
-  gte,
-  lt,
-}: {
-  gte: Date
-  lt: Date
-}): Prisma.ProductWhereInput {
-  return {
-    OR: [
-      { publishedAt: { gte, lt } },
-      {
-        publishedAt: null,
-        createdAt: { gte, lt },
-      },
-    ],
-  }
-}
-
 function getHomepageFeedOrderBy(): Prisma.ProductOrderByWithRelationInput[] {
   return [
     { publishedAt: { sort: "desc", nulls: "last" } },
@@ -555,19 +517,26 @@ async function getHomepageWeekFeedPoolsImpl(
     AND: [buildPublicDiscoveryProductWhere(), { NOT: sponsoredPlacementWhere }],
   }
   const orderBy = getHomepageFeedOrderBy()
-  const findOrganicProductsForWindow = (window: { gte: Date; lt: Date }) => {
+  const findOrganicProductsForWindow = async (window: {
+    gte: Date
+    lt: Date
+  }) => {
     if (!hasValidReleaseWindow(window)) {
-      return Promise.resolve([] satisfies HomepageFeedProduct[])
+      return []
     }
-
-    return prisma.product.findMany({
+    const launches = await prisma.productLaunch.findMany({
       where: {
-        AND: [organicBaseWhere, buildReleaseWindowWhere(window)],
+        state: "launched",
+        launchDate: window,
+        product: organicBaseWhere,
       },
-      orderBy,
+      orderBy: [{ launchDate: "desc" }, { launchedAt: "desc" }, { id: "asc" }],
       take: HOMEPAGE_FEED_POOL_LIMIT,
-      select: homepageFeedSelect,
+      select: { launchedAt: true, product: { select: homepageFeedSelect } },
     })
+    return launches.flatMap(({ product, launchedAt }) =>
+      product ? [{ ...product, publishedAt: launchedAt }] : [],
+    )
   }
 
   const [
@@ -659,6 +628,7 @@ async function getHomepageWeekFeedPageFromPools({
   pageSize = HOMEPAGE_FEED_PAGE_SIZE,
   excludeProductIds = [],
   launchPeriod,
+  launchWindow,
 }: GetHomepageFeedPageParams): Promise<HomepageFeedPageResult> {
   const safePage = normalizePage(page, 1)
   const safePageSize = normalizePageSize(pageSize, HOMEPAGE_FEED_PAGE_SIZE)
@@ -702,7 +672,18 @@ async function getHomepageWeekFeedPageFromPools({
         : (HOMEPAGE_WINDOW_PERIOD_ORDER.find(
             (period) => periodItems[period].length > 0,
           ) ?? "recent")
-  const organicItems = getUniqueFeedItems(periodItems[selectedPeriod])
+  const organicItems =
+    launchWindow === "week"
+      ? getUniqueFeedItems([
+          ...todayItems,
+          ...yesterdayItems,
+          ...thisWeekItems,
+        ]).filter(
+          (item) =>
+            (item.publishedAt ?? item.createdAt) >=
+            startOfUtcWeekDate(new Date(pools.generatedAt)).toISOString(),
+        )
+      : getUniqueFeedItems(periodItems[selectedPeriod])
 
   if (organicStartIndex >= organicItems.length) {
     return {
@@ -719,7 +700,11 @@ async function getHomepageWeekFeedPageFromPools({
     organicStartIndex,
     organicStartIndex + safePageSize,
   )
-  if (selectedPeriod === "recent" && safePage === 1) {
+  if (
+    launchWindow !== "week" &&
+    selectedPeriod === "recent" &&
+    safePage === 1
+  ) {
     organicPageItems = ensurePageIncludesPeriodItem(
       organicPageItems,
       recentThirdPeriodItems,
@@ -915,20 +900,13 @@ export async function getHomepageNewFeedPage(
     now,
     sponsoredPlanIds,
   )
-  const launchWindowWhere = buildLaunchWindowWhere(launchWindow, now)
-  const organicWhereParts: Prisma.ProductWhereInput[] = [
-    { NOT: sponsoredPlacementWhere },
-  ]
-  if (launchWindowWhere) {
-    organicWhereParts.push(launchWindowWhere)
-  }
   const orderBy = getHomepageFeedOrderBy()
 
   const organicPage = await getOrderedHomepageFeedPage({
     page,
     pageSize: safePageSize,
     excludeProductIds,
-    where: { AND: organicWhereParts },
+    where: { NOT: sponsoredPlacementWhere },
     orderBy,
     sponsoredPlanIds: sponsoredPlanIdSet,
     now,
@@ -1094,15 +1072,7 @@ async function getLaunchOfDayImpl(): Promise<HomepageLaunchOfDay | null> {
   }
   const startToday = startOfUtcDayDate(now)
   const startTomorrow = addUtcDaysDate(startToday, 1)
-  const launchedTodayWhere: Prisma.ProductWhereInput = {
-    OR: [
-      { publishedAt: { gte: startToday, lt: startTomorrow } },
-      {
-        publishedAt: null,
-        createdAt: { gte: startToday, lt: startTomorrow },
-      },
-    ],
-  }
+  const launchedTodayWhere = launchedBetween(startToday, startTomorrow)
   const run = await getCurrentLeaderboardRun()
   const todayTopScore = run
     ? await prisma.productLeaderboardScore.findFirst({
@@ -1131,7 +1101,12 @@ async function getLaunchOfDayImpl(): Promise<HomepageLaunchOfDay | null> {
       ? await prisma.productLeaderboardScore.findFirst({
           where: {
             runId: run.id,
-            product: eligibleHomepageLaunchWhere,
+            product: {
+              AND: [
+                eligibleHomepageLaunchWhere,
+                launchedBetween(run.periodStart, run.periodEnd),
+              ],
+            },
           },
           orderBy: [
             { score: "desc" },
@@ -1259,31 +1234,25 @@ export async function getHomepageFeedViewAll(
   return items
 }
 
-// A calendar edition includes every published launch, including paid products and
-// older records whose release date is represented by createdAt.
+// A product can appear again in a later edition without changing its original publication.
 export async function getLaunchEdition(week: string) {
   const start = new Date(week)
   const end = addUtcDaysDate(start, 7)
   const now = new Date()
   const [rows, products, planIds] = await Promise.all([
-    prisma.$queryRaw<{ id: string }[]>`
-      SELECT p.id
-      FROM "Product" p
+    prisma.$queryRaw<{ id: string; launchedAt: Date; relaunch: boolean }[]>`
+      SELECT l."productId" AS id, l."launchedAt", l."paymentId" IS NOT NULL AS relaunch
+      FROM "ProductLaunch" l
       LEFT JOIN "LeaderboardRun" board
-        ON board."periodStart" = date_trunc('month', COALESCE(p."publishedAt", p."createdAt"))
-        AND board."periodEnd" = board."periodStart" + interval '1 month'
+        ON board."periodStart" = ${start} AND board."periodEnd" = ${end}
       LEFT JOIN "ProductLeaderboardScore" standing
-        ON standing."runId" = board.id AND standing."productId" = p.id
-      WHERE p.status = 'published'
-        AND COALESCE(p."publishedAt", p."createdAt") >= ${start}
-        AND COALESCE(p."publishedAt", p."createdAt") < ${end}
-      ORDER BY COALESCE(p."publishedAt", p."createdAt")::date DESC,
-        standing.rank ASC NULLS LAST, COALESCE(p."publishedAt", p."createdAt") DESC, p.id ASC
+        ON standing."runId" = board.id AND standing."productId" = l."productId"
+      WHERE l.state = 'launched' AND l."productId" IS NOT NULL
+        AND l."launchDate" >= ${start}::date AND l."launchDate" < ${end}::date
+      ORDER BY l."launchDate" DESC, standing.rank ASC NULLS LAST, l."launchedAt" DESC, l."productId" ASC
     `,
     prisma.product.findMany({
-      where: buildPublicDiscoveryProductWhere(
-        buildReleaseWindowWhere({ gte: start, lt: end }),
-      ),
+      where: buildPublicDiscoveryProductWhere(launchedBetween(start, end)),
       select: {
         ...productReferralSelect,
         id: true,
@@ -1310,7 +1279,7 @@ export async function getLaunchEdition(week: string) {
   ])
   const eligiblePlans = new Set(planIds)
   const byId = new Map(products.map((product) => [product.id, product]))
-  return rows.flatMap(({ id }) => {
+  return rows.flatMap(({ id, launchedAt, relaunch }) => {
     const product = byId.get(id)
     if (!product) return []
     return [
@@ -1325,6 +1294,8 @@ export async function getLaunchEdition(week: string) {
         startingPriceCents: product.startingPriceCents,
         currencyCode: product.currencyCode,
         publishedAt: product.publishedAt?.toISOString(),
+        launchedAt: launchedAt.toISOString(),
+        relaunch,
         createdAt: product.createdAt.toISOString(),
         categories: resolveProductCategories(
           product.category,
@@ -1354,12 +1325,12 @@ export async function getPreviousEditionPreview(week: string) {
     }[]
   >`
     SELECT p.slug, p.name, p.logo, c.name AS category, (count(*) OVER ())::int AS total
-    FROM "Product" p
+    FROM "ProductLaunch" l
+    JOIN "Product" p ON p.id = l."productId"
     JOIN "Category" c ON c.id = p."categoryId"
-    WHERE p.status = 'published'
-      AND COALESCE(p."publishedAt", p."createdAt") >= ${start}
-      AND COALESCE(p."publishedAt", p."createdAt") < ${end}
-    ORDER BY COALESCE(p."publishedAt", p."createdAt") DESC, p.id ASC
+    WHERE p.status = 'published' AND l.state = 'launched'
+      AND l."launchDate" >= ${start}::date AND l."launchDate" < ${end}::date
+    ORDER BY l."launchedAt" DESC, p.id ASC
     LIMIT 3
   `
   return products.length
@@ -1372,11 +1343,16 @@ export async function getPreviousEditionPreview(week: string) {
 }
 
 export async function getLatestLaunchDate(before = new Date()) {
-  const [latest] = await prisma.$queryRaw<{ date: Date }[]>`
-    SELECT COALESCE("publishedAt", "createdAt") AS date FROM "Product"
-    WHERE status = 'published' AND COALESCE("publishedAt", "createdAt") < ${before}
-    ORDER BY date DESC LIMIT 1`
-  return latest?.date ?? null
+  const latest = await prisma.productLaunch.findFirst({
+    where: {
+      state: "launched",
+      launchedAt: { lt: before },
+      product: buildPublicDiscoveryProductWhere(),
+    },
+    orderBy: [{ launchDate: "desc" }, { launchedAt: "desc" }],
+    select: { launchedAt: true },
+  })
+  return latest?.launchedAt ?? null
 }
 
 export async function getEditionPromotions(week: string) {
@@ -1388,10 +1364,10 @@ export async function getEditionPromotions(week: string) {
       AND: [
         buildActivePlacementPlanFilter(planIds, now),
         {
-          NOT: buildReleaseWindowWhere({
-            gte: new Date(week),
-            lt: addUtcDaysDate(new Date(week), 7),
-          }),
+          NOT: launchedBetween(
+            new Date(week),
+            addUtcDaysDate(new Date(week), 7),
+          ),
         },
       ],
     }),

@@ -51,6 +51,8 @@ type EditionItem = Pick<
     >
   > & {
     isEditorPick?: boolean
+    launchedAt?: string
+    relaunch?: boolean
   }
 
 type EditionPromotion = Pick<
@@ -75,7 +77,11 @@ function getEditionRows(items: EditionItem[], promoted: EditionPromotion[]) {
   for (const launch of items) {
     const hasPlacement = placements.delete(launch.slug)
     const sponsored = hasPlacement || launch.isSponsored === true
-    const day = (launch.publishedAt ?? launch.createdAt).slice(0, 10)
+    const day = (
+      launch.launchedAt ??
+      launch.publishedAt ??
+      launch.createdAt
+    ).slice(0, 10)
     const rows = sponsored ? sponsors : organic
     rows.push({
       product: launch,
@@ -191,6 +197,7 @@ export function LaunchEdition({
             <p className="edition-tagline">{product.tagline}</p>
           )}
           <div className="edition-meta">
+            {launch?.relaunch && <span>Relaunch</span>}
             {!launch ? (
               <span className="sponsor-label">Sponsored</span>
             ) : sponsored ? (

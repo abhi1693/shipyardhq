@@ -155,7 +155,7 @@ describe("homepage weekly leaders", () => {
     const section = root.querySelector("#homepage-top-three")!
     expect(section.querySelector("ol")).toBeNull()
     expect(section).toHaveTextContent(
-      "This week’s rankings are still taking shape.",
+      "Scores update after each day ends at midnight UTC.",
     )
   })
 })

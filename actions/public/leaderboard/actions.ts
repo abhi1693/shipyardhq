@@ -21,6 +21,12 @@ import {
   computeLeaderboardWindow,
   getCurrentLeaderboardWindow,
 } from "@/lib/server/leaderboard/v2"
+import { weekOf } from "@/lib/homepage/edition"
+import {
+  getPeriodWindow,
+  getPreviousCompletedPeriodWindow,
+  launchedBetween,
+} from "@/lib/server/leaderboard/windows"
 import { CLOUDFLARE_ANALYTICS_MIN_START_DATE } from "@/lib/server/analytics/cloudflareAnalytics"
 import { getAnalyticsProvider } from "@/lib/server/analytics/store"
 import {
@@ -135,67 +141,6 @@ type CachedProductCardRecord = Omit<
   > | null
 }
 
-function getPeriodWindow(
-  period: LeaderboardHighlightPeriod,
-  now: Date = new Date(),
-) {
-  if (period === "day") {
-    const start = new Date(
-      Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate(),
-        0,
-        0,
-        0,
-        0,
-      ),
-    )
-    const end = new Date(start)
-    end.setUTCDate(start.getUTCDate() + 1)
-    return { periodStart: start, periodEnd: end }
-  }
-
-  if (period === "week") {
-    const startOfDay = new Date(
-      Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate(),
-        0,
-        0,
-        0,
-        0,
-      ),
-    )
-    const day = startOfDay.getUTCDay()
-    const diff = (day + 6) % 7 // Monday as the first day of the week
-    const start = new Date(startOfDay)
-    start.setUTCDate(startOfDay.getUTCDate() - diff)
-    const end = new Date(start)
-    end.setUTCDate(start.getUTCDate() + 7)
-    return { periodStart: start, periodEnd: end }
-  }
-
-  return getCurrentLeaderboardWindow(now)
-}
-
-function getPreviousCompletedPeriodWindow(
-  period: Exclude<LeaderboardHighlightPeriod, "month">,
-  now: Date,
-) {
-  const currentPeriod = getPeriodWindow(period, now)
-  const previousPeriod = getPeriodWindow(
-    period,
-    new Date(currentPeriod.periodStart.getTime() - 1),
-  )
-
-  return {
-    periodStart: previousPeriod.periodStart,
-    periodEnd: currentPeriod.periodStart,
-  }
-}
-
 function formatPeriodLabel(
   period: LeaderboardHighlightPeriod,
   periodStart: Date,
@@ -207,7 +152,7 @@ function formatPeriodLabel(
   if (period === "week") {
     const end = new Date(periodEnd)
     end.setUTCDate(end.getUTCDate() - 1)
-    return `${shortDayLabelFormatter.format(periodStart)} - ${shortDayLabelFormatter.format(end)}`
+    return `${shortDayLabelFormatter.format(periodStart)} – ${shortDayLabelFormatter.format(end)}`
   }
   return monthLabelFormatter.format(periodStart)
 }
@@ -385,15 +330,15 @@ async function loadPeriodicArchiveRaw(): Promise<PeriodicLeaderboardArchive> {
     }
   })
 
-  const upvotes = await prisma.productUpvote.findMany({
+  const dates = await prisma.productLaunch.groupBy({
+    by: ["launchDate"],
     where: {
-      createdAt: { gte: earliestMonth, lt: now },
-      product: buildPublicDiscoveryProductWhere(),
+      state: "launched",
+      launchDate: { gte: earliestMonth, lte: now },
+      product: { status: "published" },
     },
-    select: { createdAt: true },
   })
-
-  upvotes.forEach(({ createdAt }: { createdAt: Date }) => addWeek(createdAt))
+  dates.forEach(({ launchDate }) => addWeek(launchDate))
 
   return {
     months: Array.from(months.values()).sort(sortMonthsDesc),
@@ -418,7 +363,7 @@ export async function getLeaderboardStats() {
   const analyticsProvider = getAnalyticsProvider("cache")
   const [totalProducts, totalCreators, engagementAgg, homepageTraffic] =
     await Promise.all([
-      prisma.product.count({}),
+      prisma.product.count({ where: { status: "published" } }),
       prisma.user.count({}),
       prisma.productAnalytics
         .aggregate({
@@ -453,49 +398,6 @@ export async function getLeaderboardStats() {
   }
 }
 
-async function getOrCreateActiveLeaderboardRun() {
-  const { periodStart, periodEnd } = getCurrentLeaderboardWindow()
-  const existing = await prisma.leaderboardRun.findUnique({
-    where: {
-      periodStart_periodEnd: {
-        periodStart,
-        periodEnd,
-      },
-    },
-    select: { id: true, periodStart: true, periodEnd: true, status: true },
-  })
-
-  if (existing) {
-    // Ensure run has scores; if not, populate once.
-    const hasScores = await prisma.productLeaderboardScore.findFirst({
-      where: { runId: existing.id },
-      select: { id: true },
-    })
-    if (!hasScores) {
-      await generateLeaderboardRun({
-        periodStart: existing.periodStart,
-        periodEnd: existing.periodEnd,
-        asOf: new Date(),
-      })
-    }
-    return existing
-  }
-
-  const generated = await generateLeaderboardRun({
-    periodStart,
-    periodEnd,
-    asOf: new Date(),
-  })
-  if (generated.deferred) return null
-
-  const created = await prisma.leaderboardRun.findUnique({
-    where: { id: generated.runId },
-    select: { id: true, periodStart: true, periodEnd: true },
-  })
-
-  return created ?? { id: generated.runId, periodStart, periodEnd }
-}
-
 export async function getTopRankedProducts(args?: {
   limit?: number
   categorySlug?: string
@@ -512,47 +414,13 @@ export async function getTopRankedProducts(args?: {
     DEFAULT_TTL.fast,
   )
 
-  const limit = args?.limit ?? 50
-  const categorySlug = args?.categorySlug
-
-  // Ensure the run exists and is populated before reading scores.
-  const run = await getOrCreateActiveLeaderboardRun()
-  if (!run) return []
-
-  const scoreExists = await prisma.productLeaderboardScore.findFirst({
-    where: { runId: run.id },
-    select: { id: true },
+  const result = await getPeriodicLeaderboard({
+    period: "week",
+    ...getCurrentLeaderboardWindow(),
+    limit: args?.limit ?? 50,
+    categorySlug: args?.categorySlug,
   })
-  if (!scoreExists) {
-    await generateLeaderboardRun({
-      periodStart: run.periodStart,
-      periodEnd: run.periodEnd,
-      asOf: new Date(),
-    })
-  }
-
-  const productWhere = buildPublicDiscoveryProductWhere(
-    categorySlug ? buildCategorySlugFilter(categorySlug) : undefined,
-  )
-
-  const scores = await prisma.productLeaderboardScore.findMany({
-    take: limit,
-    where: {
-      runId: run.id,
-      product: { is: productWhere },
-    },
-    orderBy: [{ score: "desc" }, { upvotes: "desc" }, { productId: "asc" }],
-    include: {
-      product: {
-        select: productCardSelect,
-      },
-    },
-  })
-
-  return scores.map((entry: (typeof scores)[number]) => ({
-    ...entry.product,
-    leaderboardRank: entry.rank ?? undefined,
-  })) as unknown as ProductCardRecord[]
+  return result.products
 }
 
 export type ProductOfThePeriodResult = {
@@ -572,81 +440,13 @@ async function resolveProductOfThePeriod(
     period === "month"
       ? getPeriodWindow(period, now)
       : getPreviousCompletedPeriodWindow(period, now)
-  const label = formatPeriodLabel(period, periodStart, periodEnd)
-
-  if (period === "month") {
-    const run = await getOrCreateActiveLeaderboardRun()
-    if (!run) {
-      return { period, label, periodStart, periodEnd, products: [] }
-    }
-
-    const rows = await prisma.productLeaderboardScore.findMany({
-      where: {
-        runId: run.id,
-        score: { gt: 0 },
-        product: { is: buildPublicDiscoveryProductWhere() },
-      },
-      orderBy: [{ score: "desc" }, { upvotes: "desc" }, { productId: "asc" }],
-      include: {
-        product: {
-          select: productCardSelect,
-        },
-      },
-    })
-
-    const results = rows
-      .slice(0, limit)
-      .map((row: (typeof rows)[number], index: number) => ({
-        ...row.product,
-        leaderboardRank: index + 1,
-      })) as unknown as ProductCardRecord[]
-
-    return {
-      period,
-      label,
-      periodStart: run.periodStart,
-      periodEnd: run.periodEnd,
-      products: results,
-    }
-  }
-
-  const rankedRows = await computeLeaderboardWindow({
+  const { products, periodLabel } = await getPeriodicLeaderboard({
+    period,
     periodStart,
     periodEnd,
-    asOf: periodEnd,
+    limit,
   })
-  const winners = rankedRows.slice(0, limit)
-  const productIds = winners.map((row) => row.productId)
-  if (!productIds.length) {
-    return { period, label, periodStart, periodEnd, products: [] }
-  }
-
-  const products = await prisma.product.findMany({
-    where: buildPublicDiscoveryProductWhere({ id: { in: productIds } }),
-    select: productCardSelect,
-  })
-  const productMap = new Map(
-    products.map((product: (typeof products)[number]) => [product.id, product]),
-  )
-
-  const results = winners
-    .map((row, index) => {
-      const product = productMap.get(row.productId)
-      if (!product) return null
-      return {
-        ...product,
-        leaderboardRank: row.rank ?? index + 1,
-      } as ProductCardRecord & { leaderboardRank?: number }
-    })
-    .filter(
-      (
-        value,
-      ): value is ProductCardRecord & {
-        leaderboardRank?: number
-      } => Boolean(value),
-    )
-
-  return { period, label, periodStart, periodEnd, products: results }
+  return { period, label: periodLabel, periodStart, periodEnd, products }
 }
 
 export async function getProductOfThePeriod(args?: {
@@ -659,7 +459,7 @@ export async function getProductOfThePeriod(args?: {
     DEFAULT_TTL.fast,
   )
 
-  const period = args?.period ?? "day"
+  const period = args?.period ?? "week"
   const limit = args?.limit ?? 3
   return resolveProductOfThePeriod(period, limit)
 }
@@ -683,6 +483,40 @@ export async function getProductOfTheMoments(args?: { limit?: number }) {
 export type MonthlyLeaderboardMonth = {
   month: string
   label: string
+}
+
+// Fresh launches are visible on day one, before a completed UTC day can
+// give them a score. Keep them outside both the ranking and its structured data.
+export async function getUnrankedWeeklyLaunches(
+  { period, periodStart, periodEnd, products }: PeriodicLeaderboardPayload,
+  categorySlug?: string | null,
+) {
+  const remaining = 100 - products.length
+  if (
+    period !== "week" ||
+    remaining <= 0 ||
+    periodStart.getTime() > Date.now() ||
+    isClosedLeaderboardWindow(periodEnd)
+  )
+    return []
+  const launches = await prisma.productLaunch.findMany({
+    where: {
+      state: "launched",
+      launchDate: { gte: periodStart, lt: periodEnd },
+      product: buildPublicDiscoveryProductWhere({
+        ...(categorySlug && buildCategorySlugFilter(categorySlug)),
+        ...(products.length && { id: { notIn: products.map(({ id }) => id) } }),
+      }),
+    },
+    orderBy: [
+      { launchDate: "desc" },
+      { launchedAt: "desc" },
+      { productId: "asc" },
+    ],
+    select: { product: { select: productCardSelect } },
+    take: remaining,
+  })
+  return launches.flatMap(({ product }) => (product ? [product] : []))
 }
 
 async function mapRowsToProducts(
@@ -727,18 +561,23 @@ async function mapRunRowsToProducts(params: {
         periodEnd: params.periodEnd,
       },
     },
-    select: { id: true },
+    select: { id: true, updatedAt: true },
   })
   if (!run) return null
+  // During the change of week a stored snapshot may still omit Sunday.
+  const closed = isClosedLeaderboardWindow(params.periodEnd)
+  if (closed && run.updatedAt < params.periodEnd) return null
 
   const categorySlug =
     typeof params.categorySlug === "string" && params.categorySlug.trim().length
       ? params.categorySlug.trim()
       : null
 
-  const productWhere = buildPublicDiscoveryProductWhere(
-    categorySlug ? buildCategorySlugFilter(categorySlug) : undefined,
-  )
+  const productWhere = buildPublicDiscoveryProductWhere({
+    ...(categorySlug && buildCategorySlugFilter(categorySlug)),
+    ...(!closed &&
+      launchedBetween(new Date(weekOf(params.periodStart)), params.periodEnd)),
+  })
 
   const rows = await prisma.productLeaderboardScore.findMany({
     where: {
@@ -866,12 +705,17 @@ async function loadPeriodicLeaderboard(
       ? args.categorySlug.trim()
       : null
 
-  const runProducts = await mapRunRowsToProducts({
-    periodStart: args.periodStart,
-    periodEnd: args.periodEnd,
-    limit,
-    categorySlug,
-  })
+  // Only weekly standings are refreshed live. A current month may still
+  // have an old all-catalog run, so compute its launch recap from scratch.
+  const runProducts =
+    args.period === "month" && !isClosedLeaderboardWindow(args.periodEnd)
+      ? null
+      : await mapRunRowsToProducts({
+          periodStart: args.periodStart,
+          periodEnd: args.periodEnd,
+          limit,
+          categorySlug,
+        })
   if (
     runProducts &&
     (runProducts.length > 0 || isClosedLeaderboardWindow(args.periodEnd))
@@ -889,9 +733,13 @@ async function loadPeriodicLeaderboard(
   const filteredProductIds = categorySlug
     ? (
         await prisma.product.findMany({
-          where: buildPublicDiscoveryProductWhere(
-            buildCategorySlugFilter(categorySlug),
-          ),
+          where: buildPublicDiscoveryProductWhere({
+            ...buildCategorySlugFilter(categorySlug),
+            ...launchedBetween(
+              new Date(weekOf(args.periodStart)),
+              args.periodEnd,
+            ),
+          }),
           select: { id: true },
         })
       ).map((row: { id: string }) => row.id)
@@ -1139,8 +987,7 @@ const resolveTargetMonth = async (month?: string) => {
   if (input) {
     return normalizeMonth(input)
   }
-  const { periodStart } = getCurrentLeaderboardWindow()
-  return normalizeMonth(periodStart)
+  return normalizeMonth(new Date())
 }
 
 export async function getMonthlyTopRankedProducts(args?: {
@@ -1168,14 +1015,16 @@ export async function getMonthlyTopRankedProducts(args?: {
   )
 
   const run =
-    (await prisma.leaderboardRun.findUnique({
-      where: {
-        periodStart_periodEnd: {
-          periodStart,
-          periodEnd,
-        },
-      },
-    })) ??
+    (isClosedLeaderboardWindow(periodEnd)
+      ? await prisma.leaderboardRun.findUnique({
+          where: {
+            periodStart_periodEnd: {
+              periodStart,
+              periodEnd,
+            },
+          },
+        })
+      : null) ??
     (await generateLeaderboardRun({
       periodStart,
       periodEnd,
@@ -1189,7 +1038,11 @@ export async function getMonthlyTopRankedProducts(args?: {
   const rankings = run
     ? await prisma.productLeaderboardScore.findMany({
         take: limit,
-        where: { runId: run.id },
+        where: {
+          runId: run.id,
+          score: { gt: 0 },
+          product: { status: "published" },
+        },
         orderBy: [{ rank: "asc" }, { score: "desc" }, { upvotes: "desc" }],
         include: {
           product: {

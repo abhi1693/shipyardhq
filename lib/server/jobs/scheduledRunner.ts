@@ -175,6 +175,15 @@ async function runMonthlyLeaderboardJob() {
 async function runLeaderboardHighlightsJob(period: PeriodCadence) {
   const limit = 3
   const result = await processLeaderboardPeriodWinners({ period, limit })
+  if (
+    period === "week" &&
+    "reason" in result &&
+    result.reason === "analytics-pending"
+  ) {
+    throw new Error(
+      "Weekly standings are awaiting the completed traffic rollup.",
+    )
+  }
   return {
     success: true,
     limit,

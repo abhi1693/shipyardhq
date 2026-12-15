@@ -5,7 +5,10 @@ import { getCategoryDirectoryEntries } from "@/lib/server/catalog"
 import Link from "next/link"
 import { io } from "next/cache"
 import { CalendarDays, Check, ChevronDown } from "lucide-react"
-import type { PeriodicLeaderboardPayload } from "@/actions/public/leaderboard/actions"
+import {
+  getUnrankedWeeklyLaunches,
+  type PeriodicLeaderboardPayload,
+} from "@/actions/public/leaderboard/actions"
 import { getPartnerSpotlightProduct } from "@/actions/public/products/featured"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { LEADERBOARD_PATH, HOME_PATH } from "@/lib/routes"
@@ -205,13 +208,15 @@ export async function PeriodicLeaderboardView({
   const today = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
   )
-  const [priorityPlanIds, partner, filterCategories] = await Promise.all([
-    getPriorityPlacementPlanIds(),
-    period === "month"
-      ? getPartnerSpotlightProduct(now.toISOString().slice(0, 13))
-      : null,
-    getCategoryDirectoryEntries(),
-  ])
+  const [priorityPlanIds, partner, filterCategories, unranked] =
+    await Promise.all([
+      getPriorityPlacementPlanIds(),
+      period === "month"
+        ? getPartnerSpotlightProduct(now.toISOString().slice(0, 13))
+        : null,
+      getCategoryDirectoryEntries(),
+      getUnrankedWeeklyLaunches(leaderboard, categorySlug),
+    ])
   const items = leaderboard.products.slice(0, 100).map((product, index) => {
     const rank =
       "leaderboardRank" in product &&
@@ -227,7 +232,8 @@ export async function PeriodicLeaderboardView({
     }
   })
   const path = rankingPath(period, start, categorySlug)
-  const title = `${periodNames[period]} leaderboard`
+  const title =
+    period === "week" ? "Weekly leaderboard" : `${periodNames[period]} recap`
   const description = `Ranked Shipyard products for ${periodLabel}.`
   const siteUrl = resolveSiteUrl()
   const itemList = {
@@ -260,7 +266,7 @@ export async function PeriodicLeaderboardView({
             />
           }
           filters={{ category: categorySlug ?? undefined }}
-          total={items.length}
+          total={items.length + unranked.length}
         />
       }
       sidebar={
@@ -293,8 +299,26 @@ export async function PeriodicLeaderboardView({
           __html: JSON.stringify(itemList).replace(/</g, "\\u003c"),
         }}
       />
+      <div className="ranking-interval">
+        <h2>{periodLabel}</h2>
+        <p>
+          {period === "week"
+            ? leaderboard.periodEnd > now
+              ? "Only this week’s launches compete. Scores update daily after midnight UTC."
+              : "Final standings for launches that week."
+            : period === "month"
+              ? "Each product’s best launch week this month counts once."
+              : "Activity on this day from products in their launch week."}
+        </p>
+      </div>
       <RankedProducts
         items={items}
+        unranked={unranked.map((product) =>
+          mapProductCardRecordToBase(product, now, {
+            priorityPlanIds,
+            placementNow: now,
+          }),
+        )}
         pendingDaily={
           period === "day" && +start === +today
             ? {

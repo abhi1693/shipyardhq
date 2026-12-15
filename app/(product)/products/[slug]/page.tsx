@@ -36,7 +36,7 @@ import {
   categoryPricingPath,
   categoryProductTypePath,
   dailyLeaderboardPath,
-  monthlyLeaderboardPath,
+  weeklyLeaderboardPath,
   platformPath,
   pricingModelPath,
   productPath,
@@ -68,6 +68,7 @@ import {
   getProductTypeMeta,
   productTypeSlugFromValue,
 } from "@/lib/product-types/models"
+import { getIsoWeekYearAndNumber } from "@/lib/server/leaderboard/weeks"
 import { getProductRankForCurrentWindow } from "@/lib/server/leaderboard/v2"
 import { buildSignedImgproxyResponsiveImage } from "@/lib/images/imgproxy"
 import { resolveProductCategories } from "@/lib/products/categories"
@@ -687,10 +688,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     typeof leaderboardStanding?.rank === "number"
       ? leaderboardStanding.rank
       : null
-  const launchDate =
-    publishedSource && !Number.isNaN(new Date(publishedSource).getTime())
-      ? new Date(publishedSource)
-      : null
+  const launchDate = sidebarProduct?.launches[0]?.launchDate
+  const launchWeek = launchDate && getIsoWeekYearAndNumber(launchDate)
   const platformDirectoryLinks = uniqueInternalLinks(
     platformValues
       .map((platform) => getPlatformMetaByValue(platform))
@@ -822,7 +821,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         href: LEADERBOARD_PATH,
         description: "See products currently gaining traction on Shipyard.",
       },
-      ...(launchDate
+      ...(launchDate && launchWeek
         ? [
             {
               label: "Launch day archive",
@@ -835,13 +834,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 "Check the dated leaderboard archive for this product's launch day.",
             },
             {
-              label: "Launch month archive",
-              href: monthlyLeaderboardPath(
-                launchDate.getUTCFullYear(),
-                launchDate.getUTCMonth() + 1,
-              ),
+              label: "Launch week archive",
+              href: weeklyLeaderboardPath(launchWeek.year, launchWeek.week),
               description:
-                "Check the monthly leaderboard archive for this product's launch period.",
+                "See standings for this product’s latest launch week.",
             },
           ]
         : []),
@@ -1087,7 +1083,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               )}
               {leaderboardRank !== null && (
                 <div>
-                  <dt>Global rank</dt>
+                  <dt>This week’s rank</dt>
                   <dd>#{leaderboardRank.toLocaleString("en-US")}</dd>
                 </div>
               )}

@@ -1,3 +1,4 @@
+import { launchedBetween } from "@/lib/server/leaderboard/windows"
 import { getKeywordTagBySlug } from "@/actions/public/tags/actions"
 import { getCurrentLeaderboardRun } from "@/lib/server/leaderboard/v2"
 import prisma from "@/lib/prisma"
@@ -234,10 +235,11 @@ export async function getBrowseProducts({
     let rankedFilter: Prisma.ProductWhereInput
     if (run) {
       const scoreFilter = { runId: run.id, score: { gt: 0 } }
-      rankedFilter = { leaderboardScores: { some: scoreFilter } }
+      const eligible = launchedBetween(run.periodStart, run.periodEnd)
+      rankedFilter = { ...eligible, leaderboardScores: { some: scoreFilter } }
       ranked = await prisma.productLeaderboardScore.findMany({
-        where: { ...scoreFilter, product: where },
-        orderBy: [{ score: "desc" }, { productId: "asc" }],
+        where: { ...scoreFilter, product: { AND: [where, eligible] } },
+        orderBy: [{ rank: "asc" }, { productId: "asc" }],
         ...window,
         select,
       })
