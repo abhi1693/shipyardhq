@@ -1,3 +1,4 @@
+export const MAX_LISTING_CHOICES = 3
 export const MAX_DESCRIPTION_LENGTH = 4800
 
 export const PRODUCT_TYPES = [

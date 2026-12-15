@@ -639,7 +639,10 @@ export async function updateProductAction(id: string, data: ProductChanges) {
             ? undefined
             : parseKeywords(keywordsText),
         metadata: { upsert: { create: metadata, update: metadata } },
-        categoryId: categoriesChanged ? categoryIds[0] : undefined,
+        categoryId:
+          previous.categoryIds[0] !== categoryIds[0]
+            ? categoryIds[0]
+            : undefined,
         categories: categoriesChanged
           ? {
               deleteMany: {},

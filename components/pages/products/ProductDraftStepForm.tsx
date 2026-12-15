@@ -42,7 +42,7 @@ import {
   type ProductDraftMode,
   type ProductDraftStep,
 } from "@/lib/productWizard/draft"
-import { PLATFORMS } from "@/lib/productWizard/constants"
+import { MAX_LISTING_CHOICES, PLATFORMS } from "@/lib/productWizard/constants"
 import { MEMBER_PRODUCTS_PATH, memberProductUpgradePath } from "@/lib/routes"
 
 import type {
@@ -115,9 +115,9 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
   const [error, setError] = useState("")
   const content = useRef<HTMLDivElement>(null)
   const { incomplete, done } = listingProgress(values)
-  const categories = props.categories
-    .filter((c) => values.categoryIds?.includes(c.id))
-    .map((c) => c.name)
+  const categories = values.categoryIds
+    ?.map((id) => props.categories.find((c) => c.id === id)?.name)
+    .filter(Boolean)
   const cover = values.bannerImage || values.galleryMedia?.[0]
   const busy = pending || importing
   const deleteDraft = (
@@ -251,7 +251,9 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
     {
       key: "category",
       icon: Tags,
-      value: categories.join(", ") || "Choose up to 3 categories",
+      value:
+        categories?.join(", ") ||
+        `Choose up to ${MAX_LISTING_CHOICES} categories`,
     },
     {
       key: "commercial",

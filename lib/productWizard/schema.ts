@@ -1,6 +1,7 @@
 import { MAX_SCREENSHOTS } from "./images"
 import { z } from "zod"
 import {
+  MAX_LISTING_CHOICES,
   MAX_DESCRIPTION_LENGTH,
   MAX_KEYWORDS,
   MAX_KEYWORD_LENGTH,
@@ -49,7 +50,7 @@ const unique = (items: string[]) => new Set(items).size === items.length
 const identifier = z.string().trim().min(1).max(128)
 const categoryIds = z
   .array(identifier)
-  .max(3, "Choose up to 3 categories.")
+  .max(MAX_LISTING_CHOICES, `Choose up to ${MAX_LISTING_CHOICES} categories.`)
   .refine(unique, "Choose different categories.")
 const configuration = {
   websiteUrl: httpUrl,
@@ -148,7 +149,10 @@ const links = {
     .optional(),
   alternativeIds: z
     .array(identifier)
-    .max(3, "Choose up to 3 alternatives.")
+    .max(
+      MAX_LISTING_CHOICES,
+      `Choose up to ${MAX_LISTING_CHOICES} alternatives.`,
+    )
     .refine(unique, "Choose different alternatives.")
     .default([]),
 }

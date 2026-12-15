@@ -330,6 +330,26 @@ describe("member product updates", () => {
     )
     expect(mocks.transaction).not.toHaveBeenCalled()
   })
+  it("persists a new primary category without rewriting the same memberships", async () => {
+    mocks.findUnique.mockResolvedValueOnce({
+      ...ownerProduct,
+      ...fields,
+      status: "published",
+      updatedAt: new Date(5),
+      categories: [{ categoryId: "category" }, { categoryId: "second" }],
+    })
+    mocks.update.mockResolvedValue({ id: "owned-product", slug: "demo" })
+    await updateProductAction(ownerProduct.id, {
+      ...fields,
+      categoryId: "second",
+      categoryIds: ["second", "category"],
+    })
+    expect(mocks.update.mock.calls[0][0].data).toMatchObject({
+      categoryId: "second",
+      categories: undefined,
+      alternatives: undefined,
+    })
+  })
   it("checks the timestamp on the database write and leaves unaffected relations alone", async () => {
     mocks.update.mockResolvedValue({ id: "owned-product", slug: "demo" })
     await updateProductAction(ownerProduct.id, {

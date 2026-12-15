@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  MAX_LISTING_CHOICES,
   NAME_MAX_CHARS,
   TAGLINE_MAX_CHARS,
   platformsForType,
@@ -9,8 +10,6 @@ import {
 import { useFormContext, useWatch } from "react-hook-form"
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import {
-  ChevronDown,
-  Check,
   Globe,
   Code,
   Laptop,
@@ -18,7 +17,6 @@ import {
   LoaderCircle,
   Monitor,
   Puzzle,
-  Search,
   Smartphone,
   Sparkles,
   Tags,
@@ -52,7 +50,7 @@ import { partialProductSchema } from "@/lib/productWizard/schema"
 import type { ProductAutofillSuggestion } from "@/lib/productWizard/autofill"
 import { DescriptionSuggestion } from "@/components/molecules/DescriptionSuggestion"
 import { MarkdownEditor } from "@/components/molecules/MarkdownEditor"
-import { CategoryIcon } from "@/components/molecules/CategoryIcons"
+import { ListingChoiceField } from "@/components/pages/products/_components/ListingChoiceField"
 import {
   Tooltip,
   TooltipContent,
@@ -61,13 +59,6 @@ import {
 import { KeywordsInput } from "@/components/molecules/KeywordsInput"
 import { DraftFormSection } from "@/components/pages/products/_components/DraftFormSection"
 import { PRODUCT_WIZARD_DROPDOWN_TRIGGER_CLASS } from "@/components/pages/products/_shared/dropdownStyles"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/atoms/dialog"
-import { ScrollArea } from "@/components/atoms/scroll-area"
 
 const PLATFORM_LABELS: Record<string, string> = {
   web: "Web",
@@ -102,7 +93,7 @@ const PRODUCT_TYPE_OPTIONS: { v: string; l: string; Icon: LucideIcon }[] = [
 ]
 
 const INFO_TRIGGER_CLASS =
-  "inline-flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+  "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
 
 type Props = {
   categories: { id: string; name: string; icon?: string | null }[]
@@ -127,8 +118,6 @@ export default function Step1({
   const [importMessage, setImportMessage] = useState("")
   const [questionsFor, setQuestionsFor] = useState("")
   const [autofilling, setAutofilling] = useState(false)
-  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false)
-  const [categoryQuery, setCategoryQuery] = useState("")
   const productType = useWatch({
     control: form.control,
     name: "type",
@@ -137,47 +126,6 @@ export default function Step1({
     control: form.control,
     name: "platforms",
   }) as string[] | undefined
-  const primaryCategoryId = useWatch({
-    control: form.control,
-    name: "categoryId",
-  }) as string | undefined
-  const selectedCategoryIdsRaw = useWatch({
-    control: form.control,
-    name: "categoryIds",
-  }) as string[] | undefined
-  const selectedCategoryIds = useMemo(() => {
-    if (
-      Array.isArray(selectedCategoryIdsRaw) &&
-      selectedCategoryIdsRaw.length
-    ) {
-      return selectedCategoryIdsRaw
-    }
-    return primaryCategoryId ? [primaryCategoryId] : []
-  }, [primaryCategoryId, selectedCategoryIdsRaw])
-  const categoryById = useMemo(
-    () => new Map(categories.map((category) => [category.id, category])),
-    [categories],
-  )
-  const selectedCategories = useMemo(
-    () =>
-      selectedCategoryIds
-        .map((categoryId) => categoryById.get(categoryId))
-        .filter(
-          (
-            category,
-          ): category is { id: string; name: string; icon?: string | null } =>
-            Boolean(category),
-        ),
-    [categoryById, selectedCategoryIds],
-  )
-  const filteredCategories = useMemo(() => {
-    const q = categoryQuery.trim().toLowerCase()
-    if (!q) return categories
-    return categories.filter((category) =>
-      category.name.toLowerCase().includes(q),
-    )
-  }, [categories, categoryQuery])
-
   const allowedPlatforms = platformsForType(productType ?? "")
   const visiblePlatforms = useMemo(() => {
     if (!allowedPlatforms) return platforms
@@ -195,14 +143,6 @@ export default function Step1({
       })
     }
   }, [allowedPlatforms, form, selectedPlatforms])
-
-  useEffect(() => {
-    if (selectedCategoryIdsRaw?.length || !primaryCategoryId) return
-    form.setValue("categoryIds", [primaryCategoryId], {
-      shouldDirty: false,
-      shouldValidate: false,
-    })
-  }, [form, primaryCategoryId, selectedCategoryIdsRaw?.length])
 
   const importStarted = useRef(false)
   const importWebsite = useEffectEvent(() => {
@@ -344,7 +284,10 @@ export default function Step1({
       fill("currencyCode", suggestion.currencyCode)
     }
     if (suggestion.alternativeIds?.length)
-      fill("alternativeIds", suggestion.alternativeIds.slice(0, 3))
+      fill(
+        "alternativeIds",
+        suggestion.alternativeIds.slice(0, MAX_LISTING_CHOICES),
+      )
 
     const suggestedCategoryNames = [
       ...(suggestion.categoryNames ?? []),
@@ -374,7 +317,7 @@ export default function Step1({
         !form.getValues("categoryIds")?.length &&
         !form.getFieldState("categoryIds").isDirty
       ) {
-        const ids = [...new Set(matchedIds)].slice(0, 3)
+        const ids = [...new Set(matchedIds)].slice(0, MAX_LISTING_CHOICES)
         fill("categoryId", ids[0])
         fill("categoryIds", ids)
       }
@@ -616,163 +559,12 @@ export default function Step1({
         <DraftFormSection
           id="categories"
           title="Category and platforms"
-
           icon={Tags}
           accent="secondary"
         >
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4">
-              <FormField
-                name="categoryIds"
-                control={form.control}
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex items-end justify-between gap-3">
-                      <FormLabel>Categories</FormLabel>
-                      <span className="text-xs tabular-nums text-muted-foreground">
-                        {selectedCategoryIds.length}/3
-                      </span>
-                    </div>
-                    <div className="space-y-3">
-                      <Button
-                        variant="ghost"
-                        size="auto"
-                        type="button"
-                        className={`${PRODUCT_WIZARD_DROPDOWN_TRIGGER_CLASS} flex items-center justify-between gap-3 text-left focus-visible:outline-none`}
-                        onClick={() => setCategoryPickerOpen(true)}
-                        aria-haspopup="dialog"
-                        aria-expanded={categoryPickerOpen}
-                      >
-                        <span className="flex min-w-0 flex-1 items-center gap-2">
-                          <Tags
-                            className="size-4 shrink-0 text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                          <span className="truncate">
-                            {selectedCategories.length
-                              ? selectedCategories
-                                  .map((category) => category.name)
-                                  .join(", ")
-                              : "Select up to 3 categories"}
-                          </span>
-                        </span>
-                        <ChevronDown
-                          className="size-4 shrink-0 text-[#74777d]"
-                          aria-hidden="true"
-                        />
-                      </Button>
-                    </div>
-                    <Dialog
-                      open={categoryPickerOpen}
-                      onOpenChange={(next) => {
-                        setCategoryPickerOpen(next)
-                        if (!next) setCategoryQuery("")
-                      }}
-                    >
-                      <DialogContent className="p-0 sm:max-w-md">
-                        <div className="p-6 pb-3">
-                          <DialogHeader>
-                            <DialogTitle>Select categories</DialogTitle>
-                          </DialogHeader>
-                        </div>
-
-                        <div className="border-t px-6 py-3">
-                          <div className="relative">
-                            <Search
-                              className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#74777d]"
-                              aria-hidden="true"
-                            />
-                            <Input
-                              value={categoryQuery}
-                              onChange={(e) => setCategoryQuery(e.target.value)}
-                              placeholder="Search categories..."
-                              className="pl-9"
-                              autoFocus
-                            />
-                          </div>
-                        </div>
-
-                        <ScrollArea className="max-h-[320px] border-t">
-                          <div className="p-2">
-                            {filteredCategories.length ? (
-                              filteredCategories.map((category) => {
-                                const checked = selectedCategoryIds.includes(
-                                  category.id,
-                                )
-                                const atLimit =
-                                  selectedCategoryIds.length >= 3 && !checked
-
-                                return (
-                                  <Button
-                                    variant="ghost"
-                                    size="auto"
-                                    key={category.id}
-                                    type="button"
-                                    disabled={atLimit}
-                                    className={[
-                                      "flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors",
-                                      checked
-                                        ? "bg-[#edf5f0] text-black"
-                                        : "text-[#526964] hover:bg-[#f7faf8]",
-                                      atLimit
-                                        ? "cursor-not-allowed opacity-45"
-                                        : "cursor-pointer",
-                                    ].join(" ")}
-                                    onClick={() => {
-                                      const next = checked
-                                        ? selectedCategoryIds.filter(
-                                            (id) => id !== category.id,
-                                          )
-                                        : Array.from(
-                                            new Set([
-                                              ...selectedCategoryIds,
-                                              category.id,
-                                            ]),
-                                          ).slice(0, 3)
-                                      field.onChange(next)
-                                      form.setValue(
-                                        "categoryId",
-                                        next[0] ?? "",
-                                        {
-                                          shouldDirty: true,
-                                          shouldValidate: true,
-                                        },
-                                      )
-                                    }}
-                                  >
-                                    <span className="flex min-w-0 items-center gap-3">
-                                      <span className="flex size-8 shrink-0 items-center justify-center rounded bg-[#edf5f0] text-[#245c4c]">
-                                        <CategoryIcon
-                                          icon={category.icon ?? null}
-                                          size={16}
-                                        />
-                                      </span>
-                                      <span className="truncate font-semibold">
-                                        {category.name}
-                                      </span>
-                                    </span>
-                                    {checked ? (
-                                      <Check
-                                        className="size-4 shrink-0 text-[#245c4c]"
-                                        aria-hidden="true"
-                                      />
-                                    ) : null}
-                                  </Button>
-                                )
-                              })
-                            ) : (
-                              <div className="px-3 py-8 text-center text-sm text-[#74777d]">
-                                No categories found.
-                              </div>
-                            )}
-                          </div>
-                        </ScrollArea>
-                      </DialogContent>
-                    </Dialog>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <ListingChoiceField name="categoryIds" options={categories} />
 
               <FormField
                 name="type"

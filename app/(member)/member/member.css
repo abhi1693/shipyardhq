@@ -27,6 +27,8 @@ body:has(.member-shell) {
     :is(
       [data-slot="button"],
       [data-slot="select-trigger"],
+      [data-slot="tooltip-trigger"],
+      button[data-slot="form-control"][aria-haspopup],
       [data-slot="dialog-trigger"],
       [data-slot="dialog-close"],
       [data-sidebar="trigger"],
