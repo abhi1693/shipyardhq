@@ -10,6 +10,18 @@ const CLERK_HANDLED_PATH_PREFIXES = [
   "/trpc",
 ] as const
 
+// These routes are either public reads or authenticate their own bearer token
+// or webhook signature. A session handshake can rewrite the request before
+// the handler sees it. Keep exact paths so nested member actions still use Clerk.
+const SESSION_INDEPENDENT_API_PATHS = new Set([
+  "/api/billing/plan-grants/refresh",
+  "/api/homepage/feed",
+  "/api/homepage/refresh",
+  "/api/products",
+  "/api/search/suggestions",
+  "/api/webhooks/dodo",
+])
+
 export function isDocumentRequest(request: Request) {
   return (
     (request.method === "GET" || request.method === "HEAD") &&
@@ -28,17 +40,11 @@ export function isMemberPath(pathname: string) {
 }
 
 export function shouldRunClerkMiddleware(pathname: string) {
-  // These public reads never use a session. Embeds must also work on other sites.
+  const path = pathname.replace(/\/$/, "")
   if (
-    /^\/api\/embed\/products\/[^/]+\/?$/.test(pathname) ||
-    /^\/api\/search\/suggestions\/?$/.test(pathname)
+    SESSION_INDEPENDENT_API_PATHS.has(path) ||
+    /^\/api\/embed\/products\/[^/]+$/.test(path)
   ) {
-    return false
-  }
-
-  // This endpoint authenticates its own opaque bearer token. Clerk must not
-  // attempt to interpret it as a session JWT.
-  if (pathname === "/api/products" || pathname === "/api/products/") {
     return false
   }
 
