@@ -500,10 +500,7 @@ export default function MemberAccountProfile({
         }}
       >
         {dialog && (
-          <DialogContent
-            showCloseButton={!busy}
-            className="max-h-[90dvh] overflow-y-auto text-[#182e33]"
-          >
+          <DialogContent showCloseButton={!busy} className="text-[#182e33]">
             <DialogHeader>
               <DialogTitle>{title}</DialogTitle>
               <DialogDescription className="wrap-anywhere text-[#526964]">

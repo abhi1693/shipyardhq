@@ -13,7 +13,7 @@
 @source "../../../components/templates/member/**/*.{js,ts,jsx,tsx}";
 @source "../../../lib/ui/**/*.{js,ts,jsx,tsx}";
 
-/* Include menus and dialogs rendered through portals. */
+/* Dialogs and menus also render outside the workspace through portals. */
 body:has(.member-shell) {
   --radius: 6px;
   --radius-sm: 3px;
@@ -21,35 +21,61 @@ body:has(.member-shell) {
   --radius-lg: 6px;
   --radius-xl: 8px;
   --radius-2xl: 8px;
-}
-body:has(.member-shell)
-  :is(
-    [data-slot="button"],
-    [data-slot="select-trigger"],
-    [data-sidebar="trigger"],
-    [data-sidebar="menu-button"],
-    .member-link,
-    .member-primary
-  ):focus-visible {
-  outline: 2px solid #245c4c;
-  outline-offset: 2px;
-}
-body:has(.member-shell)
-  .member-navigation
-  :is([data-slot="button"], [data-sidebar="menu-button"]):focus-visible {
-  outline-color: #aedacc;
-}
-/* Apply the same control shape to the workspace and portalled dialogs. */
-body:has(.member-shell)
-  :is(
-    [data-slot="button"],
-    [data-slot="select-trigger"],
-    [data-sidebar="trigger"],
-    [data-sidebar="menu-button"],
-    .member-primary
-  ) {
-  border-radius: 5px;
-  box-shadow: none;
+
+  /* Composed buttons inherit the slot of their trigger or close action. */
+  &
+    :is(
+      [data-slot="button"],
+      [data-slot="select-trigger"],
+      [data-slot="dialog-trigger"],
+      [data-slot="dialog-close"],
+      [data-sidebar="trigger"],
+      [data-sidebar="menu-button"],
+      .member-link,
+      .member-primary
+    ) {
+    border-radius: var(--radius-md);
+    box-shadow: none;
+    &:focus-visible {
+      outline: 2px solid #245c4c;
+      outline-offset: 2px;
+    }
+  }
+  &
+    .member-navigation
+    :is([data-slot="button"], [data-sidebar="menu-button"]):focus-visible {
+    outline-color: #aedacc;
+  }
+
+  & [data-slot="dialog-content"] {
+    transition-property: opacity, transform;
+    &:not(.product-draft-step-content) {
+      width: calc(100% - 2rem);
+      max-height: calc(100dvh - 2rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    & [data-slot="dialog-header"] {
+      text-align: left;
+    }
+    & [data-slot="dialog-title"] {
+      padding-inline-end: 1.75rem;
+      line-height: 1.3;
+    }
+    & > [data-slot="dialog-close"] {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      top: 10px;
+      right: 10px;
+      color: #245c4c;
+      cursor: pointer;
+      &:hover {
+        background: #edf5f0;
+      }
+    }
+  }
 }
 .member-workspace {
   --member-ink: #182e33;
