@@ -4,7 +4,7 @@ import { LaunchDatePicker } from "@/components/molecules/LaunchDatePicker"
 import { ScheduledLaunchReview } from "./ScheduledLaunchReview"
 import { formatLaunchWeek, launchDay } from "@/lib/products/launch"
 import { Button } from "@/components/atoms/button"
-import { useState } from "react"
+import { useId, useState } from "react"
 import Link from "next/link"
 import {
   ArrowUpRight,
@@ -74,12 +74,14 @@ type Props = {
 
 type Slot = ReturnType<typeof sponsorOptions>[number]
 function Placement({
+  partnerGroup,
   slot,
   status,
   selected,
   choose,
   product,
 }: {
+  partnerGroup: string
   status?: string
   slot: Slot
   selected?: PublicPlan
@@ -128,7 +130,7 @@ function Placement({
       {copy}
       {kind === "partner" ? (
         <Radio
-          name="featured-partner-row"
+          name={partnerGroup}
           aria-label={name}
           checked={selected?.id === plan.id}
           value={plan.id}
@@ -214,6 +216,7 @@ export function ProductUpgradeProvisioning({
   assignedAt,
   boostEndsAt,
 }: Props) {
+  const partnerGroup = useId()
   const [day, setDay] = useState(initialDay)
   const { pending, openPortal } = useBillingPortal()
   const locked =
@@ -716,6 +719,7 @@ export function ProductUpgradeProvisioning({
                         className="scroll-mt-24"
                       >
                         <Placement
+                          partnerGroup={partnerGroup}
                           slot={slot}
                           product={product}
                           selected={selected?.plan}

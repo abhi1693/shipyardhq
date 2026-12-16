@@ -1,3 +1,4 @@
+import { useId } from "react"
 import { Check } from "lucide-react"
 import type { PublicPlan } from "@/actions/public/plans/actions"
 import { Radio } from "@/components/atoms/radio"
@@ -41,6 +42,8 @@ export function ListingPlanChoices({
   locked: boolean
   onSelect: (id: string) => void
 }) {
+  // A late streamed copy must not uncheck a plan already selected on screen.
+  const group = useId()
   if (locked && active)
     return (
       <section className="member-panel p-5">
@@ -56,12 +59,12 @@ export function ListingPlanChoices({
         const baseline = comparisonBase(plan, options)
         const current = currentId === plan.id
         const benefits = upgradeBenefits(plan, baseline)
-        const description = "offer-" + plan.id
+        const description = group + "-offer-" + plan.id
         return (
           <label key={plan.id} className="upgrade-choice">
             <span className="flex min-w-0 items-center gap-2 text-base font-semibold wrap-anywhere">
               <Radio
-                name="launch-plan"
+                name={group + "-launch-plan"}
                 value={plan.id}
                 checked={selected}
                 onChange={() => onSelect(plan.id)}

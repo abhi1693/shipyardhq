@@ -1,5 +1,5 @@
 import { Button } from "@/components/atoms/button"
-import { useState } from "react"
+import { useId, useState } from "react"
 import { Search } from "lucide-react"
 import { Input } from "@/components/atoms/input"
 import { Checkbox } from "@/components/atoms/checkbox"
@@ -21,6 +21,7 @@ export function SponsorPositionPicker({
   heading: string
   standalone?: boolean
 }) {
+  const pickerId = useId()
   const [query, setQuery] = useState("")
   const [limit, setLimit] = useState(8)
   return (
@@ -115,11 +116,7 @@ export function SponsorPositionPicker({
                       />
                     ) : (
                       <Radio
-                        name={
-                          standalone
-                            ? "extra-" + group.options[0].id
-                            : group.key
-                        }
+                        name={pickerId + "-" + group.key}
                         aria-label={label + (busy ? " · Active" : "")}
                         value={id}
                         disabled={busy}

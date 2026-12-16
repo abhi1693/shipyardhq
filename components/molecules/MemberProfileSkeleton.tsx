@@ -4,6 +4,19 @@ import {
   SkeletonRegion,
 } from "@/components/atoms/skeleton"
 
+export function ProviderOptionsSkeleton({
+  connected = 0,
+}: {
+  connected?: number
+}) {
+  return (
+    <div className="grid gap-3 border-t p-5 sm:grid-cols-2">
+      <Skeleton className="h-10" tone="soft" />
+      {connected === 0 && <Skeleton className="h-10" tone="soft" />}
+    </div>
+  )
+}
+
 export function MemberProfileSkeleton() {
   return (
     <SkeletonRegion label="Loading account settings">
@@ -42,10 +55,7 @@ export function MemberProfileSkeleton() {
           <div className="member-panel-heading">
             <SkeletonLine className="w-40" />
           </div>
-          <div className="grid gap-3 border-t p-5 sm:grid-cols-2">
-            <Skeleton className="h-10" tone="soft" />
-            <Skeleton className="h-10" tone="soft" />
-          </div>
+          <ProviderOptionsSkeleton />
         </div>
         <div className="member-panel member-panel-heading">
           <div>

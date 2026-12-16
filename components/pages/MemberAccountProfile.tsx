@@ -1,6 +1,10 @@
 "use client"
 
-import { MemberProfileSkeleton } from "@/components/molecules/MemberProfileSkeleton"
+import { SkeletonRegion } from "@/components/atoms/skeleton"
+import {
+  MemberProfileSkeleton,
+  ProviderOptionsSkeleton,
+} from "@/components/molecules/MemberProfileSkeleton"
 import { useReverification, useUser } from "@clerk/nextjs"
 import type {
   CreateExternalAccountParams,
@@ -101,7 +105,7 @@ export default function MemberAccountProfile({
   profile: MemberAccountProfileData
 }) {
   const router = useRouter()
-  const { providers } = useOAuthProviders()
+  const { loaded: providersLoaded, providers } = useOAuthProviders()
   const { user, isLoaded } = useUser()
   const [dialog, setDialog] = useState<Change | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -437,7 +441,13 @@ export default function MemberAccountProfile({
               </div>
             )
           })}
-          {available.length ? (
+          {!providersLoaded ? (
+            <SkeletonRegion label="Loading sign-in providers">
+              <ProviderOptionsSkeleton
+                connected={account.externalAccounts.length}
+              />
+            </SkeletonRegion>
+          ) : available.length ? (
             <div className="grid gap-3 border-t p-5 sm:grid-cols-2">
               {available.map((option) => (
                 <Button

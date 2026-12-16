@@ -1,6 +1,8 @@
 import { choosePlanForCheckout } from "@/actions/member/products/actions"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
+import { renderToStaticMarkup } from "react-dom/server"
+import { ListingPlanChoices } from "@/components/molecules/ListingPlanChoices"
 import { fireEvent, screen } from "@testing-library/dom"
 import { afterEach, expect, it, vi } from "vitest"
 import type { PublicPlan } from "@/actions/public/plans/actions"
@@ -472,4 +474,33 @@ it("chooses the only eligible tag once the member requests sponsorship", () => {
   expect(new FormData(node.querySelector("form")!).getAll("position")).toEqual([
     "tag:audio tools",
   ])
+})
+
+it("keeps the visible selected plan when a second plan list streams in", () => {
+  render()
+  const original = screen.getByRole("radio", {
+    name: "Free",
+  }) as HTMLInputElement
+  expect(original).toBeChecked()
+  const late = document.createElement("div")
+  late.hidden = true
+  document.body.append(late)
+  try {
+    late.innerHTML = renderToStaticMarkup(
+      <ListingPlanChoices
+        options={[free, featured]}
+        active={featured}
+        locked={false}
+        onSelect={vi.fn()}
+      />,
+    )
+    const radio = late.querySelector<HTMLInputElement>("input:checked")!
+    expect(radio.name).not.toBe(original.name)
+    expect(original).toBeChecked()
+    act(() => screen.getByRole("radio", { name: "Featured" }).click())
+    expect(original).not.toBeChecked()
+    expect(radio).toBeChecked()
+  } finally {
+    late.remove()
+  }
 })
