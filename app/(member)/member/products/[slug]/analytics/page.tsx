@@ -7,8 +7,8 @@ import {
   CalendarClock,
   ChartNoAxesCombined,
 } from "lucide-react"
-import { Image } from "@/components/atoms/image"
 import { Button } from "@/components/atoms/button"
+import { ListingImagePreview } from "@/components/molecules/ListingImagePreview"
 import { ListingShare } from "@/components/molecules/ListingShare"
 import { MemberAnalyticsCharts } from "@/components/templates/member/overview/analytics-charts"
 import {
@@ -192,15 +192,13 @@ export default async function ProductAnalyticsPage({
           {!active && (
             <section className="member-panel grid items-center gap-5 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
               {product.bannerImage && (
-                <Image
-                  fallback={null}
-                  src={product.bannerImage}
-                  alt=""
-                  width={672}
-                  height={378}
-                  className="aspect-video w-full rounded-md border object-contain"
-                  sizes="(min-width:1280px) 30vw, (min-width:640px) 44vw, 90vw"
-                />
+                <div className="relative aspect-video w-full overflow-hidden rounded-md border">
+                  <ListingImagePreview
+                    src={product.bannerImage}
+                    alt=""
+                    sizes="(min-width:1280px) 30vw, (min-width:640px) 44vw, 90vw"
+                  />
+                </div>
               )}
               <div className="min-w-0 space-y-3 wrap-anywhere only:col-span-full">
                 <h2 className="text-lg font-semibold">{product.name}</h2>
