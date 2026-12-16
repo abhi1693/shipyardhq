@@ -67,7 +67,7 @@
 .edition-shell > .edition-left {
   grid-area: left;
 }
-.edition-carbon:has(#carbonads) {
+.edition-carbon:has([data-carbon-placement]) {
   margin-block-start: 16px;
 }
 .edition-home a:hover {
@@ -772,6 +772,10 @@
   }
   .edition-pagination {
     order: 4;
+  }
+  /* Here the ad sits above the feed instead of beside it. */
+  .edition-carbon [data-carbon-placement] {
+    min-height: 155px;
   }
   .edition-right {
     order: 1;

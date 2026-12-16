@@ -78,7 +78,9 @@ describe("Standard Carbon embed", () => {
     history.replaceState(null, "", "/")
     await render(<CarbonAd pathname="/" variant="banner" />)
     expect(container.querySelector("script")).toBeNull()
+    expect(container.querySelector("[data-shimmer]")).toBeNull()
     act(() => intersect([{ isIntersecting: true }]))
+    expect(container.querySelector("[data-shimmer]")).toBeTruthy()
     expect(container.querySelectorAll("script")).toHaveLength(1)
     act(() => intersect([{ isIntersecting: true }]))
     expect(container.querySelectorAll("script")).toHaveLength(1)
@@ -212,12 +214,41 @@ describe("Standard Carbon embed", () => {
     expect(document.documentElement.dataset.carbonAdRequested).toBeUndefined()
   })
 
+  it("keeps the reservation until the creative arrives, then clears its shimmer", async () => {
+    await render()
+    const script = container.querySelector("script")!
+    const placement = container.querySelector("[data-carbon-placement]")!
+    act(() => script.dispatchEvent(new Event("load")))
+    expect(placement).toHaveAttribute("aria-busy", "true")
+    expect(placement.querySelector("[data-shimmer]")).toBeTruthy()
+    const creative = document.createElement("div")
+    creative.id = "carbonads"
+    await act(async () => {
+      script.parentElement!.appendChild(creative)
+    })
+    expect(placement).toHaveAttribute("aria-busy", "false")
+    expect(placement.querySelector("[data-shimmer]")).toBeNull()
+    expect(placement.querySelector("#carbonads")).toBe(creative)
+    expect(container.querySelectorAll("script")).toHaveLength(1)
+  })
+
+  it("stops shimmering after a no-fill while keeping the host for a late creative", async () => {
+    await render()
+    const script = container.querySelector("script")
+    await act(async () => vi.advanceTimersByTimeAsync(10000))
+    expect(container.querySelector("[data-shimmer]")).toBeNull()
+    expect(container.firstElementChild).toHaveAttribute("aria-busy", "false")
+    expect(container.querySelector("script")).toBe(script)
+  })
+
   it("preserves reserved space on blocked loads and never retries", async () => {
     await render()
     act(() =>
       container.querySelector("script")!.dispatchEvent(new Event("error")),
     )
     expect(container.firstElementChild).toHaveStyle({ minHeight: "155px" })
+    expect(container.querySelector("[data-shimmer]")).toBeNull()
+    expect(container.firstElementChild).toHaveAttribute("aria-busy", "false")
     const script = container.querySelector("script")
     await render()
     expect(container.querySelector("script")).toBe(script)

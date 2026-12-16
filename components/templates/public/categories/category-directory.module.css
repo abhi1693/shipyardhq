@@ -250,7 +250,7 @@
   .rail {
     display: contents;
   }
-  /* Use the ad reservation for category links until Carbon supplies a creative. */
+  /* Keep links out of a pending slot. They can use the reserved space after a no-fill. */
   .ranking,
   .ad {
     grid-area: ad;
@@ -261,6 +261,12 @@
     min-height: 155px;
     padding: 12px 14px;
     z-index: 1;
+  }
+  @media (scripting: enabled) {
+    .shell:has(.ad :global([data-carbon-placement][aria-busy="true"]))
+      .ranking {
+      display: none;
+    }
   }
   .shell:has(.ad :global(#carbonads)) .ranking {
     grid-area: ranking;
@@ -285,9 +291,14 @@
     margin-top: 6px;
   }
   .ranking a {
-    padding: 8px 0;
+    padding: 7px 0;
     font-size: 0.8rem;
     gap: 4px;
+  }
+  .ranking a > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .ranking strong {
     font-weight: 500;

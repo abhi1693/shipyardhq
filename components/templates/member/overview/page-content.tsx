@@ -18,7 +18,7 @@ import {
 import { getMemberTrafficOverview } from "@/actions/member/overview/actions"
 import { getPartnerSpotlightProducts } from "@/actions/public/products/featured"
 import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
-import { CarbonAd } from "@/components/molecules/CarbonAd"
+import { CarbonAd, PlacementSkeleton } from "@/components/molecules/CarbonAd"
 import { isOptimizedImageSrc } from "@/lib/images/sources"
 import {
   BROWSE_PATH,
@@ -55,7 +55,7 @@ export async function MemberOverviewPageContent() {
       snapshot={snapshot}
       placements={
         snapshot.count ? (
-          <Suspense fallback={null}>
+          <Suspense fallback={<PlacementSkeleton />}>
             <PartnerSpotlightPanel />
             <CarbonAd pathname={MEMBER_OVERVIEW_PATH} variant="banner" />
           </Suspense>
