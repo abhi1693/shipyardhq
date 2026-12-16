@@ -10,7 +10,7 @@
 @source "../../components/organisms/ProductGalleryFrame.tsx";
 @source "../../components/organisms/ProductMediaGallery.tsx";
 @source "../../components/organisms/ProductMediaGalleryClient.tsx";
-@source "../../components/templates/public/products/**/*.{js,ts,jsx,tsx}";
+@source "../../components/templates/public/products";
 
 .product-profile {
   --profile-ink: #17212a;
@@ -144,7 +144,8 @@
   height: 100%;
   object-fit: contain;
 }
-.profile-identity h1 {
+.profile-identity h1,
+.profile-title-placeholder {
   font-size: clamp(40px, 3.85vw, 57px);
   line-height: 1.04;
   letter-spacing: -0.055em;
@@ -167,9 +168,11 @@
   margin-top: 8px;
   overflow-wrap: anywhere;
 }
+.profile-visit:not([data-skeleton]) {
+  background: var(--profile-accent);
+}
 .profile-visit {
   margin-left: auto;
-  background: var(--profile-accent);
   color: white;
   font-size: 14px;
   font-weight: 560;
@@ -481,8 +484,9 @@
     height: 49px;
     border-radius: 11px;
   }
-  .profile-identity h1 {
-    font-size: 37px;
+  .profile-identity h1,
+  .profile-title-placeholder {
+    font-size: clamp(28px, 9.5vw, 37px);
     letter-spacing: -0.045em;
   }
   .profile-identity p {

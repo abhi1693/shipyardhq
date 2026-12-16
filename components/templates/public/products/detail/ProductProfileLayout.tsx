@@ -1,3 +1,4 @@
+import { Skeleton, SkeletonLine } from "@/components/atoms/skeleton"
 import type { ReactNode } from "react"
 import Link from "next/link"
 import {
@@ -42,11 +43,13 @@ export function ProductProfileLayout({
   name,
   category,
   pathname,
+  loading = false,
   children,
 }: {
   name?: string
   category?: { slug: string; name: string } | null
   pathname?: string
+  loading?: boolean
   children: ReactNode
 }) {
   const categories =
@@ -71,16 +74,30 @@ export function ProductProfileLayout({
             </Link>
           ))}
           <h2>Categories</h2>
-          {categories.map(({ slug, name: label, icon: Icon }) => (
-            <Link
-              key={slug}
-              href={categoryPath(slug)}
-              className={category?.slug === slug ? "current" : undefined}
-            >
-              <Icon aria-hidden />
-              {label}
-            </Link>
-          ))}
+          {loading ? (
+            <div aria-hidden="true">
+              {shortcuts.map(({ slug }) => (
+                <div
+                  key={slug}
+                  className="flex min-h-[37px] items-center gap-[11px] px-2.5 text-[13px]"
+                >
+                  <Skeleton className="size-[17px] shrink-0" />
+                  <SkeletonLine className="w-2/3" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            categories.map(({ slug, name: label, icon: Icon }) => (
+              <Link
+                key={slug}
+                href={categoryPath(slug)}
+                className={category?.slug === slug ? "current" : undefined}
+              >
+                <Icon aria-hidden />
+                {label}
+              </Link>
+            ))
+          )}
         </nav>
         {pathname && (
           <div className="profile-carbon" data-public-ad-slot>
@@ -91,6 +108,7 @@ export function ProductProfileLayout({
       <div className="profile-work">
         <nav aria-label="Breadcrumb" className="profile-crumbs">
           <Link href={BROWSE_PATH}>Browse</Link>
+          {loading && <SkeletonLine className="w-48" />}
           {category && (
             <>
               <span aria-hidden>/</span>
@@ -105,11 +123,13 @@ export function ProductProfileLayout({
           )}
         </nav>
         <main className="profile-content">{children}</main>
-        <footer className="profile-footer">
-          <span>Shipyard HQ</span>
-          <Link href={GUIDES_PATH}>Founder guides</Link>
-          <Link href="/about">About</Link>
-        </footer>
+        {!loading && (
+          <footer className="profile-footer">
+            <span>Shipyard HQ</span>
+            <Link href={GUIDES_PATH}>Founder guides</Link>
+            <Link href="/about">About</Link>
+          </footer>
+        )}
       </div>
     </div>
   )
