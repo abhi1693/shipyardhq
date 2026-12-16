@@ -45,6 +45,7 @@
     "admin:insights": "tsx scripts/admin-insights.ts",
     "admin:prod": "scripts/admin-insights-prod.sh",
     "analytics:backfill": "tsx scripts/backfill-analytics.ts",
+    "leaderboard:rebuild": "tsx scripts/rebuild-launch-leaderboards.ts",
     "billing:reconcile-product-grants": "tsx scripts/reconcile-product-plan-grants.ts",
     "release:image": "scripts/release-image.sh",
     "worker": "tsx bin/shipyard-worker.ts",

@@ -10,6 +10,7 @@ import {
 } from "@/lib/server/leaderboard/v2"
 import { getPeriodWindow, getPreviousCompletedPeriodWindow } from "./windows"
 import { invalidateHistoricalPeriodicLeaderboardCache } from "@/actions/public/leaderboard/actions"
+import { CURRENT_LEADERBOARD_SNAPSHOT } from "@/lib/server/leaderboard/scoring"
 import { normalizeMonth, toMonthKey } from "@/lib/server/leaderboard/months"
 import { getIsoWeekYearAndNumber } from "@/lib/server/leaderboard/weeks"
 import {
@@ -365,7 +366,7 @@ async function grantWinnerPerks(product: WinnerProduct, now: Date) {
 
 export async function processLeaderboardWinnersForRun(runId: string) {
   const run = await prisma.leaderboardRun.findUnique({
-    where: { id: runId },
+    where: { id: runId, ...CURRENT_LEADERBOARD_SNAPSHOT },
     select: { id: true, periodStart: true, periodEnd: true },
   })
   if (!run) {
@@ -523,7 +524,10 @@ export async function processLeaderboardPeriodWinners(options: {
       options.now ?? new Date(),
     )
     const run = await prisma.leaderboardRun.findUnique({
-      where: { periodStart_periodEnd: { periodStart, periodEnd } },
+      where: {
+        periodStart_periodEnd: { periodStart, periodEnd },
+        ...CURRENT_LEADERBOARD_SNAPSHOT,
+      },
       select: { id: true },
     })
     if (!run) {

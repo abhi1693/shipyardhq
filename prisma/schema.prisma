@@ -162,12 +162,14 @@ enum LeaderboardRunStatus {
 }
 
 model LeaderboardRun {
-  id          String               @id @default(cuid())
-  periodStart DateTime
-  periodEnd   DateTime
-  status      LeaderboardRunStatus @default(pending)
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
+  id             String               @id @default(cuid())
+  periodStart    DateTime
+  periodEnd      DateTime
+  status         LeaderboardRunStatus @default(pending)
+  // Null until the complete snapshot has been ranked under a known rule set.
+  scoringVersion Int?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
 
   scores ProductLeaderboardScore[]
 

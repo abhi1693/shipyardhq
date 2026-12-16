@@ -16,6 +16,7 @@ import {
   getPeriodWindow,
   launchedBetween,
 } from "@/lib/server/leaderboard/windows"
+import { CURRENT_LEADERBOARD_SNAPSHOT } from "@/lib/server/leaderboard/scoring"
 import { getCurrentLeaderboardRun } from "@/lib/server/leaderboard/v2"
 import { resolveEffectivePlanGrant } from "@/lib/products/effective-plan-grants"
 import { getDefaultPlanWithFeatures } from "@/lib/server/planDefaults"
@@ -127,6 +128,7 @@ const publicProductSelect = {
     select: { launchDate: true },
   },
   leaderboardScores: {
+    where: { run: CURRENT_LEADERBOARD_SNAPSHOT },
     orderBy: {
       run: {
         periodEnd: "desc",

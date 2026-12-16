@@ -4,6 +4,7 @@ import {
   productReferralUrl,
 } from "@/lib/products/referral-url"
 import prisma from "@/lib/prisma"
+import { LEADERBOARD_SCORING_VERSION } from "@/lib/server/leaderboard/scoring"
 import { launchedBetween } from "@/lib/server/leaderboard/windows"
 import { getAnalyticsReportingWindow } from "@/lib/analytics/reportingWindow"
 import { Prisma } from "@/lib/vendor/prisma/client"
@@ -1252,6 +1253,7 @@ export async function getLaunchEdition(week: string) {
       ) l
       LEFT JOIN "LeaderboardRun" board
         ON board."periodStart" = ${start} AND board."periodEnd" = ${end}
+        AND board.status = 'finalized' AND board."scoringVersion" = ${LEADERBOARD_SCORING_VERSION}
       LEFT JOIN "ProductLeaderboardScore" standing
         ON standing."runId" = board.id AND standing."productId" = l."productId"
       ORDER BY l."launchDate" DESC, standing.rank ASC NULLS LAST, l."launchedAt" DESC, l."productId" ASC

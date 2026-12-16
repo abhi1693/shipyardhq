@@ -215,6 +215,15 @@ Development seed overrides:
 
 The public homepage uses both Next.js revalidation and Redis-backed cache helpers. Product, plan, placement, billing, vote, analytics-ingestion, and cron refresh paths are expected to invalidate or refresh dependent homepage and analytics caches.
 
+After deploying the leaderboard scoring version migration, run
+`npm run leaderboard:rebuild` to preview outdated closed periods and
+`npm run leaderboard:rebuild -- --apply` to replace their derived rankings.
+The job skips periods with launches and incomplete traffic data. Rerun it after
+analytics ingestion catches up. It leaves awards, plan grants and notifications
+alone. Public reads ignore outdated snapshots and compute from launch-day data
+when coverage is complete. To roll back the app, retain the nullable column and
+rebuild rankings with the target scoring rules before serving older readers.
+
 Historical leaderboard results expire 24 hours after they are cached. Reads do
 not extend that lifetime, so obsolete generations expire even after version-based
 invalidation. The active version marker remains persistent. When upgrading from

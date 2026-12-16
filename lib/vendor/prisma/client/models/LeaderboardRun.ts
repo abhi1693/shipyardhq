@@ -20,8 +20,18 @@ export type LeaderboardRunModel = runtime.Types.Result.DefaultSelection<Prisma.$
 
 export type AggregateLeaderboardRun = {
   _count: LeaderboardRunCountAggregateOutputType | null
+  _avg: LeaderboardRunAvgAggregateOutputType | null
+  _sum: LeaderboardRunSumAggregateOutputType | null
   _min: LeaderboardRunMinAggregateOutputType | null
   _max: LeaderboardRunMaxAggregateOutputType | null
+}
+
+export type LeaderboardRunAvgAggregateOutputType = {
+  scoringVersion: number | null
+}
+
+export type LeaderboardRunSumAggregateOutputType = {
+  scoringVersion: number | null
 }
 
 export type LeaderboardRunMinAggregateOutputType = {
@@ -29,6 +39,7 @@ export type LeaderboardRunMinAggregateOutputType = {
   periodStart: Date | null
   periodEnd: Date | null
   status: $Enums.LeaderboardRunStatus | null
+  scoringVersion: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -38,6 +49,7 @@ export type LeaderboardRunMaxAggregateOutputType = {
   periodStart: Date | null
   periodEnd: Date | null
   status: $Enums.LeaderboardRunStatus | null
+  scoringVersion: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -47,17 +59,27 @@ export type LeaderboardRunCountAggregateOutputType = {
   periodStart: number
   periodEnd: number
   status: number
+  scoringVersion: number
   createdAt: number
   updatedAt: number
   _all: number
 }
 
 
+export type LeaderboardRunAvgAggregateInputType = {
+  scoringVersion?: true
+}
+
+export type LeaderboardRunSumAggregateInputType = {
+  scoringVersion?: true
+}
+
 export type LeaderboardRunMinAggregateInputType = {
   id?: true
   periodStart?: true
   periodEnd?: true
   status?: true
+  scoringVersion?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -67,6 +89,7 @@ export type LeaderboardRunMaxAggregateInputType = {
   periodStart?: true
   periodEnd?: true
   status?: true
+  scoringVersion?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -76,6 +99,7 @@ export type LeaderboardRunCountAggregateInputType = {
   periodStart?: true
   periodEnd?: true
   status?: true
+  scoringVersion?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -119,6 +143,18 @@ export type LeaderboardRunAggregateArgs<ExtArgs extends runtime.Types.Extensions
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: LeaderboardRunAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: LeaderboardRunSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: LeaderboardRunMinAggregateInputType
@@ -149,6 +185,8 @@ export type LeaderboardRunGroupByArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   _count?: LeaderboardRunCountAggregateInputType | true
+  _avg?: LeaderboardRunAvgAggregateInputType
+  _sum?: LeaderboardRunSumAggregateInputType
   _min?: LeaderboardRunMinAggregateInputType
   _max?: LeaderboardRunMaxAggregateInputType
 }
@@ -158,9 +196,12 @@ export type LeaderboardRunGroupByOutputType = {
   periodStart: Date
   periodEnd: Date
   status: $Enums.LeaderboardRunStatus
+  scoringVersion: number | null
   createdAt: Date
   updatedAt: Date
   _count: LeaderboardRunCountAggregateOutputType | null
+  _avg: LeaderboardRunAvgAggregateOutputType | null
+  _sum: LeaderboardRunSumAggregateOutputType | null
   _min: LeaderboardRunMinAggregateOutputType | null
   _max: LeaderboardRunMaxAggregateOutputType | null
 }
@@ -188,6 +229,7 @@ export type LeaderboardRunWhereInput = {
   periodStart?: Prisma.DateTimeFilter<"LeaderboardRun"> | Date | string
   periodEnd?: Prisma.DateTimeFilter<"LeaderboardRun"> | Date | string
   status?: Prisma.EnumLeaderboardRunStatusFilter<"LeaderboardRun"> | $Enums.LeaderboardRunStatus
+  scoringVersion?: Prisma.IntNullableFilter<"LeaderboardRun"> | number | null
   createdAt?: Prisma.DateTimeFilter<"LeaderboardRun"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"LeaderboardRun"> | Date | string
   scores?: Prisma.ProductLeaderboardScoreListRelationFilter
@@ -198,6 +240,7 @@ export type LeaderboardRunOrderByWithRelationInput = {
   periodStart?: Prisma.SortOrder
   periodEnd?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  scoringVersion?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   scores?: Prisma.ProductLeaderboardScoreOrderByRelationAggregateInput
@@ -212,6 +255,7 @@ export type LeaderboardRunWhereUniqueInput = Prisma.AtLeast<{
   periodStart?: Prisma.DateTimeFilter<"LeaderboardRun"> | Date | string
   periodEnd?: Prisma.DateTimeFilter<"LeaderboardRun"> | Date | string
   status?: Prisma.EnumLeaderboardRunStatusFilter<"LeaderboardRun"> | $Enums.LeaderboardRunStatus
+  scoringVersion?: Prisma.IntNullableFilter<"LeaderboardRun"> | number | null
   createdAt?: Prisma.DateTimeFilter<"LeaderboardRun"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"LeaderboardRun"> | Date | string
   scores?: Prisma.ProductLeaderboardScoreListRelationFilter
@@ -222,11 +266,14 @@ export type LeaderboardRunOrderByWithAggregationInput = {
   periodStart?: Prisma.SortOrder
   periodEnd?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  scoringVersion?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.LeaderboardRunCountOrderByAggregateInput
+  _avg?: Prisma.LeaderboardRunAvgOrderByAggregateInput
   _max?: Prisma.LeaderboardRunMaxOrderByAggregateInput
   _min?: Prisma.LeaderboardRunMinOrderByAggregateInput
+  _sum?: Prisma.LeaderboardRunSumOrderByAggregateInput
 }
 
 export type LeaderboardRunScalarWhereWithAggregatesInput = {
@@ -237,6 +284,7 @@ export type LeaderboardRunScalarWhereWithAggregatesInput = {
   periodStart?: Prisma.DateTimeWithAggregatesFilter<"LeaderboardRun"> | Date | string
   periodEnd?: Prisma.DateTimeWithAggregatesFilter<"LeaderboardRun"> | Date | string
   status?: Prisma.EnumLeaderboardRunStatusWithAggregatesFilter<"LeaderboardRun"> | $Enums.LeaderboardRunStatus
+  scoringVersion?: Prisma.IntNullableWithAggregatesFilter<"LeaderboardRun"> | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"LeaderboardRun"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"LeaderboardRun"> | Date | string
 }
@@ -246,6 +294,7 @@ export type LeaderboardRunCreateInput = {
   periodStart: Date | string
   periodEnd: Date | string
   status?: $Enums.LeaderboardRunStatus
+  scoringVersion?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   scores?: Prisma.ProductLeaderboardScoreCreateNestedManyWithoutRunInput
@@ -256,6 +305,7 @@ export type LeaderboardRunUncheckedCreateInput = {
   periodStart: Date | string
   periodEnd: Date | string
   status?: $Enums.LeaderboardRunStatus
+  scoringVersion?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   scores?: Prisma.ProductLeaderboardScoreUncheckedCreateNestedManyWithoutRunInput
@@ -266,6 +316,7 @@ export type LeaderboardRunUpdateInput = {
   periodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   periodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumLeaderboardRunStatusFieldUpdateOperationsInput | $Enums.LeaderboardRunStatus
+  scoringVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   scores?: Prisma.ProductLeaderboardScoreUpdateManyWithoutRunNestedInput
@@ -276,6 +327,7 @@ export type LeaderboardRunUncheckedUpdateInput = {
   periodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   periodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumLeaderboardRunStatusFieldUpdateOperationsInput | $Enums.LeaderboardRunStatus
+  scoringVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   scores?: Prisma.ProductLeaderboardScoreUncheckedUpdateManyWithoutRunNestedInput
@@ -286,6 +338,7 @@ export type LeaderboardRunCreateManyInput = {
   periodStart: Date | string
   periodEnd: Date | string
   status?: $Enums.LeaderboardRunStatus
+  scoringVersion?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -295,6 +348,7 @@ export type LeaderboardRunUpdateManyMutationInput = {
   periodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   periodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumLeaderboardRunStatusFieldUpdateOperationsInput | $Enums.LeaderboardRunStatus
+  scoringVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -304,6 +358,7 @@ export type LeaderboardRunUncheckedUpdateManyInput = {
   periodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   periodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumLeaderboardRunStatusFieldUpdateOperationsInput | $Enums.LeaderboardRunStatus
+  scoringVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -318,8 +373,13 @@ export type LeaderboardRunCountOrderByAggregateInput = {
   periodStart?: Prisma.SortOrder
   periodEnd?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  scoringVersion?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type LeaderboardRunAvgOrderByAggregateInput = {
+  scoringVersion?: Prisma.SortOrder
 }
 
 export type LeaderboardRunMaxOrderByAggregateInput = {
@@ -327,6 +387,7 @@ export type LeaderboardRunMaxOrderByAggregateInput = {
   periodStart?: Prisma.SortOrder
   periodEnd?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  scoringVersion?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -336,8 +397,13 @@ export type LeaderboardRunMinOrderByAggregateInput = {
   periodStart?: Prisma.SortOrder
   periodEnd?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  scoringVersion?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type LeaderboardRunSumOrderByAggregateInput = {
+  scoringVersion?: Prisma.SortOrder
 }
 
 export type LeaderboardRunScalarRelationFilter = {
@@ -368,6 +434,7 @@ export type LeaderboardRunCreateWithoutScoresInput = {
   periodStart: Date | string
   periodEnd: Date | string
   status?: $Enums.LeaderboardRunStatus
+  scoringVersion?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -377,6 +444,7 @@ export type LeaderboardRunUncheckedCreateWithoutScoresInput = {
   periodStart: Date | string
   periodEnd: Date | string
   status?: $Enums.LeaderboardRunStatus
+  scoringVersion?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -402,6 +470,7 @@ export type LeaderboardRunUpdateWithoutScoresInput = {
   periodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   periodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumLeaderboardRunStatusFieldUpdateOperationsInput | $Enums.LeaderboardRunStatus
+  scoringVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -411,6 +480,7 @@ export type LeaderboardRunUncheckedUpdateWithoutScoresInput = {
   periodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   periodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumLeaderboardRunStatusFieldUpdateOperationsInput | $Enums.LeaderboardRunStatus
+  scoringVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -451,6 +521,7 @@ export type LeaderboardRunSelect<ExtArgs extends runtime.Types.Extensions.Intern
   periodStart?: boolean
   periodEnd?: boolean
   status?: boolean
+  scoringVersion?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   scores?: boolean | Prisma.LeaderboardRun$scoresArgs<ExtArgs>
@@ -462,6 +533,7 @@ export type LeaderboardRunSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   periodStart?: boolean
   periodEnd?: boolean
   status?: boolean
+  scoringVersion?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["leaderboardRun"]>
@@ -471,6 +543,7 @@ export type LeaderboardRunSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   periodStart?: boolean
   periodEnd?: boolean
   status?: boolean
+  scoringVersion?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["leaderboardRun"]>
@@ -480,11 +553,12 @@ export type LeaderboardRunSelectScalar = {
   periodStart?: boolean
   periodEnd?: boolean
   status?: boolean
+  scoringVersion?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type LeaderboardRunOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "periodStart" | "periodEnd" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["leaderboardRun"]>
+export type LeaderboardRunOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "periodStart" | "periodEnd" | "status" | "scoringVersion" | "createdAt" | "updatedAt", ExtArgs["result"]["leaderboardRun"]>
 export type LeaderboardRunInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   scores?: boolean | Prisma.LeaderboardRun$scoresArgs<ExtArgs>
   _count?: boolean | Prisma.LeaderboardRunCountOutputTypeDefaultArgs<ExtArgs>
@@ -502,6 +576,7 @@ export type $LeaderboardRunPayload<ExtArgs extends runtime.Types.Extensions.Inte
     periodStart: Date
     periodEnd: Date
     status: $Enums.LeaderboardRunStatus
+    scoringVersion: number | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["leaderboardRun"]>
@@ -932,6 +1007,7 @@ export interface LeaderboardRunFieldRefs {
   readonly periodStart: Prisma.FieldRef<"LeaderboardRun", 'DateTime'>
   readonly periodEnd: Prisma.FieldRef<"LeaderboardRun", 'DateTime'>
   readonly status: Prisma.FieldRef<"LeaderboardRun", 'LeaderboardRunStatus'>
+  readonly scoringVersion: Prisma.FieldRef<"LeaderboardRun", 'Int'>
   readonly createdAt: Prisma.FieldRef<"LeaderboardRun", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"LeaderboardRun", 'DateTime'>
 }

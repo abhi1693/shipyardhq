@@ -3,7 +3,10 @@ import prisma from "@/lib/prisma"
 import { readMetadataString } from "./subscriptionMetadata"
 import { launchDay } from "@/lib/products/launch"
 import { rankLaunches, replaceScores } from "./leaderboard/launchScores"
-import { DEFAULT_LEADERBOARD_WEIGHTS } from "./leaderboard/scoring"
+import {
+  DEFAULT_LEADERBOARD_WEIGHTS,
+  LEADERBOARD_SCORING_VERSION,
+} from "./leaderboard/scoring"
 import {
   assignLaunchDate,
   lockLaunchListing,
@@ -127,6 +130,7 @@ async function withdrawScore(
     SELECT r.id, r."periodStart", r."periodEnd"
     FROM "LeaderboardRun" r JOIN "ProductLeaderboardScore" s ON s."runId" = r.id
     WHERE s."productId" = ${productId}
+      AND r.status = 'finalized' AND r."scoringVersion" = ${LEADERBOARD_SCORING_VERSION}
       AND r."periodStart" <= ${day} AND r."periodEnd" > ${day}
     ORDER BY r.id FOR UPDATE OF r`
   const today = new Date(launchDay(now))

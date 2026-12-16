@@ -85,6 +85,13 @@ export async function rankLaunches(
   db: Pick<Prisma.TransactionClient, "$queryRaw"> = prisma,
 ) {
   const signals = await getLaunchSignals(db, start, end, productIds)
+  return rankLaunchSignals(signals, weights)
+}
+
+export function rankLaunchSignals(
+  signals: LaunchSignals[],
+  weights: LeaderboardWeights,
+) {
   // A weekly or monthly recap counts only the strongest launch day.
   const best = new Map<string, LeaderboardScoreRow>()
   for (const {

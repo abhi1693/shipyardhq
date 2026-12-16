@@ -66,6 +66,8 @@ import {
   invalidateHistoricalPeriodicLeaderboardCache,
 } from "@/actions/public/leaderboard/actions"
 
+import { LEADERBOARD_SCORING_VERSION } from "@/lib/server/leaderboard/scoring"
+
 const day = 24 * 60 * 60 * 1000
 const startedAt = Date.parse("2026-09-13T12:00:00Z")
 const window = {
@@ -92,6 +94,39 @@ describe("historical leaderboard cache retention", () => {
   })
 
   afterEach(() => vi.useRealTimers())
+
+  it("recomputes a closed date without a finalized snapshot under the current rules", async () => {
+    mocks.findRun.mockResolvedValueOnce(null)
+    await getPeriodicLeaderboard(window)
+    expect(mocks.findRun).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          status: "finalized",
+          scoringVersion: LEADERBOARD_SCORING_VERSION,
+          periodStart_periodEnd: {
+            periodStart: window.periodStart,
+            periodEnd: window.periodEnd,
+          },
+        },
+      }),
+    )
+    expect(mocks.findScores).not.toHaveBeenCalled()
+    expect(mocks.compute).toHaveBeenCalledOnce()
+  })
+
+  it("checks the product launched on the archived date even for current snapshots", async () => {
+    await getPeriodicLeaderboard(window)
+    expect(
+      mocks.findScores.mock.calls[0][0].where.product.is.AND,
+    ).toContainEqual({
+      launches: {
+        some: {
+          state: "launched",
+          launchDate: { gte: window.periodStart, lt: window.periodEnd },
+        },
+      },
+    })
+  })
 
   it("ignores an unfinished Sunday snapshot after the week closes", async () => {
     mocks.findRun.mockResolvedValueOnce({
@@ -171,6 +206,8 @@ describe("historical leaderboard cache retention", () => {
     expect(mocks.findArchiveRuns).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
+          status: "finalized",
+          scoringVersion: LEADERBOARD_SCORING_VERSION,
           periodStart: {
             gte: new Date("2026-01-01"),
             lte: new Date("2026-09-13"),
@@ -211,7 +248,7 @@ describe("historical leaderboard cache retention", () => {
       key.endsWith(":historical:version"),
     )!
     const newKey = [...mocks.entries.keys()].find((key) =>
-      key.includes(`:historical:v3:${version}:`),
+      key.includes(`:historical:v4:${version}:`),
     )!
 
     vi.setSystemTime(startedAt + day + 1)

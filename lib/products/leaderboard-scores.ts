@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
+import { CURRENT_LEADERBOARD_SNAPSHOT } from "@/lib/server/leaderboard/scoring"
 import { launchedBetween } from "@/lib/server/leaderboard/windows"
 import { getCurrentLeaderboardWindow } from "@/lib/server/leaderboard/v2"
 
@@ -17,7 +18,10 @@ async function getCachedCurrentLeaderboardRunForScores(
   const periodEnd = new Date(periodEndIso)
 
   return prisma.leaderboardRun.findUnique({
-    where: { periodStart_periodEnd: { periodStart, periodEnd } },
+    where: {
+      periodStart_periodEnd: { periodStart, periodEnd },
+      ...CURRENT_LEADERBOARD_SNAPSHOT,
+    },
     select: { id: true },
   })
 }

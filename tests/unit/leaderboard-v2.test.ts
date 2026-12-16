@@ -48,6 +48,8 @@ import {
   refreshLeaderboardForProducts,
 } from "@/lib/server/leaderboard/v2"
 
+import { LEADERBOARD_SCORING_VERSION } from "@/lib/server/leaderboard/scoring"
+
 const week = {
   periodStart: new Date("2026-12-28"),
   periodEnd: new Date("2027-01-04"),
@@ -65,7 +67,11 @@ const signals = (productId: string, hits: number) => ({
 describe("weekly launch leaderboard", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.leaderboardRunUpsert.mockResolvedValue({ id: "run-1", ...week })
+    mocks.leaderboardRunUpsert.mockResolvedValue({
+      id: "run-1",
+      ...week,
+      scoringVersion: LEADERBOARD_SCORING_VERSION,
+    })
     mocks.queryRaw.mockResolvedValue([
       signals("active", 1),
       signals("inactive", 0),
@@ -118,6 +124,13 @@ describe("weekly launch leaderboard", () => {
       windowEnd: new Date("2027-01-01"),
       deferred: true,
     })
+    expect(mocks.hasAnalyticsIngestionCoverage).toHaveBeenCalledWith(
+      "product_traffic_daily",
+      {
+        start: week.periodStart,
+        end: new Date("2026-12-31"),
+      },
+    )
     expect(mocks.leaderboardRunUpsert).not.toHaveBeenCalled()
     expect(mocks.queryRaw).not.toHaveBeenCalled()
   })
@@ -147,6 +160,33 @@ describe("weekly launch leaderboard", () => {
       { productId: "twice", score: 20, rank: 2 },
     ])
   })
+
+  it.each([null, LEADERBOARD_SCORING_VERSION - 1])(
+    "replaces the entire run when a partial refresh encounters version %s",
+    async (scoringVersion) => {
+      mocks.leaderboardRunUpsert.mockResolvedValueOnce({
+        id: "old",
+        ...week,
+        scoringVersion,
+      })
+      await refreshLeaderboardForProducts({
+        productIds: ["withdrawn"],
+        now: asOf,
+      })
+      expect(mocks.deleteMany).toHaveBeenCalledWith({ where: { runId: "old" } })
+      expect(mocks.createMany).toHaveBeenCalledWith({
+        data: [expect.objectContaining({ productId: "active", rank: 1 })],
+      })
+      expect(mocks.leaderboardRunUpdate).toHaveBeenLastCalledWith({
+        where: { id: "old" },
+        data: {
+          status: "finalized",
+          scoringVersion: LEADERBOARD_SCORING_VERSION,
+        },
+      })
+      expect(mocks.executeRaw).not.toHaveBeenCalled()
+    },
+  )
 
   it("removes a withdrawn launch during a targeted refresh and closes the rank gap", async () => {
     mocks.queryRaw.mockResolvedValueOnce([])

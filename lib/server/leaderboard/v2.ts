@@ -1,7 +1,9 @@
 import prisma from "@/lib/prisma"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import {
+  CURRENT_LEADERBOARD_SNAPSHOT,
   DEFAULT_LEADERBOARD_WEIGHTS,
+  LEADERBOARD_SCORING_VERSION,
   type LeaderboardWeights,
 } from "@/lib/server/leaderboard/scoring"
 import { hasAnalyticsIngestionCoverage } from "@/lib/server/analytics/ingestion/coverage"
@@ -19,7 +21,7 @@ export type { LeaderboardScoreRow } from "./launchScores"
 export async function createLeaderboardRun(input: {
   periodStart: Date
   periodEnd: Date
-}): Promise<{ id: string; periodStart: Date; periodEnd: Date }> {
+}) {
   return prisma.leaderboardRun.upsert({
     where: {
       periodStart_periodEnd: {
@@ -33,7 +35,12 @@ export async function createLeaderboardRun(input: {
       status: "pending",
     },
     update: {},
-    select: { id: true, periodStart: true, periodEnd: true },
+    select: {
+      id: true,
+      periodStart: true,
+      periodEnd: true,
+      scoringVersion: true,
+    },
   })
 }
 
@@ -49,7 +56,7 @@ export async function generateLeaderboardRun(options: {
   deferred: boolean
 }> {
   const windowEnd = resolveWindowEnd(options.periodEnd, options.asOf)
-  if (!(await hasLatestScoringTrafficRollup(options.periodStart, windowEnd))) {
+  if (!(await hasScoringTrafficCoverage(options.periodStart, windowEnd))) {
     console.info("[leaderboard] generate run deferred", {
       periodStart: options.periodStart.toISOString(),
       windowEnd: windowEnd.toISOString(),
@@ -115,7 +122,10 @@ export async function refreshLeaderboardForProducts(options: {
 export async function getCurrentLeaderboardRun(now: Date = new Date()) {
   const { periodStart, periodEnd } = getCurrentLeaderboardWindow(now)
   return prisma.leaderboardRun.findUnique({
-    where: { periodStart_periodEnd: { periodStart, periodEnd } },
+    where: {
+      periodStart_periodEnd: { periodStart, periodEnd },
+      ...CURRENT_LEADERBOARD_SNAPSHOT,
+    },
     select: { id: true, periodStart: true, periodEnd: true, status: true },
   })
 }
@@ -195,18 +205,22 @@ export async function updateLeaderboardScoresForProducts(options: {
   }
 
   const windowEnd = resolveWindowEnd(options.periodEnd, options.asOf)
-  if (!(await hasLatestScoringTrafficRollup(options.periodStart, windowEnd))) {
+  if (!(await hasScoringTrafficCoverage(options.periodStart, windowEnd))) {
     return { runId: "", updated: 0, windowEnd, deferred: true }
   }
 
   const run = await createLeaderboardRun(options)
+  // Updating one entry cannot make ranks from older rules comparable. Rebuild
+  // every entry on the first refresh of an unversioned or outdated run.
+  const scope =
+    run.scoringVersion === LEADERBOARD_SCORING_VERSION ? productIds : undefined
   const rows = await rankLaunches(
     options.periodStart,
     windowEnd,
     options.weights ?? DEFAULT_LEADERBOARD_WEIGHTS,
-    productIds,
+    scope,
   )
-  await persistScores(run.id, rows, productIds)
+  await persistScores(run.id, rows, scope)
 
   // Revalidate cached leaderboard payloads to surface score updates.
   try {
@@ -240,19 +254,6 @@ async function hasScoringTrafficCoverage(
   })
 }
 
-async function hasLatestScoringTrafficRollup(
-  periodStart: Date,
-  windowEnd: Date,
-): Promise<boolean> {
-  if (windowEnd <= periodStart) return false
-
-  const latestCompletedDay = new Date(windowEnd.getTime() - DAY_MS)
-  return hasAnalyticsIngestionCoverage("product_traffic_daily", {
-    start: latestCompletedDay,
-    end: latestCompletedDay,
-  })
-}
-
 function resolveWindowEnd(periodEnd: Date, asOf: Date = new Date()): Date {
   // Traffic is stored as completed UTC-day rollups. Keep every scoring signal
   // on that same boundary so current-day upvotes are not scored without the
@@ -278,7 +279,7 @@ async function persistScores(
     await replaceScores(tx, runId, rows, productIds)
     await tx.leaderboardRun.update({
       where: { id: runId },
-      data: { status: "finalized" },
+      data: CURRENT_LEADERBOARD_SNAPSHOT,
     })
   })
 }

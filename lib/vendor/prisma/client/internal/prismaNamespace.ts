@@ -4449,6 +4449,7 @@ export const LeaderboardRunScalarFieldEnum = {
   periodStart: 'periodStart',
   periodEnd: 'periodEnd',
   status: 'status',
+  scoringVersion: 'scoringVersion',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
