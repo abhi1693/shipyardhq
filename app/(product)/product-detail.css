@@ -7,6 +7,7 @@
 @source "./products/**/*.{js,ts,jsx,tsx,mdx}";
 @source "../(public)/tags/_utils.ts";
 @source "../../components/molecules/ProductDescriptionCard.tsx";
+@source "../../components/atoms/markdown-image.tsx";
 @source "../../components/organisms/ProductGalleryFrame.tsx";
 @source "../../components/organisms/ProductMediaGallery.tsx";
 @source "../../components/organisms/ProductMediaGalleryClient.tsx";

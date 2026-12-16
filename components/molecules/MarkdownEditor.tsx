@@ -7,6 +7,7 @@ import remarkGfm from "remark-gfm"
 import type { Components } from "react-markdown"
 import type { PluggableList } from "unified"
 
+import { MarkdownImage } from "@/components/atoms/markdown-image"
 import { Textarea } from "@/components/atoms/textarea"
 import { cn } from "@/lib/utils"
 
@@ -32,6 +33,7 @@ type MarkdownEditorProps = {
 const defaultRemarkPlugins: PluggableList = [remarkGfm]
 
 const defaultMarkdownComponents: Components = {
+  img: MarkdownImage,
   a: ({ className, ...props }) => (
     <a
       {...props}

@@ -1,12 +1,85 @@
 import { act } from "react"
 import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
-import { fireEvent } from "@testing-library/dom"
+import { fireEvent, within } from "@testing-library/dom"
 import { it, expect, vi } from "vitest"
 
 import { Image } from "@/components/atoms/image"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/atoms/avatar"
+import { MarkdownEditor } from "@/components/molecules/MarkdownEditor"
+import { ProductDescriptionCard } from "@/components/molecules/ProductDescriptionCard"
 import { GuideCover } from "@/components/atoms/guide-cover"
 import covers from "@/lib/guides/cover-files.json"
+
+it("keeps a description image in the same frame in the editor and public listing", ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const host = document.createElement("div")
+  const root = createRoot(host)
+  onTestFinished(() => {
+    act(() => root.unmount())
+    vi.unstubAllGlobals()
+  })
+  const content = '![Dashboard](/shot.webp "Preview")'
+  const view = within(host)
+  act(() => root.render(<MarkdownEditor value={content} onChange={vi.fn()} />))
+  act(() => view.getByRole("button", { name: "Preview" }).click())
+  for (const preview of [true, false]) {
+    if (!preview)
+      act(() => root.render(<ProductDescriptionCard description={content} />))
+    const image = view.getByAltText("Dashboard")
+    expect(image).toHaveAttribute("data-image-pending")
+    expect(image).toHaveAttribute("src", "/shot.webp")
+    expect(image).toHaveAttribute("title", "Preview")
+    const frame = image.parentElement
+    expect(frame).toHaveClass("aspect-video")
+    act(() => {
+      fireEvent.error(image)
+    })
+    expect(frame).toHaveTextContent("Dashboard")
+    expect(host.querySelector("[data-image-pending]")).toBeNull()
+  }
+})
+
+it("shows initials under the avatar shimmer and keeps them on failure", ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const host = document.createElement("div")
+  const root = createRoot(host)
+  onTestFinished(() => {
+    act(() => root.unmount())
+    vi.unstubAllGlobals()
+  })
+  const image = document.createElement("img")
+  Object.defineProperty(image, "complete", { value: false })
+  vi.stubGlobal("Image", function () {
+    return image
+  })
+  const status = vi.fn()
+  act(() =>
+    root.render(
+      <Avatar>
+        <AvatarImage
+          src="/profile.webp"
+          alt=""
+          onLoadingStatusChange={status}
+        />
+        <AvatarFallback>RT</AvatarFallback>
+      </Avatar>,
+    ),
+  )
+  expect(status).toHaveBeenCalledWith("loading")
+  expect(host.querySelector("[data-shimmer]")).not.toBeNull()
+  expect(host).toHaveTextContent("RT")
+  act(() => {
+    fireEvent.error(image)
+  })
+  expect(status).toHaveBeenCalledWith("error")
+  expect(host.querySelector("[data-shimmer]")).toBeNull()
+  expect(host).toHaveTextContent("RT")
+})
 
 it("keeps art-directed sources, dimensions and priority on a loading guide cover", () => {
   const host = document.createElement("div")
