@@ -17,6 +17,7 @@
 @source "../../components/layout/footers/public-footer.tsx";
 @source "../../components/layout/public/**/*.{js,ts,jsx,tsx}";
 @source "../../components/molecules/CarbonAd.tsx";
+@source "../../components/molecules/FilterNavigation.tsx";
 @source "../../components/molecules/PageHeader.tsx";
 @source "../../components/molecules/ProductCategoryPills.tsx";
 @source "../../components/molecules/SponsorPromo.tsx";

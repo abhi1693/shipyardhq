@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { FilterLink } from "@/components/molecules/FilterNavigation"
 import { CalendarDays } from "lucide-react"
 import { ANALYTICS_PATH } from "@/lib/routes"
 
@@ -16,7 +16,7 @@ export function ReportFilters({ preset }: { preset: ReportPreset }) {
       </span>
       <div className="traffic-period-options">
         {reportPresets.map(({ value, label }) => (
-          <Link
+          <FilterLink
             key={value}
             aria-current={preset === value ? "page" : undefined}
             scroll={false}
@@ -28,7 +28,7 @@ export function ReportFilters({ preset }: { preset: ReportPreset }) {
             }
           >
             {label}
-          </Link>
+          </FilterLink>
         ))}
       </div>
     </nav>

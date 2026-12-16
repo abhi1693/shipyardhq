@@ -1,3 +1,4 @@
+import { FilterLink } from "@/components/molecules/FilterNavigation"
 import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import type { CSSProperties } from "react"
 import Link from "next/link"
@@ -279,11 +280,11 @@ export function LaunchEdition({
       )}
       <nav className="edition-pagination" aria-label="Weekly tools navigation">
         {previousWeek && (
-          <Link href={`${editionPath(previousWeek)}#launch-board`}>
+          <FilterLink href={`${editionPath(previousWeek)}#launch-board`}>
             Earlier week
-          </Link>
+          </FilterLink>
         )}
-        {!current && <Link href="/#launch-board">This week</Link>}
+        {!current && <FilterLink href="/#launch-board">This week</FilterLink>}
         <Link href={BROWSE_PATH}>Browse all products</Link>
       </nav>
       <LaunchEditionAnchor key={week} />

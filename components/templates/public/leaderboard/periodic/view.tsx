@@ -1,8 +1,9 @@
+import { FilterLink } from "@/components/molecules/FilterNavigation"
 import { Disclosure } from "@/components/atoms/disclosure"
 import { BrowseToolbar } from "@/components/templates/public/browse/BrowseToolbar"
 import { EditionCategoryNav } from "@/components/templates/public/DiscoverySidebar"
 import { getCategoryDirectoryEntries } from "@/lib/server/catalog"
-import Link from "next/link"
+
 import { io } from "next/cache"
 import { CalendarDays, Check, ChevronDown } from "lucide-react"
 import {
@@ -129,7 +130,7 @@ function ArchiveDates({
                   {label}
                 </span>
               ) : (
-                <Link
+                <FilterLink
                   key={+d}
                   aria-label={
                     period === "day" ? shortDate.format(d) : undefined
@@ -138,7 +139,7 @@ function ArchiveDates({
                   aria-current={+d === +start ? "date" : undefined}
                 >
                   {label}
-                </Link>
+                </FilterLink>
               )
             })}
           </nav>
@@ -175,7 +176,7 @@ function ArchiveDates({
             const target = anchor > today ? today : anchor
             if (!isAvailableRankingPeriod(period, target)) return null
             return (
-              <Link
+              <FilterLink
                 key={+m}
                 aria-current={+m === +selectedMonth ? "date" : undefined}
                 href={rankingPath(period, target, category)}
@@ -185,7 +186,7 @@ function ArchiveDates({
                   <small>{m.getUTCFullYear()}</small>
                 </span>
                 {+m === +selectedMonth && <Check size={14} aria-hidden />}
-              </Link>
+              </FilterLink>
             )
           })}
         </nav>

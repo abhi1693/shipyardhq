@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { FilterLink } from "@/components/molecules/FilterNavigation"
 
 export function DirectoryPagination({
   path,
@@ -25,14 +25,14 @@ export function DirectoryPagination({
       className="flex justify-between gap-4 text-sm font-bold text-[#0051d5]"
     >
       {page > 1 && (
-        <Link prefetch={false} rel="prev" href={href(page - 1)}>
+        <FilterLink prefetch={false} rel="prev" href={href(page - 1)}>
           Previous page
-        </Link>
+        </FilterLink>
       )}
       {hasMore && (
-        <Link prefetch={false} rel="next" href={href(page + 1)}>
+        <FilterLink prefetch={false} rel="next" href={href(page + 1)}>
           Next page
-        </Link>
+        </FilterLink>
       )}
     </nav>
   )

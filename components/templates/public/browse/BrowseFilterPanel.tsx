@@ -1,5 +1,6 @@
 "use client"
 
+import { FilterProgress } from "@/components/molecules/FilterNavigation"
 import { Button } from "@/components/atoms/button"
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { Filter } from "lucide-react"
@@ -59,7 +60,7 @@ export function BrowseFilterPanel({
         variant="ghost"
         size={null}
         type="button"
-        className="browse-control browse-mobile-toggle"
+        className="browse-control browse-mobile-toggle relative"
         ref={toggle}
         aria-expanded={expanded}
         aria-controls={optionsId}
@@ -69,14 +70,16 @@ export function BrowseFilterPanel({
         {activeCount > 0 && (
           <span className="browse-filter-count">{activeCount}</span>
         )}
+        {pending && <FilterProgress />}
       </Button>
       <div
         id={optionsId}
         ref={options}
-        className="browse-options"
+        className="browse-options relative"
         data-expanded={expanded}
         aria-busy={pending}
       >
+        {pending && <FilterProgress top />}
         {children}
         <a
           href={resultsHref}

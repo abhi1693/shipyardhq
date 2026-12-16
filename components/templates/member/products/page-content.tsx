@@ -1,3 +1,4 @@
+import { FilterForm, FilterLink } from "@/components/molecules/FilterNavigation"
 import {
   listingFilters,
   LISTINGS_PER_PAGE,
@@ -174,7 +175,7 @@ function ListingSearch({
 }) {
   const { q, sort, status, planId } = filters
   return (
-    <form
+    <FilterForm
       key={listingUrl(filters)}
       action={MEMBER_PRODUCTS_PATH}
       role="search"
@@ -221,14 +222,14 @@ function ListingSearch({
         Search
       </Button>
       {(q || status || sort !== "new") && (
-        <Link
+        <FilterLink
           href={listingUrl(listingFilters({ planId }))}
           className="member-link p-2"
         >
           Reset
-        </Link>
+        </FilterLink>
       )}
-    </form>
+    </FilterForm>
   )
 }
 
@@ -264,7 +265,7 @@ function ListingViews({
             status !== "scheduled" || count || filters.status === status,
         )
         .map(([status, label, count]) => (
-          <Link
+          <FilterLink
             key={label}
             aria-current={filters.status === status ? "page" : undefined}
             href={listingUrl({ ...filters, status })}
@@ -272,7 +273,7 @@ function ListingViews({
           >
             {label}
             <span className="text-xs tabular-nums">{count}</span>
-          </Link>
+          </FilterLink>
         ))}
     </nav>
   )
@@ -413,24 +414,24 @@ export async function MemberProductsPageContent({
             </span>
             <div className="flex items-center gap-2">
               {page > 1 && (
-                <Link
+                <FilterLink
                   rel="prev"
                   className="member-link inline-flex items-center gap-1 rounded-md border bg-white p-2"
                   href={listingUrl(filters, page - 1)}
                 >
                   <ChevronLeft size={16} aria-hidden />
                   Previous
-                </Link>
+                </FilterLink>
               )}
               {page < last && (
-                <Link
+                <FilterLink
                   rel="next"
                   className="member-link inline-flex items-center gap-1 rounded-md border bg-white p-2"
                   href={listingUrl(filters, page + 1)}
                 >
                   Next
                   <ChevronRight size={16} aria-hidden />
-                </Link>
+                </FilterLink>
               )}
             </div>
           </nav>

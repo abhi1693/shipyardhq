@@ -1,3 +1,4 @@
+import { FilterLink } from "@/components/molecules/FilterNavigation"
 import { DiscoverySidebar } from "../DiscoverySidebar"
 import Link from "next/link"
 import { ArrowRight, Clock3, ListOrdered } from "lucide-react"
@@ -89,13 +90,13 @@ export function RankingsLayout({
           <nav className="ranking-tabs" aria-label="Leaderboard period">
             {Object.entries(periods).map(([key, label]) =>
               date && isAvailableRankingPeriod(key as RankingPeriod, date) ? (
-                <Link
+                <FilterLink
                   key={key}
                   aria-current={key === period ? "page" : undefined}
                   href={rankingPath(key as RankingPeriod, date, category)}
                 >
                   {label}
-                </Link>
+                </FilterLink>
               ) : (
                 <span
                   key={key}

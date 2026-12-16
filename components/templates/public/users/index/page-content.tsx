@@ -1,3 +1,4 @@
+import { FilterForm, FilterLink } from "@/components/molecules/FilterNavigation"
 import { Input } from "@/components/atoms/input"
 import { Button } from "@/components/atoms/button"
 import { X } from "lucide-react"
@@ -6,12 +7,11 @@ import { getCategoryDirectoryEntries } from "@/lib/server/catalog"
 import { directoryPath } from "@/lib/directory-url"
 import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
 import { notFound } from "next/navigation"
-import Form from "next/form"
 import {
   makerDirectoryParams,
   type MakerDirectorySearch,
 } from "@/lib/users/directory"
-import Link from "next/link"
+
 import { BrowseFilterPanel } from "../../browse/BrowseFilterPanel"
 import { MakersLayout } from "../MakersLayout"
 
@@ -56,24 +56,24 @@ export async function UsersIndexPageContent({
             <ul className="maker-active-filters" aria-label="Active filters">
               {category && (
                 <li>
-                  <Link
+                  <FilterLink
                     href={directoryPath(USERS_PATH, { query })}
                     aria-label={`Remove category filter: ${categoryName}`}
                   >
                     {categoryName}
                     <X size={14} aria-hidden="true" />
-                  </Link>
+                  </FilterLink>
                 </li>
               )}
               {query && (
                 <li>
-                  <Link
+                  <FilterLink
                     href={directoryPath(USERS_PATH, { category })}
                     aria-label={`Remove name filter: ${query}`}
                   >
                     {query}
                     <X size={14} aria-hidden="true" />
-                  </Link>
+                  </FilterLink>
                 </li>
               )}
             </ul>
@@ -89,7 +89,7 @@ export async function UsersIndexPageContent({
             resultsHref="#maker-results"
             resultsLabel="Show results"
           >
-            <Form
+            <FilterForm
               key={query}
               action={USERS_PATH}
               className="makers-filter-form"
@@ -114,11 +114,11 @@ export async function UsersIndexPageContent({
                 </Button>
               </div>
               {query && (
-                <Link href={directoryPath(USERS_PATH, { category })}>
+                <FilterLink href={directoryPath(USERS_PATH, { category })}>
                   Clear name filter
-                </Link>
+                </FilterLink>
               )}
-            </Form>
+            </FilterForm>
             <div className="edition-left makers-category-filter">
               <EditionCategoryNav
                 categories={categories}

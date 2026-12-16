@@ -1,3 +1,4 @@
+import { FilterLink } from "@/components/molecules/FilterNavigation"
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import {
@@ -105,7 +106,7 @@ export default async function ProductAnalyticsPage({
                   size="sm"
                   className="px-2 text-xs aria-[current=page]:bg-[#e3f1e9] aria-[current=page]:text-primary sm:px-3 sm:text-sm"
                 >
-                  <Link
+                  <FilterLink
                     href={path + "?days=" + days}
                     prefetch={false}
                     scroll={false}
@@ -114,7 +115,7 @@ export default async function ProductAnalyticsPage({
                     }
                   >
                     {days} days
-                  </Link>
+                  </FilterLink>
                 </Button>
               ))}
             </nav>
