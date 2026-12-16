@@ -9,10 +9,20 @@ import {
 
 type PageIndex = {
   items: { id: string; working: boolean; launchDate: string | null }[]
+  all: number
   published: number
   scheduled: number
-  drafts: number
+  draft: number
   archived: number
+}
+
+// Scheduled is a booking filter. A live product with a future date also
+// belongs in Published. Use the same predicates for pagination and counts.
+const views = {
+  published: Prisma.sql`status = 'published'`,
+  scheduled: Prisma.sql`"launchDate" IS NOT NULL`,
+  draft: Prisma.sql`status = 'draft' AND "launchDate" IS NULL`,
+  archived: Prisma.sql`status = 'archived'`,
 }
 
 // A working draft lives in ProductDraft until plan selection. Paginate the two
@@ -40,10 +50,10 @@ export async function memberProductIndex(
     FROM "ProductDraft" WHERE "userId"=${userId} AND mode='member'`
   const [index] = await prisma.$queryRaw<PageIndex[]>`
     WITH inventory AS (
-      SELECT p.id,false AS working,
-        CASE WHEN p.status = 'draft' AND l.id IS NOT NULL THEN 'scheduled' ELSE p.status::text END AS status,
+      SELECT p.id,false AS working,p.status::text AS status,
         p.name,p."websiteUrl" AS website,p.slug,p."createdAt",p."updatedAt",l."launchDate"
-      FROM "Product" p LEFT JOIN "ProductLaunch" l ON l."productId" = p.id AND l.state = 'scheduled'
+      FROM "Product" p LEFT JOIN "ProductLaunch" l
+        ON l."productId" = p.id AND l.state = 'scheduled' AND p.status != 'archived'
       WHERE p."userId"=${userId}
         ${planId ? Prisma.sql`AND p.status!='archived' AND (p.status='published' OR l.id IS NULL)` : Prisma.empty}
       ${working}
@@ -51,14 +61,15 @@ export async function memberProductIndex(
       SELECT * FROM inventory ${search}
     ), visible AS (
       SELECT id,working,"launchDate" FROM matches
-      ${status ? Prisma.sql`WHERE status=${status}` : Prisma.empty}
+      ${status ? Prisma.sql`WHERE ${views[status]}` : Prisma.empty}
       ORDER BY ${order},id DESC,working DESC
       LIMIT ${LISTINGS_PER_PAGE} OFFSET ${(page - 1) * LISTINGS_PER_PAGE}
     )
-    SELECT count(*) FILTER (WHERE status='published')::int AS published,
-      count(*) FILTER (WHERE status='draft')::int AS drafts,
-      count(*) FILTER (WHERE status='scheduled')::int AS scheduled,
-      count(*) FILTER (WHERE status='archived')::int AS archived,
+    SELECT count(*)::int AS "all",
+      count(*) FILTER (WHERE ${views.published})::int AS published,
+      count(*) FILTER (WHERE ${views.draft})::int AS draft,
+      count(*) FILTER (WHERE ${views.scheduled})::int AS scheduled,
+      count(*) FILTER (WHERE ${views.archived})::int AS archived,
       coalesce((SELECT json_agg(visible) FROM visible),'[]') AS items
     FROM matches`
   return index

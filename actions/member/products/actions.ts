@@ -43,11 +43,8 @@ export async function getUserProducts(params?: ProductListQuery) {
   if (!user) throw new Error(INACTIVE_ACCOUNT_MESSAGE)
 
   const filters = listingFilters(params)
-  const { items, published, drafts, scheduled, archived } =
-    await memberProductIndex(user.id, filters)
-  const all = published + drafts + scheduled + archived
-  const totals = { published, draft: drafts, scheduled, archived }
-  const total = filters.status ? totals[filters.status] : all
+  const { items, ...totals } = await memberProductIndex(user.id, filters)
+  const total = totals[filters.status ?? "all"]
   const ids = items.filter((item) => !item.working).map((item) => item.id)
   const draftIds = items.filter((item) => item.working).map((item) => item.id)
   const now = new Date()

@@ -241,14 +241,7 @@ function ListingViews({
   totals: Inventory["totals"]
 }) {
   const views = [
-    [
-      undefined,
-      "All",
-      totals.published +
-        totals.draft +
-        (totals.scheduled ?? 0) +
-        totals.archived,
-    ],
+    [undefined, "All", totals.all],
     ["published", "Published", totals.published],
     ["scheduled", "Scheduled", totals.scheduled],
     ["draft", "Drafts", totals.draft],
@@ -305,15 +298,7 @@ export async function MemberProductsPageContent({
   }
   const last = Math.ceil(total / LISTINGS_PER_PAGE)
   const showSearch =
-    q ||
-    sort !== "new" ||
-    (planId
-      ? total > 5
-      : totals.published +
-          totals.draft +
-          (totals.scheduled ?? 0) +
-          totals.archived >
-        1)
+    q || sort !== "new" || (planId ? total > 5 : totals.all > 1)
   return (
     <section>
       {feedback}

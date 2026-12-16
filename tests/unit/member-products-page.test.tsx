@@ -48,7 +48,13 @@ it.each([0, 1])(
     mocks.products.mockResolvedValue({
       rows: total ? [listing, saved] : [saved],
       total: total + 1,
-      totals: { draft: 1, published: total, archived: 0 },
+      totals: {
+        all: total + 1,
+        draft: 1,
+        published: total,
+        scheduled: 0,
+        archived: 0,
+      },
     })
     const page = await renderPage()
     expect(page.getByRole("table", { name: "Your products" })).toBeTruthy()
@@ -68,7 +74,7 @@ it("keeps the first listing prompt for an empty workspace", async () => {
   mocks.products.mockResolvedValue({
     rows: [],
     total: 0,
-    totals: { draft: 0, published: 0, archived: 0 },
+    totals: { all: 0, draft: 0, published: 0, scheduled: 0, archived: 0 },
   })
   expect((await renderPage()).getByText("List your first product")).toBeTruthy()
 })
@@ -77,7 +83,7 @@ it("does not include unfinished drafts in promotion choices", async () => {
   mocks.products.mockResolvedValue({
     rows: [listing],
     total: 1,
-    totals: { draft: 0, published: 1, archived: 0 },
+    totals: { all: 1, draft: 0, published: 1, scheduled: 0, archived: 0 },
   })
   const page = await renderPage("plan")
   expect(page.getByText("Choose a product to promote")).toBeTruthy()
@@ -91,7 +97,7 @@ it("exposes reviewable search and keeps the active filters when paging", async (
   mocks.products.mockResolvedValue({
     rows: [listing],
     total: 30,
-    totals: { draft: 0, published: 30, archived: 0 },
+    totals: { all: 30, draft: 0, published: 30, scheduled: 0, archived: 0 },
   })
   const node = document.createElement("div")
   node.innerHTML = renderToStaticMarkup(
@@ -119,7 +125,7 @@ it("keeps a clear reset action for searches without matches", async () => {
   mocks.products.mockResolvedValue({
     rows: [],
     total: 0,
-    totals: { draft: 0, published: 0, archived: 0 },
+    totals: { all: 0, draft: 0, published: 0, scheduled: 0, archived: 0 },
   })
   const node = document.createElement("div")
   node.innerHTML = renderToStaticMarkup(
@@ -139,7 +145,7 @@ it("uses one management table, even when a member has a single product", async (
   mocks.products.mockResolvedValue({
     rows: [listing],
     total: 1,
-    totals: { draft: 0, published: 1, archived: 0 },
+    totals: { all: 1, draft: 0, published: 1, scheduled: 0, archived: 0 },
   })
   const page = await renderPage()
   const table = within(page.getByRole("table", { name: "Your products" }))
@@ -158,5 +164,37 @@ it("uses one management table, even when a member has a single product", async (
     expect(table.queryByRole("link", { name: action + " Calendar" })).toBeNull()
   }
   expect(page.queryByText("Edit listing sections")).toBeNull()
+  expect(page.queryByRole("search")).toBeNull()
+})
+
+it("shows an upcoming relaunch in Scheduled while keeping the publication status and one All entry", async () => {
+  mocks.products.mockResolvedValue({
+    rows: [{ ...listing, launchDate: "2026-12-19" }],
+    total: 1,
+    totals: { all: 1, draft: 0, published: 1, scheduled: 1, archived: 0 },
+  })
+  const node = document.createElement("div")
+  node.innerHTML = renderToStaticMarkup(
+    await MemberProductsPageContent({ query: { status: "scheduled" } }),
+  )
+  const page = within(node)
+  expect(page.getByRole("link", { name: "Scheduled 1" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  )
+  expect(page.getByRole("link", { name: "All 1" })).toHaveAttribute(
+    "href",
+    "/member/products",
+  )
+  expect(page.getByRole("link", { name: "Published 1" })).toHaveAttribute(
+    "href",
+    "/member/products?status=published",
+  )
+  expect(page.getByText("Relaunch · Dec 19, 2026")).toHaveAttribute(
+    "datetime",
+    "2026-12-19",
+  )
+  expect(page.getByText("published")).toBeTruthy()
+  expect(page.getByRole("link", { name: "Promote Calendar" })).toBeTruthy()
   expect(page.queryByRole("search")).toBeNull()
 })
