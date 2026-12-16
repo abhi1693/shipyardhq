@@ -1,16 +1,11 @@
 "use client"
 import { Slider } from "@/components/atoms/slider"
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { Input } from "@/components/atoms/input"
 import { Button } from "@/components/atoms/button"
-import {
-  ToolSelect,
-  ToolField,
-  ToolInputPanel,
-  ToolPanel,
-  ToolMetric,
-} from "./ToolWorkspaceUi"
-import { ToolResultSkeleton } from "./ToolResultSkeleton"
+import { ToolSelect, ToolField, ToolInputPanel } from "./ToolWorkspaceUi"
+import { ToolImagePreview } from "./ToolImagePreview"
+import { ImageExportPanel, type Exported } from "./ImageExportPanel"
 import {
   imageDimensions,
   type ImageToolSlug,
@@ -30,13 +25,6 @@ const cropRatios = [
   ["9:16", "Vertical"],
 ] as const
 
-type Exported = {
-  url: string
-  width: number
-  height: number
-  size: number
-  filename: string
-}
 export function LaunchImageTool({ slug }: { slug: ImageToolSlug }) {
   const [file, setFile] = useState<File | null>(null),
     [width, setWidth] = useState(slug === "favicon-png-generator" ? 48 : 960),
@@ -65,15 +53,6 @@ export function LaunchImageTool({ slug }: { slug: ImageToolSlug }) {
   const crop = slug === "image-cropper"
   const social = slug === "open-graph-image-maker"
   const mime = optimize || convert ? format : "image/png"
-  const previewRef = useCallback(
-    (img: HTMLImageElement | null) => {
-      if (!img || !file) return
-      const url = URL.createObjectURL(file)
-      img.src = url
-      return () => URL.revokeObjectURL(url)
-    },
-    [file],
-  )
 
   function resetResult() {
     setOutput(null)
@@ -276,18 +255,13 @@ export function LaunchImageTool({ slug }: { slug: ImageToolSlug }) {
               file &&
               ["image/jpeg", "image/png", "image/webp"].includes(file.type) &&
               file.size <= 25_000_000 && (
-                <div className="mx-auto w-full max-w-80">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    ref={previewRef}
-                    alt="Live crop preview"
-                    className="block w-full rounded-md object-cover"
-                    style={{
-                      aspectRatio: social ? 1200 / 630 : aspectRatio,
-                      objectPosition: `${position}% ${position}%`,
-                    }}
-                  />
-                </div>
+                <ToolImagePreview
+                  file={file}
+                  alt="Live crop preview"
+                  className="mx-auto w-full max-w-80 rounded-md"
+                  aspectRatio={social ? 1200 / 630 : aspectRatio}
+                  cropPosition={position}
+                />
               )}
             {(social || crop) && (
               <ToolField
@@ -323,52 +297,12 @@ export function LaunchImageTool({ slug }: { slug: ImageToolSlug }) {
           </p>
         )}
       </ToolInputPanel>
-      {busy && <ToolResultSkeleton title="Export preview" image />}
-      {output && file && (
-        <ToolPanel
-          id="image-output"
-          title="Export preview"
-          description={output.filename}
-          action={
-            <a
-              className="tools-button"
-              href={output.url}
-              download={output.filename}
-            >
-              Download image
-            </a>
-          }
-        >
-          <div className="tool-metrics mb-5">
-            <ToolMetric
-              label="Dimensions"
-              value={`${output.width} × ${output.height}`}
-              detail="pixels"
-            />
-            <ToolMetric
-              label="Original file"
-              value={`${(file.size / 1024).toFixed(1)} KiB`}
-            />
-            <ToolMetric
-              label="Exported file"
-              value={`${(output.size / 1024).toFixed(1)} KiB`}
-              detail={
-                output.size === file.size
-                  ? "Same size as original"
-                  : `${Number(((Math.abs(output.size - file.size) / file.size) * 100).toFixed(1))}% ${output.size < file.size ? "smaller" : "larger"} than original`
-              }
-            />
-          </div>
-          {/* The preview is an in-memory browser export. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={output.url}
-            width={output.width}
-            height={output.height}
-            alt="Exported artwork preview"
-            className="mx-auto max-h-80 max-w-full rounded-md object-contain"
-          />
-        </ToolPanel>
+      {(busy || output) && file && (
+        <ImageExportPanel
+          originalSize={file.size}
+          output={output}
+          iconSize={favicon ? width : undefined}
+        />
       )}
     </div>
   )

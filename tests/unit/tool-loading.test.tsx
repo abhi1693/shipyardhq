@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { fireEvent, within } from "@testing-library/dom"
 import { expect, it, vi } from "vitest"
 
+import { ToolImagePreview } from "@/components/organisms/tools/ToolImagePreview"
+import { ImageExportPanel } from "@/components/organisms/tools/ImageExportPanel"
 import { CoreWebVitalsTool } from "@/components/organisms/tools/CoreWebVitalsTool"
 import {
   ComparisonSkeleton,
@@ -50,7 +52,7 @@ it.each([
   [<ComparisonSkeleton pages={3} />, "Comparing pages"],
   [<VitalsSkeleton />, "Running PageSpeed"],
   [<ToolResultSkeleton title="Report" />, "Preparing result"],
-  [<ToolResultSkeleton title="Export preview" image />, "Processing image"],
+  [<ImageExportPanel output={null} originalSize={1024} />, "Processing image"],
 ] as const)(
   "only announces the pending result once for %s",
   (pending, label) => {
@@ -63,6 +65,101 @@ it.each([
     expect(host.querySelector("a,button")).toBeNull()
   },
 )
+
+it("keeps only the selected preview and releases failed or replaced images", ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const images: HTMLImageElement[] = []
+  vi.stubGlobal("Image", function () {
+    const image = document.createElement("img")
+    images.push(image)
+    return image
+  })
+  const revoke = vi.fn()
+  vi.stubGlobal(
+    "URL",
+    class extends URL {
+      static createObjectURL(file: File) {
+        return `blob:${file.name}`
+      }
+      static revokeObjectURL = revoke
+    },
+  )
+  const host = document.createElement("div")
+  const root = createRoot(host)
+  const view = within(host)
+  onTestFinished(() => {
+    act(() => root.unmount())
+    vi.unstubAllGlobals()
+  })
+  const select = (name: string) =>
+    act(() => {
+      const file = new File(["photo"], name, { type: "image/webp" })
+      root.render(
+        <ToolImagePreview
+          file={file}
+          alt="Screenshot"
+          showDetails
+          className="h-64"
+        />,
+      )
+    })
+  select("first.webp")
+  expect(view.getByRole("status")).toHaveTextContent("Loading image preview")
+  const frame = host.firstElementChild
+  select("next.webp")
+  expect(revoke).toHaveBeenCalledWith("blob:first.webp")
+  act(() => {
+    fireEvent.load(images[1])
+    fireEvent.error(images[0])
+  })
+  expect(view.getByAltText("Screenshot")).toHaveAttribute(
+    "src",
+    "blob:next.webp",
+  )
+  expect(host).not.toHaveTextContent("first.webp")
+  select("broken.webp")
+  expect(view.queryByAltText("Screenshot")).toBeNull()
+  act(() => {
+    fireEvent.error(images[2])
+  })
+  expect(view.getByRole("alert")).toHaveTextContent("Try another file")
+  expect(host.firstElementChild).toBe(frame)
+  expect(host.querySelector("[data-shimmer]")).toBeNull()
+  act(() => root.render(null))
+  expect(revoke.mock.calls.flat()).toEqual([
+    "blob:first.webp",
+    "blob:next.webp",
+    "blob:broken.webp",
+  ])
+})
+
+it("keeps the export layout and exposes a download only when ready", () => {
+  const host = document.createElement("div")
+  const output = {
+    url: "blob:logo",
+    width: 48,
+    height: 48,
+    size: 1024,
+    filename: "logo-48x48.png",
+  }
+  for (const result of [null, output]) {
+    host.innerHTML = renderToStaticMarkup(
+      <ImageExportPanel output={result} originalSize={2048} iconSize={48} />,
+    )
+    expect(host.querySelectorAll(".tool-metrics > div")).toHaveLength(3)
+    expect(host.querySelector<HTMLElement>(".aspect-video")?.style.height).toBe(
+      "96px",
+    )
+    if (result) {
+      expect(
+        within(host).getByRole("link", { name: "Download image" }),
+      ).toHaveAttribute("download", output.filename)
+      expect(host.querySelector("[data-shimmer]")).toBeNull()
+    } else expect(host.querySelector("a")).toBeNull()
+  }
+})
 
 it("keeps the score and metric rows visible for every pending URL", () => {
   const host = document.createElement("div")

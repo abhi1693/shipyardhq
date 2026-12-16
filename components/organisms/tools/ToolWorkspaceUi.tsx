@@ -81,7 +81,7 @@ export function ToolPanel({
 }: {
   id: string
   title: string
-  description?: string
+  description?: ReactNode
   action?: ReactNode
   children: ReactNode
   className?: string
@@ -231,7 +231,7 @@ export function ToolMetric({
 }: {
   label: string
   value: ReactNode
-  detail?: string
+  detail?: ReactNode
 }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">

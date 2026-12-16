@@ -1,10 +1,11 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { ImageIcon } from "lucide-react"
 
 import { Input } from "@/components/atoms/input"
 import { Textarea } from "@/components/atoms/textarea"
+import { ToolImagePreview } from "./ToolImagePreview"
 import {
   ToolSelect,
   CopyableCode,
@@ -42,13 +43,7 @@ export function OpenGraphSocialPreviewGeneratorTool() {
       }),
     [description, imageUrl, siteName, title, twitterCard, url],
   )
-  const [previewUrl, setPreviewUrl] = useState("")
-  useEffect(
-    () => () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl)
-    },
-    [previewUrl],
-  )
+  const [previewFile, setPreviewFile] = useState<File | null>(null)
   const titleLength = title.trim().length
   const descriptionLength = description.trim().length
 
@@ -115,10 +110,7 @@ export function OpenGraphSocialPreviewGeneratorTool() {
               id="og-local-image"
               type="file"
               accept="image/png,image/jpeg,image/webp"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                setPreviewUrl(file ? URL.createObjectURL(file) : "")
-              }}
+              onChange={(e) => setPreviewFile(e.target.files?.[0] ?? null)}
             />
           </ToolField>
           <div className="grid gap-5 sm:grid-cols-2">
@@ -153,7 +145,7 @@ export function OpenGraphSocialPreviewGeneratorTool() {
         url.trim() ||
         imageUrl.trim() ||
         siteName.trim() ||
-        previewUrl,
+        previewFile,
       ) && (
         <div className="space-y-6" aria-live="polite">
           <ToolPanel
@@ -175,29 +167,25 @@ export function OpenGraphSocialPreviewGeneratorTool() {
             }
           >
             <div className="overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm">
-              <div
-                className="flex aspect-[1.91/1] items-center justify-center bg-slate-100 bg-cover bg-center"
-                style={
-                  previewUrl
-                    ? { backgroundImage: `url("${previewUrl}")` }
-                    : undefined
-                }
-                role="img"
-                aria-label={
-                  previewUrl
-                    ? "Preview of the supplied social image"
-                    : "Social image placeholder"
-                }
-              >
-                {!previewUrl ? (
-                  <div className="flex flex-col items-center gap-2 text-slate-400">
-                    <ImageIcon className="size-9" aria-hidden="true" />
-                    <span className="text-xs font-medium">
-                      1200 × 630 recommended
-                    </span>
-                  </div>
-                ) : null}
-              </div>
+              {previewFile ? (
+                <ToolImagePreview
+                  file={previewFile}
+                  alt="Preview of the supplied social image"
+                  className="aspect-[1.91/1]"
+                  cropPosition={50}
+                />
+              ) : (
+                <div
+                  className="flex aspect-[1.91/1] flex-col items-center justify-center gap-2 bg-slate-100 text-slate-400"
+                  role="img"
+                  aria-label="Social image placeholder"
+                >
+                  <ImageIcon className="size-9" aria-hidden="true" />
+                  <span className="text-xs font-medium">
+                    1200 × 630 recommended
+                  </span>
+                </div>
+              )}
               <div className="space-y-1 border-t border-slate-200 p-4">
                 <p className="truncate text-xs uppercase tracking-wide text-slate-500">
                   {siteName || "Website"}

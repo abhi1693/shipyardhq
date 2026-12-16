@@ -3,11 +3,11 @@
 import { useState, type ChangeEvent } from "react"
 
 import { Checkbox } from "@/components/atoms/checkbox"
-import { Image } from "@/components/atoms/image"
 import { Input } from "@/components/atoms/input"
 import { Label } from "@/components/atoms/label"
 import { Textarea } from "@/components/atoms/textarea"
 
+import { ToolImagePreview } from "./ToolImagePreview"
 import {
   CopyableCode,
   CopyTextButton,
@@ -22,14 +22,6 @@ import {
 } from "./ToolWorkspaceUi"
 
 type ScreenshotType = "product" | "mobile" | "chart" | "marketing" | "logo"
-
-type PreviewImage = {
-  src: string
-  name: string
-  size: number
-  width: number
-  height: number
-}
 
 const IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -97,13 +89,8 @@ function escapeHtml(value: string) {
     .replace(/>/g, "&gt;")
 }
 
-function formatFileSize(bytes: number) {
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
 export function ScreenshotAltTextGeneratorTool() {
-  const [preview, setPreview] = useState<PreviewImage | null>(null)
+  const [preview, setPreview] = useState<File | null>(null)
   const [fileError, setFileError] = useState("")
   const [screenshotType, setScreenshotType] =
     useState<ScreenshotType>("product")
@@ -135,7 +122,7 @@ export function ScreenshotAltTextGeneratorTool() {
   function handleImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     setFileError("")
-    if (!file) return
+    if (!file) return setPreview(null)
 
     if (!IMAGE_TYPES.has(file.type)) {
       setPreview(null)
@@ -150,31 +137,7 @@ export function ScreenshotAltTextGeneratorTool() {
       return
     }
 
-    const reader = new FileReader()
-    reader.onerror = () => {
-      setPreview(null)
-      setFileError("The image could not be read. Try another file.")
-    }
-    reader.onload = () => {
-      if (typeof reader.result !== "string") return
-      const source = reader.result
-      const image = new window.Image()
-      image.onerror = () => {
-        setPreview(null)
-        setFileError("The image could not be previewed. Try another file.")
-      }
-      image.onload = () => {
-        setPreview({
-          src: source,
-          name: file.name,
-          size: file.size,
-          width: image.naturalWidth,
-          height: image.naturalHeight,
-        })
-      }
-      image.src = source
-    }
-    reader.readAsDataURL(file)
+    setPreview(file)
   }
 
   return (
@@ -200,26 +163,12 @@ export function ScreenshotAltTextGeneratorTool() {
 
           {preview ? (
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-              <div className="relative flex min-h-44 items-center justify-center p-3">
-                <Image
-                  src={preview.src}
-                  alt=""
-                  width={preview.width}
-                  height={preview.height}
-                  unoptimized
-                  placeholder="empty"
-                  className="max-h-72 w-auto rounded-md object-contain"
-                />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
-                <span className="min-w-0 [overflow-wrap:anywhere]">
-                  {preview.name}
-                </span>
-                <span className="shrink-0 tabular-nums">
-                  {preview.width} × {preview.height} ·{" "}
-                  {formatFileSize(preview.size)}
-                </span>
-              </div>
+              <ToolImagePreview
+                file={preview}
+                alt="Product screenshot"
+                className="h-64"
+                showDetails
+              />
             </div>
           ) : null}
 

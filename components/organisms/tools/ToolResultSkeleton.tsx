@@ -5,10 +5,10 @@ import {
 } from "@/components/atoms/skeleton"
 import { resultCardSize, ToolPanel } from "./ToolWorkspaceUi"
 
-function MetricPlaceholders({ count = 4 }: { count?: number }) {
+function MetricPlaceholders() {
   return (
     <div className="tool-metrics">
-      {Array.from({ length: count }, (_, index) => (
+      {Array.from({ length: 4 }, (_, index) => (
         <div
           key={index}
           className="rounded-lg border border-slate-200 bg-slate-50 p-3"
@@ -90,32 +90,16 @@ export function VitalsSkeleton() {
   )
 }
 
-export function ToolResultSkeleton({
-  title,
-  image = false,
-}: {
-  title: string
-  image?: boolean
-}) {
+export function ToolResultSkeleton({ title }: { title: string }) {
   return (
-    <SkeletonRegion label={image ? "Processing image" : "Preparing result"}>
+    <SkeletonRegion label="Preparing result">
       <ToolPanel
         id="result-pending"
         title={title}
-        className={image ? undefined : resultCardSize.source}
+        className={resultCardSize.source}
         action={<Skeleton className="h-8 w-36" />}
       >
-        {image ? (
-          <>
-            <MetricPlaceholders count={3} />
-            <Skeleton
-              tone="soft"
-              className="mx-auto mt-5 aspect-video max-h-80 w-full"
-            />
-          </>
-        ) : (
-          <ResultLines />
-        )}
+        <ResultLines />
       </ToolPanel>
     </SkeletonRegion>
   )
