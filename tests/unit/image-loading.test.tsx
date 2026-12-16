@@ -70,3 +70,28 @@ it("clears a failed image without a fallback and keeps the caller's events", asy
     vi.unstubAllGlobals()
   }
 })
+
+it("keeps a relative image URL intact and handles errors without a caller callback", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const host = document.createElement("div")
+  document.body.append(host)
+  const root = createRoot(host)
+  try {
+    const src = "/api/embed/products/sample?theme=light"
+    act(() =>
+      root.render(
+        <Image src={src} alt="Badge" width={250} height={82} unoptimized />,
+      ),
+    )
+    const img = host.querySelector("img")!
+    expect(img).toHaveAttribute("src", src)
+    act(() => {
+      fireEvent.error(img)
+    })
+    expect(img).not.toHaveAttribute("data-image-pending")
+  } finally {
+    act(() => root.unmount())
+    host.remove()
+    vi.unstubAllGlobals()
+  }
+})

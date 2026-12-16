@@ -44,6 +44,7 @@ export function Image({
   fallback,
   onLoad,
   onError,
+  onErrorCapture,
   eager = false,
   loading,
   fetchPriority,
@@ -84,13 +85,21 @@ export function Image({
       alt={alt}
       data-image-pending={pending ? "" : undefined}
       onLoad={(event) => {
+        // A request that failed before hydration is already complete. Inspect it
+        // here instead of opting every image into a second request on mount.
+        const img = event.currentTarget
+        if (img.complete && !img.naturalWidth) {
+          setResult({ src, failed: true })
+          return
+        }
         if (pending) setResult({ src, failed: false })
         onLoad?.(event)
       }}
-      onError={(event) => {
+      onErrorCapture={(event) => {
         setResult({ src, failed: true })
-        onError?.(event)
+        onErrorCapture?.(event)
       }}
+      onError={onError}
       unoptimized={unoptimized}
       loading={resolvedLoading}
       fetchPriority={resolvedFetchPriority}
