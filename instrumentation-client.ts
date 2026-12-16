@@ -20,3 +20,8 @@ if (process.env.NODE_ENV === "development") {
     return measure.apply(this, args)
   }
 }
+
+// Delivered inside the router's transition for links, router calls and history.
+export function onRouterTransitionStart() {
+  window.dispatchEvent(new Event("shipyard:navigation-start"))
+}

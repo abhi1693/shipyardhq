@@ -5,6 +5,7 @@ import { SiteSearchWidgets } from "@/components/molecules/SiteSearch"
 import { AdDocumentBoundary } from "@/components/molecules/AdDocumentBoundary"
 import { OpenAiAdsPixel } from "@/components/analytics/OpenAiAdsPixel"
 import { DeferredGoogleAnalytics } from "@/components/analytics/DeferredGoogleAnalytics"
+import { NavigationProgress } from "@/components/molecules/NavigationProgress"
 import { LazyToaster } from "@/components/atoms/lazy-toaster"
 import "./globals.css"
 import { IS_PROD } from "@/lib/constants"
@@ -83,6 +84,7 @@ export default async function RootLayout({
             <OpenAiAdsPixel />
           )}
         </Suspense>
+        <NavigationProgress />
         <LazyToaster position="top-right" />
         <Suspense fallback={null}>
           <SiteSearchWidgets />

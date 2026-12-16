@@ -679,6 +679,25 @@ body:has([data-partner-spotlight]) :is(chat-bubble-snippet, .site-chat-launch) {
   opacity: 1;
 }
 
+.navigation-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  pointer-events: none;
+}
+.navigation-progress [data-skeleton] {
+  height: 3px;
+  background: #247861;
+}
+body:has([data-filter-progress]) .navigation-progress {
+  display: none;
+}
+@media (forced-colors: active) {
+  .navigation-progress [data-skeleton] {
+    background: Highlight;
+  }
+}
+
 /* Only move the highlight. Loading and loaded content share the same geometry. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   [data-shimmer],
