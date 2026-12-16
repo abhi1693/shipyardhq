@@ -1,8 +1,9 @@
 "use client"
 
+import { SearchStartup, SearchResultsSkeleton } from "./SiteSearchLoading"
 import { Button } from "@/components/atoms/button"
 import { TopLayerDialog } from "@/components/atoms/top-layer-dialog"
-import { createElement, useEffect, useRef } from "react"
+import { createElement, useEffect, useRef, useState } from "react"
 import { Search } from "lucide-react"
 import { useSelectedLayoutSegments } from "next/navigation"
 import { SiteChat } from "./SiteChat"
@@ -82,6 +83,10 @@ export function SiteSearchWidgets() {
 }
 
 function DiscoveryWidgets() {
+  const [phase, setPhase] = useState<"idle" | "loading" | "failed" | "results">(
+    "idle",
+  )
+  const retry = useRef<() => void>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const modalRef = useRef<SearchModalSnippet>(null)
 
@@ -90,6 +95,10 @@ function DiscoveryWidgets() {
     const modal = modalRef.current!
     const resultStyles = document.createElement("style")
     resultStyles.textContent = `
+      .modal-loading:has(slot) { align-items: stretch; padding: 18px; }
+      @media (prefers-reduced-motion: reduce) {
+        .modal-container, .modal-backdrop, .modal-loading-indicator .loading { transition: none; animation: none; }
+      }
       .modal-favorite-button, .modal-favorite-button svg, #modal-favorite-results-title svg { display: none; }
       a.modal-result-item { padding-right: var(--search-snippet-spacing-md); transition-property: background-color, border-color; }
       a.modal-result-item.active { background: transparent; border-color: transparent; }
@@ -209,6 +218,17 @@ function DiscoveryWidgets() {
     const resultsObserver = new MutationObserver(() => {
       clearResultSelection()
       const list = modal.shadowRoot?.getElementById("modal-results-list")
+      // Use the widget's empty loading area only on the first query. During
+      // refinements the existing, still usable results stay in place.
+      const pending = list?.querySelector(".modal-loading")
+      if (pending && dialog.open) {
+        const slot = document.createElement("slot")
+        slot.name = "pending-results"
+        pending.replaceChildren(slot)
+        setPhase("results")
+      } else {
+        setPhase((current) => (current === "results" ? "idle" : current))
+      }
       const group = list?.querySelector(".result-group")
       if (
         group?.querySelector(".result-group-header")?.textContent ===
@@ -228,13 +248,25 @@ function DiscoveryWidgets() {
           },
         })
     })
+    let generation = 0
     async function syncDialog() {
+      const request = ++generation
       if (!dialog.open) {
+        setPhase("idle")
         modal.close?.()
         return
       }
-      await import("@cloudflare/ai-search-snippet/search")
-      if (dialog.open) {
+      if (!customElements.get("search-modal-snippet")) {
+        setPhase("loading")
+        try {
+          await import("@cloudflare/ai-search-snippet/search")
+        } catch {
+          if (dialog.open && request === generation) setPhase("failed")
+          return
+        }
+      }
+      if (dialog.open && request === generation) {
+        setPhase("idle")
         if (!resultStyles.isConnected) modal.shadowRoot?.append(resultStyles)
         const list = modal.shadowRoot?.getElementById("modal-results-list")
         if (list) {
@@ -264,9 +296,12 @@ function DiscoveryWidgets() {
     modal.addEventListener("auxclick", trackResultClick, true)
     window.addEventListener("storage", onStorage)
     document.addEventListener("keydown", loadOnShortcut)
+    retry.current = syncDialog
     dialog.addEventListener("toggle", syncDialog)
     if (dialog.open) void syncDialog()
     return () => {
+      generation++
+      retry.current = null
       dialog.removeEventListener("toggle", syncDialog)
       modal.removeEventListener("open", onOpen)
       modal.removeEventListener("close", onClose)
@@ -302,25 +337,36 @@ function DiscoveryWidgets() {
           }
         }}
       >
-        {createElement("search-modal-snippet", {
-          ref: modalRef,
-          id: searchId,
-          "api-url": "/api/discovery",
-          "hide-branding": "true",
-          theme: "light",
-          shortcut: "k",
-          placeholder: "Search Shipyard…",
-          "max-render-results": String(SEARCH_PREVIEW_LIMIT),
-          "group-by": SEARCH_RESULT_GROUP,
-          "hide-thumbnails": "true",
-          translations: JSON.stringify({
-            emptyStateTitle: "Search Shipyard",
-            modalEmptyStateDescription:
-              "Find makers by name, products by name or #tag, categories, and alternatives.",
-            searchButtonLabel: "Search Shipyard",
-            groupOther: "More results",
-          }),
-        })}
+        {createElement(
+          "search-modal-snippet",
+          {
+            ref: modalRef,
+            id: searchId,
+            "api-url": "/api/discovery",
+            "hide-branding": "true",
+            theme: "light",
+            shortcut: "k",
+            placeholder: "Search Shipyard…",
+            "max-render-results": String(SEARCH_PREVIEW_LIMIT),
+            "group-by": SEARCH_RESULT_GROUP,
+            "hide-thumbnails": "true",
+            translations: JSON.stringify({
+              emptyStateTitle: "Search Shipyard",
+              modalEmptyStateDescription:
+                "Find makers by name, products by name or #tag, categories, and alternatives.",
+              searchButtonLabel: "Search Shipyard",
+              groupOther: "More results",
+            }),
+          },
+          phase === "results" && <SearchResultsSkeleton />,
+        )}
+        {(phase === "loading" || phase === "failed") && (
+          <SearchStartup
+            failed={phase === "failed"}
+            close={() => dialogRef.current?.close()}
+            retry={() => retry.current?.()}
+          />
+        )}
       </TopLayerDialog>
       <SiteChat />
     </>

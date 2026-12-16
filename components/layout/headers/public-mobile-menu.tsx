@@ -20,17 +20,18 @@ import { BRAND_NAME } from "@/lib/brand"
 import { publicHeaderLinks } from "./public-header-links"
 
 export default function PublicMobileMenu() {
+  // CSS handles visibility before hydration. Reset the sheet on a breakpoint
+  // change so an open mobile portal never covers desktop navigation.
   const mobile = useIsMobile()
-  if (!mobile) return null
 
   return (
-    <Sheet>
+    <Sheet key={mobile ? "mobile" : "desktop"}>
       <SheetTrigger asChild>
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="size-10 rounded-[10px] border border-[#E2E8F0] bg-white text-[#0b1c30] shadow-none hover:border-[#c4c6cd] hover:bg-[#F8FAFC]"
+          className="size-10 rounded-[6px] border border-[#E2E8F0] bg-white text-[#0b1c30] shadow-none hover:border-[#c4c6cd] hover:bg-[#F8FAFC]"
           aria-label="Open menu"
         >
           <Menu className="size-5" aria-hidden />

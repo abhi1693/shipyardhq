@@ -555,6 +555,10 @@ body {
 [data-slot="top-layer-dialog"]::backdrop {
   background: transparent;
 }
+.site-search-dialog:has([data-search-startup])::backdrop {
+  background: rgb(0 0 0 / 50%);
+  backdrop-filter: blur(4px);
+}
 search-modal-snippet::part(browse-products) {
   color: #205e53;
   font-weight: 600;
@@ -653,6 +657,9 @@ body:has([data-partner-spotlight]) :is(chat-bubble-snippet, .site-chat-launch) {
   box-shadow: 0 5px 18px #192d3326;
   color: white;
   cursor: pointer;
+}
+.site-chat-launch[aria-busy="true"] {
+  overflow: hidden;
 }
 .site-chat-launch:focus-visible {
   outline: 2px solid currentColor;
