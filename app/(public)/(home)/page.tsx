@@ -1,3 +1,9 @@
+import { SkeletonLine } from "@/components/atoms/skeleton"
+import {
+  HighlightsSkeleton,
+  LaunchEditionSkeleton,
+} from "@/components/templates/public/homepage/LaunchSkeletons"
+import { SponsorShelfSkeleton } from "@/components/templates/public/homepage/SponsorShelfSkeleton"
 import { EditionCategoryNav } from "@/components/templates/public/DiscoverySidebar"
 import Link from "next/link"
 import { connection } from "next/server"
@@ -14,10 +20,7 @@ import {
 import { getHomepageFeaturedPartners } from "@/lib/server/homepage/featured-partners"
 import { getPeriodicLeaderboardByParams } from "@/actions/public/leaderboard/actions"
 import { notFound, redirect } from "next/navigation"
-import {
-  HOMEPAGE_INITIAL_FEED_PAGE_SIZE,
-  weeklySponsorSlots,
-} from "@/lib/homepage/feed-constants"
+import { HOMEPAGE_INITIAL_FEED_PAGE_SIZE } from "@/lib/homepage/feed-constants"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { HomepageDiscoveryLayout } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
 import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdition"
@@ -245,28 +248,6 @@ async function SponsorOverflow() {
   return <WeeklySponsorOverflow sponsors={weeklySponsors} />
 }
 
-function SponsorPlaceholder() {
-  return (
-    <section
-      className="edition-shelf"
-      aria-label="Loading weekly sponsors"
-      aria-busy="true"
-    >
-      <div className="edition-section-heading">
-        <h2>Weekly sponsorships</h2>
-      </div>
-      <div className="edition-sponsor-grid" aria-hidden="true">
-        {Array.from({ length: weeklySponsorSlots }, (_, index) => (
-          <div
-            key={index}
-            className="edition-sponsor-card"
-            style={{ gridRow: "span 2" }}
-          />
-        ))}
-      </div>
-    </section>
-  )
-}
 async function HomepageHighlights({ searchParams }: PageProps) {
   const { week, currentWeek, items } = await readEdition(searchParams)
   const isoWeek = getIsoWeekYearAndNumber(new Date(week))
@@ -308,11 +289,7 @@ export default function HomePage({ searchParams }: PageProps) {
           <LaunchHero
             visits={
               <Suspense
-                fallback={
-                  <span className="edition-site-visits" aria-hidden="true">
-                    &nbsp;
-                  </span>
-                }
+                fallback={<SkeletonLine className="w-44 self-center text-sm" />}
               >
                 <HomepageTraffic />
               </Suspense>
@@ -325,7 +302,7 @@ export default function HomePage({ searchParams }: PageProps) {
           />
         }
         sponsors={
-          <Suspense fallback={<SponsorPlaceholder />}>
+          <Suspense fallback={<SponsorShelfSkeleton />}>
             <HomepageSponsors />
           </Suspense>
         }
@@ -335,18 +312,12 @@ export default function HomePage({ searchParams }: PageProps) {
           </Suspense>
         }
         highlights={
-          <Suspense fallback={<span aria-hidden="true" />}>
+          <Suspense fallback={<HighlightsSkeleton />}>
             <HomepageHighlights searchParams={searchParams} />
           </Suspense>
         }
       >
-        <Suspense
-          fallback={
-            <p className="edition-loading" role="status">
-              Loading launches…
-            </p>
-          }
-        >
+        <Suspense fallback={<LaunchEditionSkeleton />}>
           <EditionFeed searchParams={searchParams} />
         </Suspense>
       </HomepageDiscoveryLayout>

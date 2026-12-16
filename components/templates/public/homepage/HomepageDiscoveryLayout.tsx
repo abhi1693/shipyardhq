@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
 import { HOME_PATH } from "@/lib/routes"
+import { CategoryNavSkeleton } from "../CategoryNavSkeleton"
 import { DiscoverySidebar } from "../DiscoverySidebar"
 
 export function HomepageDiscoveryLayout({
@@ -21,7 +22,9 @@ export function HomepageDiscoveryLayout({
   return (
     <div className="edition-shell" data-homepage-discovery>
       <DiscoverySidebar activePath={HOME_PATH}>
-        <Suspense fallback={null}>{categories}</Suspense>
+        <Suspense fallback={<CategoryNavSkeleton count={18} />}>
+          {categories}
+        </Suspense>
       </DiscoverySidebar>
       <div className="edition-opening">
         <div className="edition-first-screen">

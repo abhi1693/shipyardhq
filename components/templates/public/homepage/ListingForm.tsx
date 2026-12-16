@@ -35,7 +35,7 @@ export function ListingForm() {
         autoCorrect="off"
         spellCheck={false}
         aria-label="Your product website"
-        placeholder="Your product URL"
+        placeholder="Website URL"
         required
         maxLength={2048}
         pattern={String.raw`([Hh][Tt][Tt][Pp][Ss]?:\/\/)?[\p{L}\p{N}\-]+(\.[\p{L}\p{N}\-]+)+(:\d+)?([\/?#]\S*)?`}

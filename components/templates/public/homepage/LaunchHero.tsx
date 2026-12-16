@@ -1,3 +1,4 @@
+import { SkeletonLine } from "@/components/atoms/skeleton"
 import { ListingForm } from "./ListingForm"
 import type { ReactNode } from "react"
 import Link from "next/link"
@@ -87,7 +88,11 @@ export function EditionBrowseLink({
       <span className="edition-browse-label">
         {current === false ? "Browse this edition" : "New on Shipyard"}
       </span>
-      {launchCount !== undefined && launchCount > 0 && (
+      {launchCount === undefined ? (
+        <span className="edition-count-label" aria-hidden="true">
+          <SkeletonLine className="w-[4.25rem]" />
+        </span>
+      ) : (
         <span className="edition-count-label">
           {launchCount.toLocaleString("en-US")}{" "}
           {launchCount === 1 ? "launch" : "launches"}
@@ -106,7 +111,7 @@ export function LaunchHero({
 }) {
   return (
     <header className="edition-intro">
-      {visits}
+      <div className="edition-traffic">{visits}</div>
       <h1>
         Discover new tools. <span>Launch your own.</span>
       </h1>

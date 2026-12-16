@@ -471,7 +471,10 @@
     grid-auto-rows: 1fr;
     gap: 8px;
   }
-  .guide-right-ads .edition-shelf .edition-sponsor-grid > a {
+  .guide-right-ads
+    .edition-shelf
+    .edition-sponsor-grid
+    > :is(.edition-sponsor-card, .edition-placement-link) {
     grid-row: auto;
     grid-template: "copy art" auto / minmax(0, 1fr) clamp(2.25rem, 3vw, 3rem);
   }
@@ -525,7 +528,10 @@
   }
 }
 @media (min-width: 960px) and (min-height: 740px) {
-  .guide-right-ads .edition-shelf .edition-sponsor-grid > a {
+  .guide-right-ads
+    .edition-shelf
+    .edition-sponsor-grid
+    > :is(.edition-sponsor-card, .edition-placement-link) {
     grid-template: "art" minmax(0, 1fr) "copy" auto / minmax(0, 1fr);
   }
   .guide-right-ads .edition-shelf .edition-card-art {

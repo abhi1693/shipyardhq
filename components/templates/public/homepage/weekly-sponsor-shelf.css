@@ -47,7 +47,9 @@
   flex: 1;
   grid-auto-rows: minmax(30px, 1fr) auto;
 }
-.edition-shelf .edition-sponsor-grid > a {
+.edition-shelf
+  .edition-sponsor-grid
+  > :is(.edition-sponsor-card, .edition-placement-link) {
   display: grid;
   grid-row: span 2;
   grid-template-rows: subgrid;
@@ -92,6 +94,9 @@
   background: #f6f1f7 url("/images/product-sponsor-fold.webp") center / cover
     no-repeat;
   border-bottom: 1px solid #263e350e;
+}
+.edition-card-art[data-skeleton] {
+  background: #e4ecea;
 }
 .edition-card-art:has(.edition-art-banner) {
   background: #f1f4f2;

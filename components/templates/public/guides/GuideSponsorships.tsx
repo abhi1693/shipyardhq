@@ -1,3 +1,4 @@
+import { SponsorShelfSkeleton } from "../homepage/SponsorShelfSkeleton"
 import { Suspense } from "react"
 import {
   WeeklySponsorShelf,
@@ -33,7 +34,13 @@ async function SponsorShelf() {
 
 export function GuideSponsorships() {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <div className="guide-sponsorships">
+          <SponsorShelfSkeleton />
+        </div>
+      }
+    >
       <SponsorShelf />
     </Suspense>
   )
