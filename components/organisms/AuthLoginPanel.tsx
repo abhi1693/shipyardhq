@@ -299,7 +299,7 @@ export default function AuthLoginPanel({
     return () => {
       active = false
     }
-  }, [linkAttempt, linkVersion])
+  }, [linkAttempt, linkVersion, setError])
 
   async function requestReset() {
     resetIssued.current = false
