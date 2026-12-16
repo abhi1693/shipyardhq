@@ -2,14 +2,14 @@
 
 import type { ComponentProps } from "react"
 
-import { ResilientImage } from "@/components/atoms/resilient-image"
+import { Image } from "@/components/atoms/image"
 
 import shipyardImageLoader from "@/imageLoader"
 
 import { cn } from "@/lib/utils"
 
 type ProductLogoImageProps = Omit<
-  ComponentProps<typeof ResilientImage>,
+  ComponentProps<typeof Image>,
   "alt" | "src" | "fallback"
 > & {
   name: string
@@ -74,7 +74,7 @@ export function ProductLogoImage({
   if (!resolvedSrc) return fallback
 
   return (
-    <ResilientImage
+    <Image
       fallback={fallback}
       {...props}
       loader={

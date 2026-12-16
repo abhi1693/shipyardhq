@@ -1,4 +1,4 @@
-import { ResilientImage } from "@/components/atoms/resilient-image"
+import { Image } from "@/components/atoms/image"
 import {
   PRODUCT_GALLERY_MAIN_IMAGE_SIZES,
   type DirectProductGalleryImage,
@@ -33,7 +33,7 @@ export function ProductGalleryFrame({
       className="profile-gallery-frame"
       aria-label={`Open full-size image for ${productName}`}
     >
-      <ResilientImage
+      <Image
         key={item.id}
         src={direct?.src ?? item.imageUrl}
         sources={

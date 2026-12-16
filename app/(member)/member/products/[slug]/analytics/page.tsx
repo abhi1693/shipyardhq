@@ -6,7 +6,7 @@ import {
   CalendarClock,
   ChartNoAxesCombined,
 } from "lucide-react"
-import { ResilientImage } from "@/components/atoms/resilient-image"
+import { Image } from "@/components/atoms/image"
 import { Button } from "@/components/atoms/button"
 import { ListingShare } from "@/components/molecules/ListingShare"
 import { MemberAnalyticsCharts } from "@/components/templates/member/overview/analytics-charts"
@@ -191,7 +191,7 @@ export default async function ProductAnalyticsPage({
           {!active && (
             <section className="member-panel grid items-center gap-5 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
               {product.bannerImage && (
-                <ResilientImage
+                <Image
                   fallback={null}
                   src={product.bannerImage}
                   alt=""

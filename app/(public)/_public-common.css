@@ -27,7 +27,6 @@
 @source "../../components/templates/public/common/PublicAdLayout.tsx";
 @source "../../lib/ui/**/*.{js,ts,jsx,tsx}";
 @source "../../components/atoms/product-logo-image.tsx";
-@source "../../components/atoms/resilient-image.tsx";
 
 /* A directory can return a full feed, a short list or an empty state.
    Wait for its real height before placing the footer. */

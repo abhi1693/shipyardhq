@@ -3,7 +3,7 @@
 import { Button } from "@/components/atoms/button"
 import { useState } from "react"
 
-import { ResilientImage } from "@/components/atoms/resilient-image"
+import { Image } from "@/components/atoms/image"
 import {
   ProductGalleryFrame,
   type ProductMediaGalleryItem,
@@ -87,7 +87,7 @@ function GalleryThumbnailButton({
       aria-pressed={isSelected}
       aria-label={`View image ${index + 1}`}
     >
-      <ResilientImage
+      <Image
         src={item.imageUrl}
         alt={item.altText || productName}
         fill

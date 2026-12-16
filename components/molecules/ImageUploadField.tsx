@@ -1,8 +1,9 @@
 "use client"
 
+import { Skeleton } from "@/components/atoms/skeleton"
 import { Button } from "@/components/atoms/button"
 import { useState } from "react"
-import { ExternalLink, ImagePlus, Loader2, Upload, X } from "lucide-react"
+import { ExternalLink, ImagePlus, Upload, X } from "lucide-react"
 import { useFormContext, useWatch } from "react-hook-form"
 import { ListingImagePreview } from "./ListingImagePreview"
 import { imageError, uploadListingImage } from "@/lib/productWizard/images"
@@ -54,7 +55,7 @@ export default function ImageUploadField({
     setValue(name, "", { shouldDirty: true, shouldValidate: true })
   }
   const pickerProps = {
-    disabled: busy,
+    pending: busy,
     onFiles: (files: File[]) => {
       if (files.length === 1) void upload(files[0])
       else setError("Choose one image at a time.")
@@ -62,7 +63,7 @@ export default function ImageUploadField({
   }
   const shape = logo
     ? "size-20 sm:size-24 shrink-0"
-    : "w-full " + (value ? "aspect-[1200/628] max-h-64" : "min-h-28")
+    : "w-full " + (value || busy ? "aspect-[1200/628] max-h-64" : "min-h-28")
   const picker = value ? (
     <div
       className={`relative overflow-hidden rounded-md border border-[#dbe5df] bg-white ${shape}`}
@@ -73,17 +74,13 @@ export default function ImageUploadField({
         sizes={logo ? "96px" : "(min-width: 1280px) 32vw, 90vw"}
       />
     </div>
+  ) : busy ? (
+    <Skeleton className={shape} />
   ) : (
     <MediaDropzone {...pickerProps} className={shape} label={`Upload ${label}`}>
-      {busy ? (
-        <Loader2 className="animate-spin" size={18} />
-      ) : logo ? (
-        <ImagePlus size={21} />
-      ) : (
-        <Upload size={18} />
-      )}
-      {busy ? "Uploading…" : logo ? "Add logo" : "Choose a banner"}
-      {!logo && !busy && (
+      {logo ? <ImagePlus size={21} /> : <Upload size={18} />}
+      {logo ? "Add logo" : "Choose a banner"}
+      {!logo && (
         <span className="text-xs font-normal text-[#526964]">
           1200 × 628 px recommended
         </span>
@@ -111,10 +108,20 @@ export default function ImageUploadField({
             : "Shown when someone shares your listing."}
         </p>
         {logo && <p className="text-xs text-[#526964]">Up to 5 MB per image</p>}
+        {busy && (
+          <span className="sr-only" role="status">
+            Uploading {label}
+          </span>
+        )}
+        {busy && !value && (
+          <div className="pt-1">
+            <Skeleton className="h-8 w-32 max-w-full" />
+          </div>
+        )}
         {value && (
           <div className="flex flex-wrap items-center gap-1 pt-1">
             <MediaDropzone {...pickerProps} label={`Replace ${label}`} compact>
-              {busy ? "Uploading…" : "Replace"}
+              Replace
             </MediaDropzone>
             <Button asChild variant="ghost" size="icon" className="size-8">
               <a

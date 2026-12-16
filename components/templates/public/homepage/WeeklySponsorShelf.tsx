@@ -2,7 +2,7 @@ import { Disclosure } from "@/components/atoms/disclosure"
 import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import Link from "next/link"
 import { Plus } from "lucide-react"
-import { ResilientImage } from "@/components/atoms/resilient-image"
+import { Image } from "@/components/atoms/image"
 import { weeklySponsorSlots } from "@/lib/homepage/feed-constants"
 import { getRootDomain } from "@/lib/domain"
 import { PRICING_PATH } from "@/lib/routes"
@@ -46,7 +46,7 @@ function SponsorCard({ product, slot }: { product: Sponsor; slot?: number }) {
       <div className="edition-card-art" aria-hidden="true">
         {product.bannerImage ? (
           <>
-            <ResilientImage
+            <Image
               className="edition-art-backdrop"
               src={product.artwork?.src ?? product.bannerImage}
               sources={sources}
@@ -56,7 +56,7 @@ function SponsorCard({ product, slot }: { product: Sponsor; slot?: number }) {
               sizes={artworkSizes}
               fallback={null}
             />
-            <ResilientImage
+            <Image
               className="edition-art-banner"
               loading={slot === undefined ? "lazy" : "eager"}
               fetchPriority={slot === 0 ? "high" : "auto"}

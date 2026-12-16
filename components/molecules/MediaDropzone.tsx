@@ -9,7 +9,8 @@ export function MediaDropzone({
   label,
   children,
   multiple = false,
-  disabled,
+  disabled: unavailable = false,
+  pending = false,
   onFiles,
   className,
   compact = false,
@@ -17,11 +18,13 @@ export function MediaDropzone({
   label: string
   children: ReactNode
   multiple?: boolean
-  disabled: boolean
+  disabled?: boolean
+  pending?: boolean
   onFiles: (files: File[]) => void
   className?: string
   compact?: boolean
 }) {
+  const disabled = unavailable || pending
   const [dragging, setDragging] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   return (
@@ -46,6 +49,7 @@ export function MediaDropzone({
         size={compact ? "sm" : "auto"}
         aria-label={label}
         disabled={disabled}
+        pending={pending}
         className={`${compact ? "px-2" : "flex-col gap-1.5 border-dashed whitespace-normal text-center text-[#245c4c]"} ${dragging ? "border-[#245c4c] bg-[#e1f1e8]" : "border-[#b8cec2] bg-[#f7faf8] hover:border-[#38816b] hover:bg-[#edf5f0]"} ${className ?? ""}`}
         onClick={() => input.current?.click()}
         onDragOver={(event) => {

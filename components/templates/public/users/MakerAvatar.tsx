@@ -1,5 +1,5 @@
 import { stableUnitInterval } from "@/lib/stable-random"
-import { ResilientImage } from "@/components/atoms/resilient-image"
+import { Image } from "@/components/atoms/image"
 
 export function MakerAvatar({
   name,
@@ -26,7 +26,7 @@ export function MakerAvatar({
   return (
     <span className="maker-avatar" data-tone={tone} aria-hidden="true">
       {avatarUrl ? (
-        <ResilientImage
+        <Image
           src={avatarUrl}
           alt=""
           width={64}

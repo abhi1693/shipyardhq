@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/atoms/button"
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import Image from "next/image"
+import { Image } from "@/components/atoms/image"
 import { Film, ImagePlus, Pencil, Play } from "lucide-react"
 import { ProductDescriptionCard } from "@/components/molecules/ProductDescriptionCard"
 import { YouTubeThumbnail } from "@/components/molecules/YouTubeThumbnail"

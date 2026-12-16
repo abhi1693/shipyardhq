@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton } from "@/components/atoms/skeleton"
 import { Button } from "@/components/atoms/button"
 import { YouTubeThumbnail } from "@/components/molecules/YouTubeThumbnail"
 import { useFormContext, useWatch } from "react-hook-form"
@@ -34,6 +35,8 @@ export default function StepMedia({ productId }: { productId: string }) {
   } | null>(null)
   const [error, setError] = useState("")
   const remaining = MAX_SCREENSHOTS - gallery.length
+  const pendingCount = progress?.total ?? 0
+  const hasTiles = gallery.length + pendingCount > 0
   function setGallery(next: string[]) {
     setError("")
     form.setValue("galleryMedia", next, {
@@ -77,7 +80,7 @@ export default function StepMedia({ productId }: { productId: string }) {
   }
 
   return (
-    <div aria-busy={!!progress} className="space-y-5 text-[#182e33]">
+    <div className="space-y-5 text-[#182e33]">
       {(["logo", "bannerImage"] as const).map((name) => (
         <FormField
           key={name}
@@ -98,8 +101,10 @@ export default function StepMedia({ productId }: { productId: string }) {
       <section className="space-y-3 border-t border-[#dbe5df] pt-5">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold">Screenshots</h3>
-          <span className="text-xs text-[#526964] tabular-nums">
-            {gallery.length} of {MAX_SCREENSHOTS}
+          <span role="status" className="text-xs text-[#526964] tabular-nums">
+            {progress
+              ? `Uploading ${progress.done} of ${progress.total}…`
+              : `${gallery.length} of ${MAX_SCREENSHOTS}`}
           </span>
         </div>
         {form.formState.errors.galleryMedia?.message && (
@@ -117,9 +122,8 @@ export default function StepMedia({ productId }: { productId: string }) {
         ) : null}
 
         <div
-          className={
-            gallery.length ? "grid grid-cols-2 gap-2 sm:grid-cols-3" : ""
-          }
+          aria-busy={!!progress}
+          className={hasTiles ? "grid grid-cols-2 gap-2 sm:grid-cols-3" : ""}
         >
           {gallery.map((media, index) => (
             <div
@@ -147,23 +151,23 @@ export default function StepMedia({ productId }: { productId: string }) {
               </Button>
             </div>
           ))}
-          {remaining > 0 && (
+          {Array.from({ length: pendingCount }, (_, i) => (
+            <Skeleton
+              key={i}
+              className="aspect-video w-full rounded-md border border-[#dbe5df]"
+            />
+          ))}
+          {remaining > pendingCount && (
             <MediaDropzone
               disabled={!!progress}
               multiple
               label="Upload screenshots"
-              className={
-                gallery.length ? "w-full aspect-video" : "w-full min-h-28"
-              }
+              className={hasTiles ? "w-full aspect-video" : "w-full min-h-28"}
               onFiles={uploadFiles}
             >
-              {gallery.length ? <Plus size={18} /> : <Images size={20} />}
-              {progress
-                ? `Uploading ${progress.done} of ${progress.total}…`
-                : gallery.length
-                  ? "Add more"
-                  : "Choose screenshots"}
-              {!gallery.length && !progress && (
+              {hasTiles ? <Plus size={18} /> : <Images size={20} />}
+              {hasTiles ? "Add more" : "Choose screenshots"}
+              {!hasTiles && (
                 <span className="text-xs font-normal text-[#526964]">
                   Or drop up to {MAX_SCREENSHOTS} images here
                 </span>

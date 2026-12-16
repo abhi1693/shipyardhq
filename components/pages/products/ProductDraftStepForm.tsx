@@ -65,7 +65,7 @@ import {
 import { LaunchDatePicker } from "@/components/molecules/LaunchDatePicker"
 import { formatLaunchWeek, launchDay } from "@/lib/products/launch"
 import { ListingIntro } from "./ProductDraftStarter"
-import Image from "next/image"
+import { Image } from "@/components/atoms/image"
 import { UnsavedChangesDialog } from "@/components/molecules/UnsavedChangesDialog"
 
 type ProductDraftValues = ProductWizardInputAdd
@@ -85,13 +85,12 @@ export type ProductDraftStepFormProps = {
 }
 
 function DraftLogo({ src }: { src?: string }) {
-  const [failed, setFailed] = useState<string>()
-  if (src === failed || !src || !/^https?:\/\//i.test(src))
-    return <ImagePlus size={24} strokeWidth={1.5} />
+  const fallback = <ImagePlus size={24} strokeWidth={1.5} />
+  if (!src || !/^https?:\/\//i.test(src)) return fallback
   return (
     <Image
       src={src}
-      onError={() => setFailed(src)}
+      fallback={fallback}
       alt=""
       unoptimized
       referrerPolicy="no-referrer"

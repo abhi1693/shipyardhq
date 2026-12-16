@@ -9,7 +9,7 @@ import { getHomepageBuilderSummaryPublic } from "@/actions/public/users/actions"
 import { Button } from "@/components/atoms/button"
 import { GuideCover } from "@/components/atoms/guide-cover"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
-import { ResilientImage } from "@/components/atoms/resilient-image"
+import { Image } from "@/components/atoms/image"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { browsePathFromParams } from "@/lib/browse/seo"
 import { isOptimizedImageSrc } from "@/lib/images/sources"
@@ -145,7 +145,7 @@ async function DirectoryListing() {
       aria-label="Example from the public directory"
     >
       {isOptimizedImageSrc(preview) ? (
-        <ResilientImage
+        <Image
           src={preview}
           alt={screenshot?.altText || `${listing.name} product preview`}
           width={960}

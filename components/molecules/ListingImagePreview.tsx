@@ -1,4 +1,4 @@
-import { ResilientImage } from "@/components/atoms/resilient-image"
+import { Image } from "@/components/atoms/image"
 
 export function ListingImagePreview({
   src,
@@ -12,7 +12,7 @@ export function ListingImagePreview({
   eager?: boolean
 }) {
   return (
-    <ResilientImage
+    <Image
       src={src}
       alt={alt}
       sizes={sizes}

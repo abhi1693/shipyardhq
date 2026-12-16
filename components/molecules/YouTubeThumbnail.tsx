@@ -1,6 +1,6 @@
 "use client"
 
-import Image from "next/image"
+import { Image } from "@/components/atoms/image"
 import { useState, type ReactNode } from "react"
 import { youtubeVideoId } from "@/lib/productWizard/youtube"
 
