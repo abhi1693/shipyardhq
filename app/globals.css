@@ -56,6 +56,7 @@
 }
 
 html {
+  scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -669,4 +670,66 @@ body:has([data-partner-spotlight]) :is(chat-bubble-snippet, .site-chat-launch) {
 [data-carbon-placement] #carbonads .carbon-poweredby {
   color: #465c65 !important;
   opacity: 1;
+}
+
+/* Only move the highlight. Loading and loaded content share the same geometry. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  [data-shimmer],
+  img[data-image-pending] {
+    --loading-highlight: linear-gradient(
+      105deg,
+      transparent 24%,
+      rgb(255 255 255 / 55%) 50%,
+      transparent 76%
+    );
+  }
+
+  [data-shimmer]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--loading-highlight);
+    animation: skeleton-sweep 1.8s ease-in-out infinite;
+  }
+}
+
+/* Paint behind the image so an eager image can be visible before hydration. */
+@media (scripting: enabled) and (forced-colors: none) {
+  img[data-image-pending] {
+    background-color: #edf3f1;
+  }
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  img[data-image-pending] {
+    background-image: var(--loading-highlight);
+    background-size: 230% 100%;
+    animation: image-sweep 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes image-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes skeleton-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (forced-colors: active) {
+  [data-skeleton] {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
 }

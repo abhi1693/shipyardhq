@@ -1,76 +1,94 @@
-import * as React from "react"
+import type { ComponentProps, ReactNode } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 
-const skeletonVariants = cva(
-  "relative isolate overflow-hidden border bg-slate-200/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] dark:border-white/5 dark:bg-slate-800/50",
-  {
-    variants: {
-      tone: {
-        neutral: "bg-slate-200/70 dark:bg-slate-800/50",
-        soft: "bg-slate-100/70 dark:bg-slate-900/40",
-        brand:
-          "bg-[color:var(--brand-1,#074e86)/0.18] dark:bg-[color:var(--brand-2,#0ea5e9)/0.22]",
-        muted: "bg-slate-200/60 dark:bg-slate-900/55",
-      },
-      radius: {
-        none: "rounded-none",
-        sm: "rounded-lg",
-        md: "rounded-xl",
-        lg: "rounded-2xl",
-        full: "rounded-full",
-      },
-      border: {
-        subtle: "border-slate-900/5 dark:border-white/10",
-        accent:
-          "border-[color:var(--brand-1,#074e86)/0.3] dark:border-[color:var(--brand-2,#38bdf8)/0.35]",
-        muted: "border-slate-200/70 dark:border-slate-800/60",
-      },
-      inset: {
-        true: "shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]",
-      },
+const skeletonVariants = cva("relative block overflow-hidden", {
+  variants: {
+    tone: {
+      neutral: "bg-[#dce7e4] dark:bg-slate-700",
+      soft: "bg-[#edf3f1] dark:bg-slate-800",
+      brand: "bg-[#cbded8] dark:bg-slate-600",
+      muted: "bg-[#e4ecea] dark:bg-slate-800",
     },
-    defaultVariants: {
-      tone: "neutral",
-      radius: "md",
-      border: "subtle",
+    radius: {
+      none: "rounded-none",
+      sm: "rounded-[3px]",
+      md: "rounded-[5px]",
+      lg: "rounded-lg",
+      full: "rounded-full",
     },
+    border: {
+      subtle: "border border-slate-900/5 dark:border-white/10",
+      accent: "border border-current/20",
+      muted: "border border-slate-200/70 dark:border-slate-800/60",
+    },
+    inset: { true: "shadow-inner" },
   },
-)
+  defaultVariants: { tone: "neutral", radius: "md" },
+})
 
-type SkeletonProps = React.ComponentProps<"div"> &
+export type SkeletonProps = ComponentProps<"div"> &
   VariantProps<typeof skeletonVariants> & {
+    as?: "div" | "span"
     shimmer?: boolean
-    children?: React.ReactNode
   }
 
-function Skeleton({
+export function Skeleton({
+  as: Element = "div",
   className,
   tone,
   radius,
   border,
   inset,
   shimmer = true,
-  children,
   ...props
 }: SkeletonProps) {
   return (
-    <div
+    <Element
       data-slot="skeleton"
+      {...props}
+      data-skeleton=""
+      data-shimmer={shimmer ? "" : undefined}
+      aria-hidden="true"
       className={cn(
         skeletonVariants({ tone, radius, border, inset }),
-        "transition-colors duration-500 ease-out",
-        shimmer &&
-          "after:content-[''] after:absolute after:inset-y-0 after:-left-1/2 after:h-full after:w-1/3 after:animate-shimmer after:bg-white/70 after:opacity-50 dark:after:bg-white/15 dark:after:opacity-60",
         className,
       )}
-      {...props}
-    >
-      {children}
-    </div>
+    />
   )
 }
 
-export { Skeleton }
-export type { SkeletonProps }
+/** Keep each line's full line box, including the space above and below the text. */
+export function SkeletonLine({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn("flex h-lh min-w-0 items-center", className)}
+      aria-hidden="true"
+    >
+      <Skeleton as="span" radius="sm" className="h-[0.75em] w-full" />
+    </span>
+  )
+}
+
+/** Announce a loading region once. Its shapes never become focus or reading stops. */
+export function SkeletonRegion({
+  label,
+  className,
+  children,
+}: {
+  label: string
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <>
+      <span className="sr-only" role="status">
+        {label}
+      </span>
+      <div aria-busy="true" aria-hidden="true" inert className={className}>
+        {children}
+      </div>
+    </>
+  )
+}

@@ -48,6 +48,34 @@ describe("ProductLogoImage", () => {
     ).toBe("SH")
   })
 
+  it("clears the loading background on success and restores it when the URL changes", async () => {
+    container = document.createElement("div")
+    document.body.append(container)
+    root = createRoot(container)
+    const render = (src: string) =>
+      act(() => {
+        root?.render(
+          <ProductLogoImage
+            src={src}
+            name="Shipyard HQ"
+            width={48}
+            height={48}
+          />,
+        )
+      })
+    render("/first.png")
+    const image = container.querySelector("img")
+    expect(image).toHaveAttribute("data-image-pending")
+    await act(async () => {
+      image?.dispatchEvent(new Event("load"))
+    })
+    expect(image).not.toHaveAttribute("data-image-pending")
+    render("/second.png")
+    expect(container.querySelector("img")).toHaveAttribute("data-image-pending")
+    expect(image).toHaveAttribute("width", "48")
+    expect(image).toHaveAttribute("height", "48")
+  })
+
   it("normalizes known legacy logo sources before rendering", () => {
     expect(resolveProductLogoSrc("https://shipyardhq.dev/logo.png")).toBe(
       "/brand.png",

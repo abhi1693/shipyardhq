@@ -23,16 +23,6 @@ module.exports = {
           "monospace",
         ],
       },
-      keyframes: {
-        shimmer: {
-          "0%": { transform: "translateX(-100%)" },
-          "50%": { transform: "translateX(100%)" },
-          "100%": { transform: "translateX(100%)" },
-        },
-      },
-      animation: {
-        shimmer: "shimmer 2.2s ease-in-out infinite",
-      },
     },
   },
 }

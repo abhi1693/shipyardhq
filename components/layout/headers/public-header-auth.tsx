@@ -1,10 +1,10 @@
 "use client"
 
 import { useUser } from "@clerk/nextjs"
-import { UserRound } from "lucide-react"
 import Link from "next/link"
 
 import { Button } from "@/components/atoms/button"
+import { Skeleton } from "@/components/atoms/skeleton"
 import { UserNav } from "@/components/layout/user-nav"
 
 export default function PublicHeaderAuth() {
@@ -23,7 +23,11 @@ export default function PublicHeaderAuth() {
         prefetch={false}
         aria-label={isLoaded ? undefined : "Account"}
       >
-        {isLoaded ? "Login" : <UserRound aria-hidden />}
+        {isLoaded ? (
+          "Login"
+        ) : (
+          <Skeleton as="span" radius="full" className="size-10 shrink-0" />
+        )}
       </Link>
     </Button>
   )

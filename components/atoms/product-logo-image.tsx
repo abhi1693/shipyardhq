@@ -1,13 +1,17 @@
 "use client"
 
-import Image, { type ImageProps } from "next/image"
-import { useState } from "react"
+import type { ComponentProps } from "react"
+
+import { ResilientImage } from "@/components/atoms/resilient-image"
 
 import shipyardImageLoader from "@/imageLoader"
 
 import { cn } from "@/lib/utils"
 
-type ProductLogoImageProps = Omit<ImageProps, "alt" | "src"> & {
+type ProductLogoImageProps = Omit<
+  ComponentProps<typeof ResilientImage>,
+  "alt" | "src" | "fallback"
+> & {
   name: string
   optimizationWidth?: number
   src?: string | null
@@ -51,30 +55,27 @@ export function ProductLogoImage({
   src,
   fallbackClassName,
   optimizationWidth,
-  onError,
   ...props
 }: ProductLogoImageProps) {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const resolvedSrc = resolveProductLogoSrc(src)
-  const failed = Boolean(resolvedSrc && failedSrc === resolvedSrc)
+  const fallback = (
+    <span
+      data-product-logo-fallback=""
+      className={cn(
+        "flex h-full w-full items-center justify-center bg-[#e5eeff] text-sm font-bold uppercase text-[#334155]",
+        fallbackClassName,
+      )}
+      aria-label={`${name} logo`}
+    >
+      {initials(name)}
+    </span>
+  )
 
-  if (!resolvedSrc || failed) {
-    return (
-      <span
-        data-product-logo-fallback=""
-        className={cn(
-          "flex h-full w-full items-center justify-center bg-[#e5eeff] text-sm font-bold uppercase text-[#334155]",
-          fallbackClassName,
-        )}
-        aria-label={`${name} logo`}
-      >
-        {initials(name)}
-      </span>
-    )
-  }
+  if (!resolvedSrc) return fallback
 
   return (
-    <Image
+    <ResilientImage
+      fallback={fallback}
       {...props}
       loader={
         optimizationWidth
@@ -84,10 +85,6 @@ export function ProductLogoImage({
       }
       src={resolvedSrc}
       alt={`${name} logo`}
-      onError={(event) => {
-        setFailedSrc(resolvedSrc)
-        onError?.(event)
-      }}
     />
   )
 }

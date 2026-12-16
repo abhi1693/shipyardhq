@@ -22,6 +22,7 @@ it("waits for the session, exposes the member menu and clears it on sign out", a
     useUser.mockReturnValue({ isLoaded: false })
     await render()
     expect(screen.queryByText("Login")).toBeNull()
+    expect(node.querySelector("[data-shimmer]")).toHaveClass("size-10")
     expect(screen.getByRole("link", { name: "Account" })).toHaveAttribute(
       "href",
       "/login",
@@ -34,6 +35,7 @@ it("waits for the session, exposes the member menu and clears it on sign out", a
     })
     await render()
     expect(screen.queryByText("Login")).toBeNull()
+    expect(node.querySelector("[data-shimmer]")).toBeNull()
     const avatar = screen.getByRole("button", { name: /^Account menu/ })
     expect(avatar).toHaveTextContent("SL")
     await act(async () => {

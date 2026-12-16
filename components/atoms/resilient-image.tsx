@@ -12,23 +12,36 @@ export function ResilientImage({
   src,
   alt,
   fallback,
+  onLoad,
   onError,
+  placeholder,
   ...props
 }: ResilientImageProps) {
-  const [failedSrc, setFailedSrc] = useState<
-    ComponentProps<typeof Image>["src"] | null
-  >(null)
-  const failed = failedSrc === src
+  const [result, setResult] = useState<{
+    src: ResilientImageProps["src"]
+    failed: boolean
+  } | null>(null)
 
-  if (failed) return fallback
+  if (result?.src === src && result.failed) return fallback
+
+  const preview =
+    placeholder ??
+    (props.blurDataURL || props.fallbackBlurDataURL ? "blur" : "empty")
+  const pending = result?.src !== src && preview === "empty"
 
   return (
     <Image
       {...props}
       src={src}
       alt={alt}
+      placeholder={preview}
+      data-image-pending={pending ? "" : undefined}
+      onLoad={(event) => {
+        setResult({ src, failed: false })
+        onLoad?.(event)
+      }}
       onError={(event) => {
-        setFailedSrc(src)
+        setResult({ src, failed: true })
         onError?.(event)
       }}
     />

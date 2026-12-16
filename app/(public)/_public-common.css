@@ -13,7 +13,6 @@
 @source "../../components/atoms/scroll-area.tsx";
 @source "../../components/atoms/scroll-reset.tsx";
 @source "../../components/atoms/select.tsx";
-@source "../../components/atoms/skeleton.tsx";
 @source "../../components/atoms/tooltip.tsx";
 @source "../../components/layout/footers/public-footer.tsx";
 @source "../../components/layout/public/**/*.{js,ts,jsx,tsx}";
