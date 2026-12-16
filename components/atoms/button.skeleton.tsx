@@ -7,23 +7,6 @@ import { buttonVariants } from "./button"
 import { Skeleton, type SkeletonProps } from "./skeleton"
 
 type ButtonVariant = NonNullable<VariantProps<typeof buttonVariants>["variant"]>
-type ButtonSize = NonNullable<VariantProps<typeof buttonVariants>["size"]>
-
-const sizeStyles: Record<ButtonSize, string> = {
-  auto: "min-h-8",
-  default: "h-9 px-4",
-  sm: "h-8 px-3",
-  lg: "h-11 px-6",
-  icon: "size-9",
-}
-
-const labelSpacing: Record<ButtonSize, string> = {
-  auto: "p-0",
-  default: "px-4",
-  sm: "px-3",
-  lg: "px-6",
-  icon: "p-0",
-}
 
 const toneByVariant: Record<ButtonVariant, SkeletonProps["tone"]> = {
   default: "brand",
@@ -43,16 +26,6 @@ interface ButtonSkeletonProps
   icon?: boolean
 }
 
-function resolveWidth(value: ButtonSkeletonProps["labelWidth"]) {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return `${value}px`
-  }
-  if (typeof value === "string") {
-    return value
-  }
-  return undefined
-}
-
 export function ButtonSkeleton({
   className,
   variant = "default",
@@ -63,52 +36,32 @@ export function ButtonSkeleton({
   ...props
 }: ButtonSkeletonProps) {
   const resolvedSize = size ?? "default"
-  const resolvedSpacing = labelSpacing[resolvedSize]
-  const resolvedTone = tone ?? toneByVariant[variant ?? "default"] ?? "soft"
-  const labelStyle = resolveWidth(labelWidth)
-  const renderLabel = resolvedSize !== "icon"
-
+  const showIcon = icon || resolvedSize === "icon"
+  const showLabel = resolvedSize !== "icon"
   return (
     <Skeleton
       data-slot="button-skeleton"
-      tone={resolvedTone}
-      radius="full"
+      tone={tone ?? toneByVariant[variant ?? "default"]}
       className={cn(
-        "inline-flex items-center justify-center gap-2 overflow-hidden pointer-events-none select-none cursor-default",
-        sizeStyles[resolvedSize],
+        buttonVariants({ variant: null, size: resolvedSize }),
+        resolvedSize === "auto" && "min-h-5",
+        "pointer-events-none cursor-default select-none border border-transparent",
         className,
       )}
       {...props}
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 rounded-full border border-white/15 bg-white/10 opacity-80 mix-blend-lighten dark:border-white/5 dark:bg-white/5"
-      />
-      <span
-        aria-hidden="true"
-        className={cn(
-          "relative z-10 flex w-full items-center justify-center gap-2",
-          resolvedSpacing,
-        )}
-      >
-        {(icon || resolvedSize === "icon") && (
-          <span
-            className={cn(
-              "bg-white/70 dark:bg-white/20 rounded-full",
-              resolvedSize === "sm" && "size-3.5",
-              resolvedSize === "default" && "size-4",
-              resolvedSize === "lg" && "size-5",
-              resolvedSize === "icon" && "size-4",
-            )}
-          />
-        )}
-        {renderLabel && (
-          <span
-            className="h-2.5 rounded-full bg-white/80 dark:bg-white/15"
-            style={{ width: labelStyle ?? "6rem" }}
-          />
-        )}
-      </span>
+      {showIcon && (
+        <svg
+          aria-hidden
+          className="size-4 rounded-[3px] bg-white/70 dark:bg-white/20"
+        />
+      )}
+      {showLabel && (
+        <span
+          className="h-2.5 max-w-full rounded-[3px] bg-white/80 dark:bg-white/15"
+          style={{ width: labelWidth ?? "6rem" }}
+        />
+      )}
     </Skeleton>
   )
 }

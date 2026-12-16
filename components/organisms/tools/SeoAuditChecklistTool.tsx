@@ -222,7 +222,7 @@ export function SeoAuditChecklistTool() {
                 type="button"
                 onClick={() => setFilter(category)}
                 aria-pressed={filter === category}
-                className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${filter === category ? "border-[#0051d5] bg-blue-50 text-[#0051d5]" : "border-slate-200 text-slate-600"}`}
+                className={`border px-3 py-1.5 text-xs font-semibold ${filter === category ? "border-[#0051d5] bg-blue-50 text-[#0051d5]" : "border-slate-200 text-slate-600"}`}
               >
                 {category}
               </Button>

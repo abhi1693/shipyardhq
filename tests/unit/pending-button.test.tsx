@@ -1,9 +1,37 @@
 import { act } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
 import { createRoot } from "react-dom/client"
 import { within } from "@testing-library/dom"
 import { expect, it, vi } from "vitest"
 
 import { Button } from "@/components/atoms/button"
+import { ButtonSkeleton } from "@/components/atoms/button.skeleton"
+
+it.each(["default", "sm", "lg", "icon", "auto"] as const)(
+  "shares size and corners between the %s placeholder and button",
+  (size) => {
+    const host = document.createElement("div")
+    host.innerHTML = renderToStaticMarkup(
+      <>
+        <ButtonSkeleton size={size} icon labelWidth={70} />
+        <Button size={size}>
+          <svg aria-hidden />
+          {size !== "icon" && "Continue"}
+        </Button>
+      </>,
+    )
+    const [placeholder, button] = Array.from(host.children)
+    expect(placeholder).toHaveAttribute("data-shimmer")
+    expect(placeholder).toHaveAttribute("aria-hidden", "true")
+    expect(placeholder).toHaveClass("rounded-[5px]")
+    for (const token of button.classList) {
+      if (/^(h-|size-|px-|py-|gap-|has-|rounded-)/.test(token)) {
+        expect(placeholder).toHaveClass(token)
+      }
+    }
+    expect(placeholder.querySelector("span") === null).toBe(size === "icon")
+  },
+)
 
 it("reserves both labels but only exposes the current action and blocks repeats", () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
