@@ -382,6 +382,13 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Reserve the first screen below the introduction once a report starts.
+   Keep the form and retry panel at their natural heights. */
+.tool-report-workspace:has(> [data-tool-input]:not(:only-child)) {
+  min-height: calc(100svh - 16rem);
+}
+
 .tool-panel-top {
   display: flex;
   align-items: flex-start;

@@ -4,11 +4,15 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { fireEvent, within } from "@testing-library/dom"
 import { expect, it, vi } from "vitest"
 
-import { SeoAuditTool } from "@/components/organisms/tools/SeoAuditTools"
+import { CoreWebVitalsTool } from "@/components/organisms/tools/CoreWebVitalsTool"
+import {
+  ComparisonSkeleton,
+  SeoAuditTool,
+} from "@/components/organisms/tools/SeoAuditTools"
+import { resultCardSize } from "@/components/organisms/tools/ToolWorkspaceUi"
 import { KeywordDensityTool } from "@/components/organisms/tools/TextAnalysisTools"
 import {
   AuditSkeleton,
-  ComparisonSkeleton,
   ToolResultSkeleton,
   VitalsSkeleton,
 } from "@/components/organisms/tools/ToolResultSkeleton"
@@ -59,6 +63,82 @@ it.each([
     expect(host.querySelector("a,button")).toBeNull()
   },
 )
+
+it("keeps the score and metric rows visible for every pending URL", () => {
+  const host = document.createElement("div")
+  host.innerHTML = renderToStaticMarkup(<ComparisonSkeleton pages={3} />)
+  const columns = host.querySelectorAll(".tool-comparison-page")
+  expect(columns).toHaveLength(3)
+  for (const column of columns) {
+    expect(column.querySelector(".tool-score-line [data-shimmer]")).toBeTruthy()
+    expect(
+      column.querySelectorAll(".tool-comparison-metrics dd [data-shimmer]"),
+    ).toHaveLength(7)
+  }
+})
+
+it("reserves the PageSpeed report through partial results and retry", async ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe = vi.fn()
+      unobserve = vi.fn()
+      disconnect = vi.fn()
+    },
+  )
+  const host = document.createElement("div")
+  document.body.append(host)
+  const root = createRoot(host)
+  onTestFinished(() => {
+    act(() => root.unmount())
+    host.remove()
+    vi.unstubAllGlobals()
+  })
+  const url = "https://example.com/"
+  const first = Promise.withResolvers<Response>()
+  const fetcher = vi
+    .fn()
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce(
+      Response.json({ error: "Unavailable" }, { status: 503 }),
+    )
+  vi.stubGlobal("fetch", fetcher)
+  act(() => root.render(<CoreWebVitalsTool />))
+  const view = within(host)
+  const input = view.getByLabelText("Page URL")
+  act(() => {
+    fireEvent.change(input, { target: { value: url } })
+  })
+  await act(async () =>
+    view.getByRole("button", { name: "Run PageSpeed" }).click(),
+  )
+  const reserved = resultCardSize.report.split(" ")
+  expect(host.querySelector("[data-skeleton-region]")).toHaveClass(...reserved)
+  await act(async () => {
+    first.resolve(
+      Response.json({
+        delivery: {
+          url,
+          html: "<p>Example</p>",
+          durationMs: 123,
+          sizeBytes: 2048,
+        },
+      }),
+    )
+    await vi.dynamicImportSettled()
+  })
+  const retry = view.getByRole("button", { name: "Try again" })
+  expect(retry.closest('[data-slot="card"]')).toHaveClass(...reserved)
+  expect(view.getByText("123 ms")).toBeVisible()
+  await act(async () => retry.click())
+  expect(view.getByRole("alert").parentElement).toHaveClass(...reserved)
+  expect(host.querySelector("[data-shimmer]")).toBeNull()
+  expect(input).toHaveValue(url)
+  expect(fetcher).toHaveBeenCalledTimes(2)
+})
 
 it("keeps the audit form in place and removes loading on error and retry", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)

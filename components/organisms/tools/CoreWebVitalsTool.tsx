@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/atoms/checkbox"
 import { Button } from "@/components/atoms/button"
 import { htmlSource, webAddress } from "@/lib/tools/local-source"
 import {
+  resultCardSize,
   ToolSelect,
   ToolMetric,
   ToolInputPanel,
@@ -106,7 +107,7 @@ export function CoreWebVitalsTool() {
     }
   }
   return (
-    <div className="space-y-5">
+    <div className="tool-report-workspace space-y-5">
       <ToolInputPanel>
         <form
           id="vitals-form"
@@ -165,8 +166,14 @@ export function CoreWebVitalsTool() {
       {delivery && (
         <ToolPanel
           id="vitals-delivery"
+          className={resultCardSize.report}
           title="Core Web Vitals could not be assessed"
           description={delivery.url}
+          action={
+            <Button type="submit" variant="outline" form="vitals-form">
+              Try again
+            </Button>
+          }
         >
           <p className="mb-4 max-w-prose text-sm leading-6">
             Only the HTML response could be measured. Run PageSpeed again to get
@@ -177,7 +184,7 @@ export function CoreWebVitalsTool() {
               Agentic Browsing checks were unavailable for this run.
             </p>
           )}
-          <div className="tool-metrics">
+          <div className="grid gap-3 sm:grid-cols-2">
             <ToolMetric
               label="HTML fetch time"
               value={`${delivery.durationMs.toLocaleString()} ms`}

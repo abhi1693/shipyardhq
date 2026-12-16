@@ -10,6 +10,7 @@ import {
 } from "lucide-react"
 
 import { Button } from "@/components/atoms/button"
+import { SkeletonLine, SkeletonRegion } from "@/components/atoms/skeleton"
 import { Input } from "@/components/atoms/input"
 import { Textarea } from "@/components/atoms/textarea"
 import {
@@ -30,7 +31,7 @@ import {
   ToolStatusBadge,
 } from "./ToolWorkspaceUi"
 
-import { AuditSkeleton, ComparisonSkeleton } from "./ToolResultSkeleton"
+import { AuditSkeleton } from "./ToolResultSkeleton"
 
 type ScanResponse = {
   results?: Array<{ url: string; audit?: SeoAuditResult; error?: string }>
@@ -276,7 +277,7 @@ export function BulkSeoAuditTool() {
   const urls = parseUrls(raw, 10)
   const { results, error, loading, scan } = useAuditScan()
   return (
-    <div className="space-y-6">
+    <div className="tool-report-workspace space-y-6">
       <ToolInputPanel>
         <form
           id="bulk-form"
@@ -338,6 +339,93 @@ export function BulkSeoAuditTool() {
   )
 }
 
+const comparisonMetrics: [
+  string,
+  (audit: SeoAuditResult) => number | string,
+][] = [
+  [
+    "Critical issues",
+    (audit) => audit.findings.filter((f) => f.tone === "error").length,
+  ],
+  [
+    "Warnings",
+    (audit) => audit.findings.filter((f) => f.tone === "warning").length,
+  ],
+  ["Words", (audit) => audit.words],
+  ["Headings", (audit) => audit.headings],
+  ["Links", (audit) => audit.links.total],
+  ["Images", (audit) => audit.images.total],
+  ["Response time", (audit) => `${audit.responseTimeMs.toLocaleString()} ms`],
+]
+
+function ComparisonTable({
+  audits,
+}: {
+  audits: (SeoAuditResult | undefined)[]
+}) {
+  return (
+    <ToolPanel
+      id="comparison-table"
+      title="Page comparison"
+      description="Start with each page’s audit score and issues. Use the counts below to compare what the pages contain."
+    >
+      <div className="tool-comparison">
+        {audits.map((audit, index) => (
+          <article
+            key={audit?.requestedUrl ?? index}
+            className="tool-comparison-page"
+          >
+            <header>
+              <h4>
+                {audit ? (
+                  audit.title || new URL(audit.finalUrl).hostname
+                ) : (
+                  <SkeletonLine className="w-2/3" />
+                )}
+              </h4>
+              <p>{audit?.finalUrl ?? <SkeletonLine className="w-5/6" />}</p>
+            </header>
+            <dl className="tool-score-line">
+              <dt>Audit score</dt>
+              <dd>
+                <ToolStatusBadge tone={audit && scoreTone(audit.score)}>
+                  {audit ? (
+                    `${audit.score} / 100`
+                  ) : (
+                    <SkeletonLine className="w-14" />
+                  )}
+                </ToolStatusBadge>
+              </dd>
+            </dl>
+            <dl className="tool-comparison-metrics">
+              {comparisonMetrics.map(([label, read]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>
+                    {audit ? (
+                      read(audit).toLocaleString()
+                    ) : (
+                      <SkeletonLine className="w-8" />
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </article>
+        ))}
+      </div>
+    </ToolPanel>
+  )
+}
+
+export function ComparisonSkeleton({ pages }: { pages: number }) {
+  return (
+    <SkeletonRegion label="Comparing pages" className={resultCardSize.report}>
+      <ComparisonTable audits={Array.from<undefined>({ length: pages })} />
+    </SkeletonRegion>
+  )
+}
+
 export function SeoComparisonTool() {
   const [raw, setRaw] = useState("")
   const urls = parseUrls(raw, 5)
@@ -346,7 +434,7 @@ export function SeoComparisonTool() {
     result.audit ? [result.audit] : [],
   )
   return (
-    <div className="space-y-6">
+    <div className="tool-report-workspace space-y-6">
       <ToolInputPanel>
         <form
           id="compare-form"
@@ -395,60 +483,7 @@ export function SeoComparisonTool() {
         />
       )}
       {loading && <ComparisonSkeleton pages={urls.length} />}
-      {audits.length > 0 && (
-        <ToolPanel
-          id="comparison-table"
-          title="Page comparison"
-          description="Start with each page’s audit score and issues. Use the counts below to compare what the pages contain."
-        >
-          <div className="tool-comparison">
-            {audits.map((audit) => (
-              <article
-                key={audit.requestedUrl}
-                className="tool-comparison-page"
-              >
-                <header>
-                  <h4>{audit.title || new URL(audit.finalUrl).hostname}</h4>
-                  <p>{audit.finalUrl}</p>
-                </header>
-                <dl className="tool-score-line">
-                  <dt>Audit score</dt>
-                  <dd>
-                    <ToolStatusBadge tone={scoreTone(audit.score)}>
-                      {audit.score} / 100
-                    </ToolStatusBadge>
-                  </dd>
-                </dl>
-                <dl className="tool-comparison-metrics">
-                  {[
-                    [
-                      "Critical issues",
-                      audit.findings.filter((f) => f.tone === "error").length,
-                    ],
-                    [
-                      "Warnings",
-                      audit.findings.filter((f) => f.tone === "warning").length,
-                    ],
-                    ["Words", audit.words],
-                    ["Headings", audit.headings],
-                    ["Links", audit.links.total],
-                    ["Images", audit.images.total],
-                    [
-                      "Response time",
-                      `${audit.responseTimeMs.toLocaleString()} ms`,
-                    ],
-                  ].map(([label, value]) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>{value.toLocaleString()}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </article>
-            ))}
-          </div>
-        </ToolPanel>
-      )}
+      {audits.length > 0 && <ComparisonTable audits={audits} />}
       {results
         .filter((result) => result.error)
         .map((result) => (

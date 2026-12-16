@@ -59,40 +59,32 @@ export function AuditSkeleton({ pages }: { pages?: number }) {
   )
 }
 
-export function ComparisonSkeleton({ pages }: { pages: number }) {
-  return (
-    <SkeletonRegion label="Comparing pages" className={resultCardSize.report}>
-      <ToolPanel id="comparison-pending" title="Page comparison">
-        <div className="tool-comparison">
-          {Array.from({ length: pages }, (_, index) => (
-            <div key={index} className="tool-comparison-page space-y-6">
-              <Skeleton className="h-16" tone="soft" />
-              <ResultLines />
-              <ResultLines />
-            </div>
-          ))}
-        </div>
-      </ToolPanel>
-    </SkeletonRegion>
-  )
-}
-
 export function VitalsSkeleton() {
   return (
     <SkeletonRegion
       label="Running PageSpeed"
       className={`space-y-5 ${resultCardSize.report}`}
     >
-      <div className="space-y-3 rounded-2xl border bg-[#eef4ef] p-5 sm:p-6">
-        <SkeletonLine className="w-2/5 text-sm" />
-        <SkeletonLine className="w-3/4 text-2xl" />
-        <SkeletonLine className="w-5/6" />
+      <div className="overflow-hidden rounded-2xl border bg-white">
+        <div className="space-y-3 bg-[#eef4ef] p-5 sm:p-6">
+          <SkeletonLine className="w-2/5 text-sm" />
+          <SkeletonLine className="w-3/4 text-2xl" />
+          <SkeletonLine className="w-5/6" />
+          <SkeletonLine className="w-1/3" />
+        </div>
+        <SkeletonLine className="mx-6 my-5 w-48 max-w-[70%]" />
       </div>
       <ToolPanel id="vitals-pending" title="Lighthouse scores">
-        <MetricPlaceholders />
-        <div className="mt-5">
-          <ResultLines />
+        <div className="grid grid-cols-2 gap-4 min-[621px]:grid-cols-4">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="grid justify-items-center gap-2">
+              <Skeleton radius="full" className="size-[4.2rem]" />
+              <SkeletonLine className="w-24 max-w-full" />
+              <Skeleton className="h-5 w-14" tone="soft" />
+            </div>
+          ))}
         </div>
+        <SkeletonLine className="mt-5 w-2/3 text-sm" />
       </ToolPanel>
     </SkeletonRegion>
   )

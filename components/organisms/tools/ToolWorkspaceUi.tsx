@@ -301,12 +301,11 @@ export function DownloadTextButton({
   )
 }
 
-// Reserve one result card on failure, even if the request was for many pages.
-// The summary metrics wrap on phones, while a source preview is more compact.
+// Keep compact results and long reports stable through retries.
 export const resultCardSize = {
   source: "min-h-[17rem] sm:min-h-60",
   summary: "min-h-96 sm:min-h-64",
-  report: "min-h-96",
+  report: "min-h-48 sm:min-h-72",
 }
 
 export function ToolRetry({
@@ -323,13 +322,18 @@ export function ToolRetry({
   return (
     <Card
       className={cn(
-        "items-center justify-center gap-4 p-5 text-center shadow-none",
+        "items-center gap-4 p-5 text-center shadow-none sm:justify-center",
         resultCardSize[layout],
       )}
     >
-      <AlertCircle className="size-8 text-amber-700" aria-hidden />
-      <div role="alert" className="space-y-1">
-        <p className="font-semibold">Couldn’t load the results</p>
+      <div role="alert" className="space-y-2">
+        <p className="flex items-center justify-center gap-2 font-semibold sm:flex-col sm:gap-4">
+          <AlertCircle
+            className="size-5 shrink-0 text-amber-700 sm:size-8"
+            aria-hidden
+          />
+          Couldn’t load the results
+        </p>
         <p className="max-w-prose wrap-anywhere text-sm text-slate-600">
           {message}
         </p>
