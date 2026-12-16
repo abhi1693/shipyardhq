@@ -3,7 +3,6 @@ import { within } from "@testing-library/dom"
 import { expect, it, vi } from "vitest"
 import type { ComponentType } from "react"
 
-import OverviewLoading from "@/app/(member)/member/overview/loading"
 import ProfileLoading from "@/app/(member)/member/account/profile/loading"
 import ProductsLoading from "@/app/(member)/member/products/loading"
 import ProductLoading from "@/app/(member)/member/products/[slug]/loading"
@@ -21,7 +20,6 @@ vi.mock("next/dynamic", () => ({
 
 it.each([
   [WorkspaceSkeleton, ".member-workspace"],
-  [OverviewLoading, ".member-metrics"],
   [ProfileLoading, ".member-panel-heading"],
   [ProductsLoading, ".inventory tbody .inventory-actions"],
   [ProductLoading, ".profile-thumbnails"],

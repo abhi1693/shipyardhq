@@ -90,6 +90,13 @@ it("resumes deep links while excluding unsafe and recursive onboarding targets",
   ]) {
     expect(onboardingDestination(raw, "explore", true)).toBe("/browse")
   }
+  expect(onboardingDestination()).toBe("/member/products")
+  expect(onboardingDestination("/member/products", "launch-product")).toBe(
+    "/member/products/add",
+  )
+  expect(onboardingDestination("/member/products?status=deleted")).toBe(
+    "/member/products?status=deleted",
+  )
   const target = "/member/products/add?websiteUrl=https%3A%2F%2Fdemo.test"
   expect(onboardingDestination(target, "explore")).toBe(target)
   expect(onboardingDestination("/member/overview", "launch-product")).toBe(

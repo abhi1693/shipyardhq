@@ -42,12 +42,11 @@ import { ProductLaunchPanel } from "@/components/templates/member/products/Produ
 import type { LaunchSummary } from "@/lib/products/launch"
 import { getRelaunchQuote } from "@/lib/server/relaunchCheckout"
 import { getLaunchSummary } from "@/lib/server/productLaunches"
-import { MemberAnalyticsCharts } from "@/components/templates/member/overview/analytics-charts"
+import { MemberAnalyticsCharts } from "@/components/templates/member/products/analytics-charts"
 import { formatPricingOfferPrice } from "@/lib/pricing/offer"
 import { getProductTypeMeta } from "@/lib/product-types/models"
 import { platformSchemaLabel } from "@/lib/products/page-cache"
 import {
-  MEMBER_OVERVIEW_PATH,
   MEMBER_PRODUCTS_PATH,
   memberProductAnalyticsPath,
   memberProductsStatusPath,
@@ -148,7 +147,6 @@ export default async function ViewUserProductPage({
       return { error: "We couldn’t delete this product. Please try again." }
     }
     revalidatePath(MEMBER_PRODUCTS_PATH)
-    revalidatePath(MEMBER_OVERVIEW_PATH)
     redirect(memberProductsStatusPath("deleted"), RedirectType.replace)
   }
 

@@ -14,7 +14,7 @@ import { IS_PROD } from "@/lib/constants"
 import { requireSyncedMember } from "@/lib/server/syncUserFromClerk"
 import { buildSectionMetadata } from "@/lib/metadata"
 import { onboardingDestination } from "@/lib/auth/onboarding"
-import { MEMBER_ONBOARDING_PATH, MEMBER_OVERVIEW_PATH } from "@/lib/routes"
+import { MEMBER_ONBOARDING_PATH, MEMBER_PRODUCTS_PATH } from "@/lib/routes"
 import { redirect } from "next/navigation"
 import { connection } from "next/server"
 import PurchasePlanToast from "@/components/molecules/PurchasePlanToast"
@@ -48,7 +48,7 @@ async function MemberGate({ children }: { children: React.ReactNode }) {
         ? url.pathname + url.search
         : (headerList.get("next-url") ?? undefined),
     )
-    if (target === MEMBER_OVERVIEW_PATH) redirect(MEMBER_ONBOARDING_PATH)
+    if (target === MEMBER_PRODUCTS_PATH) redirect(MEMBER_ONBOARDING_PATH)
     redirect(
       `${MEMBER_ONBOARDING_PATH}?${new URLSearchParams({ redirectTo: target })}`,
     )

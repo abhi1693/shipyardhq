@@ -25,7 +25,7 @@ import { AuthSessionResume } from "@/components/molecules/AuthSessionResume"
 import { useAuthActions } from "@/hooks/useAuthActions"
 import { AuthActionButton } from "@/components/molecules/AuthActionButton"
 import { authNavigation } from "@/lib/auth/navigation"
-import { MEMBER_OVERVIEW_PATH } from "@/lib/routes"
+import { MEMBER_PRODUCTS_PATH } from "@/lib/routes"
 
 type Step =
   | "login"
@@ -176,7 +176,7 @@ export default function AuthLoginPanel({
   const [factor, setFactor] = useState<ChallengeMethod | null>(null)
   const resetIssued = useRef(false)
   const [linkVersion, setLinkVersion] = useState(0)
-  const destination = redirectUrl ?? MEMBER_OVERVIEW_PATH
+  const destination = redirectUrl ?? MEMBER_PRODUCTS_PATH
   const requiresFactor =
     signIn.status === "needs_second_factor" ||
     signIn.status === "needs_client_trust"

@@ -4,11 +4,11 @@ import { Button } from "@/components/atoms/button"
 import { useState, type ReactNode } from "react"
 import { Eye, Users, MousePointerClick, CalendarClock } from "lucide-react"
 import { LazyAnalyticsLineChart } from "@/components/molecules/LazyAnalyticsCharts"
-import type { getMemberTrafficOverview } from "@/actions/member/overview/actions"
+import type { getProductTrafficSummary } from "@/lib/server/analytics/productTrafficSummary"
 
-type Traffic = NonNullable<
-  Awaited<ReturnType<typeof getMemberTrafficOverview>>["traffic"]
->
+type Traffic = Awaited<ReturnType<typeof getProductTrafficSummary>> & {
+  clicks: number
+}
 const config = {
   views: { label: "Page views", color: "#24614f" },
   uniqueVisitors: { label: "Visits", color: "#b46532" },

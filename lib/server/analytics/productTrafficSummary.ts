@@ -1,5 +1,4 @@
 import prisma from "@/lib/prisma"
-import { Prisma } from "@/lib/vendor/prisma/client"
 import { getMemberTrafficPeriod } from "./reportingWindow"
 
 const dayLabel = new Intl.DateTimeFormat("en-US", {
@@ -8,33 +7,25 @@ const dayLabel = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 })
 
-// Only compare periods on the individual listing. The overview needs one
-// daily total across the member's products, regardless of portfolio size.
-export async function getProductTrafficSummary(
-  scope: { userId: string } | { productId: string; publishedAt?: Date | null },
-) {
-  const period = await getMemberTrafficPeriod(
-    "productId" in scope
-      ? { compare: true, publishedAt: scope.publishedAt }
-      : {},
-  )
+export async function getProductTrafficSummary(scope: {
+  productId: string
+  publishedAt?: Date | null
+}) {
+  const period = await getMemberTrafficPeriod({
+    compare: true,
+    publishedAt: scope.publishedAt,
+  })
   if (!period) return { points: [], views: 0, visitors: 0, change: 0 }
   const range = period.current
   const start = period.previous?.start ?? range.start
 
-  // Materialize only this member’s product IDs once. A join can scan every
-  // listing’s daily traffic for the month even for a small portfolio.
-  const products =
-    "productId" in scope
-      ? Prisma.sql`= ${scope.productId}`
-      : Prisma.sql`= ANY(ARRAY(SELECT id FROM "Product" WHERE "userId"=${scope.userId}))`
   const rows = await prisma.$queryRaw<
     { date: Date; pageViews: number; uniqueVisitors: number }[]
   >`
     SELECT date, SUM("pageViews")::float8 AS "pageViews",
       SUM("uniqueVisitors")::float8 AS "uniqueVisitors"
     FROM "ProductTrafficDaily"
-    WHERE "productId" ${products}
+    WHERE "productId" = ${scope.productId}
       AND source='cloudflare' AND date BETWEEN ${start} AND ${range.end}
     GROUP BY date`
   const totals = new Map(rows.map((row) => [row.date.getTime(), row]))

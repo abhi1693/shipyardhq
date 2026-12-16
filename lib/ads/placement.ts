@@ -40,7 +40,6 @@ export function isCarbonAdPath(pathname: string) {
   const path = pathname.replace(/\/+$/, "") || "/"
   return (
     isCarbonDiscoveryPath(path) ||
-    path === "/member/overview" ||
     /^\/member\/products\/(?!add$)[^/]+$/.test(path)
   )
 }

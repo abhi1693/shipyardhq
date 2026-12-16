@@ -13,7 +13,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/atoms/dropdown-menu"
-import { MEMBER_ACCOUNT_PROFILE_PATH, MEMBER_OVERVIEW_PATH } from "@/lib/routes"
+import { MEMBER_ACCOUNT_PROFILE_PATH, MEMBER_PRODUCTS_PATH } from "@/lib/routes"
 
 export function UserNav({
   displayName,
@@ -86,7 +86,7 @@ export function UserNav({
         <DropdownMenuSeparator className="-mx-1.5 bg-[#dbe5df]" />
         {showWorkspace && (
           <DropdownMenuItem asChild className={itemClass}>
-            <Link href={MEMBER_OVERVIEW_PATH} prefetch={false}>
+            <Link href={MEMBER_PRODUCTS_PATH} prefetch={false}>
               <LayoutDashboard className="text-[#526964]" />
               Workspace
             </Link>

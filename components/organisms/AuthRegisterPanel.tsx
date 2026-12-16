@@ -20,7 +20,7 @@ import { authNavigation } from "@/lib/auth/navigation"
 import {
   LEGAL_TERMS_PATH,
   LEGAL_PRIVACY_PATH,
-  MEMBER_OVERVIEW_PATH,
+  MEMBER_PRODUCTS_PATH,
 } from "@/lib/routes"
 
 const details = [
@@ -139,7 +139,7 @@ export default function AuthRegisterPanel({
       />
     )
   }
-  const destination = redirectUrl ?? MEMBER_OVERVIEW_PATH
+  const destination = redirectUrl ?? MEMBER_PRODUCTS_PATH
   const { existing, social, pending, run, notice, setNotice, error } =
     useAuthActions(destination)
   const busy = !!pending || !!social.provider || !loaded || !attributes

@@ -56,7 +56,7 @@ it("waits for the session, exposes the member menu and clears it on sign out", a
     expect(menu.getByText("Sam Lee")).toBeVisible()
     expect(menu.getByRole("menuitem", { name: "Workspace" })).toHaveAttribute(
       "href",
-      "/member/overview",
+      "/member/products",
     )
     expect(
       menu.getByRole("menuitem", { name: "Account settings" }),

@@ -36,23 +36,26 @@ function visit(path: string) {
 }
 
 describe("member navigation", () => {
-  it("sends guests at the old root to sign-in with a relative overview destination", async () => {
+  it("sends guests at the old root to sign-in with a relative products destination", async () => {
     auth.mockResolvedValueOnce({ userId: null, redirectToSignIn })
     redirectToSignIn.mockReturnValueOnce(
       Response.redirect("https://shipyard.example/login"),
     )
     await visit("/member?source=navbar")
     expect(redirectToSignIn).toHaveBeenCalledWith({
-      returnBackUrl: "/member/overview?source=navbar",
+      returnBackUrl: "/member/products?source=navbar",
     })
   })
-  it("redirects a signed-in member straight to overview", async () => {
-    auth.mockResolvedValueOnce({ userId: "member" })
-    const response = await visit("/member")
-    expect(response?.headers.get("location")).toBe(
-      "https://shipyard.example/member/overview",
-    )
-  })
+  it.each(["/member", "/member/overview"])(
+    "redirects a signed-in member from %s straight to products",
+    async (path) => {
+      auth.mockResolvedValueOnce({ userId: "member" })
+      const response = await visit(path + "?source=navbar")
+      expect(response?.headers.get("location")).toBe(
+        "https://shipyard.example/member/products?source=navbar",
+      )
+    },
+  )
   it("checks member navigation before rendering and leaves the login page public", async () => {
     await visit("/login")
     expect(auth.protect).not.toHaveBeenCalled()

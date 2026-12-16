@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/atoms/button"
 import Link from "next/link"
-import { MEMBER_OVERVIEW_PATH } from "@/lib/routes"
+import { MEMBER_PRODUCTS_PATH } from "@/lib/routes"
 
 export default function MemberError({ retry }: { retry: () => void }) {
   return (
@@ -19,8 +19,8 @@ export default function MemberError({ retry }: { retry: () => void }) {
         >
           Try again
         </Button>
-        <Link className="member-link" href={MEMBER_OVERVIEW_PATH}>
-          Go to overview
+        <Link className="member-link" href={MEMBER_PRODUCTS_PATH}>
+          Go to products
         </Link>
       </div>
     </section>

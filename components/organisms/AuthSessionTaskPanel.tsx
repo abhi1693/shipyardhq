@@ -15,7 +15,7 @@ import { Input } from "@/components/atoms/input"
 import { useAccountVerification } from "@/hooks/useAccountVerification"
 import { getErrorMessage } from "@/lib/auth/form-error"
 import { authNavigation } from "@/lib/auth/navigation"
-import { MEMBER_OVERVIEW_PATH } from "@/lib/routes"
+import { MEMBER_PRODUCTS_PATH } from "@/lib/routes"
 
 export function AuthSessionTaskPanel({
   redirectUrl,
@@ -42,7 +42,7 @@ export function AuthSessionTaskPanel({
   async function finish() {
     await clerk.setActive({
       session,
-      navigate: authNavigation(redirectUrl ?? MEMBER_OVERVIEW_PATH),
+      navigate: authNavigation(redirectUrl ?? MEMBER_PRODUCTS_PATH),
     })
   }
   return (

@@ -419,8 +419,8 @@ describe("Shipyard authentication forms", () => {
         strategy: "oauth_google",
         redirectUrl:
           window.location.origin +
-          "/sso-callback?redirect_url=%2Fmember%2Foverview",
-        actionCompleteRedirectUrl: window.location.origin + "/member/overview",
+          "/sso-callback?redirect_url=%2Fmember%2Fproducts",
+        actionCompleteRedirectUrl: window.location.origin + "/member/products",
       })
       sdk.signIn.firstFactorVerification = verification
       await act(async () => {

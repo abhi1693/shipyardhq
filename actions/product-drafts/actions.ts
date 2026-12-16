@@ -2,11 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { redirect, RedirectType } from "next/navigation"
-import {
-  MEMBER_OVERVIEW_PATH,
-  MEMBER_PRODUCTS_ADD_PATH,
-  MEMBER_PRODUCTS_PATH,
-} from "@/lib/routes"
+import { MEMBER_PRODUCTS_ADD_PATH, MEMBER_PRODUCTS_PATH } from "@/lib/routes"
 import { auth } from "@clerk/nextjs/server"
 
 import { createProductAction } from "@/actions/products/actions"
@@ -36,7 +32,6 @@ import {
 
 function refreshDraftLists() {
   revalidatePath(MEMBER_PRODUCTS_PATH)
-  revalidatePath(MEMBER_OVERVIEW_PATH)
   revalidatePath(MEMBER_PRODUCTS_ADD_PATH)
 }
 

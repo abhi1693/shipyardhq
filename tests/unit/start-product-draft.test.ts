@@ -337,7 +337,6 @@ describe("deleting a draft", () => {
       select: { productId: true },
     })
     expect(mocks.cleanup).toHaveBeenCalledWith("clerk-user/products/prod_demo/")
-    expect(mocks.revalidate).toHaveBeenCalledWith("/member/overview")
     expect(mocks.revalidate).toHaveBeenCalledWith("/member/products/add")
     expect(mocks.revalidate).toHaveBeenCalledWith("/member/products")
   })

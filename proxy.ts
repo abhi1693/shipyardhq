@@ -7,7 +7,7 @@ import {
 } from "next/server"
 import { dualmarkConfig, DUALMARK_INTERNAL_NAMESPACE } from "@/lib/dualmark"
 import { parseManagedMediaImageUrl } from "@/lib/images/managed-media"
-import { MEMBER_BASE_PATH, MEMBER_OVERVIEW_PATH } from "@/lib/routes"
+import { MEMBER_BASE_PATH, MEMBER_PRODUCTS_PATH } from "@/lib/routes"
 import {
   isDocumentRequest,
   isMemberPath,
@@ -188,12 +188,12 @@ const handleClerkMiddleware = clerkMiddleware(async (auth, request) => {
   if (!isMemberPath(pathname) || !["GET", "HEAD"].includes(request.method))
     return
 
-  if (pathname === MEMBER_BASE_PATH) {
-    const overview = MEMBER_OVERVIEW_PATH + request.nextUrl.search
+  if (pathname === MEMBER_BASE_PATH || pathname === "/member/overview") {
+    const products = MEMBER_PRODUCTS_PATH + request.nextUrl.search
     const session = await auth()
     return session.userId
-      ? NextResponse.redirect(new URL(overview, request.url))
-      : session.redirectToSignIn({ returnBackUrl: overview })
+      ? NextResponse.redirect(new URL(products, request.url))
+      : session.redirectToSignIn({ returnBackUrl: products })
   }
 
   await auth.protect()

@@ -7,7 +7,7 @@ import {
   resolveRedirectUrl,
   type AuthRedirectSearchParams,
 } from "@/lib/auth/redirect"
-import { MEMBER_OVERVIEW_PATH } from "@/lib/routes"
+import { MEMBER_PRODUCTS_PATH } from "@/lib/routes"
 
 const pendingLabel = "Confirming your sign-in…"
 
@@ -18,7 +18,7 @@ async function Callback({
 }) {
   const destination =
     resolveRedirectUrl(await searchParams, (await headers()).get("host")) ??
-    MEMBER_OVERVIEW_PATH
+    MEMBER_PRODUCTS_PATH
   const query = "?" + new URLSearchParams({ redirect_url: destination })
   const login = "/login" + query
   const register = "/register" + query

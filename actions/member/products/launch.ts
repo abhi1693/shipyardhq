@@ -8,11 +8,7 @@ import { changeLaunchDate } from "@/lib/server/productLaunches"
 import { refreshProductPlanGrantCaches } from "@/lib/server/productPlanGrantCache"
 import { purchaseErrorMessage } from "@/lib/pricing/checkout"
 import { isLaunchDay } from "@/lib/products/launch"
-import {
-  MEMBER_OVERVIEW_PATH,
-  MEMBER_PRODUCTS_PATH,
-  memberProductPath,
-} from "@/lib/routes"
+import { MEMBER_PRODUCTS_PATH, memberProductPath } from "@/lib/routes"
 
 export async function updateProductLaunch(
   productId: string,
@@ -50,7 +46,6 @@ export async function updateProductLaunch(
   }
   revalidatePath(memberProductPath(result.slug))
   revalidatePath(MEMBER_PRODUCTS_PATH)
-  revalidatePath(MEMBER_OVERVIEW_PATH)
   return { error: null }
 }
 

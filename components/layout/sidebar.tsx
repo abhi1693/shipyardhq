@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation"
 import {
   CreditCard,
   Globe2,
-  LayoutDashboard,
   Settings,
   Package,
   X,
@@ -25,7 +24,6 @@ import { BRAND_NAME } from "@/lib/brand"
 import {
   HOME_PATH,
   MEMBER_ACCOUNT_PROFILE_PATH,
-  MEMBER_OVERVIEW_PATH,
   MEMBER_PRODUCTS_PATH,
 } from "@/lib/routes"
 
@@ -81,7 +79,7 @@ export default function AppSidebar({ billing }: { billing: ReactNode }) {
       <div className="member-navigation flex min-h-0 flex-1 flex-col bg-[#143932] text-white">
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#305149]! px-5">
           <Link
-            href={MEMBER_OVERVIEW_PATH}
+            href={MEMBER_PRODUCTS_PATH}
             onClick={() => setOpenMobile(false)}
             aria-label={BRAND_NAME}
             className="flex items-center gap-3 whitespace-nowrap text-lg font-semibold tracking-tight"
@@ -113,11 +111,6 @@ export default function AppSidebar({ billing }: { billing: ReactNode }) {
             className="flex flex-col gap-1 px-3 pt-6"
           >
             <h2>Workspace</h2>
-            <NavigationLink
-              href={MEMBER_OVERVIEW_PATH}
-              label="Overview"
-              icon={LayoutDashboard}
-            />
             <NavigationLink
               href={MEMBER_PRODUCTS_PATH}
               label="Products"

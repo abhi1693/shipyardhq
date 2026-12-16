@@ -89,7 +89,6 @@ describe("Standard Carbon embed", () => {
   it.each([
     "/tools/image-format-converter",
     "/guides/product-launch-checklist",
-    "/member/overview",
     "/member/products/shipyard-hq",
   ])("loads one responsive ad on %s", async (pathname) => {
     history.replaceState(null, "", pathname)
@@ -98,9 +97,11 @@ describe("Standard Carbon embed", () => {
     expect(container.firstElementChild).not.toHaveClass("hidden")
   })
 
-  it("does not load an overview ad on another member page", async () => {
+  it("does not load a product detail ad on another member page", async () => {
     history.replaceState(null, "", "/member/products")
-    await render(<CarbonAd pathname="/member/overview" variant="banner" />)
+    await render(
+      <CarbonAd pathname="/member/products/example" variant="banner" />,
+    )
     expect(container.querySelector("script")).toBeNull()
     expect(document.documentElement.dataset.carbonAdRequested).toBeUndefined()
   })

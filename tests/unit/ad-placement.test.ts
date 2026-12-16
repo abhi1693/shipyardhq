@@ -4,13 +4,8 @@ import { isCarbonAdPath, isCarbonDiscoveryPath } from "@/lib/ads/placement"
 import nextConfig from "../../next.config"
 
 describe("ad network placement", () => {
-  it.each([
-    "/member/overview",
-    "/member/overview/",
-    "/member/products/shipyard-hq",
-    "/member/products/example/",
-  ])(
-    "allows Carbon on member overview and product detail pages: %s",
+  it.each(["/member/products/shipyard-hq", "/member/products/example/"])(
+    "allows Carbon on member product detail pages: %s",
     (path) => {
       expect(isCarbonAdPath(path)).toBe(true)
     },
@@ -18,6 +13,8 @@ describe("ad network placement", () => {
 
   it.each([
     "/member",
+    "/member/overview",
+    "/member/overview/",
     "/member/products",
     "/member/products/add",
     "/member/products/add/",

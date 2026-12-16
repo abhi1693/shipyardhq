@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/atoms/button"
 import { ListingImagePreview } from "@/components/molecules/ListingImagePreview"
 import { ListingShare } from "@/components/molecules/ListingShare"
-import { MemberAnalyticsCharts } from "@/components/templates/member/overview/analytics-charts"
+import { MemberAnalyticsCharts } from "@/components/templates/member/products/analytics-charts"
 import {
   AudienceBreakdown,
   CrawlerActivity,

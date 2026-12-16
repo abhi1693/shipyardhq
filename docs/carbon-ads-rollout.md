@@ -67,7 +67,6 @@ blocked loads. Member placements keep their existing layout. The supplied
 | `/leaderboard` and daily, weekly, monthly archives | Shared right-margin unit outside rankings and the sidebar; inline before page content on narrower screens            |
 | Tool pages                                         | One responsive unit below Related tools in the tool sidebar.                                                         |
 | Guide articles                                     | Directly below the “In this guide” navigation on desktop and mobile.                                                 |
-| `/member/overview`                                 | One responsive unit directly below Launch Activity and above Partner Spotlight                                       |
 | `/member/products/[slug]`                          | One responsive unit directly below Public Listing Preview                                                            |
 
 Carbon loading does not move sidebar content. Sidebar sponsors do not suppress the ad.
@@ -76,15 +75,12 @@ Carbon placements. Sponsored product listings keep their existing links and
 tracking. The tools index, public profiles, sign-in, onboarding, and the pricing sales page
 contain no Carbon placements. Member navigation sidebars and member product
 lists, creation, edit, analytics, upgrade, and delete pages contain no Carbon
-placements. Member units sit inside the authenticated page content; the overview
-first-launch empty state has no Launch Activity or ad.
+placements.
 
 ## Lifecycle and document isolation
 
-Public Carbon units, member overview, and member product detail units are
-responsive and available on mobile. The overview ad follows Launch
-Activity in the content column with the existing 24px spacing. It is outside the
-navigation sidebar and reserves at least 155px while loading. Member product
+Public Carbon units and member product detail units are responsive and available
+on mobile. Member product
 details center the same responsive unit below Public Listing Preview, with the
 existing section spacing. A hidden slot makes
 no ad request and does not claim the document. Resizing between inline and
@@ -139,8 +135,7 @@ footer and partner-bar clearance, inline order on smaller screens, and disabling
 sticky positioning on short viewports. Resizing must retain the same embed
 without another ad request. Use both standard and rich synthetic creatives.
 
-Member placement checks cover the overview ad directly after Launch Activity,
-the member product detail ad directly after Public Listing Preview, no ad in the
+Member placement checks cover the member product detail ad directly after Public Listing Preview, no ad in the
 navigation sidebar or other member pages, responsive layout, and one request per
 document. Use an isolated fixture with the real page and sidebar components when no signed-in browser session is available; keep authentication
 enforced in the application itself.
