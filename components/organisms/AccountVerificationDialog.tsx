@@ -37,7 +37,10 @@ export function AccountVerificationDialog({
   const [value, setValue] = useState("")
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
-  const [busy, setBusy] = useState(false)
+  const [running, setRunning] = useState<number | "verify" | "resend" | null>(
+    null,
+  )
+  const busy = running !== null
   const working = useRef(false)
   const active = useRef(true)
   useEffect(() => {
@@ -58,10 +61,13 @@ export function AccountVerificationDialog({
     setFactor(null)
     setValue("")
   }
-  async function run(action: () => Promise<void>) {
+  async function run(
+    key: NonNullable<typeof running>,
+    action: () => Promise<void>,
+  ) {
     if (working.current || !session) return
     working.current = true
-    setBusy(true)
+    setRunning(key)
     setError("")
     setNotice("")
     try {
@@ -73,7 +79,7 @@ export function AccountVerificationDialog({
         )
     } finally {
       working.current = false
-      if (active.current) setBusy(false)
+      if (active.current) setRunning(null)
     }
   }
   const initial = useRef<Promise<SessionVerificationResource> | null>(null)
@@ -205,7 +211,8 @@ export function AccountVerificationDialog({
                 variant="outline"
                 disabled={busy}
                 key={index}
-                onClick={() => void run(() => select(method))}
+                pending={running === index}
+                onClick={() => void run(index, () => select(method))}
               >
                 {isChallengeMethod(method.strategy) &&
                   challengeLabels[method.strategy]}
@@ -222,7 +229,7 @@ export function AccountVerificationDialog({
             className="grid gap-3"
             onSubmit={(e) => {
               e.preventDefault()
-              void run(verify)
+              void run("verify", verify)
             }}
           >
             <label className="grid gap-1 text-sm font-medium">
@@ -264,8 +271,13 @@ export function AccountVerificationDialog({
                 onChange={(e) => setValue(e.target.value)}
               />
             </label>
-            <Button type="submit" disabled={busy}>
-              {busy ? "Verifying…" : "Verify"}
+            <Button
+              type="submit"
+              disabled={busy}
+              pending={running === "verify"}
+              pendingLabel="Verifying…"
+            >
+              Verify
             </Button>
             {(factor.strategy === "email_code" ||
               factor.strategy === "phone_code") && (
@@ -273,7 +285,9 @@ export function AccountVerificationDialog({
                 type="button"
                 variant="ghost"
                 disabled={busy}
-                onClick={() => void run(() => select(factor))}
+                pending={running === "resend"}
+                pendingLabel="Sending…"
+                onClick={() => void run("resend", () => select(factor))}
               >
                 Resend code
               </Button>

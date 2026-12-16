@@ -100,6 +100,8 @@ function DraftLogo({ src }: { src?: string }) {
   )
 }
 
+type DraftAction = "exit" | "finish" | "apply"
+
 export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
   const router = useRouter()
   const revision = useRef(props.updatedAt)
@@ -116,6 +118,7 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
     props.initialPanel ?? (props.step === "configuration" ? null : props.step),
   )
   const [pending, startTransition] = useTransition()
+  const [saving, setSaving] = useState<DraftAction>()
   const [importing, setImporting] = useState(false)
   const [error, setError] = useState<ReactNode>(null)
   const content = useRef<HTMLDivElement>(null)
@@ -193,7 +196,7 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
         ?.scrollIntoView?.({ block: "center" })
     })
   }
-  function save(action: "exit" | "finish" | "apply") {
+  function save(action: DraftAction) {
     if (!canProceed()) return
     const data = form.getValues()
     form.clearErrors()
@@ -207,6 +210,7 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
       )
       if (Object.keys(issues).length) return highlight(issues)
     }
+    setSaving(action)
     startTransition(async () => {
       try {
         if (action === "finish") {
@@ -341,13 +345,17 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
                 disabled={busy}
                 type="submit"
                 form="listing-intro"
+                pending={pending && saving === "apply"}
+                pendingLabel="Saving…"
               >
-                {pending ? "Saving…" : "Continue"}
+                Continue
               </Button>
               <Button
                 variant="ghost"
                 disabled={busy}
                 onClick={() => save("exit")}
+                pending={pending && saving === "exit"}
+                pendingLabel="Saving…"
               >
                 Save and exit
               </Button>
@@ -385,6 +393,7 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
                 className="ml-auto border-0 px-2 text-[#34544a] hover:bg-[#e9f2ec]"
                 disabled={busy}
                 onClick={() => save("exit")}
+                pending={pending && saving === "exit"}
               >
                 Save and exit
               </Button>
@@ -392,6 +401,7 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
                 disabled={busy}
                 className={primary}
                 onClick={() => save("finish")}
+                pending={pending && saving === "finish"}
               >
                 {incomplete.length
                   ? "Finish setup · " + incomplete.length + " left"
@@ -600,8 +610,10 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
                   className={primary}
                   disabled={busy}
                   onClick={() => save("apply")}
+                  pending={pending && saving === "apply"}
+                  pendingLabel="Saving…"
                 >
-                  {pending ? "Saving…" : "Save changes"}
+                  Save changes
                 </Button>
               </footer>
             </DialogContent>

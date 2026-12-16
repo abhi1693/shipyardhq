@@ -34,13 +34,16 @@ export function AuthProviderButtons({
               type="button"
               disabled={disabled}
               onClick={() => void social.start(strategy)}
-              aria-busy={social.provider === strategy}
+              pending={social.provider === strategy}
               className="access-provider"
               aria-label={`Continue with ${label}`}
               title={label}
             >
               {social.provider === strategy ? (
-                <LoaderCircle className="animate-spin" aria-hidden />
+                <LoaderCircle
+                  className="motion-safe:animate-spin"
+                  aria-hidden
+                />
               ) : (
                 <ProviderLogo label={label} logo={logo} />
               )}

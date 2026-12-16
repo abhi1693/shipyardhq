@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import Link from "next/link"
-import { ArrowUpRight, CalendarClock, LoaderCircle } from "lucide-react"
+import { ArrowUpRight, CalendarClock } from "lucide-react"
 import { Button } from "@/components/atoms/button"
 import { LaunchCalendar } from "@/components/atoms/date-picker"
 import {
@@ -122,9 +122,11 @@ function LaunchDialog({ productId, launch, price, published }: LaunchOptions) {
   const [open, setOpen] = useState(false)
   const [error, setError] = useState("")
   const [pending, startTransition] = useTransition()
+  const [removing, setRemoving] = useState(false)
   const buying = !scheduled && !hasCredit
 
   function save(date: string | null) {
+    setRemoving(date === null)
     setError("")
     startTransition(async () => {
       try {
@@ -198,10 +200,11 @@ function LaunchDialog({ productId, launch, price, published }: LaunchOptions) {
         <Button
           type="button"
           className="member-primary"
+          pending={pending && !removing}
+          pendingLabel="Updating…"
           disabled={pending || scheduled === day}
           onClick={() => save(day)}
         >
-          {pending && <LoaderCircle className="animate-spin" aria-hidden />}
           {confirmation}
         </Button>
         {scheduled && (
@@ -209,6 +212,8 @@ function LaunchDialog({ productId, launch, price, published }: LaunchOptions) {
             type="button"
             variant="ghost"
             disabled={pending}
+            pending={pending && removing}
+            pendingLabel="Updating…"
             onClick={() => save(null)}
           >
             {paid ? "Remove date and keep credit" : "Return to draft"}

@@ -18,9 +18,10 @@ export function BillingPortalButton({
       variant="outline"
       className={className}
       onClick={openPortal}
-      disabled={pending}
+      pending={pending}
+      pendingLabel="Opening billing…"
     >
-      {pending ? "Opening billing portal…" : children}
+      {children}
     </Button>
   )
 }

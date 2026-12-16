@@ -64,6 +64,8 @@ export function BillingButton() {
       aria-label="Billing"
       disabled={pending}
       aria-busy={pending}
+      data-shimmer={pending ? "" : undefined}
+      className="relative overflow-hidden"
       onClick={openPortal}
     >
       <CreditCard aria-hidden />

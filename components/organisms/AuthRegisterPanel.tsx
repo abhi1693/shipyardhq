@@ -349,7 +349,12 @@ export default function AuthRegisterPanel({
               {notice}
             </p>
           )}
-          <Button type="submit" className="access-primary" disabled={busy}>
+          <Button
+            type="submit"
+            className="access-primary"
+            disabled={busy}
+            pending={pending}
+          >
             {pending
               ? "Please wait…"
               : channel

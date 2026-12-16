@@ -385,7 +385,8 @@ export default function Step1({
                         variant="outline"
                         size="sm"
                         className="h-auto rounded-md border-[#c9d9d0] bg-[#edf5f0] font-semibold text-[#245c4c] shadow-none hover:bg-[#e1efe7] hover:text-[#194737] disabled:opacity-70"
-                        disabled={autofilling || !field.value?.trim()}
+                        disabled={!field.value?.trim()}
+                        pending={autofilling}
                         aria-busy={autofilling}
                         onClick={() => void handleAutofill()}
                       >
@@ -510,20 +511,11 @@ export default function Step1({
                     </FormControl>
                     <FormMessage />
                     {enableAutofill && (
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <DescriptionSuggestion
-                          key={questionsFor}
-                          questionsFor={questionsFor}
-                          disabled={autofilling}
-                        />
-                        {field.value?.trim() && (
-                          <span className="text-xs text-[#526964] tabular-nums">
-                            {field.value.match(/\S*[\p{L}\p{N}]\S*/gu)
-                              ?.length ?? 0}{" "}
-                            words
-                          </span>
-                        )}
-                      </div>
+                      <DescriptionSuggestion
+                        key={questionsFor}
+                        questionsFor={questionsFor}
+                        disabled={autofilling}
+                      />
                     )}
                   </FormItem>
                 )}

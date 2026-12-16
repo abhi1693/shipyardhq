@@ -608,7 +608,12 @@ export default function AuthLoginPanel({
           {(step !== "login" || passwordLogin) &&
             step !== "methods" &&
             step !== "chooseFactor" && (
-              <Button type="submit" disabled={busy} className="access-primary">
+              <Button
+                type="submit"
+                pending={pending}
+                disabled={busy}
+                className="access-primary"
+              >
                 {pending ? "Please wait…" : submitLabels[step]}
               </Button>
             )}

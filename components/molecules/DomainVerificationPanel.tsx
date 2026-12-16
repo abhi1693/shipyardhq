@@ -6,14 +6,7 @@ import {
   SkeletonRegion,
 } from "@/components/atoms/skeleton"
 import { type ReactNode, useEffect, useRef, useState } from "react"
-import {
-  Check,
-  CheckCircle2,
-  Copy,
-  Globe2,
-  Loader2,
-  ShieldCheck,
-} from "lucide-react"
+import { Check, CheckCircle2, Copy, Globe2, ShieldCheck } from "lucide-react"
 import { Disclosure } from "@/components/atoms/disclosure"
 import { Button } from "@/components/atoms/button"
 import {
@@ -268,21 +261,20 @@ export function DomainVerificationPanel({
         type="button"
         variant={success ? "outline" : "default"}
         size="sm"
-        aria-busy={pending}
-        disabled={pending || (!success && !txt)}
+        pending={pending}
+        pendingLabel="Checking DNS…"
+        disabled={!success && !txt}
         onClick={verify}
         className={
           success ? "" : "rounded-md bg-[#245c4c] text-white hover:bg-[#194638]"
         }
       >
-        {pending ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
-        {pending
-          ? "Checking DNS…"
-          : success
-            ? "Recheck DNS"
-            : result === false || error
-              ? "Check again"
-              : "Verify domain"}
+        <ShieldCheck aria-hidden />
+        {success
+          ? "Recheck DNS"
+          : result === false || error
+            ? "Check again"
+            : "Verify domain"}
       </Button>
     </>
   )

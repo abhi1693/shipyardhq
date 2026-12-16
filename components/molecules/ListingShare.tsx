@@ -101,7 +101,7 @@ export function ListingShare({
           size="auto"
           type="button"
           onClick={downloadQr}
-          disabled={downloading}
+          pending={downloading}
           className="flex min-h-12 cursor-pointer justify-start rounded-none whitespace-normal items-center gap-3 px-5 py-3 text-primary hover:bg-accent"
         >
           <QrCode size={18} aria-hidden />

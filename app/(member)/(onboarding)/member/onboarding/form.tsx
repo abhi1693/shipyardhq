@@ -1,7 +1,7 @@
 "use client"
 
 import { useActionState } from "react"
-import { Compass, LoaderCircle, Rocket } from "lucide-react"
+import { Compass, Rocket } from "lucide-react"
 import { completeOnboarding } from "@/actions/member/onboarding/actions"
 import { Radio } from "@/components/atoms/radio"
 import {
@@ -103,15 +103,13 @@ export function OnboardingForm({
             {error}
           </p>
         )}
-        <Button type="submit" className="access-primary" disabled={isBusy}>
-          {isBusy ? (
-            <>
-              <LoaderCircle className="size-4 animate-spin" aria-hidden />
-              Saving…
-            </>
-          ) : (
-            "Finish setup"
-          )}
+        <Button
+          type="submit"
+          className="access-primary"
+          pending={isBusy}
+          pendingLabel="Saving…"
+        >
+          Finish setup
         </Button>
       </form>
     </AuthViewShell>

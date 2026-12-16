@@ -10,7 +10,6 @@ import {
   useTransition,
 } from "react"
 import { useRouter } from "next/navigation"
-import { LoaderCircle } from "lucide-react"
 import { toast } from "sonner"
 import { createProductDraft } from "@/actions/product-drafts/actions"
 import { Input } from "@/components/atoms/input"
@@ -98,17 +97,11 @@ export function DraftWebsiteForm({ websiteUrl }: { websiteUrl?: string }) {
         <Button
           size="auto"
           type="submit"
-          disabled={busy}
+          pending={busy}
+          pendingLabel="Preparing draft…"
           className="member-primary rounded-md bg-primary shadow-none min-h-11 disabled:opacity-75"
         >
-          {busy ? (
-            <>
-              <LoaderCircle size={16} aria-hidden className="animate-spin" />
-              Preparing draft…
-            </>
-          ) : (
-            "Create draft"
-          )}
+          Create draft
         </Button>
       </div>
       {error ? (

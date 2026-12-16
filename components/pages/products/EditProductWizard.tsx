@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { FormProvider, useForm, type FieldPath } from "react-hook-form"
-import { ExternalLink, LoaderCircle } from "lucide-react"
+import { ExternalLink } from "lucide-react"
 import { toast } from "sonner"
 import { updateProductAction } from "@/actions/products/actions"
 import Step1 from "@/app/(member)/member/products/shared/step1"
@@ -178,11 +178,12 @@ export default function EditProductWizard({
           <Button
             type="submit"
             form="listing-edits"
+            pending={pending}
+            pendingLabel="Saving…"
             disabled={!isDirty || busy}
             className="member-primary h-10 rounded-md bg-primary px-4 shadow-none"
           >
-            {pending && <LoaderCircle className="animate-spin" aria-hidden />}
-            {pending ? "Saving…" : "Save changes"}
+            Save changes
           </Button>
         </div>
         {error && (

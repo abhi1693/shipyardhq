@@ -595,10 +595,11 @@ export function ProductUpgradeProvisioning({
             size="auto"
             type="button"
             className="member-link h-10 w-full border"
-            disabled={pending}
+            pending={pending}
+            pendingLabel="Opening billing…"
             onClick={openPortal}
           >
-            {pending ? "Opening billing…" : "Manage subscription"}
+            Manage subscription
           </Button>
         )}
       </div>

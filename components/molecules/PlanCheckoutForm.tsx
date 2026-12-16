@@ -42,10 +42,12 @@ export function PlanCheckoutForm({
       <Button
         size="auto"
         type="submit"
-        disabled={pending}
+        pending={pending}
         className="member-primary w-full bg-primary"
       >
-        {pending && <LoaderCircle className="animate-spin" aria-hidden />}
+        {pending && (
+          <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
+        )}
         {label}
       </Button>
     </form>

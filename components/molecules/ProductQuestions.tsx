@@ -117,14 +117,15 @@ export function ProductQuestions({
               type="button"
               className="rounded-md border-0 bg-[#245c4c] max-[370px]:px-2! max-[370px]:text-xs max-[370px]:[&_svg]:hidden text-white shadow-none hover:bg-[#194638] hover:shadow-none disabled:bg-[#e0eae5] disabled:text-[#526964] disabled:opacity-100"
               onClick={submit}
-              disabled={pending || !answers.workflow?.trim()}
+              pending={pending}
+              disabled={!answers.workflow?.trim()}
             >
               {pending ? (
-                <Loader2 className="animate-spin" aria-hidden />
+                <Loader2 className="motion-safe:animate-spin" aria-hidden />
               ) : (
                 <Sparkles aria-hidden />
               )}
-              {pending ? "Writing…" : "Draft description"}
+              Draft description
             </Button>
           </DialogFooter>
         </div>

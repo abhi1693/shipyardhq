@@ -44,12 +44,16 @@ function Button({
   size,
   asChild = false,
   pending = false,
+  pendingLabel,
+  children,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
     /** Retain the action's label and dimensions while it runs. */
     pending?: boolean
+    /** Size to the wider label so nearby fields stay put. */
+    pendingLabel?: string
   }) {
   const Comp = asChild ? Slot : "button"
 
@@ -67,7 +71,26 @@ function Button({
         "aria-busy": true,
         "data-shimmer": "",
       })}
-    />
+    >
+      {pendingLabel && !asChild ? (
+        <span className="inline-grid min-w-0 place-items-center">
+          <span
+            aria-hidden={pending}
+            className="col-start-1 row-start-1 inline-flex items-center gap-2 aria-hidden:invisible"
+          >
+            {children}
+          </span>
+          <span
+            aria-hidden={!pending}
+            className="col-start-1 row-start-1 aria-hidden:invisible"
+          >
+            {pendingLabel}
+          </span>
+        </span>
+      ) : (
+        children
+      )}
+    </Comp>
   )
 }
 

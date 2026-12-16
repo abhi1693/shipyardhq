@@ -146,8 +146,7 @@ export function DeleteConfirmation({
             type="button"
             variant="destructive"
             className="relative h-10 flex-auto bg-red-700 px-3 font-semibold text-white hover:bg-red-800 disabled:bg-[#914747] disabled:opacity-100 sm:flex-none sm:px-4"
-            disabled={pending}
-            aria-busy={pending}
+            pending={pending}
             onClick={confirm}
           >
             <span

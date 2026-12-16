@@ -12,7 +12,7 @@ import type {
   ExternalAccountResource,
   UpdateUserParams,
 } from "@clerk/nextjs/types"
-import { LoaderCircle, Mail, Plus, Upload } from "lucide-react"
+import { Mail, Plus, Upload } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState, type ChangeEvent, type SubmitEvent } from "react"
 import { toast } from "sonner"
@@ -298,7 +298,11 @@ export default function MemberAccountProfile({
                 size={64}
                 className="rounded-full"
               />
-              <label className="member-link inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-md focus-within:outline-2 focus-within:outline-offset-2">
+              <label
+                aria-busy={busy === "photo"}
+                data-shimmer={busy === "photo" ? "" : undefined}
+                className="member-link relative overflow-hidden inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-md focus-within:outline-2 focus-within:outline-offset-2"
+              >
                 <Upload size={16} aria-hidden />
                 {busy === "photo" ? "Uploading…" : "Change photo"}
                 <Input
@@ -362,14 +366,18 @@ export default function MemberAccountProfile({
                         <Button
                           variant="outline"
                           disabled={!!busy}
+                          pending={busy === email.id}
+                          pendingLabel="Sending…"
                           onClick={() => run(email.id, () => sendCode(email))}
                         >
-                          {busy === email.id ? "Sending…" : "Verify email"}
+                          Verify email
                         </Button>
                       ) : (
                         <Button
                           variant="outline"
                           disabled={!!busy}
+                          pending={busy === email.id}
+                          pendingLabel="Updating…"
                           onClick={() =>
                             run(email.id, async () => {
                               await updateProfile({
@@ -379,7 +387,7 @@ export default function MemberAccountProfile({
                             })
                           }
                         >
-                          {busy === email.id ? "Updating…" : "Make primary"}
+                          Make primary
                         </Button>
                       )}
                       {!isPrimary && (
@@ -452,6 +460,7 @@ export default function MemberAccountProfile({
               {available.map((option) => (
                 <Button
                   key={option.strategy}
+                  pending={busy === option.strategy}
                   variant="outline"
                   className="h-auto min-h-10 justify-start whitespace-normal"
                   disabled={!!busy}
@@ -596,6 +605,8 @@ export default function MemberAccountProfile({
                     type="button"
                     variant="ghost"
                     disabled={!!busy}
+                    pending={busy === "resend"}
+                    pendingLabel="Sending…"
                     onClick={() => run("resend", () => sendCode(dialog.email))}
                   >
                     Resend code
@@ -604,15 +615,14 @@ export default function MemberAccountProfile({
                 <Button
                   type="submit"
                   disabled={!!busy}
+                  pending={busy === dialog.type}
+                  pendingLabel={destructive ? "Removing…" : "Saving…"}
                   className={
                     destructive
                       ? "bg-red-700 text-white hover:bg-red-800"
                       : "bg-[#245c4c] text-white hover:bg-[#194737]"
                   }
                 >
-                  {busy && (
-                    <LoaderCircle className="animate-spin" aria-hidden />
-                  )}
                   {submitLabel}
                 </Button>
               </DialogFooter>

@@ -5,6 +5,7 @@ import { ProductQuestions, type ProductAnswers } from "./ProductQuestions"
 import { useState, useRef } from "react"
 import { useFormContext, useWatch } from "react-hook-form"
 import { Sparkles } from "lucide-react"
+import { SkeletonLine, SkeletonRegion } from "@/components/atoms/skeleton"
 import { Button } from "@/components/atoms/button"
 
 import { MAX_DESCRIPTION_LENGTH } from "@/lib/productWizard/constants"
@@ -121,19 +122,37 @@ function Suggestion({
   }
   return (
     <div className="text-sm" aria-busy={pending}>
-      <button
-        type="button"
-        className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#245c4c] hover:underline disabled:opacity-50"
-        disabled={disabled || pending}
-        onClick={needsDetails ? () => setOpen(true) : generate}
-      >
-        <Sparkles size={14} aria-hidden />
-        {pending
-          ? "Writing…"
-          : current?.trim()
-            ? "Improve with AI"
-            : "Write with AI"}
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button
+          type="button"
+          size="auto"
+          variant="ghost"
+          className="h-auto rounded-md border-0 bg-transparent p-0 text-[13px] font-semibold text-[#245c4c] hover:underline disabled:opacity-50"
+          disabled={disabled}
+          pending={pending}
+          pendingLabel="Writing…"
+          onClick={needsDetails ? () => setOpen(true) : generate}
+        >
+          <Sparkles size={14} aria-hidden />
+          {current?.trim() ? "Improve with AI" : "Write with AI"}
+        </Button>
+        {current?.trim() && (
+          <span className="text-xs text-[#526964] tabular-nums">
+            {current.match(/\S*[\p{L}\p{N}]\S*/gu)?.length ?? 0} words
+          </span>
+        )}
+      </div>
+      {pending && !open && (
+        <SkeletonRegion
+          label="Drafting a description"
+          className="mt-2 space-y-2 rounded-md bg-[#edf5ef] p-3"
+        >
+          <SkeletonLine />
+          <SkeletonLine className="w-11/12" />
+          <SkeletonLine className="w-4/5" />
+          <SkeletonLine className="w-1/2" />
+        </SkeletonRegion>
+      )}
       <ProductQuestions
         open={open}
         close={close}

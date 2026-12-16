@@ -132,7 +132,7 @@ export function AuthSessionTaskPanel({
           </p>
         )}
         {task === "reset-password" || task === "setup-mfa" ? (
-          <Button disabled={busy} className="access-primary" type="submit">
+          <Button pending={busy} className="access-primary" type="submit">
             {busy
               ? "Please wait…"
               : task === "reset-password"
