@@ -9,6 +9,7 @@ import { sanitizeRedirectUrl } from "@/lib/auth/redirect"
 
 const sdk = vi.hoisted(() => ({
   loaded: true,
+  failed: false,
   sessionId: undefined as string | undefined,
   reload: vi.fn(),
   setActive: vi.fn(),
@@ -61,6 +62,7 @@ const sdk = vi.hoisted(() => ({
 vi.mock("@clerk/nextjs", () => ({
   useClerk: () => ({
     loaded: sdk.loaded,
+    status: sdk.failed ? "error" : sdk.loaded ? "ready" : "loading",
     client: { signIn: sdk.signIn, reload: sdk.reload },
     session: sdk.sessionId ? { id: sdk.sessionId } : null,
     setActive: sdk.setActive,
@@ -83,6 +85,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
   vi.resetAllMocks()
   sdk.loaded = true
+  sdk.failed = false
   sdk.sessionId = undefined
   sessionStorage.clear()
   sdk.userSettings = {
@@ -150,6 +153,27 @@ function configureEmail(firstFactors: string[]) {
 }
 
 describe("Shipyard authentication forms", () => {
+  it("offers a reload after unavailable sign-in services without erasing a typed email", async () => {
+    sdk.loaded = false
+    await render(<AuthLoginPanel />)
+    fill("Email address", "test@example.com")
+    sdk.failed = true
+    await render(<AuthLoginPanel />)
+    expect(screen.getByLabelText("Email address")).toHaveValue(
+      "test@example.com",
+    )
+    expect(screen.getByRole("alert")).toHaveTextContent("Sign-in couldn’t load")
+    expect(screen.getByRole("button", { name: "Reload page" })).toBeEnabled()
+    expect(container.querySelector("[data-shimmer]")).toBeNull()
+
+    await render(<AuthRegisterPanel />)
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Registration couldn’t load",
+    )
+    expect(screen.getByRole("button", { name: "Reload page" })).toBeEnabled()
+    expect(container.querySelector("[data-shimmer]")).toBeNull()
+  })
+
   it("keeps sign-in fields available as provider options resolve", async () => {
     sdk.loaded = false
     await render(<AuthLoginPanel />)

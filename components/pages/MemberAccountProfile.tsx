@@ -1,6 +1,7 @@
 "use client"
 
 import { SkeletonRegion } from "@/components/atoms/skeleton"
+import { AuthLoadError } from "@/components/molecules/AuthLoadError"
 import {
   MemberProfileSkeleton,
   ProviderOptionsSkeleton,
@@ -105,7 +106,7 @@ export default function MemberAccountProfile({
   profile: MemberAccountProfileData
 }) {
   const router = useRouter()
-  const { loaded: providersLoaded, providers } = useOAuthProviders()
+  const { loaded: providersLoaded, failed, providers } = useOAuthProviders()
   const { user, isLoaded } = useUser()
   const [dialog, setDialog] = useState<Change | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -137,7 +138,15 @@ export default function MemberAccountProfile({
     verification.options,
   )
 
-  if (!isLoaded) return <MemberProfileSkeleton />
+  if (!isLoaded)
+    return failed ? (
+      <section className="member-panel p-5">
+        <h1 className="mb-3 text-lg font-semibold">Account settings</h1>
+        <AuthLoadError message="Your account couldn’t load." />
+      </section>
+    ) : (
+      <MemberProfileSkeleton />
+    )
   if (!user) return <p role="alert">Sign in again to manage your account.</p>
 
   const account = user
@@ -449,7 +458,12 @@ export default function MemberAccountProfile({
               </div>
             )
           })}
-          {!providersLoaded ? (
+          {failed ? (
+            <AuthLoadError
+              message="Sign-in providers couldn’t load."
+              className="auto-rows-fr border-t p-5 sm:grid-cols-2"
+            />
+          ) : !providersLoaded ? (
             <SkeletonRegion label="Loading sign-in providers">
               <ProviderOptionsSkeleton
                 connected={account.externalAccounts.length}

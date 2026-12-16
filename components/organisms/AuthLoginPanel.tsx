@@ -1,6 +1,6 @@
 "use client"
 
-import { ClerkFailed, useSignIn } from "@clerk/nextjs"
+import { useSignIn } from "@clerk/nextjs"
 import {
   useEffect,
   useEffectEvent,
@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/atoms/button"
 import { Input } from "@/components/atoms/input"
 import AuthViewShell from "@/components/layout/AuthViewShell"
+import { AuthLoadError } from "@/components/molecules/AuthLoadError"
 import { AuthPasswordField } from "@/components/molecules/AuthPasswordField"
 import { useClerkSettings } from "@/hooks/useOAuthProviders"
 import { AuthProviderButtons } from "@/components/molecules/AuthProviderButtons"
@@ -111,7 +112,7 @@ export default function AuthLoginPanel({
   redirectUrl?: string
 }) {
   const { signIn } = useSignIn()
-  const { loaded, settings } = useClerkSettings()
+  const { loaded, failed, settings } = useClerkSettings()
   const attributes = settings?.attributes
   const emailSettings = attributes?.email_address
   const phoneSettings = attributes?.phone_number
@@ -506,8 +507,15 @@ export default function AuthLoginPanel({
       description={description}
     >
       <div className="access-card">
-        {step === "login" && (
-          <AuthProviderButtons disabled={busy} social={social} />
+        {failed ? (
+          <AuthLoadError
+            message="Sign-in couldn’t load."
+            className="pt-1 pb-4"
+          />
+        ) : (
+          step === "login" && (
+            <AuthProviderButtons disabled={busy} social={social} />
+          )
         )}
         <form className="access-form" onSubmit={submit} aria-busy={pending}>
           {identifierEntry && (
@@ -683,11 +691,6 @@ export default function AuthLoginPanel({
               </>
             )}
           </div>
-          <ClerkFailed>
-            <p role="alert" className="access-message">
-              Sign-in couldn’t load. Refresh the page to try again.
-            </p>
-          </ClerkFailed>
         </form>
       </div>
     </AuthViewShell>

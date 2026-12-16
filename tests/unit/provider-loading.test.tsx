@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest"
 
 import MemberAccountProfile from "@/components/pages/MemberAccountProfile"
 
-const clerk = vi.hoisted(() => ({ loaded: false }))
+const clerk = vi.hoisted(() => ({ loaded: false, status: "loading" }))
 vi.mock("@clerk/nextjs", () => ({
   useClerk: () => clerk,
   useUser: () => ({
@@ -40,6 +40,14 @@ it("keeps account settings usable without announcing unavailable providers while
   expect(view.getByRole("button", { name: "Add email" })).toBeEnabled()
   expect(view.queryByText("No sign-in providers available.")).toBeNull()
   expect(node.querySelectorAll("[inert] [data-shimmer]")).toHaveLength(2)
+  clerk.status = "error"
+  render()
+  expect(view.getByRole("alert")).toHaveTextContent(
+    "Sign-in providers couldn’t load",
+  )
+  expect(view.getByRole("button", { name: "Reload page" })).toBeEnabled()
+  expect(node.querySelector("[data-shimmer]")).toBeNull()
+  clerk.status = "ready"
   clerk.loaded = true
   render()
   expect(view.getByText("No sign-in providers available.")).toBeTruthy()

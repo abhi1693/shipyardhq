@@ -1,6 +1,7 @@
 "use client"
 
-import { useUser } from "@clerk/nextjs"
+import { useClerk, useUser } from "@clerk/nextjs"
+import { UserRound } from "lucide-react"
 import Link from "next/link"
 
 import { Button } from "@/components/atoms/button"
@@ -8,8 +9,10 @@ import { Skeleton } from "@/components/atoms/skeleton"
 import { UserNav } from "@/components/layout/user-nav"
 
 export default function PublicHeaderAuth() {
+  const { status } = useClerk()
   const { isLoaded, isSignedIn } = useUser()
   if (isSignedIn) return <UserNav showWorkspace />
+  const signedOut = isLoaded && status !== "error"
 
   return (
     <Button
@@ -21,10 +24,12 @@ export default function PublicHeaderAuth() {
       <Link
         href="/login"
         prefetch={false}
-        aria-label={isLoaded ? undefined : "Account"}
+        aria-label={signedOut ? undefined : "Account"}
       >
-        {isLoaded ? (
+        {signedOut ? (
           "Login"
+        ) : status === "error" ? (
+          <UserRound className="size-5" aria-hidden />
         ) : (
           <Skeleton as="span" radius="full" className="size-10 shrink-0" />
         )}

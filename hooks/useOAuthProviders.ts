@@ -9,6 +9,7 @@ export function useClerkSettings() {
   }
   return {
     loaded: clerk.loaded,
+    failed: clerk.status === "error",
     settings: clerk.loaded
       ? clerk.__internal_environment?.userSettings
       : undefined,
@@ -26,7 +27,7 @@ export function providerLabel(provider: string) {
 }
 
 export function useOAuthProviders() {
-  const { loaded, settings } = useClerkSettings()
+  const { loaded, failed, settings } = useClerkSettings()
   const strategies = settings?.socialProviderStrategies ?? []
   const providers = strategies.flatMap((strategy) => {
     const entry = settings?.social?.[strategy]
@@ -42,5 +43,5 @@ export function useOAuthProviders() {
       },
     ]
   })
-  return { loaded, providers }
+  return { loaded, failed, providers }
 }

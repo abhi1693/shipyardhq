@@ -6,8 +6,10 @@ import { expect, it, vi } from "vitest"
 import PublicHeaderAuth from "@/components/layout/headers/public-header-auth"
 
 const useUser = vi.hoisted(() => vi.fn())
+const clerk = vi.hoisted(() => ({ status: "loading" }))
 vi.mock("@clerk/nextjs", () => ({
   useUser,
+  useClerk: () => clerk,
   SignOutButton: ({ children }: { children: ReactNode }) => children,
 }))
 
@@ -28,6 +30,16 @@ it("waits for the session, exposes the member menu and clears it on sign out", a
       "/login",
     )
 
+    clerk.status = "error"
+    await render()
+    expect(node.querySelector("[data-shimmer]")).toBeNull()
+    expect(screen.queryByText("Login")).toBeNull()
+    const fallback = screen.getByRole("link", { name: "Account" })
+    expect(fallback).toHaveAttribute("href", "/login")
+    expect(fallback).toHaveClass("size-10")
+    expect(fallback.querySelector("svg")).toBeTruthy()
+
+    clerk.status = "ready"
     useUser.mockReturnValue({
       isLoaded: true,
       isSignedIn: true,

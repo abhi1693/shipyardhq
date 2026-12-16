@@ -2,7 +2,8 @@
 
 import { SkeletonRegion } from "@/components/atoms/skeleton"
 import { AuthLoadingFields } from "@/components/molecules/AuthLoadingFields"
-import { ClerkFailed, useSignUp } from "@clerk/nextjs"
+import { useSignUp } from "@clerk/nextjs"
+import { AuthLoadError } from "@/components/molecules/AuthLoadError"
 import Link from "next/link"
 import { useRef, useState, type SubmitEvent } from "react"
 import { Button } from "@/components/atoms/button"
@@ -96,7 +97,7 @@ export default function AuthRegisterPanel({
 }: {
   redirectUrl?: string
 }) {
-  const { loaded, settings } = useClerkSettings()
+  const { loaded, failed, settings } = useClerkSettings()
   const attributes = settings?.attributes
   const { signUp } = useSignUp()
   const [notice, setNotice] = useState("")
@@ -261,13 +262,15 @@ export default function AuthRegisterPanel({
         className="access-card"
         data-registration={!continuing && !completed ? "start" : undefined}
       >
-        {!continuing && !completed && (
+        {failed && <AuthLoadError message="Registration couldn’t load." />}
+        {!failed && !continuing && !completed && (
           <AuthProviderButtons
             disabled={busy || (needsConsent && !accepted)}
             social={social}
           />
         )}
-        {!attributes &&
+        {!failed &&
+          !attributes &&
           (loaded ? (
             <p className="access-message" role="alert">
               Registration settings couldn’t load. Refresh to try again.
@@ -396,11 +399,6 @@ export default function AuthRegisterPanel({
             </div>
           )}
         </form>
-        <ClerkFailed>
-          <p role="alert" className="access-message">
-            Registration couldn’t load. Refresh the page to try again.
-          </p>
-        </ClerkFailed>
       </div>
     </AuthViewShell>
   )

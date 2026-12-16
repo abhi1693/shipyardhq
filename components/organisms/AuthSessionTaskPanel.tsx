@@ -2,6 +2,7 @@
 
 import { Skeleton, SkeletonRegion } from "@/components/atoms/skeleton"
 import { AuthFieldSkeleton } from "@/components/molecules/AuthLoadingFields"
+import { AuthLoadError } from "@/components/molecules/AuthLoadError"
 import { useClerk, useReverification, useSession } from "@clerk/nextjs"
 import { useState } from "react"
 import AuthViewShell from "@/components/layout/AuthViewShell"
@@ -93,11 +94,18 @@ export function AuthSessionTaskPanel({
           }
         }}
       >
-        {!isLoaded && (
-          <SkeletonRegion label="Loading your account…" className="access-form">
-            <AuthFieldSkeleton />
-            <Skeleton className="h-[42px]" tone="brand" />
-          </SkeletonRegion>
+        {clerk.status === "error" ? (
+          <AuthLoadError message="Account verification couldn’t load." />
+        ) : (
+          !isLoaded && (
+            <SkeletonRegion
+              label="Loading your account…"
+              className="access-form"
+            >
+              <AuthFieldSkeleton />
+              <Skeleton className="h-[42px]" tone="brand" />
+            </SkeletonRegion>
+          )
         )}
         {task === "reset-password" && (
           <AuthPasswordField newPassword label="New password" />
