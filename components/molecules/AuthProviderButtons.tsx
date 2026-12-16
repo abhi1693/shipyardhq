@@ -3,6 +3,7 @@
 import { LoaderCircle } from "lucide-react"
 import type { useSocialSignIn } from "@/hooks/useSocialSignIn"
 import { Button } from "@/components/atoms/button"
+import { AuthProviderSkeleton } from "@/components/molecules/AuthLoadingFields"
 import { ProviderLogo } from "@/components/atoms/ProviderLogo"
 import { useOAuthProviders } from "@/hooks/useOAuthProviders"
 
@@ -17,11 +18,13 @@ export function AuthProviderButtons({
   const options = providers.filter((provider) => provider.canSignIn)
   if (loaded && !options.length) return null
   return (
-    <div className="access-providers" aria-hidden={!loaded || undefined}>
+    <div
+      className="access-providers"
+      aria-busy={!loaded}
+      aria-hidden={!loaded || undefined}
+    >
       <div className="access-provider-options">
-        {!loaded && (
-          <div className="access-provider access-provider-placeholder" />
-        )}
+        {!loaded && <AuthProviderSkeleton />}
         {loaded &&
           options.map(({ strategy, label, logo }) => (
             <Button

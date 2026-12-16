@@ -16,5 +16,5 @@ export function generateStaticParams() {
 }
 
 export default function LoginPage(props: SignedOutPageProps) {
-  return <SignedOutPage {...props} panel={AuthLoginPanel} />
+  return <SignedOutPage {...props} mode="login" panel={AuthLoginPanel} />
 }

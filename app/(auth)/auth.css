@@ -4,6 +4,7 @@
 @import "../theme.css";
 @import "../_public-header-sources.css";
 
+@source "../(account-access)/**/*.tsx";
 @source "../(member)/(onboarding)/**/*.tsx";
 @source "../../components/atoms/select.tsx";
 @source "./**/*.{js,ts,jsx,tsx,mdx}";
@@ -154,10 +155,6 @@
     padding-top: max(36px, calc(50svh - 20rem));
   }
 }
-.access-loading-fields {
-  font-size: 0.875rem;
-  color: var(--access-muted);
-}
 .access-optional {
   color: var(--access-muted);
   font-weight: 400;
@@ -282,10 +279,6 @@
   border: 1px solid var(--access-border);
   color: var(--access-ink);
   box-shadow: none;
-}
-.access-provider-placeholder {
-  background: #f5f8f6;
-  border-color: #e7eeea;
 }
 .access-provider:hover {
   background: #f5f8f6;

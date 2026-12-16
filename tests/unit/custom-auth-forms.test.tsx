@@ -8,6 +8,7 @@ import { AccountVerificationDialog } from "@/components/organisms/AccountVerific
 import { sanitizeRedirectUrl } from "@/lib/auth/redirect"
 
 const sdk = vi.hoisted(() => ({
+  loaded: true,
   sessionId: undefined as string | undefined,
   reload: vi.fn(),
   setActive: vi.fn(),
@@ -59,7 +60,7 @@ const sdk = vi.hoisted(() => ({
 }))
 vi.mock("@clerk/nextjs", () => ({
   useClerk: () => ({
-    loaded: true,
+    loaded: sdk.loaded,
     client: { signIn: sdk.signIn, reload: sdk.reload },
     session: sdk.sessionId ? { id: sdk.sessionId } : null,
     setActive: sdk.setActive,
@@ -81,6 +82,7 @@ let container: HTMLDivElement
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
   vi.resetAllMocks()
+  sdk.loaded = true
   sdk.sessionId = undefined
   sessionStorage.clear()
   sdk.userSettings = {
@@ -148,6 +150,39 @@ function configureEmail(firstFactors: string[]) {
 }
 
 describe("Shipyard authentication forms", () => {
+  it("keeps sign-in fields available as provider options resolve", async () => {
+    sdk.loaded = false
+    await render(<AuthLoginPanel />)
+    const email = screen.getByLabelText("Email address")
+    fill("Email address", "test@example.com")
+    expect(
+      container.querySelector(".access-providers [data-shimmer]"),
+    ).toBeTruthy()
+
+    sdk.loaded = true
+    await render(<AuthLoginPanel />)
+    expect(screen.getByLabelText("Email address")).toBe(email)
+    expect(email).toHaveValue("test@example.com")
+    expect(container.querySelector("[data-shimmer]")).toBeNull()
+  })
+
+  it("replaces registration placeholders with fields or an actionable error", async () => {
+    sdk.loaded = false
+    await render(<AuthRegisterPanel />)
+    expect(screen.getByRole("status")).toHaveTextContent("Loading registration")
+    expect(container.querySelector("[inert] [data-shimmer]")).toBeTruthy()
+
+    sdk.loaded = true
+    await render(<AuthRegisterPanel />)
+    expect(container.querySelector("[data-shimmer]")).toBeNull()
+    expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled()
+
+    sdk.userSettings = {}
+    await render(<AuthRegisterPanel />)
+    expect(screen.getByRole("alert")).toHaveTextContent("Refresh to try again")
+    expect(container.querySelector("[data-shimmer]")).toBeNull()
+  })
+
   it.each(["login", "register"])(
     "shows configured provider branding and forwards the exact strategy on %s",
     async (route) => {

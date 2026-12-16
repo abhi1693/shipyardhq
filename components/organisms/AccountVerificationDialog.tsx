@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton, SkeletonRegion } from "@/components/atoms/skeleton"
 import { useSession } from "@clerk/nextjs"
 import type {
   SessionVerificationResource,
@@ -187,7 +188,13 @@ export function AccountVerificationDialog({
               Try again
             </Button>
           ) : (
-            <p role="status">Loading verification methods…</p>
+            <SkeletonRegion
+              label="Loading verification methods…"
+              className="grid gap-4"
+            >
+              <Skeleton className="h-10" tone="soft" />
+              <Skeleton className="h-10" tone="soft" />
+            </SkeletonRegion>
           ))}
         {verification &&
           !factor &&

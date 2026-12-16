@@ -1,5 +1,6 @@
 "use client"
 
+import { SkeletonLine, SkeletonRegion } from "@/components/atoms/skeleton"
 import { useClerk } from "@clerk/nextjs"
 import { useState } from "react"
 import AuthViewShell from "@/components/layout/AuthViewShell"
@@ -27,7 +28,9 @@ export function AuthSessionResume({
       }
     >
       {!blocked ? (
-        <p role="status">Restoring your session…</p>
+        <SkeletonRegion label="Restoring your session…">
+          <SkeletonLine className="w-48 max-w-full" />
+        </SkeletonRegion>
       ) : (
         <div className="access-form">
           <p role="alert">Allow cookies for this site and try again.</p>

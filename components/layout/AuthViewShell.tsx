@@ -1,9 +1,11 @@
 import { useId, type ReactNode } from "react"
 
+import { SkeletonLine } from "@/components/atoms/skeleton"
 import { BrandWordmark } from "@/components/molecules/BrandWordmark"
 
 type Props = {
   mode: "login" | "register" | "onboarding"
+  loading?: boolean
   redirectUrl?: string
   title?: string
   description?: string
@@ -13,6 +15,7 @@ type Props = {
 
 export default function AuthViewShell({
   mode,
+  loading = false,
   redirectUrl,
   verificationEmail,
   title,
@@ -37,30 +40,42 @@ export default function AuthViewShell({
             aria-label="Shipyard HQ home"
           />
         </div>
-        <section className="access-panel" aria-labelledby={headingId}>
-          <header className="access-heading">
-            <h1 id={headingId}>
-              {title ??
-                (verificationEmail
-                  ? "Verify your email"
-                  : isLogin
-                    ? "Sign in to Shipyard"
-                    : "Create your account")}
-            </h1>
-            {description ? (
-              <p>{description}</p>
-            ) : verificationEmail ? (
-              <p role="status">Enter the code sent to {verificationEmail}.</p>
-            ) : mode === "onboarding" ? null : (
-              <p>
-                {isLogin ? "New to Shipyard?" : "Already have an account?"}{" "}
-                {/* Start a new document so an in-flight OAuth request cannot outlive its form. */}
-                <a href={switchHref}>
-                  {isLogin ? "Create an account" : "Sign in"}
-                </a>
-              </p>
-            )}
-          </header>
+        <section
+          className="access-panel"
+          aria-labelledby={loading ? undefined : headingId}
+        >
+          {loading ? (
+            <div className="access-heading" aria-hidden="true">
+              <SkeletonLine className="w-60 max-w-full text-2xl leading-tight" />
+              {mode !== "onboarding" && (
+                <SkeletonLine className="mt-[7px] w-52 max-w-full text-[0.9rem] leading-normal" />
+              )}
+            </div>
+          ) : (
+            <header className="access-heading">
+              <h1 id={headingId}>
+                {title ??
+                  (verificationEmail
+                    ? "Verify your email"
+                    : isLogin
+                      ? "Sign in to Shipyard"
+                      : "Create your account")}
+              </h1>
+              {description ? (
+                <p>{description}</p>
+              ) : verificationEmail ? (
+                <p role="status">Enter the code sent to {verificationEmail}.</p>
+              ) : mode === "onboarding" ? null : (
+                <p>
+                  {isLogin ? "New to Shipyard?" : "Already have an account?"}{" "}
+                  {/* Start a new document so an in-flight OAuth request cannot outlive its form. */}
+                  <a href={switchHref}>
+                    {isLogin ? "Create an account" : "Sign in"}
+                  </a>
+                </p>
+              )}
+            </header>
+          )}
           {children}
         </section>
       </div>

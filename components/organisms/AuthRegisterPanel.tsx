@@ -1,5 +1,7 @@
 "use client"
 
+import { SkeletonRegion } from "@/components/atoms/skeleton"
+import { AuthLoadingFields } from "@/components/molecules/AuthLoadingFields"
 import { ClerkFailed, useSignUp } from "@clerk/nextjs"
 import Link from "next/link"
 import { useRef, useState, type SubmitEvent } from "react"
@@ -265,13 +267,16 @@ export default function AuthRegisterPanel({
             social={social}
           />
         )}
-        {!attributes && (
-          <div className="access-loading-fields" role="status">
-            {loaded
-              ? "Registration settings couldn’t load. Refresh to try again."
-              : "Loading registration…"}
-          </div>
-        )}
+        {!attributes &&
+          (loaded ? (
+            <p className="access-message" role="alert">
+              Registration settings couldn’t load. Refresh to try again.
+            </p>
+          ) : (
+            <SkeletonRegion label="Loading registration…">
+              <AuthLoadingFields register />
+            </SkeletonRegion>
+          ))}
         <form
           hidden={!attributes}
           key={channel ?? (continuing ? "details" : "register")}

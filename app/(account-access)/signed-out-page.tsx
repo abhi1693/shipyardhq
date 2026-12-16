@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { connection } from "next/server"
 import { Suspense, type ComponentType } from "react"
 
+import { AuthLoadingPanel } from "@/components/organisms/AuthLoadingPanel"
 import { AuthSessionTaskPanel } from "@/components/organisms/AuthSessionTaskPanel"
 import {
   resolveRedirectUrl,
@@ -15,6 +16,7 @@ export type SignedOutPageProps = {
   searchParams?: Promise<AuthRedirectSearchParams>
 }
 type Props = SignedOutPageProps & {
+  mode: "login" | "register"
   panel: ComponentType<{ redirectUrl?: string }>
 }
 
@@ -34,7 +36,7 @@ async function SignedOutContent({ searchParams, panel: Panel }: Props) {
 
 export function SignedOutPage(props: Props) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AuthLoadingPanel mode={props.mode} />}>
       <SignedOutContent {...props} />
     </Suspense>
   )

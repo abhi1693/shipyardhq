@@ -2,6 +2,7 @@ import { AuthenticateWithRedirectCallback, ClerkFailed } from "@clerk/nextjs"
 import { headers } from "next/headers"
 import Link from "next/link"
 import { Suspense } from "react"
+import { SkeletonLine, SkeletonRegion } from "@/components/atoms/skeleton"
 import AuthViewShell from "@/components/layout/AuthViewShell"
 import {
   resolveRedirectUrl,
@@ -48,11 +49,25 @@ async function Callback({
   )
 }
 
+function CallbackLoading() {
+  return (
+    <AuthViewShell
+      mode="login"
+      title="Completing sign-in"
+      description="You’ll be redirected when your sign-in is complete."
+    >
+      <SkeletonRegion label="Loading sign-in">
+        <SkeletonLine className="w-28 text-sm" />
+      </SkeletonRegion>
+    </AuthViewShell>
+  )
+}
+
 export default function SsoCallbackPage(props: {
   searchParams: Promise<AuthRedirectSearchParams>
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<CallbackLoading />}>
       <Callback {...props} />
     </Suspense>
   )

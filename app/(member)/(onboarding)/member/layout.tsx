@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react"
+import OnboardingLoading from "./onboarding/loading"
 import "../../../(auth)/auth.css"
 
 export default function MemberOnboardingLayout({
@@ -6,5 +7,5 @@ export default function MemberOnboardingLayout({
 }: {
   children: ReactNode
 }) {
-  return <Suspense fallback={null}>{children}</Suspense>
+  return <Suspense fallback={<OnboardingLoading />}>{children}</Suspense>
 }
