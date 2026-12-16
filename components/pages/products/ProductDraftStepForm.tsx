@@ -33,6 +33,7 @@ import {
 } from "@/actions/product-drafts/actions"
 import { Progress } from "@/components/atoms/progress"
 import { Button } from "@/components/atoms/button"
+import CopyButton from "@/components/molecules/CopyButton"
 import Step1 from "@/app/(member)/member/products/shared/step1"
 import Step2 from "@/app/(member)/member/products/shared/step2"
 import Step3 from "@/app/(member)/member/products/shared/step3"
@@ -538,25 +539,13 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
                   Copy a prompt to refine your tagline and description in your
                   AI assistant.
                 </p>
-                <Button
+                <CopyButton
                   size="sm"
-                  variant="outline"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(
-                        `Review the public product page at ${values.websiteUrl}. Suggest a factual tagline (up to 90 characters) and an editorial profile for Shipyard. Aim for 500 words when supported by the facts. Use product-specific Markdown subheadings (###) and sparing **bold** emphasis where useful. Develop one real workflow in short paragraphs. Connect specific features to a decision the reader can make, including a practical limitation when documented. Skip generic headings, slogans and feature lists. Ask about anything you cannot verify.`,
-                      )
-                      toast.success("Prompt copied")
-                    } catch {
-                      toast.error(
-                        "Clipboard unavailable. Try a secure browser connection.",
-                      )
-                    }
-                  }}
+                  text={`Review the public product page at ${values.websiteUrl}. Suggest a factual tagline (up to 90 characters) and an editorial profile for Shipyard. Aim for 500 words when supported by the facts. Use product-specific Markdown subheadings (###) and sparing **bold** emphasis where useful. Develop one real workflow in short paragraphs. Connect specific features to a decision the reader can make, including a practical limitation when documented. Skip generic headings, slogans and feature lists. Ask about anything you cannot verify.`}
                 >
                   <Copy />
                   Copy prompt
-                </Button>
+                </CopyButton>
               </div>
             </aside>
           </div>

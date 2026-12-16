@@ -6,6 +6,7 @@ import { expect, it, vi } from "vitest"
 
 import { Button } from "@/components/atoms/button"
 import { ButtonSkeleton } from "@/components/atoms/button.skeleton"
+import CopyButton from "@/components/molecules/CopyButton"
 
 it.each(["default", "sm", "lg", "icon", "auto"] as const)(
   "shares size and corners between the %s placeholder and button",
@@ -77,6 +78,61 @@ it("reserves both labels but only exposes the current action and blocks repeats"
   } finally {
     act(() => root.unmount())
     host.remove()
+    vi.unstubAllGlobals()
+  }
+})
+
+it("waits for clipboard permissions, prevents repeats and restores the original action", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  vi.useFakeTimers()
+  const request = Promise.withResolvers<void>()
+  const writeText = vi
+    .fn()
+    .mockReturnValueOnce(request.promise)
+    .mockRejectedValueOnce(new Error("Blocked"))
+  vi.stubGlobal("navigator", { clipboard: { writeText } })
+  const host = document.createElement("div")
+  document.body.append(host)
+  const root = createRoot(host)
+  const fallback = vi.fn()
+  try {
+    act(() =>
+      root.render(
+        <CopyButton
+          text="/products/example"
+          resolveAbsolute
+          onCopyFailure={fallback}
+        >
+          Copy link
+        </CopyButton>,
+      ),
+    )
+    const button = within(host).getByRole("button", { name: "Copy link" })
+    await act(async () => button.click())
+    expect(button).toHaveAttribute("data-shimmer")
+    expect(button).toHaveAttribute("aria-busy", "true")
+    expect(button).toBeDisabled()
+    act(() => button.click())
+    expect(writeText).toHaveBeenCalledOnce()
+    expect(writeText).toHaveBeenCalledWith(
+      location.origin + "/products/example",
+    )
+    await act(async () => request.resolve())
+    expect(button).not.toHaveAttribute("data-shimmer")
+    expect(button).toHaveAccessibleName("Copied")
+    act(() => {
+      vi.advanceTimersByTime(1300)
+    })
+    expect(button).toHaveAccessibleName("Copy link")
+    await act(async () => button.click())
+    expect(fallback).toHaveBeenCalledOnce()
+    expect(button).toBeEnabled()
+    expect(button).not.toHaveAttribute("data-shimmer")
+    expect(button).toHaveAccessibleName("Copy link")
+  } finally {
+    act(() => root.unmount())
+    host.remove()
+    vi.useRealTimers()
     vi.unstubAllGlobals()
   }
 })

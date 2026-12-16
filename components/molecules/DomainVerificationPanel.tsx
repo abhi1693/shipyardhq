@@ -6,9 +6,10 @@ import {
   SkeletonRegion,
 } from "@/components/atoms/skeleton"
 import { type ReactNode, useEffect, useRef, useState } from "react"
-import { Check, CheckCircle2, Copy, Globe2, ShieldCheck } from "lucide-react"
+import { CheckCircle2, Copy, Globe2, ShieldCheck } from "lucide-react"
 import { Disclosure } from "@/components/atoms/disclosure"
 import { Button } from "@/components/atoms/button"
+import CopyButton from "@/components/molecules/CopyButton"
 import {
   checkDomainTxtAction,
   getVerificationRecordAction,
@@ -18,26 +19,8 @@ import { getRootDomain } from "@/lib/domain"
 
 function RecordRow({ label, value }: { label: string; value: string }) {
   const code = useRef<HTMLElement>(null)
-  const [feedback, setFeedback] = useState("")
-  useEffect(() => {
-    if (!feedback) return
-    const timer = setTimeout(() => setFeedback(""), 2500)
-    return () => clearTimeout(timer)
-  }, [feedback])
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value)
-      setFeedback("Copied")
-    } catch {
-      if (code.current) {
-        const range = document.createRange()
-        range.selectNodeContents(code.current)
-        const selection = window.getSelection()
-        selection?.removeAllRanges()
-        selection?.addRange(range)
-      }
-      setFeedback("Copy manually")
-    }
+  function selectValue() {
+    if (code.current) window.getSelection()?.selectAllChildren(code.current)
   }
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
@@ -52,21 +35,18 @@ function RecordRow({ label, value }: { label: string; value: string }) {
           {value}
         </code>
         {label !== "Type" && (
-          <Button
+          <CopyButton
+            text={value}
             variant="ghost"
             size="auto"
-            type="button"
             aria-label={`Copy ${label.toLowerCase()}`}
-            onClick={copy}
+            onCopyFailure={selectValue}
             className="flex size-8 shrink-0 items-center justify-center rounded-md text-[#245c4c] hover:bg-[#e3efe7]"
           >
-            {feedback === "Copied" ? <Check size={16} /> : <Copy size={15} />}
-          </Button>
+            <Copy size={15} />
+          </CopyButton>
         )}
       </dd>
-      <span role="status" className="text-xs text-[#245c4c] empty:hidden">
-        {feedback}
-      </span>
     </div>
   )
 }

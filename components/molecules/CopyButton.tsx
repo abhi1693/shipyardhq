@@ -1,9 +1,9 @@
 "use client"
 
-import { ReactNode, useState } from "react"
-import { Button } from "@/components/atoms/button"
+import { type ReactNode, useEffect, useState } from "react"
+import { Check } from "lucide-react"
 import { toast } from "sonner"
-import { cn } from "@/lib/utils"
+import { Button, ButtonLabel } from "@/components/atoms/button"
 
 export default function CopyButton({
   text,
@@ -14,66 +14,66 @@ export default function CopyButton({
   disabled = false,
   children,
   className,
+  "aria-label": ariaLabel,
+  onCopyFailure,
 }: {
   text: string
   label?: string
-  size?: "xs" | "sm" | "default"
-  variant?: "outline" | "secondary" | "default"
+  size?: "xs" | "sm" | "default" | "auto"
+  variant?: "outline" | "secondary" | "default" | "ghost"
   resolveAbsolute?: boolean
   disabled?: boolean
   children?: ReactNode
   className?: string
+  "aria-label"?: string
+  onCopyFailure?: () => void
 }) {
-  const [copied, setCopied] = useState(false)
+  const [status, setStatus] = useState<"idle" | "pending" | "copied">("idle")
+  useEffect(() => {
+    if (status !== "copied") return
+    const timer = window.setTimeout(() => setStatus("idle"), 1200)
+    return () => window.clearTimeout(timer)
+  }, [status])
+
+  async function copy() {
+    if (disabled || status === "pending") return
+    setStatus("pending")
+    try {
+      await navigator.clipboard.writeText(
+        resolveAbsolute && text.startsWith("/")
+          ? window.location.origin + text
+          : text,
+      )
+      setStatus("copied")
+      toast.success("Copied to clipboard")
+    } catch {
+      setStatus("idle")
+      onCopyFailure?.()
+      toast.error(
+        onCopyFailure
+          ? "Copy the selected text manually."
+          : "Copy failed. Check clipboard permissions and try again.",
+      )
+    }
+  }
+
   return (
     <Button
       type="button"
       size={size === "xs" ? "sm" : size}
       variant={variant}
-      className={cn(className)}
+      className={className}
       disabled={disabled}
-      onClick={async () => {
-        if (disabled) return
-
-        const toCopy = (() => {
-          if (
-            resolveAbsolute &&
-            text &&
-            text.startsWith("/") &&
-            typeof window !== "undefined"
-          ) {
-            try {
-              const origin = window.location.origin
-              return `${origin}${text}`
-            } catch {
-              return text
-            }
-          }
-          return text
-        })()
-
-        async function modernCopy(v: string) {
-          if (
-            typeof navigator !== "undefined" &&
-            navigator.clipboard?.writeText
-          ) {
-            await navigator.clipboard.writeText(v)
-            return true
-          }
-          return false
-        }
-
-        const ok = await modernCopy(toCopy).catch(() => false)
-        if (ok) {
-          setCopied(true)
-          toast.success("Copied to clipboard")
-          setTimeout(() => setCopied(false), 1200)
-        } else {
-          toast.error("Copy failed")
-        }
-      }}
+      pending={status === "pending"}
+      aria-label={ariaLabel}
+      onClick={copy}
     >
-      {copied ? "Copied" : (children ?? label)}
+      <ButtonLabel
+        active={status === "copied"}
+        alternate={ariaLabel ? <Check size={16} /> : "Copied"}
+      >
+        {children ?? label}
+      </ButtonLabel>
     </Button>
   )
 }

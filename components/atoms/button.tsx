@@ -73,24 +73,41 @@ function Button({
       })}
     >
       {pendingLabel && !asChild ? (
-        <span className="inline-grid min-w-0 place-items-center">
-          <span
-            aria-hidden={pending}
-            className="col-start-1 row-start-1 inline-flex items-center gap-2 aria-hidden:invisible"
-          >
-            {children}
-          </span>
-          <span
-            aria-hidden={!pending}
-            className="col-start-1 row-start-1 aria-hidden:invisible"
-          >
-            {pendingLabel}
-          </span>
-        </span>
+        <ButtonLabel active={pending} alternate={pendingLabel}>
+          {children}
+        </ButtonLabel>
       ) : (
         children
       )}
     </Comp>
+  )
+}
+
+/** Keep the wider of the resting and feedback labels in the layout. */
+export function ButtonLabel({
+  active,
+  alternate,
+  children,
+}: {
+  active: boolean
+  alternate: React.ReactNode
+  children: React.ReactNode
+}) {
+  return (
+    <span className="inline-grid min-w-0 place-items-center">
+      <span
+        aria-hidden={active}
+        className="col-start-1 row-start-1 inline-flex items-center gap-2 aria-hidden:invisible"
+      >
+        {children}
+      </span>
+      <span
+        aria-hidden={!active}
+        className="col-start-1 row-start-1 aria-hidden:invisible"
+      >
+        {alternate}
+      </span>
+    </span>
   )
 }
 
