@@ -1,22 +1,35 @@
-import { Skeleton } from "@/components/atoms/skeleton"
+import {
+  Skeleton,
+  SkeletonLine,
+  SkeletonRegion,
+} from "@/components/atoms/skeleton"
+import {
+  ListingRowsSkeleton,
+  MemberHeadingSkeleton,
+  MemberTrafficSkeleton,
+} from "@/components/templates/member/MemberLoading"
 
 export default function OverviewLoading() {
   return (
-    <div role="status" aria-label="Loading overview">
-      <div className="member-heading">
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-56 max-w-full" />
-          <Skeleton className="h-5 w-36" tone="soft" />
+    <SkeletonRegion label="Loading overview">
+      <MemberHeadingSkeleton subtitle />
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(21rem,28%)]">
+        <div className="grid min-w-0 gap-5">
+          <div className="member-panel member-panel-heading">
+            <div className="flex items-center gap-3">
+              <Skeleton className="size-10" />
+              <div>
+                <SkeletonLine className="w-36" />
+                <SkeletonLine className="w-40 text-sm" />
+              </div>
+            </div>
+            <Skeleton className="h-9 w-40" tone="soft" />
+          </div>
+          <MemberTrafficSkeleton />
+          <ListingRowsSkeleton />
         </div>
-        <Skeleton className="h-10 w-32" />
+        <ListingRowsSkeleton />
       </div>
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="grid gap-6">
-          <Skeleton className="h-[29rem]" tone="soft" />
-          <Skeleton className="h-60" tone="soft" />
-        </div>
-        <Skeleton className="h-72" tone="soft" />
-      </div>
-    </div>
+    </SkeletonRegion>
   )
 }

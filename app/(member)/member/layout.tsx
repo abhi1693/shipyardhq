@@ -1,5 +1,7 @@
 import { cookies, headers } from "next/headers"
 import { Suspense } from "react"
+import { Skeleton } from "@/components/atoms/skeleton"
+import { WorkspaceSkeleton } from "@/components/templates/member/MemberLoading"
 import { SidebarInset, SidebarProvider } from "@/components/atoms/sidebar"
 import { AppClerkProvider } from "@/components/layout/clerk-provider"
 import PrivateHeader from "@/components/layout/headers/private-header"
@@ -26,13 +28,7 @@ export default function MemberLayout({
   children: React.ReactNode
 }) {
   return (
-    <Suspense
-      fallback={
-        <p role="status" className="p-6 text-sm">
-          Loading workspace…
-        </p>
-      }
-    >
+    <Suspense fallback={<WorkspaceSkeleton />}>
       <MemberGate>{children}</MemberGate>
     </Suspense>
   )
@@ -72,7 +68,11 @@ async function MemberGate({ children }: { children: React.ReactNode }) {
         </a>
         <AppSidebar
           billing={
-            <Suspense fallback={null}>
+            <Suspense
+              fallback={
+                <Skeleton className="mx-3 my-3.5 h-3.5 w-20 max-w-full bg-white/20 group-data-[collapsible=icon]:w-4" />
+              }
+            >
               <BillingNavigation email={activeUser.email} />
             </Suspense>
           }

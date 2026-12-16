@@ -1,1 +1,1 @@
-export { default } from "@/components/templates/member/MemberLoading"
+export { default } from "../loading"

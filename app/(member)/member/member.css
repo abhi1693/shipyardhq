@@ -93,6 +93,15 @@ body:has(.member-shell) {
   background: #f7faf8;
   color: var(--member-ink);
 }
+/* A route placeholder has no real scroll extent or footer position yet. */
+#member-content:has(> [data-skeleton-region]) {
+  max-height: calc(100svh - 4rem);
+  overflow: clip;
+}
+#member-content:has(> [data-skeleton-region]) + footer {
+  display: none;
+}
+
 .member-heading,
 .member-panel-heading,
 .member-listing {

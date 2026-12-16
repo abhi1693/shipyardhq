@@ -20,15 +20,9 @@ import {
   ListingStatus,
   NewListing,
 } from "./listing"
+import { ProductTable } from "./ProductTable"
 import { getUserProducts } from "@/actions/member/products/actions"
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/atoms/table"
+import { TableRow, TableHead, TableCell } from "@/components/atoms/table"
 import { Button } from "@/components/atoms/button"
 import { Input } from "@/components/atoms/input"
 import {
@@ -153,38 +147,6 @@ function ProductRow({ row }: { row: Row }) {
         )}
       </TableCell>
     </TableRow>
-  )
-}
-
-function ProductTable({ rows }: { rows: Row[] }) {
-  return (
-    <div className="member-panel inventory">
-      <Table aria-label="Your products" className="table-fixed">
-        <TableHeader>
-          <TableRow>
-            <TableHead>Product</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="inventory-category">Category</TableHead>
-            <TableHead className="inventory-plan">Plan</TableHead>
-            <TableHead
-              className="inventory-clicks"
-              title="Website clicks since publication"
-            >
-              Website clicks
-            </TableHead>
-            <TableHead className="inventory-updated">Updated</TableHead>
-            <TableHead className="inventory-actions">
-              <span className="sr-only">Next step</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row) => (
-            <ProductRow key={row.id} row={row} />
-          ))}
-        </TableBody>
-      </Table>
-    </div>
   )
 }
 
@@ -443,7 +405,11 @@ export async function MemberProductsPageContent({
             )}
           </ul>
         ) : (
-          <ProductTable rows={rows} />
+          <ProductTable>
+            {rows.map((row) => (
+              <ProductRow key={row.id} row={row} />
+            ))}
+          </ProductTable>
         )}
         {last > 1 && page <= last && (
           <nav

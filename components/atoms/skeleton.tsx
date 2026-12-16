@@ -86,7 +86,13 @@ export function SkeletonRegion({
       <span className="sr-only" role="status">
         {label}
       </span>
-      <div aria-busy="true" aria-hidden="true" inert className={className}>
+      <div
+        data-skeleton-region=""
+        aria-busy="true"
+        aria-hidden="true"
+        inert
+        className={className}
+      >
         {children}
       </div>
     </>

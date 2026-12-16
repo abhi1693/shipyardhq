@@ -1,5 +1,6 @@
 "use client"
 
+import { MemberProfileSkeleton } from "@/components/molecules/MemberProfileSkeleton"
 import { useReverification, useUser } from "@clerk/nextjs"
 import type {
   CreateExternalAccountParams,
@@ -132,7 +133,7 @@ export default function MemberAccountProfile({
     verification.options,
   )
 
-  if (!isLoaded) return <p role="status">Loading account settings…</p>
+  if (!isLoaded) return <MemberProfileSkeleton />
   if (!user) return <p role="alert">Sign in again to manage your account.</p>
 
   const account = user

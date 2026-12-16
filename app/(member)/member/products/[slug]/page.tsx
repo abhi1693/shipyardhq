@@ -36,6 +36,8 @@ import {
 } from "@/components/molecules/SubscriptionRecoveryNotice"
 import { ProductMediaGallery } from "@/components/organisms/ProductMediaGallery"
 import { ListingDescription } from "@/components/pages/products/_components/ListingPreview"
+import { SkeletonRegion } from "@/components/atoms/skeleton"
+import { LaunchPanelSkeleton } from "@/components/templates/member/MemberLoading"
 import { ProductLaunchPanel } from "@/components/templates/member/products/ProductLaunchPanel"
 import type { LaunchSummary } from "@/lib/products/launch"
 import { getRelaunchQuote } from "@/lib/server/relaunchCheckout"
@@ -103,7 +105,6 @@ async function LaunchOptions({
   launch: LaunchSummary
   published: boolean
 }) {
-  if (!launch.lastLaunch && !launch.scheduled && !launch.hasCredit) return null
   const price =
     launch.scheduled || launch.hasCredit ? null : await getRelaunchQuote()
   return (
@@ -398,15 +399,22 @@ export default async function ViewUserProductPage({
           )}
         </div>
         <aside className={styles.sidebar}>
-          {launch && (
-            <Suspense fallback={null}>
-              <LaunchOptions
-                productId={productId}
-                launch={launch}
-                published={published}
-              />
-            </Suspense>
-          )}
+          {launch &&
+            (launch.lastLaunch || launch.scheduled || launch.hasCredit) && (
+              <Suspense
+                fallback={
+                  <SkeletonRegion label="Loading launch options">
+                    <LaunchPanelSkeleton />
+                  </SkeletonRegion>
+                }
+              >
+                <LaunchOptions
+                  productId={productId}
+                  launch={launch}
+                  published={published}
+                />
+              </Suspense>
+            )}
           {published && (
             <section className="member-panel p-5 sm:px-6">
               <div className="flex flex-wrap items-center justify-between gap-2">

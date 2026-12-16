@@ -1,1 +1,1 @@
-export { default } from "@/components/templates/member/MemberLoading"
+export { MemberProfileSkeleton as default } from "@/components/molecules/MemberProfileSkeleton"

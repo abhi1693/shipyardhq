@@ -1,5 +1,10 @@
 "use client"
 
+import {
+  Skeleton,
+  SkeletonLine,
+  SkeletonRegion,
+} from "@/components/atoms/skeleton"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import {
   Check,
@@ -206,7 +211,28 @@ export function DomainVerificationPanel({
                 Retry loading record
               </Button>
             ) : (
-              <p role="status">Loading record…</p>
+              <SkeletonRegion
+                label="Loading record…"
+                className="divide-y rounded-md border bg-white"
+              >
+                {["w-12", "w-8", "w-full"].map((width, index) => (
+                  <div
+                    className="flex items-center gap-3 px-3 py-2"
+                    key={width}
+                  >
+                    <SkeletonLine className="w-12 shrink-0 text-xs" />
+                    <SkeletonLine
+                      className={`${width} text-[13px] leading-5`}
+                    />
+                    {index > 0 && (
+                      <Skeleton
+                        className="ml-auto size-8 shrink-0"
+                        tone="soft"
+                      />
+                    )}
+                  </div>
+                ))}
+              </SkeletonRegion>
             )}
             <p className="text-xs leading-5 text-[#526964]">
               If your provider uses a blank host for the root domain, leave it
