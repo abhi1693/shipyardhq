@@ -73,10 +73,12 @@ export function SkeletonLine({ className }: { className?: string }) {
 
 /** Announce a loading region once. Its shapes never become focus or reading stops. */
 export function SkeletonRegion({
+  page = false,
   label,
   className,
   children,
 }: {
+  page?: boolean
   label: string
   className?: string
   children: ReactNode
@@ -87,7 +89,7 @@ export function SkeletonRegion({
         {label}
       </span>
       <div
-        data-skeleton-region=""
+        data-skeleton-region={page ? "page" : ""}
         aria-busy="true"
         aria-hidden="true"
         inert

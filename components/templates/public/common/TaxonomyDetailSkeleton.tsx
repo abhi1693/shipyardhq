@@ -1,1 +1,5 @@
-export { BrowsePageSkeleton as TaxonomyDetailSkeleton } from "../browse/skeleton"
+import { BrowsePageSkeleton } from "../browse/skeleton"
+
+export function TaxonomyDetailSkeleton() {
+  return <BrowsePageSkeleton taxonomy />
+}

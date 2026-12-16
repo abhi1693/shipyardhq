@@ -1,5 +1,6 @@
 "use client"
 
+import { MoreProductsSkeleton } from "@/components/templates/public/browse/ProductRowsSkeleton"
 import { Button } from "@/components/atoms/button"
 import { useRef, useState } from "react"
 import {
@@ -65,7 +66,9 @@ export function BrowseProductRowsClient({
       <BrowseProductRows
         products={[...initialProducts, ...extra]}
         searchActive={Boolean(searchParams.q)}
-      />
+      >
+        {status === "loading" && <MoreProductsSkeleton count={pageSize} />}
+      </BrowseProductRows>
       {hasMore && (
         <div className="browse-pagination">
           {status === "error" && (
@@ -76,10 +79,11 @@ export function BrowseProductRowsClient({
             size={null}
             type="button"
             className="browse-control"
+            aria-busy={status === "loading"}
             disabled={status === "loading"}
             onClick={loadMore}
           >
-            {status === "loading" ? "Loading…" : "Load more"}
+            Load more
           </Button>
         </div>
       )}

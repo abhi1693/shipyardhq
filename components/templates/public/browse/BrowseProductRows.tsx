@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import Link from "next/link"
 import { BadgeCheck } from "lucide-react"
@@ -97,8 +98,10 @@ export function BrowseProductRow({
 
 export function BrowseProductRows({
   products,
+  children,
   searchActive = false,
 }: {
+  children?: ReactNode
   products: ProductCardBase[]
   searchActive?: boolean
 }) {
@@ -111,6 +114,7 @@ export function BrowseProductRows({
           searchPosition={searchActive ? index + 1 : undefined}
         />
       ))}
+      {children}
     </div>
   )
 }

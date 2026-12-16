@@ -1,5 +1,6 @@
 "use client"
 
+import { MoreProductsSkeleton } from "@/components/templates/public/browse/ProductRowsSkeleton"
 import { Button } from "@/components/atoms/button"
 import { useRef, useState } from "react"
 import { getCategoryProductsPage } from "@/actions/public/categories/server-actions"
@@ -66,6 +67,9 @@ export function DirectoryProductFeed({
             showCategory={false}
           />
         ))}
+        {status === "loading" && (
+          <MoreProductsSkeleton count={pageSize} showCategory={false} />
+        )}
       </div>
       {nextPage !== null && (
         <div className={styles.more}>
@@ -76,10 +80,11 @@ export function DirectoryProductFeed({
             variant="ghost"
             size={null}
             type="button"
+            aria-busy={status === "loading"}
             disabled={status === "loading"}
             onClick={loadMore}
           >
-            {status === "loading" ? "Loading…" : "Load more"}
+            Load more
           </Button>
         </div>
       )}

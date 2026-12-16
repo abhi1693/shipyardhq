@@ -5,6 +5,7 @@ import { Shapes } from "lucide-react"
 import { CategoryIcon } from "@/components/molecules/CategoryIcons"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
+import { DirectorySkeleton } from "@/components/templates/public/common/DirectorySkeleton"
 import { DirectoryList } from "@/components/templates/public/common/DirectoryList"
 import styles from "@/components/templates/public/categories/category-directory.module.css"
 import {
@@ -43,13 +44,7 @@ export default function CategoriesPage() {
         <h1 className={styles.title}>
           Browse categories<span aria-hidden="true">.</span>
         </h1>
-        <Suspense
-          fallback={
-            <p className={styles.intro} role="status">
-              Loading categories…
-            </p>
-          }
-        >
+        <Suspense fallback={<DirectorySkeleton kind="categories" />}>
           <DirectoryContent />
         </Suspense>
       </div>

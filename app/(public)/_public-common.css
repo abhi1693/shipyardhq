@@ -29,6 +29,16 @@
 @source "../../components/atoms/product-logo-image.tsx";
 @source "../../components/atoms/resilient-image.tsx";
 
+/* A directory can return a full feed, a short list or an empty state.
+   Wait for its real height before placing the footer. */
+[data-public-layout] > main:has([data-skeleton-region="page"]) {
+  max-height: 100svh;
+  overflow: clip;
+}
+[data-public-layout] > main:has([data-skeleton-region="page"]) + footer {
+  display: none;
+}
+
 [data-public-layout]:has([data-partner-spotlight]) {
   --public-ad-bottom: 5.5rem;
 }

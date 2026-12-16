@@ -12,6 +12,7 @@ import {
   getTagDirectoryEntries,
   TAG_DIRECTORY_DEFAULT_PAGE_SIZE,
 } from "@/actions/public/tags/actions"
+import { DirectorySkeleton } from "@/components/templates/public/common/DirectorySkeleton"
 import { DirectoryList } from "@/components/templates/public/common/DirectoryList"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
 import styles from "@/components/templates/public/categories/category-directory.module.css"
@@ -47,13 +48,10 @@ export default function TagsIndexPage(props: Props) {
         <h1 className={styles.title}>
           Browse tags<span aria-hidden="true">.</span>
         </h1>
-        <Suspense
-          fallback={
-            <p className={styles.intro} role="status">
-              Loading tags…
-            </p>
-          }
-        >
+        <p className={styles.intro}>
+          Find products by technology, workflow, or topic.
+        </p>
+        <Suspense fallback={<DirectorySkeleton kind="tags" />}>
           <DirectoryContent {...props} />
         </Suspense>
         <aside aria-label="Tag directory sidebar" className={styles.rail}>
@@ -124,9 +122,6 @@ async function DirectoryContent({ searchParams }: Props) {
 
   return (
     <>
-      <p className={styles.intro}>
-        Find products by technology, workflow, or topic.
-      </p>
       <DirectoryList
         key={page}
         kind="tags"

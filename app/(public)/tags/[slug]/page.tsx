@@ -23,6 +23,7 @@ import { DirectoryProductFeed } from "@/components/templates/public/common/Direc
 import { CarbonAd } from "@/components/molecules/CarbonAd"
 import { HOME_PATH, TAGS_PATH, tagPath } from "@/lib/routes"
 import "@/components/templates/public/browse/product-rows.css"
+import { DirectoryDetailSkeleton } from "@/components/templates/public/categories/detail/DirectoryDetailSkeleton"
 import styles from "@/components/templates/public/categories/detail/detail.module.css"
 import { buildPageMetadata } from "@/lib/metadata"
 import { getTagDetailPayload } from "@/lib/tags/page-cache"
@@ -78,17 +79,7 @@ interface TagPageProps {
 
 export default function TagDetailPage(props: TagPageProps) {
   return (
-    <Suspense
-      fallback={
-        <div className={styles.page}>
-          <div className={styles.shell}>
-            <p role="status" className={styles.intro}>
-              Loading tag…
-            </p>
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<DirectoryDetailSkeleton kind="tag" />}>
       <TagDetailPageContent {...props} />
     </Suspense>
   )

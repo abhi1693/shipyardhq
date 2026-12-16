@@ -16,6 +16,7 @@ import { pluralize } from "@/lib/pluralize"
 import { MEMBER_PRODUCTS_ADD_PATH, categoryPath } from "@/lib/routes"
 import { DirectoryProductFeed } from "@/components/templates/public/common/DirectoryProductFeed"
 import "../../browse/product-rows.css"
+import { DirectoryDetailSkeleton } from "./DirectoryDetailSkeleton"
 import styles from "./detail.module.css"
 
 interface CategoryPageProps {
@@ -24,15 +25,7 @@ interface CategoryPageProps {
 }
 
 export function CategoryDetailFallback() {
-  return (
-    <div className={styles.page}>
-      <div className={styles.shell}>
-        <div className={styles.intro}>
-          <p role="status">Loading category…</p>
-        </div>
-      </div>
-    </div>
-  )
+  return <DirectoryDetailSkeleton kind="category" />
 }
 
 export async function CategoryDetailPageContent({

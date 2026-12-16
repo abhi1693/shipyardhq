@@ -27,3 +27,4 @@
 
 @source "../../components/templates/public/common/Directory*.tsx";
 @source "../../components/templates/public/tags/**/*.{js,ts,jsx,tsx}";
+@source "../../components/templates/public/browse/{skeleton,ProductRowsSkeleton}.tsx";

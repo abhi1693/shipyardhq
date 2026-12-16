@@ -485,3 +485,4 @@
     background-image: none;
   }
 }
+@source "../../components/templates/public/browse/{skeleton,ProductRowsSkeleton}.tsx";
