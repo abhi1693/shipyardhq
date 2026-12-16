@@ -214,6 +214,11 @@ export async function beginMemberCheckout(
       slug: true,
       status: true,
       keywords: true,
+      launches: relaunch && {
+        where: { state: "launched", launchDate: new Date(day) },
+        select: { id: true },
+        take: 1,
+      },
       category: { select: { name: true, slug: true } },
       categories: {
         select: { category: { select: { name: true, slug: true } } },
@@ -241,6 +246,8 @@ export async function beginMemberCheckout(
   })
   if (!product) return { error: "listing_unavailable" }
 
+  // Reject an outdated form before price checks or placement reservations.
+  if (relaunch && product.launches?.length) return { error: "launch_day_taken" }
   if (!relaunch && product.status === "draft") {
     const launch = await getLaunchSummary(product.id)
     if (launch.scheduled) return { error: "promote_after_launch" }

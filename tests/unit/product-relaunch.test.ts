@@ -86,7 +86,10 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date(today + "T12:30:00Z"))
   store.listing.mockResolvedValue(listed)
-  store.history.mockResolvedValue({ lastLaunch: today })
+  store.history.mockResolvedValue({
+    lastLaunch: "2026-12-17",
+    lastPublicLaunch: "2026-12-17",
+  })
   store.session.mockResolvedValue({
     sessionId: "session",
     url: "https://checkout.example.com",
@@ -117,6 +120,41 @@ describe("plan relaunch checkout", () => {
       error: "invalid_plan",
     })
     expect(store.session).not.toHaveBeenCalled()
+  })
+  it("rejects a second appearance today before opening checkout and still allows tomorrow", async () => {
+    store.history.mockResolvedValue({
+      lastLaunch: today,
+      lastPublicLaunch: today,
+    })
+    expect(await checkout(today)).toEqual({ error: "launch_day_taken" })
+    expect(store.session).not.toHaveBeenCalled()
+    tx.productLaunch.upsert.mockResolvedValueOnce({
+      ...order,
+      launchDate: new Date("2026-12-19"),
+    })
+    expect(await checkout("2026-12-19")).toHaveProperty("checkoutUrl")
+  })
+  it("checks for a launch during checkout creation before returning the provider URL", async () => {
+    store.history
+      .mockResolvedValueOnce({
+        lastLaunch: "2026-12-17",
+        lastPublicLaunch: "2026-12-17",
+      })
+      .mockResolvedValueOnce({ lastLaunch: today, lastPublicLaunch: today })
+    expect(await checkout(today)).toEqual({ error: "launch_day_taken" })
+    expect(store.session).toHaveBeenCalledOnce()
+    expect(tx.productLaunch.upsert).not.toHaveBeenCalled()
+  })
+  it("does not block another product that shares a website's free-launch history", async () => {
+    store.history.mockResolvedValue({
+      lastLaunch: today,
+      lastPublicLaunch: null,
+    })
+    tx.productLaunch.upsert.mockResolvedValueOnce({
+      ...order,
+      launchDate: new Date(today),
+    })
+    expect(await checkout(today)).toHaveProperty("checkoutUrl")
   })
   it.each([today, "2026-12-19", "2026-12-20"])(
     "books %s without waiting for Monday",
@@ -276,6 +314,20 @@ describe("relaunch payment verification", () => {
       day,
       new Date(),
     )
+  })
+  it("keeps the second payment as a credit when another launch went live today", async () => {
+    vi.setSystemTime(new Date(day + "T09:30:00Z"))
+    store.history.mockResolvedValue({ lastLaunch: day, lastPublicLaunch: day })
+    expect(await reconcileRelaunchPayment(payment)).toEqual({
+      outcome: "applied",
+      productId: listed.id,
+      state: "credit",
+    })
+    expect(tx.productLaunch.update).toHaveBeenCalledWith({
+      where: { id: order.id, state: "awaiting_payment" },
+      data: { state: "credit", paymentId: payment.payment_id },
+    })
+    expect(store.assign).not.toHaveBeenCalled()
   })
   it("keeps the purchase available when the date passed or another payment booked the slot", async () => {
     store.history.mockResolvedValueOnce({

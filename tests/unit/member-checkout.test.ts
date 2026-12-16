@@ -260,6 +260,29 @@ describe("member checkout", () => {
     expect(db.reserve).not.toHaveBeenCalled()
     expect(db.checkout).not.toHaveBeenCalled()
   })
+  it("blocks a stale same-day relaunch form before provider calls or placement reservations", async () => {
+    const form = new FormData()
+    const today = new Date().toISOString().slice(0, 10)
+    form.set("relaunch", "1")
+    form.set("launchDate", today)
+    form.set("planId", paid.id)
+    db.catalog.mockResolvedValue([paid])
+    db.listing.mockResolvedValue({
+      id: "owned",
+      status: "published",
+      launches: [{ id: "live" }],
+    })
+    expect(await choosePlanForCheckout(context, form)).toEqual({
+      error: expect.stringContaining("already launched"),
+    })
+    expect(db.listing.mock.calls[0][0].select.launches.where).toEqual({
+      state: "launched",
+      launchDate: new Date(today),
+    })
+    expect(db.verify).not.toHaveBeenCalled()
+    expect(db.reserve).not.toHaveBeenCalled()
+    expect(db.checkout).not.toHaveBeenCalled()
+  })
   it.each(["one_time_price", "recurring_price"])(
     "binds the existing %s plan and relaunch date to one checkout",
     async (type) => {

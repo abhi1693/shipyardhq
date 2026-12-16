@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { isLaunchDay, launchDay, readLaunchDay } from "@/lib/products/launch"
+import {
+  earliestRelaunchDay,
+  isLaunchDay,
+  launchDay,
+  readLaunchDay,
+} from "@/lib/products/launch"
 import {
   changeLaunchDate,
   publishDueLaunches,
@@ -34,6 +39,12 @@ describe("UTC launch calendar", () => {
     const form = new FormData()
     form.set("launchDate", new File([], "fake-date"))
     expect(readLaunchDay(form, "2026-01-01")).toBeNull()
+  })
+  it("opens tomorrow only when this listing has launched today, across UTC year and leap boundaries", () => {
+    expect(earliestRelaunchDay("2026-12-31", "2026-12-31")).toBe("2027-01-01")
+    expect(earliestRelaunchDay("2028-02-28", "2028-02-28")).toBe("2028-02-29")
+    expect(earliestRelaunchDay("2026-12-17", "2026-12-16")).toBe("2026-12-17")
+    expect(earliestRelaunchDay("2026-12-17", null)).toBe("2026-12-17")
   })
   it("accepts today and any future day from UTC midnight", () => {
     const today = launchDay(new Date("2027-01-04T01:00:00+05:30"))
@@ -77,6 +88,24 @@ describe("changing a launch", () => {
     ).toEqual({ error: "relaunch_required" })
     expect(tx.productLaunch.delete).not.toHaveBeenCalled()
     expect(tx.productLaunch.update).not.toHaveBeenCalled()
+  })
+  it("does not spend a credit or move a paid booking onto an occupied day", async () => {
+    const today = launchDay(new Date())
+    for (const previous of [null, date]) {
+      const slot = previous
+        ? { ...booking, paid: true }
+        : { creditId: "credit" }
+      tx.$queryRaw
+        .mockResolvedValueOnce([{ ...listing, status: "published" }])
+        .mockResolvedValueOnce([
+          { ...slot, last: new Date(today), lastPublic: new Date(today) },
+        ])
+      expect(
+        await changeLaunchDate({ ...owner, previous, day: today }),
+      ).toEqual({ error: "launch_day_taken" })
+    }
+    expect(tx.productLaunch.update).not.toHaveBeenCalled()
+    expect(tx.productLaunch.delete).not.toHaveBeenCalled()
   })
   it("can cancel a free launch before publication", async () => {
     tx.$queryRaw

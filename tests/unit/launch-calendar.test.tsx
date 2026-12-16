@@ -34,3 +34,45 @@ it("highlights one UTC date and allows today or a later day in the same week", (
     vi.unstubAllGlobals()
   }
 })
+
+it("disables both Today and its calendar cell after a launch, leaving the next day open", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const host = document.createElement("div")
+  const root = createRoot(host)
+  const onChange = vi.fn()
+  try {
+    act(() =>
+      root.render(
+        <LaunchCalendar
+          today="2026-12-17"
+          earliestDay="2026-12-18"
+          value="2026-12-18"
+          onChange={onChange}
+        />,
+      ),
+    )
+    const shortcut = host.querySelector<HTMLButtonElement>(
+      "button[aria-pressed]",
+    )!
+    const today = host.querySelector<HTMLButtonElement>(
+      '[data-day="2026-12-17"] button',
+    )!
+    expect(shortcut.disabled).toBe(true)
+    expect(today.disabled).toBe(true)
+    act(() => {
+      fireEvent.click(shortcut)
+      fireEvent.click(today)
+    })
+    expect(onChange).not.toHaveBeenCalled()
+    expect(host.querySelector(".rdp-selected")?.getAttribute("data-day")).toBe(
+      "2026-12-18",
+    )
+    act(() =>
+      fireEvent.click(host.querySelector('[data-day="2026-12-19"] button')!),
+    )
+    expect(onChange).toHaveBeenCalledWith("2026-12-19")
+  } finally {
+    act(() => root.unmount())
+    vi.unstubAllGlobals()
+  }
+})

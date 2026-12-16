@@ -222,6 +222,7 @@ export async function reconcileRelaunchPayment(
     if (
       history.scheduled ||
       history.credit ||
+      day === history.lastPublicLaunch ||
       order.siteKey !== listing.siteKey ||
       day < today
     ) {

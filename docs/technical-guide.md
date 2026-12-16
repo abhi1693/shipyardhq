@@ -257,7 +257,15 @@ The first publication consumes the free launch. The site key survives deletion
 to prevent resets. Each subdomain has its own key, with `www` treated as an alias.
 
 Migration `20261217000000_launch_dates` removes the weekly booking limit.
-Members select today or a future UTC date. The worker checks for due launches
+Members select today or a future UTC date. Migration
+`20261217000200_unique_launch_day` limits each product to one scheduled or
+launched appearance per UTC date. A second payment for an occupied date becomes
+a credit for that product. Pending checkouts and credits leave the date open.
+Before deploying to an existing installation, check for multiple scheduled or
+launched rows per product and date. Resolve any conflicts while retaining paid
+orders. The unique index can be dropped independently on rollback.
+
+The worker checks for due launches
 every minute. A first listing stays private until activation. An existing public
 listing keeps its original publication date on relaunch. If the worker misses
 a paid date entirely, the owner receives a credit to choose another date.

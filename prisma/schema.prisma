@@ -94,8 +94,8 @@ model ProductLaunch {
   paymentId   String?            @unique
   createdAt   DateTime           @default(now())
 
-  // Additional partial unique indexes in the migration enforce one free
-  // launch and one scheduled date per product.
+  // Partial unique indexes enforce one free launch, one future booking
+  // and one scheduled or launched appearance per product and UTC date.
   @@index([productId, state, launchDate])
   @@index([state, launchDate, productId])
   @@index([siteKey, state, launchDate])

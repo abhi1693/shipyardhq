@@ -140,15 +140,18 @@ export function DatePicker({
 // Launch dates follow UTC even when the member is in another time zone.
 export function LaunchCalendar({
   today,
+  earliestDay = today,
   value,
   onChange,
 }: {
   today: string
+  earliestDay?: string
   value: string
   onChange: (day: string) => void
 }) {
   const [month, setMonth] = useState(() => new Date(value))
   function select(day: string) {
+    if (day < earliestDay) return
     setMonth(new Date(day))
     onChange(day)
   }
@@ -159,6 +162,7 @@ export function LaunchCalendar({
           type="button"
           variant="outline"
           size="sm"
+          disabled={today < earliestDay}
           aria-pressed={value === today}
           onClick={() => select(today)}
         >
@@ -174,8 +178,8 @@ export function LaunchCalendar({
         selected={new Date(value)}
         month={month}
         onMonthChange={setMonth}
-        startMonth={new Date(today)}
-        disabled={{ before: new Date(today) }}
+        startMonth={new Date(earliestDay)}
+        disabled={{ before: new Date(earliestDay) }}
         showOutsideDays
         onSelect={(date) => select(launchDay(date))}
       />

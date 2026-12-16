@@ -16,7 +16,11 @@ import {
 import { updateProductLaunch } from "@/actions/member/products/launch"
 import { memberProductUpgradePath, weeklyLeaderboardPath } from "@/lib/routes"
 import { getIsoWeekYearAndNumber } from "@/lib/server/leaderboard/weeks"
-import { formatLaunchDay, type LaunchSummary } from "@/lib/products/launch"
+import {
+  earliestRelaunchDay,
+  formatLaunchDay,
+  type LaunchSummary,
+} from "@/lib/products/launch"
 
 type LaunchOptions = {
   productId: string
@@ -79,7 +83,9 @@ export function ProductLaunchPanel(props: LaunchOptions) {
           )}
           {!published && <p>This website has already used its free launch.</p>}
           <p>
-            Relaunch today or on a future date with a paid plan or sponsorship.
+            {lastPublicLaunch === today
+              ? "You launched today. You can relaunch from tomorrow with a paid plan or sponsorship."
+              : "Relaunch today or on a future date with a paid plan or sponsorship."}
           </p>
         </div>
       )}
@@ -90,7 +96,8 @@ export function ProductLaunchPanel(props: LaunchOptions) {
 function LaunchDialog({ productId, launch, slug, published }: LaunchOptions) {
   const router = useRouter()
   const { today, scheduled, paid, hasCredit } = launch
-  const [day, setDay] = useState(scheduled ?? today)
+  const earliestDay = earliestRelaunchDay(today, launch.lastPublicLaunch)
+  const [day, setDay] = useState(scheduled ?? earliestDay)
   const [open, setOpen] = useState(false)
   const [error, setError] = useState("")
   const [pending, startTransition] = useTransition()
@@ -129,7 +136,7 @@ function LaunchDialog({ productId, launch, slug, published }: LaunchOptions) {
         if (pending) return
         setOpen(next)
         if (next) {
-          setDay(scheduled ?? today)
+          setDay(scheduled ?? earliestDay)
           setError("")
         }
       }}
@@ -144,13 +151,20 @@ function LaunchDialog({ productId, launch, slug, published }: LaunchOptions) {
           {scheduled ? "Change launch date" : "Schedule your relaunch"}
         </DialogTitle>
         <DialogDescription>
-          {buying
-            ? "Choose today or a future date, then select a paid plan or sponsorship."
-            : paid || hasCredit
-              ? "Your payment covers one relaunch for this product."
-              : "Your listing stays private until the new date."}
+          {earliestDay > today
+            ? "This product already launched today. Choose a date from tomorrow onward (UTC)."
+            : buying
+              ? "Choose today or a future date, then select a paid plan or sponsorship."
+              : paid || hasCredit
+                ? "Your payment covers one relaunch for this product."
+                : "Your listing stays private until the new date."}
         </DialogDescription>
-        <LaunchCalendar today={today} value={day} onChange={setDay} />
+        <LaunchCalendar
+          today={today}
+          earliestDay={earliestDay}
+          value={day}
+          onChange={setDay}
+        />
         <div
           className="text-center text-sm leading-5 text-[#526964]"
           role="status"

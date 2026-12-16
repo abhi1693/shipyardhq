@@ -4,6 +4,10 @@ const checkoutMessages = new Map<string, string>([
     "Choose an available launch date today or later (UTC).",
   ],
   [
+    "launch_day_taken",
+    "This product already launched on that UTC date. Choose a later date.",
+  ],
+  [
     "already_scheduled",
     "This product already has a launch date. You can change it on the product page.",
   ],

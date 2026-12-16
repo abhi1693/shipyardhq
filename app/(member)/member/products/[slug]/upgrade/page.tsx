@@ -65,7 +65,8 @@ export default async function ProductUpgradePage({
     relaunch &&
     (!launch ||
       !isLaunchDay(query.launchDate) ||
-      query.launchDate < launch.today)
+      query.launchDate < launch.today ||
+      query.launchDate === launch.lastPublicLaunch)
   )
     redirect(productHref)
   const launchDate =

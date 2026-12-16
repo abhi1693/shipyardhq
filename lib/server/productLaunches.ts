@@ -173,7 +173,10 @@ export async function changeLaunchDate(args: {
   return prisma.$transaction(async (tx) => {
     const listing = await lockLaunchListing(tx, args.productId, args.userId)
     if (!listing) return { error: "listing_unavailable" } as const
-    const { scheduled, credit } = await readLaunchHistory(tx, listing.id)
+    const { scheduled, credit, lastPublicLaunch } = await readLaunchHistory(
+      tx,
+      listing.id,
+    )
     const now = new Date()
     const today = launchDay(now)
     const original = scheduled ? launchDay(scheduled.launchDate) : null
@@ -195,6 +198,8 @@ export async function changeLaunchDate(args: {
     if (!slot) return { error: "relaunch_required" } as const
     if (!isLaunchDay(args.day) || args.day < today)
       return { error: "invalid_launch_date" } as const
+    if (args.day === lastPublicLaunch)
+      return { error: "launch_day_taken" } as const
     await assignLaunchDate(tx, listing, slot.id, args.day, now)
     return { slug: listing.slug, launched: args.day === today } as const
   })
