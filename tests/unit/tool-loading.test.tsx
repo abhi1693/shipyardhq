@@ -99,11 +99,16 @@ it("keeps the audit form in place and removes loading on error and retry", async
     expect(action).toHaveAttribute("aria-busy", "true")
     expect(action).toHaveAttribute("data-shimmer")
     expect(view.getByRole("status")).toHaveTextContent("Scanning page")
+    const reservedSize = ["min-h-96", "sm:min-h-64"]
+    expect(host.querySelector("[data-skeleton-region]")).toHaveClass(
+      ...reservedSize,
+    )
     expect(url).toHaveValue("https://example.com")
     await act(async () =>
       resolve(Response.json({ error: "Try again" }, { status: 503 })),
     )
     expect(view.getByRole("alert")).toHaveTextContent("Try again")
+    expect(view.getByRole("alert").parentElement).toHaveClass(...reservedSize)
     expect(host.querySelector("[data-shimmer]")).toBeNull()
     expect(action).toBeEnabled()
     await act(async () =>

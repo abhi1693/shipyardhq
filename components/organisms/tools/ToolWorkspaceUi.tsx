@@ -301,21 +301,38 @@ export function DownloadTextButton({
   )
 }
 
+// Reserve one result card on failure, even if the request was for many pages.
+// The summary metrics wrap on phones, while a source preview is more compact.
+export const resultCardSize = {
+  source: "min-h-[17rem] sm:min-h-60",
+  summary: "min-h-96 sm:min-h-64",
+  report: "min-h-96",
+}
+
 export function ToolRetry({
   form,
   message,
   disabled,
+  layout = "report",
 }: {
   form: string
   message: string
   disabled?: boolean
+  layout?: keyof typeof resultCardSize
 }) {
   return (
-    <Card className="min-h-60 items-center justify-center gap-4 p-5 text-center shadow-none">
+    <Card
+      className={cn(
+        "items-center justify-center gap-4 p-5 text-center shadow-none",
+        resultCardSize[layout],
+      )}
+    >
       <AlertCircle className="size-8 text-amber-700" aria-hidden />
       <div role="alert" className="space-y-1">
         <p className="font-semibold">Couldn’t load the results</p>
-        <p className="max-w-prose text-sm text-slate-600">{message}</p>
+        <p className="max-w-prose wrap-anywhere text-sm text-slate-600">
+          {message}
+        </p>
       </div>
       <Button variant="outline" type="submit" form={form} disabled={disabled}>
         Try again

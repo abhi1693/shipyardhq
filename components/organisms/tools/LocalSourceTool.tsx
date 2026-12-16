@@ -17,6 +17,7 @@ import {
   ToolField,
   ToolInputPanel,
   ToolRetry,
+  resultCardSize,
   ToolPanel,
 } from "./ToolWorkspaceUi"
 import { ToolResultSkeleton } from "./ToolResultSkeleton"
@@ -188,13 +189,14 @@ export function LocalSourceTool({
         )}
       </ToolInputPanel>
       {error && tool.documentType && (
-        <ToolRetry form="source-form" message={error} />
+        <ToolRetry form="source-form" layout="source" message={error} />
       )}
       {busy && <ToolResultSkeleton title={tool.resultTitle} />}
       {result && (
         <ToolPanel
           id="source-result"
           title={tool.resultTitle}
+          className={resultCardSize.source}
           action={
             <div className="flex gap-2">
               <CopyTextButton text={result} />

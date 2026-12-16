@@ -3,7 +3,7 @@ import {
   SkeletonLine,
   SkeletonRegion,
 } from "@/components/atoms/skeleton"
-import { ToolPanel } from "./ToolWorkspaceUi"
+import { resultCardSize, ToolPanel } from "./ToolWorkspaceUi"
 
 function MetricPlaceholders({ count = 4 }: { count?: number }) {
   return (
@@ -35,7 +35,7 @@ export function AuditSkeleton({ pages }: { pages?: number }) {
   return (
     <SkeletonRegion
       label={pages ? "Scanning pages" : "Scanning page"}
-      className="space-y-5"
+      className={`space-y-5 ${pages ? resultCardSize.report : resultCardSize.summary}`}
     >
       {Array.from({ length: Math.min(pages ?? 1, 2) }, (_, index) => (
         <div
@@ -61,7 +61,7 @@ export function AuditSkeleton({ pages }: { pages?: number }) {
 
 export function ComparisonSkeleton({ pages }: { pages: number }) {
   return (
-    <SkeletonRegion label="Comparing pages">
+    <SkeletonRegion label="Comparing pages" className={resultCardSize.report}>
       <ToolPanel id="comparison-pending" title="Page comparison">
         <div className="tool-comparison">
           {Array.from({ length: pages }, (_, index) => (
@@ -79,7 +79,10 @@ export function ComparisonSkeleton({ pages }: { pages: number }) {
 
 export function VitalsSkeleton() {
   return (
-    <SkeletonRegion label="Running PageSpeed" className="space-y-5">
+    <SkeletonRegion
+      label="Running PageSpeed"
+      className={`space-y-5 ${resultCardSize.report}`}
+    >
       <div className="space-y-3 rounded-2xl border bg-[#eef4ef] p-5 sm:p-6">
         <SkeletonLine className="w-2/5 text-sm" />
         <SkeletonLine className="w-3/4 text-2xl" />
@@ -107,6 +110,7 @@ export function ToolResultSkeleton({
       <ToolPanel
         id="result-pending"
         title={title}
+        className={image ? undefined : resultCardSize.source}
         action={<Skeleton className="h-8 w-36" />}
       >
         {image ? (

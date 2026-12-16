@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils"
 
 import {
   DownloadTextButton,
+  resultCardSize,
   ToolField,
   ToolMetric,
   ToolInputPanel,
@@ -98,7 +99,7 @@ function AuditReport({
   const warnings = audit.findings.filter((item) => item.tone === "warning")
   const passes = audit.findings.filter((item) => item.tone === "pass")
   return (
-    <div className="space-y-5">
+    <div className={cn("space-y-5", resultCardSize.summary)}>
       <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="text-base font-semibold [overflow-wrap:anywhere] text-slate-950">
@@ -248,6 +249,7 @@ export function SeoAuditTool() {
       ) : error || result?.error ? (
         <ToolRetry
           form="audit-form"
+          layout="summary"
           disabled={!url.trim()}
           message={error || result?.error || "The scan failed."}
         />
