@@ -12,6 +12,7 @@ import { ANALYTICS_PATH, HOME_PATH, productPath } from "@/lib/routes"
 import { cacheGetOrSet } from "@/lib/server/cache"
 import { getPublicSiteSnapshot } from "@/lib/server/analytics/providers/db"
 import { createHash } from "node:crypto"
+import { TrafficReportSkeleton } from "./TrafficReportSkeleton"
 import { ReportFilters } from "./report-filters"
 import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
 import {
@@ -127,13 +128,7 @@ export default function AnalyticsPage({
             comes from.
           </p>
         </header>
-        <Suspense
-          fallback={
-            <div className="traffic-loading" role="status">
-              Loading traffic report…
-            </div>
-          }
-        >
+        <Suspense fallback={<TrafficReportSkeleton />}>
           <AnalyticsPageContent searchParams={searchParams} />
         </Suspense>
       </div>

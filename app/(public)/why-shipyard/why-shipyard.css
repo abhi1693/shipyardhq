@@ -10,6 +10,9 @@
   width: min(100% - clamp(32px, 7vw, 100px), 74rem);
   margin-inline: auto;
 }
+.why-intro {
+  align-self: start;
+}
 .why-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.9fr);
@@ -131,7 +134,9 @@
 }
 .why-evidence {
   display: flex;
-  align-items: stretch;
+  /* Reserve the date line even if only the directory count is available. */
+  min-height: 6.5rem;
+  align-items: flex-start;
   width: fit-content;
   max-width: 100%;
   margin-top: clamp(24px, 3vw, 36px);
@@ -157,7 +162,7 @@
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
 }
-.why-evidence span {
+.why-evidence a > span {
   font-size: 0.88rem;
   font-weight: 550;
 }

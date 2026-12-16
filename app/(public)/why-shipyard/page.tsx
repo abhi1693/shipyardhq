@@ -33,6 +33,12 @@ import {
   toolPath,
   userPath,
 } from "@/lib/routes"
+import {
+  DiscoveryPathSkeleton,
+  EvidenceSkeleton,
+  ListingExampleSkeleton,
+  MakerExampleSkeleton,
+} from "./ExampleSkeletons"
 import { getTrafficWindow } from "@/lib/server/analytics/trafficWindow"
 
 const PAGE_TITLE = "A Product Hunt Alternative for Free Product Launches"
@@ -201,7 +207,13 @@ async function DirectoryPaths() {
   return <DiscoveryPaths listing={catalog?.products[0]} />
 }
 
-function DiscoveryPaths({ listing }: { listing?: DirectoryListingData }) {
+function DiscoveryPaths({
+  listing,
+  pending = false,
+}: {
+  listing?: DirectoryListingData
+  pending?: boolean
+}) {
   const platform = getPlatformMetaByValue(listing?.platforms?.[0])
   const category = listing?.categories?.find((item) => item.slug)
   const alternative = listing?.alternatives?.[0]
@@ -251,19 +263,23 @@ function DiscoveryPaths({ listing }: { listing?: DirectoryListingData }) {
         },
   ]
   return (
-    <div className="why-paths">
-      {paths.map(({ Icon, title, detail, href, link }) => (
-        <article key={href}>
-          <h3>
-            <Icon size={20} aria-hidden />
-            {title}
-          </h3>
-          <p>{detail}</p>
-          <Link className="why-text-link" href={href}>
-            {link}
-          </Link>
-        </article>
-      ))}
+    <div className="why-paths" aria-busy={pending || undefined}>
+      {paths.map(({ Icon, title, detail, href, link }, index) =>
+        pending && index > 0 ? (
+          <DiscoveryPathSkeleton key={href} />
+        ) : (
+          <article key={href}>
+            <h3>
+              <Icon size={20} aria-hidden />
+              {title}
+            </h3>
+            <p>{detail}</p>
+            <Link className="why-text-link" href={href}>
+              {link}
+            </Link>
+          </article>
+        ),
+      )}
     </div>
   )
 }
@@ -332,11 +348,11 @@ export default function WhyShipyardPage() {
                   See how discovery works
                 </a>
               </div>
-              <Suspense fallback={null}>
+              <Suspense fallback={<EvidenceSkeleton />}>
                 <DirectoryEvidence />
               </Suspense>
             </div>
-            <Suspense fallback={<ListingFallback />}>
+            <Suspense fallback={<ListingExampleSkeleton />}>
               <DirectoryListing />
             </Suspense>
           </section>
@@ -348,7 +364,7 @@ export default function WhyShipyardPage() {
             <h2 id="why-discovery-title">
               One listing answers three kinds of searches
             </h2>
-            <Suspense fallback={<DiscoveryPaths />}>
+            <Suspense fallback={<DiscoveryPaths pending />}>
               <DirectoryPaths />
             </Suspense>
           </section>
@@ -366,7 +382,7 @@ export default function WhyShipyardPage() {
                 Explore maker profiles
               </Link>
             </div>
-            <Suspense fallback={null}>
+            <Suspense fallback={<MakerExampleSkeleton />}>
               <MakerExample />
             </Suspense>
           </section>
