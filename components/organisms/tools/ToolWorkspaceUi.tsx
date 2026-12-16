@@ -142,7 +142,7 @@ export function ToolSelect({
         aria-label={label}
         className={cn("w-full", className)}
       >
-        <SelectValue />
+        <SelectValue>{options.find(([key]) => key === value)?.[1]}</SelectValue>
       </SelectTrigger>
       <SelectContent className="tool-select-menu">
         {options.map(([key, text]) => (

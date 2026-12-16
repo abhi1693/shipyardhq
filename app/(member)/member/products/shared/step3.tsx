@@ -72,6 +72,8 @@ export default function ProductPricing() {
       ? [{ code: currency, name: currency }, ...CURRENCIES]
       : CURRENCIES
 
+  const selected = options.find((option) => option.code === currency)
+
   function changeAmount(raw: string, nextCurrency = currency) {
     setEditing(raw)
     const code = nextCurrency || getDefaultCurrencyFromLocale()
@@ -205,7 +207,9 @@ export default function ProductPricing() {
                       onBlur={field.onBlur}
                       className="w-full min-w-0 border-[#c9d9d0] bg-white shadow-none data-[size=default]:h-11"
                     >
-                      <SelectValue placeholder="Choose a currency" />
+                      <SelectValue placeholder="Choose a currency">
+                        {selected && `${selected.code} — ${selected.name}`}
+                      </SelectValue>
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>

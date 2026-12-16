@@ -25,13 +25,7 @@ import { getUserProducts } from "@/actions/member/products/actions"
 import { TableRow, TableHead, TableCell } from "@/components/atoms/table"
 import { Button } from "@/components/atoms/button"
 import { Input } from "@/components/atoms/input"
-import {
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-} from "@/components/atoms/select"
+import { InlineSelect } from "@/components/molecules/InlineSelect"
 import { productDraftStepPath } from "@/lib/productWizard/draft"
 import { requiredListingFields } from "@/lib/productWizard/listing"
 import {
@@ -208,19 +202,17 @@ function ListingSearch({
         />
       </label>
       {status && <input type="hidden" name="status" value={status} />}
-      <Select name="sort" defaultValue={sort}>
-        <SelectTrigger
-          aria-label="Sort listings"
-          className="flex-1 bg-white shadow-none data-[size=default]:h-10 sm:flex-none"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="new">Newest first</SelectItem>
-          <SelectItem value="updated">Last updated</SelectItem>
-          <SelectItem value="az">Name A–Z</SelectItem>
-        </SelectContent>
-      </Select>
+      <InlineSelect
+        name="sort"
+        defaultValue={sort}
+        ariaLabel="Sort listings"
+        triggerClassName="flex-1 bg-white shadow-none data-[size=default]:h-10 sm:w-36 sm:flex-none"
+        options={[
+          { value: "new", label: "Newest first" },
+          { value: "updated", label: "Last updated" },
+          { value: "az", label: "Name A–Z" },
+        ]}
+      />
       <Button
         variant="outline"
         className="h-10 rounded-md border-[#c9d9d0] bg-white text-primary shadow-none max-sm:flex-1"

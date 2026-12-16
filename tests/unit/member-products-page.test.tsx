@@ -101,6 +101,9 @@ it("exposes reviewable search and keeps the active filters when paging", async (
   )
   const page = within(node)
   const search = page.getByRole("search")
+  expect(
+    page.getByRole("combobox", { name: "Sort listings" }),
+  ).toHaveTextContent("Name A–Z")
   expect(search.getAttribute("toolname")).toBe("search_member_listings")
   expect(search.hasAttribute("toolautosubmit")).toBe(false)
   expect(page.getByText("Page 2 of 3")).toBeTruthy()

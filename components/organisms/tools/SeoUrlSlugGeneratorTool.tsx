@@ -8,20 +8,13 @@ import { Input } from "@/components/atoms/input"
 import { Label } from "@/components/atoms/label"
 import { extractSeoSlugSource } from "@/lib/tools/generators"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/atoms/select"
-
-import {
   CopyTextButton,
   ToolEmptyState,
   ToolField,
   ToolMetric,
   ToolInputPanel,
   ToolPanel,
+  ToolSelect,
   ToolStatusBadge,
   ToolWorkspaceGrid,
 } from "./ToolWorkspaceUi"
@@ -267,15 +260,15 @@ export function SeoUrlSlugGeneratorTool() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <ToolField htmlFor="slug-separator" label="Word separator">
-              <Select value={separator} onValueChange={setSeparator}>
-                <SelectTrigger id="slug-separator" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="tool-select-menu">
-                  <SelectItem value="-">Hyphen (recommended)</SelectItem>
-                  <SelectItem value="_">Underscore</SelectItem>
-                </SelectContent>
-              </Select>
+              <ToolSelect
+                id="slug-separator"
+                value={separator}
+                onValueChange={setSeparator}
+                options={[
+                  ["-", "Hyphen (recommended)"],
+                  ["_", "Underscore"],
+                ]}
+              />
             </ToolField>
 
             <ToolField

@@ -23,7 +23,7 @@ export default function ProductsLoading() {
         </div>
         <div className="flex min-w-0 flex-1 flex-wrap gap-2 min-[1410px]:max-w-xl">
           <Skeleton className="h-10 basis-full sm:flex-1" />
-          <Skeleton className="h-10 w-24 max-sm:flex-1" />
+          <Skeleton className="h-10 w-36 max-sm:flex-1" />
           <Skeleton className="h-10 w-20 max-sm:flex-1" />
         </div>
       </div>

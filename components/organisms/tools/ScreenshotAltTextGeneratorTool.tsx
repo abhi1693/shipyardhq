@@ -6,13 +6,6 @@ import { Checkbox } from "@/components/atoms/checkbox"
 import { Image } from "@/components/atoms/image"
 import { Input } from "@/components/atoms/input"
 import { Label } from "@/components/atoms/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/atoms/select"
 import { Textarea } from "@/components/atoms/textarea"
 
 import {
@@ -23,6 +16,7 @@ import {
   ToolMetric,
   ToolInputPanel,
   ToolPanel,
+  ToolSelect,
   ToolStatusBadge,
   ToolWorkspaceGrid,
 } from "./ToolWorkspaceUi"
@@ -230,28 +224,21 @@ export function ScreenshotAltTextGeneratorTool() {
           ) : null}
 
           <ToolField htmlFor="alt-type" label="Image type">
-            <Select
+            <ToolSelect
+              id="alt-type"
               value={screenshotType}
               onValueChange={(value) =>
                 setScreenshotType(value as ScreenshotType)
               }
               disabled={decorative}
-            >
-              <SelectTrigger id="alt-type" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="tool-select-menu">
-                <SelectItem value="product">
-                  Desktop product screenshot
-                </SelectItem>
-                <SelectItem value="mobile">Mobile app screen</SelectItem>
-                <SelectItem value="chart">
-                  Chart or data visualization
-                </SelectItem>
-                <SelectItem value="marketing">Marketing graphic</SelectItem>
-                <SelectItem value="logo">Product logo</SelectItem>
-              </SelectContent>
-            </Select>
+              options={[
+                ["product", "Desktop product screenshot"],
+                ["mobile", "Mobile app screen"],
+                ["chart", "Chart or data visualization"],
+                ["marketing", "Marketing graphic"],
+                ["logo", "Product logo"],
+              ]}
+            />
           </ToolField>
 
           <ToolField
