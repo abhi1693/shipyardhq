@@ -185,6 +185,65 @@ it("keeps manual entry available while importing and after a 503, without retryi
   }
 })
 
+it("updates the draft preview once the details dialog closes", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const node = document.createElement("div")
+  document.body.append(node)
+  const root = createRoot(node)
+  const originalPath = location.href
+  try {
+    await act(async () =>
+      root.render(
+        <Form
+          initialPanel="configuration"
+          mode="member"
+          draftId="draft"
+          updatedAt={new Date(0).toISOString()}
+          productId="product"
+          step="configuration"
+          initialValues={mergeDraftPayload({
+            name: "Calendar",
+            websiteUrl: "https://example.com",
+            description: "Original summary",
+          })}
+          categories={[]}
+          alternatives={[]}
+        />,
+      ),
+    )
+    const changeName = (value: string) =>
+      fireEvent.change(screen.getByPlaceholderText("Enter product name"), {
+        target: { value },
+      })
+    await act(async () => {
+      changeName("Calendar Pro")
+      fireEvent.change(screen.getByPlaceholderText(/Describe a real task/), {
+        target: { value: "Updated summary" },
+      })
+    })
+    expect(node.querySelector("h1")).toHaveTextContent("Calendar")
+    expect(node).toHaveTextContent("Original summary")
+    expect(node).not.toHaveTextContent("Updated summary")
+    const close = () =>
+      screen.getByText("Close", { selector: "button" }).click()
+    await act(async () => close())
+    expect(node.querySelector("h1")).toHaveTextContent("Calendar Pro")
+    expect(node).toHaveTextContent("Updated summary")
+
+    await act(async () => screen.getByRole("button", { name: "Edit" }).click())
+    await act(async () => {
+      changeName("Team planner")
+    })
+    expect(node.querySelector("h1")).toHaveTextContent("Calendar Pro")
+    await act(async () => close())
+    expect(node.querySelector("h1")).toHaveTextContent("Team planner")
+  } finally {
+    act(() => root.unmount())
+    node.remove()
+    history.replaceState(null, "", originalPath)
+  }
+})
+
 it("keeps Resume separate and confirms deletion with retry on failure", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
   const node = document.createElement("div")

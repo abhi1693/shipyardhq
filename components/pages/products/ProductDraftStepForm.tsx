@@ -108,14 +108,19 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
   const form = useForm<ProductDraftValues>({
     defaultValues: props.initialValues,
   })
-  const values = useWatch({ control: form.control }) as ProductDraftValues
+  const [panel, setPanel] = useState<ListingPanel | null>(
+    props.initialPanel ?? (props.step === "configuration" ? null : props.step),
+  )
+  // Only the active panel needs live updates. Resync the listing once on close
+  // instead of reflowing it and fetching unfinished image URLs behind the dialog.
+  const values = useWatch({
+    control: form.control,
+    disabled: !!panel,
+  }) as ProductDraftValues
   const today = props.today ?? launchDay(new Date())
   const launchDate = values.launchDate ?? today
   const [intro, setIntro] = useState(
     Boolean(props.start && values.websiteUrl && !values.name),
-  )
-  const [panel, setPanel] = useState<ListingPanel | null>(
-    props.initialPanel ?? (props.step === "configuration" ? null : props.step),
   )
   const [pending, startTransition] = useTransition()
   const [saving, setSaving] = useState<DraftAction>()
