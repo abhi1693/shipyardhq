@@ -21,6 +21,7 @@ import {
   isAvailableRankingPeriod,
   RankedProducts,
   rankingPath,
+  rankingTitle,
   RankingsLayout,
 } from "../Rankings"
 import { PromotedShips } from "../promoted-ships"
@@ -41,7 +42,6 @@ const monthName = new Intl.DateTimeFormat("en-US", {
   month: "long",
   timeZone: "UTC",
 })
-const periodNames = { day: "Daily", week: "Weekly", month: "Monthly" }
 
 function adjacent(period: Period, start: Date, delta: number) {
   const result = new Date(start)
@@ -232,8 +232,7 @@ export async function PeriodicLeaderboardView({
     }
   })
   const path = rankingPath(period, start, categorySlug)
-  const title =
-    period === "week" ? "Weekly leaderboard" : `${periodNames[period]} recap`
+  const title = rankingTitle(period)
   const description = `Ranked Shipyard products for ${periodLabel}.`
   const siteUrl = resolveSiteUrl()
   const itemList = {
@@ -254,7 +253,6 @@ export async function PeriodicLeaderboardView({
       period={period}
       date={start}
       category={categorySlug}
-      title={title}
       filters={
         <BrowseToolbar
           groups={[]}

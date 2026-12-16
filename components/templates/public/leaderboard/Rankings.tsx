@@ -54,19 +54,21 @@ const periods = {
   month: "Monthly",
 } as const
 
+export function rankingTitle(period: RankingPeriod) {
+  return period === "week" ? "Weekly leaderboard" : `${periods[period]} recap`
+}
+
 export function RankingsLayout({
   period,
   date,
   category,
-  title,
   filters,
   sidebar,
   children,
 }: {
   period: RankingPeriod
-  date: Date
+  date: Date | null
   category?: string | null
-  title: string
   filters: ReactNode
   sidebar: ReactNode
   children: ReactNode
@@ -80,13 +82,13 @@ export function RankingsLayout({
               <ListOrdered size={26} aria-hidden />
             </span>
             <h1>
-              {title}
+              {rankingTitle(period)}
               <span>.</span>
             </h1>
           </div>
           <nav className="ranking-tabs" aria-label="Leaderboard period">
             {Object.entries(periods).map(([key, label]) =>
-              isAvailableRankingPeriod(key as RankingPeriod, date) ? (
+              date && isAvailableRankingPeriod(key as RankingPeriod, date) ? (
                 <Link
                   key={key}
                   aria-current={key === period ? "page" : undefined}
@@ -95,7 +97,11 @@ export function RankingsLayout({
                   {label}
                 </Link>
               ) : (
-                <span key={key} aria-disabled="true">
+                <span
+                  key={key}
+                  aria-disabled="true"
+                  aria-current={key === period ? "page" : undefined}
+                >
                   {label}
                 </span>
               ),
@@ -124,9 +130,11 @@ export function RankingsLayout({
           <Link className="ranking-guide-link" href={LEADERBOARD_GUIDE_PATH}>
             How rankings work <ArrowRight size={16} aria-hidden />
           </Link>
-          <div data-public-ad-slot>
-            <CarbonAd pathname={rankingPath(period, date)} />
-          </div>
+          {date && (
+            <div data-public-ad-slot>
+              <CarbonAd pathname={rankingPath(period, date)} />
+            </div>
+          )}
         </aside>
       </div>
     </div>
@@ -239,24 +247,5 @@ function RankingRow({ item, rank }: { item: ProductCardBase; rank?: number }) {
         </div>
       </div>
     </li>
-  )
-}
-
-export function RankingsSkeleton() {
-  return (
-    <div
-      className="ranking-page"
-      aria-busy="true"
-      aria-label="Loading rankings"
-    >
-      <div className="ranking-shell ranking-directory">
-        <div className="ranking-header">
-          <h1>Leaderboard</h1>
-        </div>
-        <div className="ranking-body">
-          <div className="ranking-placeholder" />
-        </div>
-      </div>
-    </div>
   )
 }

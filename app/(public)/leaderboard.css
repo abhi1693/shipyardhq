@@ -11,7 +11,8 @@
 @source "../../components/molecules/ProductFeedCard*.tsx";
 @source "../../components/molecules/ProductList.skeleton.tsx";
 @source "../../components/molecules/TrafficTimeseriesChart.tsx";
-@source "../../components/templates/public/leaderboard/**/*.{js,ts,jsx,tsx}";
+@source "../../components/templates/public/leaderboard";
+@source "../../components/templates/public/CategoryNavSkeleton.tsx";
 
 .ranking-page {
   min-height: calc(100svh - 4rem);
@@ -71,14 +72,14 @@
   gap: 4px;
   border-bottom: 1px solid #cfdcda;
 }
-.ranking-tabs a {
+.ranking-tabs > :is(a, span) {
   padding: 10px clamp(12px, 2vw, 26px);
   font-size: 0.94rem;
   font-weight: 650;
   color: #53676e;
   border-bottom: 3px solid transparent;
 }
-.ranking-tabs a[aria-current] {
+.ranking-tabs > [aria-current] {
   border-color: #346751;
   color: #214a38;
   background: #eaf2eb;
@@ -499,15 +500,6 @@
 .ranking-guide details:last-child {
   border-bottom: 0;
 }
-.ranking-placeholder {
-  height: 430px;
-  border-radius: 12px;
-  background: repeating-linear-gradient(
-    to bottom,
-    #eef2f1 0 66px,
-    transparent 66px 76px
-  );
-}
 .ranking-page :focus-visible {
   outline: 2px solid #39725b;
   outline-offset: 2px;
@@ -530,7 +522,7 @@
     height: 38px;
   }
   .ranking-header h1 {
-    font-size: 2rem;
+    font-size: clamp(1.375rem, 7.25vw, 2rem);
   }
   .ranking-row {
     grid-template-columns: 19px 34px minmax(0, 1fr);
@@ -542,9 +534,7 @@
     border-radius: 7px;
   }
 }
-.ranking-tabs > span[aria-disabled] {
-  padding: 10px clamp(12px, 2vw, 26px);
-  font-size: 0.94rem;
+.ranking-tabs > span[aria-disabled]:not([aria-current]) {
   color: #647573;
 }
 .ranking-days > small {
