@@ -11,11 +11,6 @@ const checkoutMessages = new Map<string, string>([
     "launch_changed",
     "This launch has changed. Refresh the product page to see its current date.",
   ],
-  ["relaunch_unavailable", "Paid relaunches are currently unavailable."],
-  [
-    "relaunch_price_changed",
-    "The relaunch price changed. Refresh the page to check the new price.",
-  ],
   [
     "relaunch_required",
     "This product has used its free launch. Open the product page to book a paid relaunch.",

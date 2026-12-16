@@ -17,6 +17,10 @@ type CheckoutOptions = {
     productId: string
     planId: string
     userId: string
+    purpose?: "plan_relaunch"
+    launchDate?: string
+    relaunchProduct?: string
+    relaunchSubscription?: string
     bookingId?: string
     oneTimeCart?: string
     subscriptionPlans?: string
@@ -36,12 +40,16 @@ export async function createPlanCheckout({
   returnUrl,
   cart,
   discountCode,
-}: CheckoutOptions): Promise<{ url: string }> {
+}: CheckoutOptions): Promise<{ url: string; sessionId?: string }> {
   const planId = plan.externalId.trim()
   if (!planId) throw new Error("Missing plan external id for checkout")
 
   const cancelUrl = new URL(memberProductUpgradePath(productSlug), returnUrl)
   cancelUrl.searchParams.set("planId", metadata.planId)
+  if (metadata.launchDate) {
+    cancelUrl.searchParams.set("relaunch", "1")
+    cancelUrl.searchParams.set("launchDate", metadata.launchDate)
+  }
   const normalizedDiscount = discountCode?.trim()
   const key = createHash("sha256")
     .update(
@@ -54,6 +62,7 @@ export async function createPlanCheckout({
         cart,
         normalizedDiscount,
         attemptId,
+        ...(metadata.launchDate ? [metadata.purpose, metadata.launchDate] : []),
       ]),
     )
     .digest("hex")
@@ -66,6 +75,15 @@ export async function createPlanCheckout({
         {
           product_cart: cart ?? [{ product_id: planId, quantity: 1 }],
           minimal_address: true,
+          ...(metadata.launchDate
+            ? {
+                billing_currency: "USD" as const,
+                feature_flags: {
+                  allow_discount_code: false,
+                  allow_currency_selection: false,
+                },
+              }
+            : {}),
           customer: {
             email: customer.email,
             ...(customer.name ? { name: customer.name } : {}),
@@ -83,7 +101,9 @@ export async function createPlanCheckout({
       const url = session.checkout_url?.trim()
       if (!url)
         throw new Error("Missing checkout URL from Dodo session response")
-      return { url }
+      return metadata.launchDate
+        ? { url, sessionId: session.session_id?.trim() }
+        : { url }
     },
   })
 }

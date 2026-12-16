@@ -116,3 +116,34 @@ it("checks the price and cadence against Dodo before taking a hold", async () =>
     await matchesPlacementPrice({ ...plan, paymentFrequencyInterval: "month" }),
   ).toBe(false)
 })
+
+it("keeps relaunch sessions separate by date and preserves the date on cancellation", async () => {
+  create.mockResolvedValue({
+    checkout_url: "https://checkout.example/relaunch",
+    session_id: "session",
+  })
+  await createPlanCheckout(options)
+  for (const launchDate of ["2099-01-05", "2099-01-06"]) {
+    const session = await createPlanCheckout({
+      ...options,
+      metadata: {
+        ...options.metadata,
+        purpose: "plan_relaunch",
+        launchDate,
+        relaunchProduct: options.plan.externalId,
+      },
+    })
+    expect(session.sessionId).toBe("session")
+    expect(create.mock.calls.at(-1)?.[0]).toMatchObject({
+      billing_currency: "USD",
+      feature_flags: {
+        allow_discount_code: false,
+        allow_currency_selection: false,
+      },
+      cancel_url: expect.stringContaining(
+        "relaunch=1&launchDate=" + launchDate,
+      ),
+    })
+  }
+  expect(create).toHaveBeenCalledTimes(3)
+})

@@ -1,6 +1,6 @@
 "use client"
 
-import { navigateDocument } from "@/lib/ui/navigateDocument"
+import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { ArrowUpRight, CalendarClock } from "lucide-react"
@@ -13,12 +13,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/atoms/dialog"
-import {
-  checkoutProductRelaunch,
-  updateProductLaunch,
-} from "@/actions/member/products/launch"
-import { formatPricingOfferPrice } from "@/lib/pricing/offer"
-import { weeklyLeaderboardPath } from "@/lib/routes"
+import { updateProductLaunch } from "@/actions/member/products/launch"
+import { memberProductUpgradePath, weeklyLeaderboardPath } from "@/lib/routes"
 import { getIsoWeekYearAndNumber } from "@/lib/server/leaderboard/weeks"
 import {
   earliestLaunchDay,
@@ -30,12 +26,12 @@ import {
 type LaunchOptions = {
   productId: string
   launch: LaunchSummary
-  price: number | null
+  slug: string
   published: boolean
 }
 
 export function ProductLaunchPanel(props: LaunchOptions) {
-  const { launch, price, published } = props
+  const { launch, published } = props
   const { today, lastLaunch, lastPublicLaunch, scheduled, paid, hasCredit } =
     launch
   const upcoming = scheduled || hasCredit
@@ -64,9 +60,7 @@ export function ProductLaunchPanel(props: LaunchOptions) {
           <CalendarClock size={18} className="text-primary" aria-hidden />
           {title}
         </h2>
-        {(!scheduled || scheduled > today) && (upcoming || price) && (
-          <LaunchDialog {...props} />
-        )}
+        {(!scheduled || scheduled > today) && <LaunchDialog {...props} />}
       </div>
       {scheduled ? (
         <div>
@@ -101,14 +95,8 @@ export function ProductLaunchPanel(props: LaunchOptions) {
           )}
           {!published && <p>This website has already used its free launch.</p>}
           <p>
-            {price
-              ? (nextWeek
-                  ? "Compete again next week"
-                  : "Enter a new launch week") +
-                " for " +
-                formatPricingOfferPrice(price) +
-                "."
-              : "Paid relaunches are currently unavailable."}
+            {nextWeek ? "Compete again next week" : "Enter a new launch week"}{" "}
+            with a paid plan.
           </p>
         </div>
       )}
@@ -116,7 +104,8 @@ export function ProductLaunchPanel(props: LaunchOptions) {
   )
 }
 
-function LaunchDialog({ productId, launch, price, published }: LaunchOptions) {
+function LaunchDialog({ productId, launch, slug, published }: LaunchOptions) {
+  const router = useRouter()
   const { today, lastLaunch, scheduled, paid, hasCredit } = launch
   const min = earliestLaunchDay(today, lastLaunch)
   const [day, setDay] = useState(scheduled ?? min)
@@ -131,10 +120,10 @@ function LaunchDialog({ productId, launch, price, published }: LaunchOptions) {
     setError("")
     startTransition(async () => {
       try {
-        if (buying && price && date) {
-          const result = await checkoutProductRelaunch(productId, date, price)
-          if ("error" in result) setError(result.error)
-          else await navigateDocument(result.checkoutUrl)
+        if (buying && date) {
+          router.push(
+            memberProductUpgradePath(slug) + "?relaunch=1&launchDate=" + date,
+          )
           return
         }
         const result = await updateProductLaunch(productId, scheduled, date)
@@ -146,12 +135,11 @@ function LaunchDialog({ productId, launch, price, published }: LaunchOptions) {
     })
   }
 
-  const confirmation =
-    buying && price
-      ? "Continue to checkout · " + formatPricingOfferPrice(price)
-      : day === today
-        ? "Launch today"
-        : "Schedule for " + formatLaunchDay(day)
+  const confirmation = buying
+    ? "Choose a paid plan"
+    : day === today
+      ? "Launch today"
+      : "Schedule for " + formatLaunchDay(day)
   return (
     <Dialog
       open={open}
@@ -175,7 +163,7 @@ function LaunchDialog({ productId, launch, price, published }: LaunchOptions) {
         </DialogTitle>
         <DialogDescription>
           {buying
-            ? "Pay once to compete from launch day through Sunday. Your score starts at zero."
+            ? "Choose a date, then select a one-time plan or subscription. Your score starts at zero."
             : paid || hasCredit
               ? "Your payment covers one relaunch for this product."
               : "Your listing stays private until the new date."}
@@ -202,7 +190,7 @@ function LaunchDialog({ productId, launch, price, published }: LaunchOptions) {
           type="button"
           className="member-primary"
           pending={pending && !removing}
-          pendingLabel={buying ? "Opening checkout…" : "Updating…"}
+          pendingLabel={buying ? "Loading plans…" : "Updating…"}
           disabled={pending || scheduled === day}
           onClick={() => save(day)}
         >

@@ -1,4 +1,3 @@
-import { Suspense } from "react"
 import Link from "next/link"
 import { revalidatePath } from "next/cache"
 import { notFound, redirect, RedirectType } from "next/navigation"
@@ -36,11 +35,7 @@ import {
 } from "@/components/molecules/SubscriptionRecoveryNotice"
 import { ProductMediaGallery } from "@/components/organisms/ProductMediaGallery"
 import { ListingDescription } from "@/components/pages/products/_components/ListingPreview"
-import { SkeletonRegion } from "@/components/atoms/skeleton"
-import { LaunchPanelSkeleton } from "@/components/templates/member/MemberLoading"
 import { ProductLaunchPanel } from "@/components/templates/member/products/ProductLaunchPanel"
-import type { LaunchSummary } from "@/lib/products/launch"
-import { getRelaunchQuote } from "@/lib/server/relaunchCheckout"
 import { getLaunchSummary } from "@/lib/server/productLaunches"
 import { MemberAnalyticsCharts } from "@/components/templates/member/products/analytics-charts"
 import { formatPricingOfferPrice } from "@/lib/pricing/offer"
@@ -93,27 +88,6 @@ function ListingFact({
 function humanize(value?: string | null) {
   if (!value) return "Not set"
   return value.replace(/_/g, " ")
-}
-
-async function LaunchOptions({
-  productId,
-  launch,
-  published,
-}: {
-  productId: string
-  launch: LaunchSummary
-  published: boolean
-}) {
-  const price =
-    launch.scheduled || launch.hasCredit ? null : await getRelaunchQuote()
-  return (
-    <ProductLaunchPanel
-      productId={productId}
-      launch={launch}
-      price={price}
-      published={published}
-    />
-  )
 }
 
 export default async function ViewUserProductPage({
@@ -399,19 +373,12 @@ export default async function ViewUserProductPage({
         <aside className={styles.sidebar}>
           {launch &&
             (launch.lastLaunch || launch.scheduled || launch.hasCredit) && (
-              <Suspense
-                fallback={
-                  <SkeletonRegion label="Loading launch options">
-                    <LaunchPanelSkeleton />
-                  </SkeletonRegion>
-                }
-              >
-                <LaunchOptions
-                  productId={productId}
-                  launch={launch}
-                  published={published}
-                />
-              </Suspense>
+              <ProductLaunchPanel
+                productId={productId}
+                slug={productSlug}
+                launch={launch}
+                published={published}
+              />
             )}
           {published && (
             <section className="member-panel p-5 sm:px-6">

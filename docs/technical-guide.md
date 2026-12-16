@@ -127,10 +127,6 @@ Payments:
 - `DODO_API_KEY`
 - `DODO_ENV`
 - `DODO_WEBHOOK_SECRET`
-- `DODO_RELAUNCH_PRODUCT_ID` selects the separate fixed-price, one-time USD
-  product for each relaunch. Use the matching test or live catalog. A missing
-  ID, variable amount, recurring price or discounted item disables new purchases.
-  The first launch, existing bookings and paid credits still work.
 - `MONTHLY_WINNER_PLAN_SLUG`
 
 The Dodo webhook endpoint is `/api/webhooks/dodo`. For renewal recovery, include
@@ -260,13 +256,16 @@ Daily and monthly recaps use the same eligibility window. Each product’s best
 appearance counts once in a monthly recap.
 
 Enable `payment.succeeded`, `refund.succeeded`, `dispute.accepted` and
-`dispute.lost` at the existing Dodo webhook. Shipyard reads the price from the
-configured product, then checks the [checkout session](https://docs.dodopayments.com/api-reference/checkout-sessions/create)
-against the [payment record](https://docs.dodopayments.com/api-reference/payments/get-payments-1).
+`dispute.lost` at the existing Dodo webhook. Relaunches use the existing paid plan
+and sponsorship catalog. Checkout verifies the selected prices and billing
+intervals with Dodo and records the session, amount and requested UTC date.
+Benefits begin on payment even when the relaunch is scheduled for later.
+Each paid checkout includes one relaunch when started from the Relaunch button.
+Subscription renewals and ordinary upgrades do not book a launch.
 A canceled paid date or late payment leaves a product-specific credit. Refunds
 and lost or accepted disputes revoke the booking or the weekly score.
 
-For rollback, disable new purchases by unsetting `DODO_RELAUNCH_PRODUCT_ID`.
+For rollback, stop new relaunch checkouts before reverting the checkout flow.
 Keep the updated worker and payment handler running while reconciling outstanding
 checkouts, credits and dates. Before reverting the app and worker together, export
 the launch records and settle any remaining paid obligations. Keep the additive

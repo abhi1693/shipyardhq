@@ -63,6 +63,7 @@ function render(
   status = "published",
   additional: PublicPlan[] = [],
   activeExtras: string[] = [],
+  relaunch = false,
 ) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
   document.body.append(node)
@@ -89,6 +90,8 @@ function render(
           tag,
           ...additional,
         ]}
+        relaunch={relaunch}
+        initialDay={relaunch ? "2099-01-05" : undefined}
         activeExtras={activeExtras}
         inventory={{
           taken,
@@ -113,6 +116,25 @@ afterEach(() => {
 })
 const selected = () =>
   node.querySelector<HTMLInputElement>("input[name=planId]")?.value
+it.each(["published", "draft"])(
+  "uses the paid plan picker for a future %s relaunch",
+  (status) => {
+    render(free, featured.id, [], status, [], [], true)
+    expect(selected()).toBe(featured.id)
+    expect(node.querySelector("input[name=relaunch]")).toHaveValue("1")
+    expect(node.querySelector("input[name=launchDate]")).toHaveValue(
+      "2099-01-05",
+    )
+    act(() => fireEvent.click(screen.getByText("Subscription")))
+    expect(selected()).toBe(subscription.id)
+    expect(node.querySelector("input[name=launchDate]")).toHaveValue(
+      "2099-01-05",
+    )
+    act(() => fireEvent.click(screen.getByRole("radio", { name: "Free" })))
+    expect(selected()).toBeUndefined()
+    expect(screen.queryByText("Publish for free")).toBeNull()
+  },
+)
 it("keeps individual placements distinct and matches the selected billing interval at checkout", () => {
   render(free, partner.id)
   expect(selected()).toBeUndefined()

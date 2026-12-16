@@ -1,6 +1,10 @@
 import { dodoClient } from "@/lib/dodo"
 import prisma from "@/lib/prisma"
-import { isRelaunchPayment, reconcileRelaunchPayment } from "./relaunchPayment"
+import {
+  isPlanRelaunch,
+  isRelaunchPayment,
+  reconcileRelaunchPayment,
+} from "./relaunchPayment"
 import { weekOf } from "@/lib/homepage/edition"
 import { readMetadataString } from "@/lib/server/subscriptionMetadata"
 import { refreshProductPlanGrantCachesFromWorker } from "@/lib/server/productPlanGrantCache"
@@ -30,6 +34,7 @@ function belongsToProductPayment(payment: {
   charge_type?: string | null
   is_multi_subscription?: boolean
 }) {
+  if (isRelaunchPayment(payment)) return true
   if (
     payment.is_multi_subscription ||
     (payment.subscription_id &&
@@ -39,7 +44,6 @@ function belongsToProductPayment(payment: {
       ))
   )
     return false
-  if (isRelaunchPayment(payment)) return true
   const metadata = metadataRecord(payment.metadata)
   return Boolean(
     readMetadataString(metadata, "productId", "product_id") &&
@@ -139,7 +143,12 @@ export async function reconcileRecentDodoOneTimePayments(
           touchedProductIds.add(receipt.productId)
           changedProductIds.add(receipt.productId)
         }
-        continue
+        if (
+          !isPlanRelaunch(payment) ||
+          payment.subscription_id ||
+          payment.is_multi_subscription
+        )
+          continue
       }
       const result = await reconcileDodoOneTimePaymentState(payment, { now })
       outcomeCounts[result.outcome] += 1

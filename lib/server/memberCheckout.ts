@@ -1,5 +1,7 @@
 import "server-only"
 import { z } from "zod"
+import { beginRelaunchCheckout } from "./relaunchCheckout"
+import { getDiscountedPriceCents } from "@/lib/pricing/offer"
 import { launchDay, readLaunchDay } from "@/lib/products/launch"
 import {
   getLaunchSummary,
@@ -135,6 +137,9 @@ export async function beginMemberCheckout(
 ): Promise<CheckoutResult> {
   if (!(form instanceof FormData)) return { error: "invalid_plan" }
   const today = launchDay(new Date())
+  const relaunch = form.get("relaunch") === "1"
+  if (relaunch && !form.has("launchDate"))
+    return { error: "invalid_launch_date" }
   const day = readLaunchDay(form, today)
   if (!day) return { error: "invalid_launch_date" }
   const parsed = checkoutFields.safeParse({
@@ -185,6 +190,7 @@ export async function beginMemberCheckout(
   })
   const plan = plans[0]
   if (plan.price === 0) {
+    if (relaunch) return { error: "relaunch_required" }
     if (!plan.isDefault || plans.length !== 1 || slots.length)
       return { error: "invalid_plan" }
     return publishFreeListing(productId, user.id, day).catch((error) => {
@@ -192,7 +198,7 @@ export async function beginMemberCheckout(
       return { error: "publish_failed" }
     })
   }
-  if (day !== today) return { error: "promote_after_launch" }
+  if (!relaunch && day !== today) return { error: "promote_after_launch" }
   if (plans.some((p) => !p.externalId?.trim() || p.price <= 0))
     return { error: "plan_not_configured" }
 
@@ -235,7 +241,7 @@ export async function beginMemberCheckout(
   })
   if (!product) return { error: "listing_unavailable" }
 
-  if (product.status === "draft") {
+  if (!relaunch && product.status === "draft") {
     const launch = await getLaunchSummary(product.id)
     if (launch.scheduled) return { error: "promote_after_launch" }
     if (launch.lastLaunch) return { error: "relaunch_required" }
@@ -294,7 +300,7 @@ export async function beginMemberCheckout(
         : { error: "subscription_portal_failed" }
     }
   }
-  if (slots.length) {
+  if (relaunch || slots.length) {
     try {
       if (
         !(
@@ -318,7 +324,7 @@ export async function beginMemberCheckout(
     planId,
     slots,
     owners,
-    attemptId,
+    relaunch ? attemptId + ":relaunch:" + day : attemptId,
   )
   if (bookingId === null) return { error: "position_taken" }
   const oneTime = lines.filter((l) => l.plan.type === "one_time_price")
@@ -326,51 +332,76 @@ export async function beginMemberCheckout(
   const returnUrl = new URL("/api/billing/dodo/return", getAppBaseUrl())
   returnUrl.searchParams.set("productId", product.id)
   returnUrl.searchParams.set("planId", plan.id)
+  if (relaunch) returnUrl.searchParams.set("planRelaunch", "1")
   if (subscriptions.length) returnUrl.searchParams.set("enrollment", "1")
 
   try {
-    const checkout = await createPlanCheckout({
-      attemptId: bookingId ?? attemptId,
-      productSlug: product.slug,
-      plan: {
-        externalId: plan.externalId!,
-        type: subscriptions.length ? "recurring_price" : plan.type,
-      },
-      cart: lines.map((l) => ({
-        product_id: l.plan.externalId!,
-        quantity: l.quantity,
-      })),
-      customer: {
-        email: user.email,
-        name: `${user.firstName} ${user.lastName}`.trim(),
-      },
-      metadata: {
+    const openSession = () =>
+      createPlanCheckout({
+        attemptId: bookingId ?? attemptId,
+        productSlug: product.slug,
+        plan: {
+          externalId: plan.externalId!,
+          type: subscriptions.length ? "recurring_price" : plan.type,
+        },
+        cart: lines.map((l) => ({
+          product_id: l.plan.externalId!,
+          quantity: l.quantity,
+        })),
+        customer: {
+          email: user.email,
+          name: `${user.firstName} ${user.lastName}`.trim(),
+        },
+        metadata: {
+          productId,
+          planId,
+          userId: user.id,
+          ...(relaunch
+            ? {
+                purpose: "plan_relaunch" as const,
+                launchDate: day,
+                relaunchProduct: plan.externalId!,
+                ...(subscriptions.length ? { relaunchSubscription: "1" } : {}),
+              }
+            : {}),
+          ...(bookingId ? { bookingId } : {}),
+          ...(bundled
+            ? {
+                reservedPlans: JSON.stringify([...new Set(owners.values())]),
+                ...(oneTime.length
+                  ? {
+                      oneTimeCart: JSON.stringify(
+                        oneTime.map((l) => [l.plan.id, l.quantity]),
+                      ),
+                    }
+                  : {}),
+                ...(subscriptions.length
+                  ? {
+                      subscriptionPlans: JSON.stringify(
+                        subscriptions.map((p) => p.id),
+                      ),
+                    }
+                  : {}),
+              }
+            : {}),
+        },
+        returnUrl: returnUrl.toString(),
+      })
+    if (relaunch) {
+      const total = lines.reduce(
+        (sum, line) => sum + getDiscountedPriceCents(line.plan) * line.quantity,
+        0,
+      )
+      return await beginRelaunchCheckout(
+        user.id,
         productId,
-        planId,
-        userId: user.id,
-        ...(bookingId ? { bookingId } : {}),
-        ...(bundled
-          ? {
-              reservedPlans: JSON.stringify([...new Set(owners.values())]),
-              ...(oneTime.length
-                ? {
-                    oneTimeCart: JSON.stringify(
-                      oneTime.map((l) => [l.plan.id, l.quantity]),
-                    ),
-                  }
-                : {}),
-              ...(subscriptions.length
-                ? {
-                    subscriptionPlans: JSON.stringify(
-                      subscriptions.map((p) => p.id),
-                    ),
-                  }
-                : {}),
-            }
-          : {}),
-      },
-      returnUrl: returnUrl.toString(),
-    })
+        day,
+        plan.externalId!,
+        total,
+        openSession,
+      )
+    }
+    const checkout = await openSession()
     return { checkoutUrl: checkout.url }
   } catch {
     console.error("Failed to start checkout", { productId, planId })

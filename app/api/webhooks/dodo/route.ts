@@ -1,6 +1,7 @@
 import type { Payment } from "dodopayments/resources/payments"
 import {
   isRelaunchPayment,
+  isPlanRelaunch,
   reconcileRelaunchPayment,
 } from "@/lib/server/relaunchPayment"
 import { NextResponse } from "next/server"
@@ -43,6 +44,7 @@ async function applyRelaunch(payment: Payment, revoke = false) {
   if (result.productId) {
     await refreshProductPlanGrantCaches(result.productId, "dodo.relaunch")
   }
+  return result
 }
 
 export async function POST(req: Request) {
@@ -73,13 +75,17 @@ export async function POST(req: Request) {
   try {
     switch (event.type) {
       case "payment.succeeded": {
-        const payment = event.data
+        let payment = event.data
         if (isRelaunchPayment(payment)) {
           // A late success must see any refund or dispute that already arrived.
-          await applyRelaunch(
-            await dodoClient.payments.retrieve(payment.payment_id),
+          payment = await dodoClient.payments.retrieve(payment.payment_id)
+          const receipt = await applyRelaunch(payment)
+          if (
+            !isPlanRelaunch(payment) ||
+            receipt.state === "revoked" ||
+            receipt.outcome === "ignored"
           )
-          break
+            break
         }
         let grantResult: ProductPlanGrantResult
         if (payment.is_multi_subscription) {
@@ -152,7 +158,7 @@ export async function POST(req: Request) {
         const payment = await dodoClient.payments.retrieve(paymentId)
         if (isRelaunchPayment(payment)) {
           await applyRelaunch(payment, true)
-          break
+          if (!isPlanRelaunch(payment)) break
         }
         const grantResult = await refundDodoOneTimePayment(payment, refund)
         await refreshChangedProjection(grantResult, "dodo.refund.succeeded")
@@ -184,7 +190,7 @@ export async function POST(req: Request) {
         const payment = await dodoClient.payments.retrieve(paymentId)
         if (isRelaunchPayment(payment)) {
           await applyRelaunch(payment, true)
-          break
+          if (!isPlanRelaunch(payment)) break
         }
         const grantResult = await revokeDodoOneTimePaymentForDispute(
           payment,

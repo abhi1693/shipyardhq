@@ -2,7 +2,11 @@
 
 import { LaunchDatePicker } from "@/components/molecules/LaunchDatePicker"
 import { ScheduledLaunchReview } from "./ScheduledLaunchReview"
-import { formatLaunchWeek, launchDay } from "@/lib/products/launch"
+import {
+  formatLaunchDay,
+  formatLaunchWeek,
+  launchDay,
+} from "@/lib/products/launch"
 import { Button } from "@/components/atoms/button"
 import { useId, useState } from "react"
 import Link from "next/link"
@@ -53,6 +57,7 @@ type Product = {
   status: string
 }
 type Props = {
+  relaunch?: boolean
   today?: string
   initialDay?: string
   remaining?: string[]
@@ -164,7 +169,9 @@ function BasketCheckout({
   lines,
   context,
   day,
+  relaunch,
 }: {
+  relaunch: boolean
   day?: string
   lines: Line[]
   context: React.ComponentProps<typeof PlanCheckoutForm>["context"]
@@ -178,6 +185,7 @@ function BasketCheckout({
       label={recurring ? "Continue to subscription" : "Continue to checkout"}
       context={context}
     >
+      {relaunch && <input type="hidden" name="relaunch" value="1" />}
       {day && <input type="hidden" name="launchDate" value={day} />}
       {lines.map((l) => (
         <input type="hidden" key={l.plan.id} name="planId" value={l.plan.id} />
@@ -200,6 +208,7 @@ function date(value: string) {
 
 export function ProductUpgradeProvisioning({
   plans,
+  relaunch = false,
   today = launchDay(new Date()),
   initialDay = today,
   remaining = [],
@@ -295,7 +304,9 @@ export function ProductUpgradeProvisioning({
   }
   const selected =
     options.find((p) => p.id === choice) ??
-    options.find((p) => p.id === currentPlan?.id) ??
+    (relaunch
+      ? options.find((p) => p.price > 0)
+      : options.find((p) => p.id === currentPlan?.id)) ??
     options[0]
   const unavailable = !locked && !!choice && selected?.id !== choice
   const active = locked ? currentPlan : selected
@@ -311,7 +322,7 @@ export function ProductUpgradeProvisioning({
     }
     setType(next)
   }
-  if (!published && day > today) {
+  if (!relaunch && !published && day > today) {
     const free = plans.find((plan) => plan.isDefault && plan.price === 0)
     if (free)
       return (
@@ -562,7 +573,8 @@ export function ProductUpgradeProvisioning({
         ) : lines.length ? (
           <>
             <BasketCheckout
-              day={published ? undefined : day}
+              relaunch={relaunch}
+              day={published && !relaunch ? undefined : day}
               lines={lines}
               context={{
                 attemptId: checkoutAttemptId,
@@ -574,7 +586,12 @@ export function ProductUpgradeProvisioning({
             </p>
           </>
         ) : null}
-        {!locked && !isCurrent && !lines.length && (
+        {relaunch && !lines.length && (
+          <p role="status" className="text-sm">
+            Choose a paid plan or add a sponsorship to relaunch.
+          </p>
+        )}
+        {!relaunch && !locked && !isCurrent && !lines.length && (
           <PlanCheckoutForm
             label="Publish for free"
             context={{
@@ -611,18 +628,22 @@ export function ProductUpgradeProvisioning({
       <header className="member-heading">
         <div>
           <h1>
-            {locked
-              ? `${product.name} · Current plan`
-              : published
-                ? `Promote ${product.name}`
-                : `Launch ${product.name}`}
+            {relaunch
+              ? `Relaunch ${product.name}`
+              : locked
+                ? `${product.name} · Current plan`
+                : published
+                  ? `Promote ${product.name}`
+                  : `Launch ${product.name}`}
           </h1>
           <p>
-            {locked
-              ? "Your plan stays active when you add a sponsorship."
-              : published
-                ? "Compare plans or sponsor a placement on your current plan."
-                : "Your first launch is free. Each relaunch requires a separate purchase."}
+            {relaunch
+              ? "Plan benefits start when you pay and may expire before your relaunch. Only the first subscription payment includes a relaunch."
+              : locked
+                ? "Your plan stays active when you add a sponsorship."
+                : published
+                  ? "Compare plans or sponsor a placement on your current plan."
+                  : "Your first launch is free. Each relaunch requires a separate purchase."}
           </p>
         </div>
         <Link href={redirectPath} className="member-link">
@@ -638,7 +659,15 @@ export function ProductUpgradeProvisioning({
       )}
       <div className="upgrade-layout">
         <div className="min-w-0 space-y-6">
-          {!published && (
+          {relaunch && (
+            <section className="member-panel space-y-1 p-4">
+              <h2>Relaunch · {formatLaunchDay(day)} UTC</h2>
+              <p className="text-sm text-[#526964]">
+                Launch week · {formatLaunchWeek(day)} UTC
+              </p>
+            </section>
+          )}
+          {!relaunch && !published && (
             <section className="member-panel flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
                 <h2>Launch date</h2>

@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest"
 import type { Payment } from "dodopayments/resources/payments"
+import { beginRelaunchCheckout } from "@/lib/server/relaunchCheckout"
 import {
-  beginRelaunchCheckout,
-  getRelaunchPrice,
-} from "@/lib/server/relaunchCheckout"
-import { reconcileRelaunchPayment } from "@/lib/server/relaunchPayment"
+  isRelaunchPayment,
+  reconcileRelaunchPayment,
+} from "@/lib/server/relaunchPayment"
 
 const store = vi.hoisted(() => ({
-  product: vi.fn(),
   session: vi.fn(),
   listing: vi.fn(),
   history: vi.fn(),
@@ -18,21 +17,11 @@ const store = vi.hoisted(() => ({
     productLeaderboardScore: { updateMany: vi.fn() },
   },
 }))
-vi.mock("@/lib/dodo", () => ({
-  dodoClient: {
-    products: { retrieve: store.product },
-    checkoutSessions: { create: store.session },
-  },
-}))
 vi.mock("@/lib/prisma", () => ({
   default: {
     $transaction: (callback: (tx: typeof store.tx) => unknown) =>
       callback(store.tx),
   },
-}))
-vi.mock("@/lib/server/cache", () => ({
-  cacheMiss: vi.fn(),
-  cacheGetOrSet: ({ loader }: { loader: () => unknown }) => loader(),
 }))
 vi.mock("@/lib/server/productLaunches", () => ({
   lockLaunchListing: store.listing,
@@ -50,7 +39,7 @@ const listed = {
 const today = "2026-12-18"
 const day = "2026-12-21"
 const price = 1250
-const rate = { type: "one_time_price", currency: "USD", price }
+
 const order = {
   id: "launch",
   productId: listed.id,
@@ -82,52 +71,34 @@ const payment = {
 } as unknown as Payment
 const { tx } = store
 const checkout = (date = day, cents = price) =>
-  beginRelaunchCheckout(owner, listed.id, date, cents)
+  beginRelaunchCheckout(
+    owner.id,
+    listed.id,
+    date,
+    order.externalId,
+    cents,
+    store.session,
+  )
 
 beforeEach(() => {
   vi.resetAllMocks()
   vi.useFakeTimers()
   vi.setSystemTime(new Date(today + "T12:30:00Z"))
-  vi.stubEnv("DODO_RELAUNCH_PRODUCT_ID", "relaunch")
-  store.product.mockResolvedValue({ product_id: "relaunch", price: rate })
   store.listing.mockResolvedValue(listed)
   store.history.mockResolvedValue({ lastLaunch: today })
   store.session.mockResolvedValue({
-    session_id: "session",
-    checkout_url: "https://checkout.example.com",
+    sessionId: "session",
+    url: "https://checkout.example.com",
   })
   tx.productLaunch.findUnique.mockResolvedValue(order)
   tx.productLaunch.upsert.mockResolvedValue(order)
 })
 afterEach(() => {
   vi.useRealTimers()
-  vi.unstubAllEnvs()
 })
 
-describe("one-time relaunch checkout", () => {
-  it("does not enable a free fallback for a missing or unsupported provider product", async () => {
-    vi.stubEnv("DODO_RELAUNCH_PRODUCT_ID", "")
-    expect(await getRelaunchPrice()).toBeNull()
-    expect(await checkout()).toEqual({ error: "relaunch_unavailable" })
-    expect(store.product).not.toHaveBeenCalled()
-    vi.stubEnv("DODO_RELAUNCH_PRODUCT_ID", "relaunch")
-    for (const invalid of [
-      { type: "recurring_price" },
-      { price: 0 },
-      { price: 0.5 },
-      { currency: "EUR" },
-      { pay_what_you_want: true },
-      { discount_bps: 100 },
-    ]) {
-      store.product.mockResolvedValueOnce({
-        product_id: "relaunch",
-        price: { ...rate, ...invalid },
-      })
-      expect(await getRelaunchPrice()).toBeNull()
-    }
-    expect(store.session).not.toHaveBeenCalled()
-  })
-  it("checks the owner, launch week, unused payments and fresh price before opening checkout", async () => {
+describe("plan relaunch checkout", () => {
+  it("checks the owner, launch week and unused payments before opening checkout", async () => {
     store.listing.mockResolvedValueOnce(undefined)
     expect(await checkout()).toEqual({ error: "listing_unavailable" })
     for (const date of ["2026-12-17", today, "2026-12-20", "2027-02-29"]) {
@@ -141,8 +112,8 @@ describe("one-time relaunch checkout", () => {
       store.history.mockResolvedValueOnce(history)
       expect(await checkout()).toEqual({ error: "launch_changed" })
     }
-    expect(await checkout(day, price - 1)).toEqual({
-      error: "relaunch_price_changed",
+    expect(await checkout(day, 0)).toEqual({
+      error: "invalid_plan",
     })
     expect(store.session).not.toHaveBeenCalled()
   })
@@ -150,21 +121,6 @@ describe("one-time relaunch checkout", () => {
     expect(await checkout()).toEqual({
       checkoutUrl: "https://checkout.example.com",
     })
-    expect(store.session).toHaveBeenCalledWith(
-      expect.objectContaining({
-        product_cart: [{ product_id: "relaunch", quantity: 1 }],
-        metadata,
-        subscription_data: null,
-        billing_currency: "USD",
-        feature_flags: {
-          allow_discount_code: false,
-          allow_currency_selection: false,
-        },
-        cancel_url: expect.stringContaining("/member/products/pilot"),
-        return_url: expect.stringContaining("/api/billing/dodo/return"),
-      }),
-      { idempotencyKey: expect.stringMatching(/^[a-f0-9]{64}$/) },
-    )
     expect(tx.productLaunch.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { checkoutId: "session" },
@@ -178,10 +134,6 @@ describe("one-time relaunch checkout", () => {
       }),
     )
     expect(store.assign).not.toHaveBeenCalled()
-    await checkout()
-    expect(store.session.mock.calls[1][1]).toEqual(
-      store.session.mock.calls[0][1],
-    )
   })
   it("rechecks eligibility after the customer or a webhook has changed the booking", async () => {
     store.history
@@ -193,6 +145,39 @@ describe("one-time relaunch checkout", () => {
 })
 
 describe("relaunch payment verification", () => {
+  it("accepts existing plan checkouts and skips inherited metadata on renewals", async () => {
+    const plan = {
+      ...metadata,
+      purpose: "plan_relaunch",
+      planId: "featured",
+      relaunchProduct: order.externalId,
+    }
+    expect(
+      (await reconcileRelaunchPayment({ ...payment, metadata: plan })).state,
+    ).toBe("scheduled")
+    const enrollment: Payment = {
+      ...payment,
+      metadata: { ...plan, relaunchSubscription: "1" },
+      subscription_id: "subscription",
+      charge_type: "new",
+      product_cart: null,
+    }
+    expect((await reconcileRelaunchPayment(enrollment)).state).toBe("scheduled")
+    expect(isRelaunchPayment({ ...enrollment, charge_type: "renewal" })).toBe(
+      false,
+    )
+    expect(
+      isRelaunchPayment({ ...enrollment, charge_type: "plan_change" }),
+    ).toBe(false)
+    expect(
+      (
+        await reconcileRelaunchPayment({
+          ...enrollment,
+          metadata: { ...enrollment.metadata, relaunchProduct: "wrong" },
+        })
+      ).outcome,
+    ).toBe("invalid")
+  })
   it("validates owner, checkout, date and purchase before any changes", async () => {
     expect(
       (await reconcileRelaunchPayment(payment, { expectedUserId: "other" }))

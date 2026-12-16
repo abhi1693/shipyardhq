@@ -25,6 +25,7 @@ import { getActiveUserByClerkId } from "@/lib/server/userStatus"
 import { hasVerifiedDodoSubscriptionPlanChangePayment } from "@/lib/server/dodoSubscriptionPayments"
 import {
   isRelaunchPayment,
+  isPlanRelaunch,
   reconcileRelaunchPayment,
 } from "@/lib/server/relaunchPayment"
 import { readMetadataString } from "@/lib/server/subscriptionMetadata"
@@ -152,7 +153,11 @@ export async function GET(request: Request) {
   let expectedPlanId = fallbackPlanId
   let provisioningFailed = false
   try {
-    if (paymentId && !(enrollment && subscriptionId)) {
+    if (
+      paymentId &&
+      (requestUrl.searchParams.get("planRelaunch") === "1" ||
+        !(enrollment && subscriptionId))
+    ) {
       const payment = await dodoClient.payments.retrieve(paymentId)
       if (isRelaunchPayment(payment)) {
         const result = await reconcileRelaunchPayment(payment, {
@@ -173,10 +178,12 @@ export async function GET(request: Request) {
             : result.outcome === "ignored"
               ? "pending"
               : undefined
-        return relaunchDestination(
-          result.productId ?? readMetadataString(payment.metadata, "productId"),
-          issue,
-        )
+        if (issue || !isPlanRelaunch(payment))
+          return relaunchDestination(
+            result.productId ??
+              readMetadataString(payment.metadata, "productId"),
+            issue,
+          )
       }
       const metadata = metadataRecord(payment.metadata)
       resolvedProductId =

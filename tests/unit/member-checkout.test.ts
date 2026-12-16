@@ -3,6 +3,8 @@ import { choosePlanForCheckout } from "@/actions/member/products/actions"
 
 const db = vi.hoisted(() => ({
   activeUser: vi.fn(),
+  order: vi.fn(),
+  verify: vi.fn(),
   catalog: vi.fn(),
   redirect: vi.fn(),
   checkout: vi.fn(),
@@ -37,7 +39,7 @@ vi.mock("@/lib/prisma", () => ({
       run({
         product: { update: db.publish },
         $queryRaw: db.read,
-        productLaunch: { create: db.schedule },
+        productLaunch: { create: db.schedule, upsert: db.order },
       }),
   },
 }))
@@ -68,7 +70,7 @@ vi.mock("@/lib/dodoCustomerPortal", () => ({
 vi.mock("@/lib/server/dodoCheckout", () => ({
   checkoutAttemptId: (value: string) => value,
   createPlanCheckout: db.checkout,
-  matchesPlacementPrice: vi.fn(),
+  matchesPlacementPrice: db.verify,
 }))
 vi.mock("@/lib/server/placementReservations", () => ({
   recordPositionChoices: db.reserve,
@@ -258,6 +260,52 @@ describe("member checkout", () => {
     expect(db.reserve).not.toHaveBeenCalled()
     expect(db.checkout).not.toHaveBeenCalled()
   })
+  it.each(["one_time_price", "recurring_price"])(
+    "binds the existing %s plan and relaunch date to one checkout",
+    async (type) => {
+      const form = new FormData()
+      form.set("relaunch", "1")
+      form.set("launchDate", "2099-01-05")
+      form.set("planId", "free")
+      expect(await choosePlanForCheckout(context, form)).toHaveProperty("error")
+      form.set("planId", paid.id)
+      db.catalog.mockResolvedValue([{ ...paid, type }])
+      db.verify.mockResolvedValueOnce(false).mockResolvedValue(true)
+      expect(await choosePlanForCheckout(context, form)).toHaveProperty("error")
+      expect(db.checkout).not.toHaveBeenCalled()
+      db.read.mockImplementation(async (sql: TemplateStringsArray) =>
+        sql.join("").includes("FOR UPDATE")
+          ? [{ id: "owned", siteKey: "site", status: "published" }]
+          : [{ last: new Date("2026-01-01") }],
+      )
+      db.order.mockImplementation(async ({ create }) => create)
+      db.checkout.mockResolvedValue({
+        url: "https://billing.invalid/start",
+        sessionId: "session",
+      })
+      expect(await choosePlanForCheckout(context, form)).toEqual({
+        checkoutUrl: "https://billing.invalid/start",
+      })
+      expect(db.checkout).toHaveBeenCalledWith(
+        expect.objectContaining({
+          plan: { externalId: paid.externalId, type },
+          metadata: expect.objectContaining({
+            purpose: "plan_relaunch",
+            planId: paid.id,
+            launchDate: "2099-01-05",
+            relaunchProduct: paid.externalId,
+          }),
+        }),
+      )
+      expect(db.order.mock.calls[0][0].create).toMatchObject({
+        checkoutId: "session",
+        externalId: paid.externalId,
+        price: paid.price,
+        state: "awaiting_payment",
+      })
+      expect(db.publish).not.toHaveBeenCalled()
+    },
+  )
   it("retries a failed paid checkout with the same attempt, without publishing or redirecting", async () => {
     db.catalog.mockResolvedValue([paid])
     db.checkout

@@ -11,7 +11,7 @@ import { redirect, unstable_rethrow } from "next/navigation"
 
 import { getPublicPlans } from "@/actions/public/plans/actions"
 import { getLaunchSummary } from "@/lib/server/productLaunches"
-import { isLaunchDay } from "@/lib/products/launch"
+import { earliestLaunchDay, isLaunchDay } from "@/lib/products/launch"
 import { getMemberUpgradeProduct } from "@/lib/server/memberUpgrade"
 import { getActiveUserByClerkId } from "@/lib/server/userStatus"
 import { memberProductPath, memberProductsStatusPath } from "@/lib/routes"
@@ -22,6 +22,7 @@ export default async function ProductUpgradePage({
   searchParams,
 }: {
   searchParams: Promise<{
+    relaunch?: string | string[]
     launchDate?: string | string[]
     attempt?: string | string[]
     planId?: string | string[]
@@ -42,6 +43,7 @@ export default async function ProductUpgradePage({
   const productHref = memberProductPath(product.slug)
   if (product.status === "archived") redirect(productHref)
 
+  const relaunch = query.relaunch === "1"
   const [plans, recoveryNotice, traffic, launch] = await Promise.all([
     getPublicPlans(),
     getSubscriptionRecoveryNotice(product.id),
@@ -49,9 +51,23 @@ export default async function ProductUpgradePage({
       unstable_rethrow(error)
       return null
     }),
-    product.status === "draft" ? getLaunchSummary(product.id) : null,
+    relaunch || product.status === "draft"
+      ? getLaunchSummary(product.id)
+      : null,
   ])
-  if (launch?.scheduled || launch?.lastLaunch) redirect(productHref)
+  if (
+    launch &&
+    (launch.scheduled ||
+      (relaunch ? !launch.lastLaunch || launch.hasCredit : launch.lastLaunch))
+  )
+    redirect(productHref)
+  if (
+    relaunch &&
+    (!launch ||
+      !isLaunchDay(query.launchDate) ||
+      query.launchDate < earliestLaunchDay(launch.today, launch.lastLaunch))
+  )
+    redirect(productHref)
   const launchDate =
     launch && isLaunchDay(query.launchDate) && query.launchDate >= launch.today
       ? query.launchDate
@@ -121,6 +137,7 @@ export default async function ProductUpgradePage({
           inventory,
           launchDate,
         ])}
+        relaunch={relaunch}
         today={launch?.today}
         initialDay={launchDate}
         remaining={remaining}

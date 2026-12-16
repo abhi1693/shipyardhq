@@ -253,7 +253,11 @@ export async function projectEffectiveProductPlanGrant(
         status: true,
         publishedAt: true,
         launches: {
-          where: { state: "scheduled" },
+          // A paid relaunch may still be awaiting its payment webhook or
+          // held as credit. Only the launch scheduler may publish those drafts.
+          where: {
+            OR: [{ state: "scheduled" }, { checkoutId: { not: null } }],
+          },
           select: { id: true },
           take: 1,
         },

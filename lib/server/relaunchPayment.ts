@@ -10,7 +10,36 @@ import {
 } from "./productLaunches"
 import type { Prisma } from "@/lib/vendor/prisma/client"
 
-export function isRelaunchPayment(payment: { metadata?: unknown }) {
+// Subscription renewals inherit checkout metadata. Only the enrollment
+// payment can book (or revoke) the relaunch purchased with a plan.
+type PaymentSummary = {
+  metadata?: unknown
+  charge_type?: string | null
+  subscription_id?: string | null
+  is_multi_subscription?: boolean
+}
+
+export function isPlanRelaunch(payment: PaymentSummary) {
+  const data = payment.metadata
+  if (
+    !data ||
+    typeof data !== "object" ||
+    !("purpose" in data) ||
+    data.purpose !== "plan_relaunch"
+  )
+    return false
+  if (
+    payment.subscription_id ||
+    payment.is_multi_subscription ||
+    payment.charge_type
+  )
+    return payment.charge_type === "new"
+  return true
+}
+
+export function isRelaunchPayment(payment: PaymentSummary) {
+  if (isPlanRelaunch(payment)) return true
+  // Keep processing older checkout sessions and reversals.
   const data = payment.metadata
   return (
     !!data &&
@@ -30,24 +59,51 @@ function isReversed(payment: Payment) {
   )
 }
 
+function matchesCart(payment: Payment, externalId: string) {
+  const cart = payment.product_cart
+  if (isPlanRelaunch(payment)) {
+    // The order is bound to the server-created checkout session and its
+    // full USD total. Dodo only lists one-time items in product_cart.
+    if (
+      !payment.metadata?.planId ||
+      payment.metadata.relaunchProduct !== externalId
+    )
+      return false
+    if (payment.subscription_id || payment.is_multi_subscription)
+      return (
+        payment.charge_type === "new" && !!payment.metadata.relaunchSubscription
+      )
+    if (payment.metadata.relaunchSubscription) return false
+    if (payment.metadata.oneTimeCart) {
+      return (
+        cart?.some(
+          (item) => item.product_id === externalId && item.quantity > 0,
+        ) === true
+      )
+    }
+  }
+  return (
+    !payment.is_multi_subscription &&
+    !payment.subscription_id &&
+    cart?.length === 1 &&
+    cart[0].product_id === externalId &&
+    cart[0].quantity === 1 &&
+    !cart[0].addons?.length
+  )
+}
+
 function matchesPurchase(
   payment: Payment,
   order: { externalId: string | null; price: number | null },
 ) {
-  const cart = payment.product_cart
   const total = payment.total_amount
   const tax = payment.tax ?? 0
   return (
     !!order.price &&
     !!order.externalId &&
-    !payment.is_multi_subscription &&
-    !payment.subscription_id &&
     !payment.discount_id &&
     !payment.discounts?.length &&
-    cart?.length === 1 &&
-    cart[0].product_id === order.externalId &&
-    cart[0].quantity === 1 &&
-    !cart[0].addons?.length &&
+    matchesCart(payment, order.externalId) &&
     payment.currency === "USD" &&
     Number.isSafeInteger(tax) &&
     tax >= 0 &&
