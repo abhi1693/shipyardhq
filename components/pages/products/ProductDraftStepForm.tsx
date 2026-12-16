@@ -64,7 +64,7 @@ import {
   type ListingPanel,
 } from "@/lib/productWizard/listing"
 import { LaunchDatePicker } from "@/components/molecules/LaunchDatePicker"
-import { formatLaunchWeek, launchDay } from "@/lib/products/launch"
+import { launchDay } from "@/lib/products/launch"
 import { ListingIntro } from "./ProductDraftStarter"
 import { Image } from "@/components/atoms/image"
 import { UnsavedChangesDialog } from "@/components/molecules/UnsavedChangesDialog"
@@ -480,15 +480,9 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
                     form.setValue("launchDate", day, { shouldDirty: true })
                   }
                 />
-                <p
-                  className="text-[13px] leading-5 text-[#526964]"
-                  role="status"
-                >
-                  Launch week · {formatLaunchWeek(launchDate)} UTC
-                </p>
                 <p className="text-[13px] leading-5 text-[#526964]">
-                  Your first launch is free. Each relaunch is a one-time
-                  purchase.
+                  Your first launch is free. Relaunches require a paid plan or
+                  sponsorship.
                 </p>
               </div>
               <h2 className="flex justify-between font-semibold">

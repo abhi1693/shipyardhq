@@ -1,8 +1,9 @@
 import type { Payment } from "dodopayments/resources/payments"
 import prisma from "@/lib/prisma"
 import { readMetadataString } from "./subscriptionMetadata"
-import { earliestLaunchDay, launchDay } from "@/lib/products/launch"
-import { getPeriodWindow } from "./leaderboard/windows"
+import { launchDay } from "@/lib/products/launch"
+import { rankLaunches, replaceScores } from "./leaderboard/launchScores"
+import { DEFAULT_LEADERBOARD_WEIGHTS } from "./leaderboard/scoring"
 import {
   assignLaunchDate,
   lockLaunchListing,
@@ -112,24 +113,33 @@ function matchesPurchase(
   )
 }
 
-// Remove a revoked entry immediately, including when the next rollup is
-// pending. The listing and scores from other launch weeks stay intact.
+// A refund can expose a different best launch day in the same recap.
+// Recompute from the remaining launches inside the reversal transaction.
 async function withdrawScore(
   tx: Prisma.TransactionClient,
   productId: string,
   day: Date,
+  now: Date,
 ) {
-  const { periodStart, periodEnd } = getPeriodWindow("week", day)
-  const [row] = await tx.$queryRaw<{ runId: string; rank: number | null }[]>`
-    DELETE FROM "ProductLeaderboardScore" s USING "LeaderboardRun" r
-    WHERE r.id = s."runId" AND s."productId" = ${productId}
-      AND r."periodStart" = ${periodStart} AND r."periodEnd" = ${periodEnd}
-    RETURNING s."runId", s.rank`
-  if (row?.rank)
-    await tx.productLeaderboardScore.updateMany({
-      where: { runId: row.runId, rank: { gt: row.rank } },
-      data: { rank: { decrement: 1 } },
-    })
+  const runs = await tx.$queryRaw<
+    { id: string; periodStart: Date; periodEnd: Date }[]
+  >`
+    SELECT r.id, r."periodStart", r."periodEnd"
+    FROM "LeaderboardRun" r JOIN "ProductLeaderboardScore" s ON s."runId" = r.id
+    WHERE s."productId" = ${productId}
+      AND r."periodStart" <= ${day} AND r."periodEnd" > ${day}
+    ORDER BY r.id FOR UPDATE OF r`
+  const today = new Date(launchDay(now))
+  for (const run of runs) {
+    const rows = await rankLaunches(
+      run.periodStart,
+      run.periodEnd < today ? run.periodEnd : today,
+      DEFAULT_LEADERBOARD_WEIGHTS,
+      [productId],
+      tx,
+    )
+    await replaceScores(tx, run.id, rows, [productId])
+  }
 }
 
 type Receipt = {
@@ -183,7 +193,12 @@ export async function reconcileRelaunchPayment(
         data: { state: "revoked", paymentId },
       })
       if (order.state === "launched")
-        await withdrawScore(tx, productId, order.launchDate)
+        await withdrawScore(
+          tx,
+          productId,
+          order.launchDate,
+          options.now ?? new Date(),
+        )
       return { outcome: "applied", productId, state: "revoked" }
     }
     if (!listing || !matchesPurchase(payment, order))
@@ -204,7 +219,7 @@ export async function reconcileRelaunchPayment(
       history.scheduled ||
       history.credit ||
       order.siteKey !== listing.siteKey ||
-      day < earliestLaunchDay(today, history.lastLaunch)
+      day < today
     ) {
       return { outcome: "applied", productId, state: "credit" }
     }

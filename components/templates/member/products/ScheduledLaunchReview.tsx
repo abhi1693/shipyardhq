@@ -1,9 +1,9 @@
 import Link from "next/link"
-import { CalendarClock, Globe2, Trophy } from "lucide-react"
+import { CalendarClock, Globe2 } from "lucide-react"
 import { LaunchCalendar } from "@/components/atoms/date-picker"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { PlanCheckoutForm } from "@/components/molecules/PlanCheckoutForm"
-import { formatLaunchDay, formatLaunchWeek } from "@/lib/products/launch"
+import { formatLaunchDay } from "@/lib/products/launch"
 
 export function ScheduledLaunchReview({
   product,
@@ -27,10 +27,7 @@ export function ScheduledLaunchReview({
       <header className="member-heading">
         <div>
           <h1>Schedule your launch</h1>
-          <p>
-            Compete from launch day through Sunday. Choose Monday for a full
-            week.
-          </p>
+          <p>Launch today or choose a future date.</p>
         </div>
         <Link href={back} className="member-link">
           Back to product
@@ -38,12 +35,7 @@ export function ScheduledLaunchReview({
       </header>
       <div className="member-panel grid items-start gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)] lg:gap-8">
         <div className="date-picker-dialog mx-auto w-full max-w-sm">
-          <LaunchCalendar
-            today={today}
-            min={today}
-            value={day}
-            onChange={onChange}
-          />
+          <LaunchCalendar today={today} value={day} onChange={onChange} />
         </div>
         <div className="min-w-0 space-y-5 lg:border-l lg:pl-8">
           <div className="flex items-center gap-3">
@@ -71,13 +63,6 @@ export function ScheduledLaunchReview({
               <dd className="font-medium">
                 {formatLaunchDay(day)} · 00:00 UTC
               </dd>
-            </div>
-            <div className="flex flex-wrap justify-between gap-1 py-3">
-              <dt className="flex items-center gap-2 text-[#526964]">
-                <Trophy size={16} />
-                Launch week
-              </dt>
-              <dd className="font-medium">{formatLaunchWeek(day)}</dd>
             </div>
             <div className="flex flex-wrap justify-between gap-1 py-3">
               <dt className="flex items-center gap-2 text-[#526964]">

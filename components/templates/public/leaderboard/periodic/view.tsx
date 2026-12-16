@@ -303,11 +303,11 @@ export async function PeriodicLeaderboardView({
         <p>
           {period === "week"
             ? leaderboard.periodEnd > now
-              ? "Only this week’s launches compete. Scores update daily after midnight UTC."
+              ? "Each product’s best launch day this week counts once. Scores update after midnight UTC."
               : "Final standings for launches that week."
             : period === "month"
-              ? "Each product’s best launch week this month counts once."
-              : "Activity on this day from products in their launch week."}
+              ? "Each product’s best launch day this month counts once."
+              : "Activity from products launched on this UTC date."}
         </p>
       </div>
       <RankedProducts

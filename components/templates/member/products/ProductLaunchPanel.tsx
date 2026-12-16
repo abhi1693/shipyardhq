@@ -16,12 +16,7 @@ import {
 import { updateProductLaunch } from "@/actions/member/products/launch"
 import { memberProductUpgradePath, weeklyLeaderboardPath } from "@/lib/routes"
 import { getIsoWeekYearAndNumber } from "@/lib/server/leaderboard/weeks"
-import {
-  earliestLaunchDay,
-  formatLaunchDay,
-  formatLaunchWeek,
-  type LaunchSummary,
-} from "@/lib/products/launch"
+import { formatLaunchDay, type LaunchSummary } from "@/lib/products/launch"
 
 type LaunchOptions = {
   productId: string
@@ -32,12 +27,8 @@ type LaunchOptions = {
 
 export function ProductLaunchPanel(props: LaunchOptions) {
   const { launch, published } = props
-  const { today, lastLaunch, lastPublicLaunch, scheduled, paid, hasCredit } =
-    launch
+  const { today, lastPublicLaunch, scheduled, paid, hasCredit } = launch
   const upcoming = scheduled || hasCredit
-  const activeWeek =
-    lastPublicLaunch && earliestLaunchDay(today, lastPublicLaunch) > today
-  const nextWeek = earliestLaunchDay(today, lastLaunch) > today
   const lastWeek =
     lastPublicLaunch && getIsoWeekYearAndNumber(new Date(lastPublicLaunch))
   const title = scheduled
@@ -46,9 +37,7 @@ export function ProductLaunchPanel(props: LaunchOptions) {
       : "Scheduled launch"
     : hasCredit
       ? "Paid relaunch"
-      : activeWeek && published
-        ? "Launching this week"
-        : "Relaunch product"
+      : "Relaunch product"
 
   return (
     <section
@@ -69,9 +58,6 @@ export function ProductLaunchPanel(props: LaunchOptions) {
               ? "Launching now"
               : formatLaunchDay(scheduled) + " · 00:00 UTC"}
           </p>
-          <p className="mt-1 text-sm leading-5 text-[#526964]">
-            Launch week · {formatLaunchWeek(scheduled)}
-          </p>
           <p className="mt-2 text-sm text-[#526964]">
             {published ? "Your listing stays public." : "Private until launch."}
           </p>
@@ -87,16 +73,13 @@ export function ProductLaunchPanel(props: LaunchOptions) {
               href={weeklyLeaderboardPath(lastWeek.year, lastWeek.week)}
               className="member-link inline-flex items-center gap-1"
             >
-              {activeWeek
-                ? "View weekly standings"
-                : "Last launch · " + formatLaunchDay(lastPublicLaunch)}
+              Last launch · {formatLaunchDay(lastPublicLaunch)}
               <ArrowUpRight size={14} aria-hidden />
             </Link>
           )}
           {!published && <p>This website has already used its free launch.</p>}
           <p>
-            {nextWeek ? "Compete again next week" : "Enter a new launch week"}{" "}
-            with a paid plan.
+            Relaunch today or on a future date with a paid plan or sponsorship.
           </p>
         </div>
       )}
@@ -106,9 +89,8 @@ export function ProductLaunchPanel(props: LaunchOptions) {
 
 function LaunchDialog({ productId, launch, slug, published }: LaunchOptions) {
   const router = useRouter()
-  const { today, lastLaunch, scheduled, paid, hasCredit } = launch
-  const min = earliestLaunchDay(today, lastLaunch)
-  const [day, setDay] = useState(scheduled ?? min)
+  const { today, scheduled, paid, hasCredit } = launch
+  const [day, setDay] = useState(scheduled ?? today)
   const [open, setOpen] = useState(false)
   const [error, setError] = useState("")
   const [pending, startTransition] = useTransition()
@@ -147,7 +129,7 @@ function LaunchDialog({ productId, launch, slug, published }: LaunchOptions) {
         if (pending) return
         setOpen(next)
         if (next) {
-          setDay(scheduled ?? min)
+          setDay(scheduled ?? today)
           setError("")
         }
       }}
@@ -163,12 +145,12 @@ function LaunchDialog({ productId, launch, slug, published }: LaunchOptions) {
         </DialogTitle>
         <DialogDescription>
           {buying
-            ? "Choose a date, then select a one-time plan or subscription. Your score starts at zero."
+            ? "Choose today or a future date, then select a paid plan or sponsorship."
             : paid || hasCredit
               ? "Your payment covers one relaunch for this product."
               : "Your listing stays private until the new date."}
         </DialogDescription>
-        <LaunchCalendar today={today} min={min} value={day} onChange={setDay} />
+        <LaunchCalendar today={today} value={day} onChange={setDay} />
         <div
           className="text-center text-sm leading-5 text-[#526964]"
           role="status"
@@ -176,7 +158,6 @@ function LaunchDialog({ productId, launch, slug, published }: LaunchOptions) {
           <p className="font-medium text-[#183e35]">
             {day === today ? "Today" : formatLaunchDay(day) + " · 00:00 UTC"}
           </p>
-          <p>Launch week · {formatLaunchWeek(day)} UTC</p>
           {buying && !published && day !== today && (
             <p>Private until launch.</p>
           )}

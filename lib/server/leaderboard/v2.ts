@@ -7,7 +7,11 @@ import {
 import { hasAnalyticsIngestionCoverage } from "@/lib/server/analytics/ingestion/coverage"
 
 import { getPeriodWindow, launchedBetween } from "./windows"
-import { rankLaunches, type LeaderboardScoreRow } from "./launchScores"
+import {
+  rankLaunches,
+  replaceScores,
+  type LeaderboardScoreRow,
+} from "./launchScores"
 
 export type { LeaderboardWeights } from "@/lib/server/leaderboard/scoring"
 export type { LeaderboardScoreRow } from "./launchScores"
@@ -271,34 +275,7 @@ async function persistScores(
       where: { id: runId },
       data: { status: "processing" },
     })
-    await tx.productLeaderboardScore.deleteMany({
-      where: { runId, ...(productIds && { productId: { in: productIds } }) },
-    })
-    if (rows.length) {
-      await tx.productLeaderboardScore.createMany({
-        data: rows.map((row) => ({
-          runId,
-          productId: row.productId,
-          views: row.browserRequests,
-          uniqueVisitors: row.browserVisits,
-          upvotes: row.upvotes,
-          score: row.score,
-          scoreComponents: row.scoreComponents,
-          rank: row.rank,
-        })),
-      })
-    }
-    if (productIds) {
-      await tx.$executeRaw`
-        WITH ranked AS (
-          SELECT id, row_number() OVER (
-            ORDER BY score DESC, upvotes DESC, "uniqueVisitors" DESC, views DESC, "productId" ASC
-          ) AS position FROM "ProductLeaderboardScore" WHERE "runId" = ${runId}
-        )
-        UPDATE "ProductLeaderboardScore" s SET rank = ranked.position
-        FROM ranked WHERE s.id = ranked.id AND s.rank IS DISTINCT FROM ranked.position
-      `
-    }
+    await replaceScores(tx, runId, rows, productIds)
     await tx.leaderboardRun.update({
       where: { id: runId },
       data: { status: "finalized" },

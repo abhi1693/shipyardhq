@@ -95,7 +95,7 @@ model ProductLaunch {
   createdAt   DateTime           @default(now())
 
   // Additional partial unique indexes in the migration enforce one free
-  // launch, one scheduled date and one appearance per UTC week.
+  // launch and one scheduled date per product.
   @@index([productId, state, launchDate])
   @@index([state, launchDate, productId])
   @@index([siteKey, state, launchDate])

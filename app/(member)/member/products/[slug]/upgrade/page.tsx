@@ -11,7 +11,7 @@ import { redirect, unstable_rethrow } from "next/navigation"
 
 import { getPublicPlans } from "@/actions/public/plans/actions"
 import { getLaunchSummary } from "@/lib/server/productLaunches"
-import { earliestLaunchDay, isLaunchDay } from "@/lib/products/launch"
+import { isLaunchDay } from "@/lib/products/launch"
 import { getMemberUpgradeProduct } from "@/lib/server/memberUpgrade"
 import { getActiveUserByClerkId } from "@/lib/server/userStatus"
 import { memberProductPath, memberProductsStatusPath } from "@/lib/routes"
@@ -65,7 +65,7 @@ export default async function ProductUpgradePage({
     relaunch &&
     (!launch ||
       !isLaunchDay(query.launchDate) ||
-      query.launchDate < earliestLaunchDay(launch.today, launch.lastLaunch))
+      query.launchDate < launch.today)
   )
     redirect(productHref)
   const launchDate =

@@ -13,7 +13,6 @@ import {
   DialogTrigger,
 } from "./dialog"
 import { Input } from "./input"
-import { editionEnd, weekOf } from "@/lib/homepage/edition"
 import { launchDay } from "@/lib/products/launch"
 import { cn } from "@/lib/utils"
 import "react-day-picker/style.css"
@@ -138,22 +137,17 @@ export function DatePicker({
   )
 }
 
-// Keep the calendar, the eligibility boundary and the highlighted week in UTC
-// even when midnight falls on a different local day for the member.
+// Launch dates follow UTC even when the member is in another time zone.
 export function LaunchCalendar({
   today,
-  min,
   value,
   onChange,
 }: {
   today: string
-  min: string
   value: string
   onChange: (day: string) => void
 }) {
   const [month, setMonth] = useState(() => new Date(value))
-  const start = weekOf(new Date(value))
-  const nextMonday = launchDay(editionEnd(weekOf(new Date(today))))
   function select(day: string) {
     setMonth(new Date(day))
     onChange(day)
@@ -161,28 +155,15 @@ export function LaunchCalendar({
   return (
     <div className="launch-calendar">
       <div className="mb-2 flex gap-2">
-        {today >= min && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-pressed={value === today}
-            onClick={() => select(today)}
-          >
-            Today
-          </Button>
-        )}
-        {nextMonday >= min && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-pressed={value === nextMonday}
-            onClick={() => select(nextMonday)}
-          >
-            Next Monday
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-pressed={value === today}
+          onClick={() => select(today)}
+        >
+          Today
+        </Button>
       </div>
       <DayPicker
         mode="single"
@@ -193,15 +174,8 @@ export function LaunchCalendar({
         selected={new Date(value)}
         month={month}
         onMonthChange={setMonth}
-        startMonth={new Date(min)}
-        disabled={{ before: new Date(min) }}
-        modifiers={{
-          launchWeek: {
-            from: new Date(start),
-            to: new Date(editionEnd(start).getTime() - 1),
-          },
-        }}
-        modifiersClassNames={{ launchWeek: "launch-week" }}
+        startMonth={new Date(today)}
+        disabled={{ before: new Date(today) }}
         showOutsideDays
         onSelect={(date) => select(launchDay(date))}
       />

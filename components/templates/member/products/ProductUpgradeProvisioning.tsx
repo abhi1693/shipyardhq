@@ -2,11 +2,7 @@
 
 import { LaunchDatePicker } from "@/components/molecules/LaunchDatePicker"
 import { ScheduledLaunchReview } from "./ScheduledLaunchReview"
-import {
-  formatLaunchDay,
-  formatLaunchWeek,
-  launchDay,
-} from "@/lib/products/launch"
+import { formatLaunchDay, launchDay } from "@/lib/products/launch"
 import { Button } from "@/components/atoms/button"
 import { useId, useState } from "react"
 import Link from "next/link"
@@ -661,20 +657,15 @@ export function ProductUpgradeProvisioning({
         <div className="min-w-0 space-y-6">
           {relaunch && (
             <section className="member-panel space-y-1 p-4">
-              <h2>Relaunch · {formatLaunchDay(day)} UTC</h2>
-              <p className="text-sm text-[#526964]">
-                Launch week · {formatLaunchWeek(day)} UTC
-              </p>
+              <h2>
+                Relaunch · {formatLaunchDay(day)}
+                {day === today ? " (today)" : " · 00:00 UTC"}
+              </h2>
             </section>
           )}
           {!relaunch && !published && (
             <section className="member-panel flex flex-wrap items-center justify-between gap-3 p-4">
-              <div>
-                <h2>Launch date</h2>
-                <p className="mt-1 text-[13px] text-[#526964]">
-                  Launch week · {formatLaunchWeek(day)} UTC
-                </p>
-              </div>
+              <h2>Launch date</h2>
               <div className="w-full sm:w-60">
                 <LaunchDatePicker value={day} today={today} onChange={setDay} />
               </div>

@@ -11,7 +11,7 @@ import {
   DialogTrigger,
 } from "@/components/atoms/dialog"
 import { LaunchCalendar } from "@/components/atoms/date-picker"
-import { formatLaunchDay, formatLaunchWeek } from "@/lib/products/launch"
+import { formatLaunchDay } from "@/lib/products/launch"
 
 export function LaunchDatePicker({
   today,
@@ -51,18 +51,9 @@ export function LaunchDatePicker({
       <DialogContent className="date-picker-dialog launch-dialog">
         <DialogTitle>Choose a launch date</DialogTitle>
         <DialogDescription>
-          Launch today or at midnight UTC on a future date. Each competition
-          ends on Sunday.
+          Launch today or at midnight UTC on a future date.
         </DialogDescription>
-        <LaunchCalendar
-          today={today}
-          min={today}
-          value={day}
-          onChange={setDay}
-        />
-        <div role="status" className="text-center text-sm text-[#526964]">
-          Launch week · {formatLaunchWeek(day)}
-        </div>
+        <LaunchCalendar today={today} value={day} onChange={setDay} />
         <Button
           type="button"
           className="member-primary bg-[#245c4c] text-white"

@@ -1,4 +1,4 @@
-export const LEADERBOARD_SCORING_VERSION = 2
+export const LEADERBOARD_SCORING_VERSION = 3
 
 export const LEADERBOARD_DAILY_TRAFFIC_CAPS = {
   browserRequests: 500,

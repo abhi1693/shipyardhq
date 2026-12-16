@@ -21,7 +21,7 @@ import {
   computeLeaderboardWindow,
   getCurrentLeaderboardWindow,
 } from "@/lib/server/leaderboard/v2"
-import { weekOf } from "@/lib/homepage/edition"
+import { LEADERBOARD_SCORING_VERSION } from "@/lib/server/leaderboard/scoring"
 import {
   getPeriodWindow,
   getPreviousCompletedPeriodWindow,
@@ -514,6 +514,7 @@ export async function getUnrankedWeeklyLaunches(
       { productId: "asc" },
     ],
     select: { product: { select: productCardSelect } },
+    distinct: ["productId"],
     take: remaining,
   })
   return launches.flatMap(({ product }) => (product ? [product] : []))
@@ -575,8 +576,7 @@ async function mapRunRowsToProducts(params: {
 
   const productWhere = buildPublicDiscoveryProductWhere({
     ...(categorySlug && buildCategorySlugFilter(categorySlug)),
-    ...(!closed &&
-      launchedBetween(new Date(weekOf(params.periodStart)), params.periodEnd)),
+    ...(!closed && launchedBetween(params.periodStart, params.periodEnd)),
   })
 
   const rows = await prisma.productLeaderboardScore.findMany({
@@ -681,6 +681,7 @@ async function getHistoricalPeriodicLeaderboardCacheKey(
   return [
     ...HISTORICAL_PERIODIC_LEADERBOARD_CACHE_PREFIX,
     version,
+    "scoring-" + LEADERBOARD_SCORING_VERSION,
     args.period,
     args.periodStart.toISOString(),
     args.periodEnd.toISOString(),
@@ -735,10 +736,7 @@ async function loadPeriodicLeaderboard(
         await prisma.product.findMany({
           where: buildPublicDiscoveryProductWhere({
             ...buildCategorySlugFilter(categorySlug),
-            ...launchedBetween(
-              new Date(weekOf(args.periodStart)),
-              args.periodEnd,
-            ),
+            ...launchedBetween(args.periodStart, args.periodEnd),
           }),
           select: { id: true },
         })

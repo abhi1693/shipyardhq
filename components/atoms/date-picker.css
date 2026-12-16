@@ -65,7 +65,6 @@
   color: #526964;
   opacity: 1;
 }
-.launch-calendar .launch-week:not(.rdp-disabled),
 .launch-calendar .rdp-day_button:not(:disabled):hover,
 .launch-calendar button[aria-pressed="true"] {
   background: #e6f3eb;

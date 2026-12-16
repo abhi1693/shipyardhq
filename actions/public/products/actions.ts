@@ -352,6 +352,7 @@ async function getHomepageOrganicStaticSlugs({
       }),
     },
     orderBy: [{ launchDate: "desc" }, { launchedAt: "desc" }],
+    distinct: ["productId"],
     take: HOMEPAGE_INITIAL_FEED_PAGE_SIZE,
     select: { product: { select: { slug: true } } },
   })

@@ -100,20 +100,13 @@ describe("weekly launch leaderboard", () => {
     const sql = parts.join("?")
     expect(sql).toContain(`l.state = 'launched'`)
     expect(sql).toContain(`p.status = 'published'`)
-    expect(sql).toContain(
-      `date_trunc('week', l."launchDate"::timestamp) + interval '7 days'`,
-    )
+    expect(sql).toContain(`l."launchDate" + interval '1 day'`)
     expect(sql).toContain(
       'v."createdAt" >= e.vote_start AND v."createdAt" < e.cutoff',
     )
     expect(sql).toContain("t.date >= e.traffic_start AND t.date < e.cutoff")
-    expect(args.slice(0, 5)).toEqual([
-      week.periodStart,
-      week.periodStart,
-      result.windowEnd,
-      "2026-12-28",
-      result.windowEnd,
-    ])
+    expect(sql).toContain('GROUP BY l."productId", l."launchDate"')
+    expect(args.slice(0, 2)).toEqual([week.periodStart, result.windowEnd])
   })
 
   it("leaves the existing leaderboard untouched while traffic is pending", async () => {

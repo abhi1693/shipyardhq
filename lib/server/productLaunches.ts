@@ -1,7 +1,6 @@
 import prisma from "@/lib/prisma"
 import type { Prisma } from "@/lib/vendor/prisma/client"
 import {
-  earliestLaunchDay,
   isLaunchDay,
   launchDay,
   type LaunchSummary,
@@ -50,7 +49,7 @@ export async function readLaunchHistory(
       creditId: string | null
     }[]
   >`
-    -- A refunded appearance still used that week, but is no longer ranked.
+    -- A refunded appearance still used the free launch, but is no longer ranked.
     SELECT greatest(
       (SELECT max(l."launchDate") FROM "ProductLaunch" l
         WHERE l."productId" = p.id AND l.state IN ('launched','revoked') AND l."launchedAt" IS NOT NULL),
@@ -174,10 +173,7 @@ export async function changeLaunchDate(args: {
   return prisma.$transaction(async (tx) => {
     const listing = await lockLaunchListing(tx, args.productId, args.userId)
     if (!listing) return { error: "listing_unavailable" } as const
-    const { scheduled, credit, lastLaunch } = await readLaunchHistory(
-      tx,
-      listing.id,
-    )
+    const { scheduled, credit } = await readLaunchHistory(tx, listing.id)
     const now = new Date()
     const today = launchDay(now)
     const original = scheduled ? launchDay(scheduled.launchDate) : null
@@ -197,10 +193,7 @@ export async function changeLaunchDate(args: {
     }
     const slot = scheduled ?? credit
     if (!slot) return { error: "relaunch_required" } as const
-    if (
-      !isLaunchDay(args.day) ||
-      args.day < earliestLaunchDay(today, lastLaunch)
-    )
+    if (!isLaunchDay(args.day) || args.day < today)
       return { error: "invalid_launch_date" } as const
     await assignLaunchDate(tx, listing, slot.id, args.day, now)
     return { slug: listing.slug, launched: args.day === today } as const
@@ -208,7 +201,7 @@ export async function changeLaunchDate(args: {
 }
 
 // Scheduled listings remain drafts. SKIP LOCKED lets another worker or a
-// member editing a date finish first. On recovery we enter the actual week.
+// member editing a date finish first. Missed paid dates become credits.
 export async function publishDueLaunches(now = new Date()) {
   const today = new Date(launchDay(now))
   return prisma.$transaction(async (tx) => {
@@ -221,9 +214,19 @@ export async function publishDueLaunches(now = new Date()) {
       ORDER BY l."launchDate", p.id
       LIMIT 250 FOR UPDATE OF p SKIP LOCKED`
     if (!due.length) return []
+    const productIds = due.map(({ id }) => id)
+    await tx.productLaunch.updateMany({
+      where: {
+        productId: { in: productIds },
+        state: "scheduled",
+        paymentId: { not: null },
+        launchDate: { lt: today },
+      },
+      data: { state: "credit" },
+    })
     const launches = await tx.productLaunch.updateManyAndReturn({
       where: {
-        productId: { in: due.map(({ id }) => id) },
+        productId: { in: productIds },
         state: "scheduled",
         launchDate: { lte: today },
       },

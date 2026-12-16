@@ -239,7 +239,7 @@ npm run worker
 
 Use it in production when scheduled jobs, BullMQ queues, cache refresh tasks, and placement/plan expiration work should run outside web requests.
 
-## Weekly launches
+## Launch dates
 
 Run `npm run prisma:deploy` before starting the updated web app and worker.
 Migration `20261216000200_product_launches` backfills published and archived
@@ -247,13 +247,17 @@ listings from the original publication time, falling back to creation time.
 The first publication consumes the free launch. The site key survives deletion
 to prevent resets. Each subdomain has its own key, with `www` treated as an alias.
 
-Each Monday at 00:00 UTC starts a new competition. The worker checks for due
-launches every minute. A first listing stays private until activation. An
-existing public listing keeps its original publication date on relaunch. A
-delayed worker uses the actual activation day. Scores include completed UTC
-traffic days from launch day and votes from activation up to the next Monday.
-Daily and monthly recaps use the same eligibility window. Each product’s best
-appearance counts once in a monthly recap.
+Migration `20261217000000_launch_dates` removes the weekly booking limit.
+Members select today or a future UTC date. The worker checks for due launches
+every minute. A first listing stays private until activation. An existing public
+listing keeps its original publication date on relaunch. If the worker misses
+a paid date entirely, the owner receives a credit to choose another date.
+
+Scoring version 3 counts traffic on the launch date and votes from activation
+until the next UTC midnight. Weekly and monthly recaps use each product’s best
+single day. A product appears once per weekly feed, on its latest launch date.
+Before restoring the old weekly unique index during rollback, check for multiple
+launches in the same UTC week and reconcile those records without losing payments.
 
 Enable `payment.succeeded`, `refund.succeeded`, `dispute.accepted` and
 `dispute.lost` at the existing Dodo webhook. Relaunches use the existing paid plan

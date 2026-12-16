@@ -1,9 +1,5 @@
 import prisma from "@/lib/prisma"
-import {
-  earliestLaunchDay,
-  isLaunchDay,
-  launchDay,
-} from "@/lib/products/launch"
+import { isLaunchDay, launchDay } from "@/lib/products/launch"
 import { lockLaunchListing, readLaunchHistory } from "./productLaunches"
 import type { Prisma } from "@/lib/vendor/prisma/client"
 
@@ -21,7 +17,7 @@ async function checkRelaunch(
   )
   if (!lastLaunch || scheduled || credit)
     return { error: "launch_changed" } as const
-  if (day < earliestLaunchDay(launchDay(new Date()), lastLaunch))
+  if (day < launchDay(new Date()))
     return { error: "invalid_launch_date" } as const
   return { listing } as const
 }

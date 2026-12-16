@@ -1,11 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import {
-  earliestLaunchDay,
-  formatLaunchWeek,
-  isLaunchDay,
-  launchDay,
-  readLaunchDay,
-} from "@/lib/products/launch"
+import { isLaunchDay, launchDay, readLaunchDay } from "@/lib/products/launch"
 import {
   changeLaunchDate,
   publishDueLaunches,
@@ -17,6 +11,7 @@ const tx = vi.hoisted(() => ({
   productLaunch: {
     update: vi.fn(),
     delete: vi.fn(),
+    updateMany: vi.fn(),
     updateManyAndReturn: vi.fn(),
   },
 }))
@@ -40,13 +35,19 @@ describe("UTC launch calendar", () => {
     form.set("launchDate", new File([], "fake-date"))
     expect(readLaunchDay(form, "2026-01-01")).toBeNull()
   })
-  it("opens the next competition on Monday even across New Year", () => {
-    expect(launchDay(new Date("2027-01-04T01:00:00+05:30"))).toBe("2027-01-03")
-    expect(earliestLaunchDay("2027-01-03", "2026-12-30")).toBe("2027-01-04")
-    expect(earliestLaunchDay("2027-01-04", "2026-12-30")).toBe("2027-01-04")
-    expect(earliestLaunchDay("2027-01-07", "2026-12-30")).toBe("2027-01-07")
-    expect(earliestLaunchDay("2026-12-30", null)).toBe("2026-12-30")
-    expect(formatLaunchWeek("2027-01-01")).toBe("Dec 28, 2026 – Jan 3, 2027")
+  it("accepts today and any future day from UTC midnight", () => {
+    const today = launchDay(new Date("2027-01-04T01:00:00+05:30"))
+    expect(today).toBe("2027-01-03")
+    const form = new FormData()
+    for (const value of [
+      "2027-01-02",
+      "2027-01-03",
+      "2027-01-04",
+      "2027-04-01",
+    ]) {
+      form.set("launchDate", value)
+      expect(readLaunchDay(form, today)).toBe(value < today ? null : value)
+    }
   })
 })
 
@@ -89,7 +90,7 @@ describe("changing a launch", () => {
     })
     expect(tx.product.update).not.toHaveBeenCalled()
   })
-  it("preserves a paid relaunch when removing its date and disallows joining the same week", async () => {
+  it("preserves a paid relaunch when removing its date and allows using the credit again that week", async () => {
     const product = { ...listing, status: "published" }
     tx.$queryRaw
       .mockResolvedValueOnce([product])
@@ -101,11 +102,13 @@ describe("changing a launch", () => {
     })
     tx.$queryRaw
       .mockResolvedValueOnce([product])
-      .mockResolvedValueOnce([{ creditId: "initial", last: new Date(date) }])
+      .mockResolvedValueOnce([
+        { creditId: "initial", last: new Date("2098-08-03") },
+      ])
     expect(
       await changeLaunchDate({ ...owner, previous: null, day: date }),
-    ).toEqual({ error: "invalid_launch_date" })
-    expect(tx.productLaunch.update).toHaveBeenCalledTimes(1)
+    ).toEqual({ slug: listing.slug, launched: false })
+    expect(tx.productLaunch.update).toHaveBeenCalledTimes(2)
     expect(tx.productLaunch.delete).not.toHaveBeenCalled()
   })
 })
@@ -121,6 +124,15 @@ describe("launch worker", () => {
       { productId: "paid" },
     ])
     expect(await publishDueLaunches(now)).toEqual(["first", "paid"])
+    expect(tx.productLaunch.updateMany).toHaveBeenCalledWith({
+      where: {
+        productId: { in: ["first", "paid"] },
+        state: "scheduled",
+        paymentId: { not: null },
+        launchDate: { lt: new Date("2027-01-04") },
+      },
+      data: { state: "credit" },
+    })
     expect(tx.productLaunch.updateManyAndReturn).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {

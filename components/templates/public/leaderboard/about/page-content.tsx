@@ -13,11 +13,11 @@ export const LEADERBOARD_FAQ = [
   },
   {
     q: "Can I launch the same product again?",
-    a: "Yes. Buy a one-time relaunch from your product page and choose a later week. Each product can compete once per week. Every launch starts with zero points.",
+    a: "Yes. Choose today or a future date on your product page, then select a paid plan or sponsorship. Each purchase made through Relaunch covers one date.",
   },
   {
     q: "Do paid placements improve my rank?",
-    a: "No. Sponsorships give you more visibility. They don’t add points or enter your product in another week.",
+    a: "No. Sponsorships give you more visibility. They don’t add points.",
   },
 ]
 
@@ -37,25 +37,23 @@ export function LeaderboardGuidePageContent() {
               How rankings work<span>.</span>
             </h1>
           </div>
-          <p>
-            Each launch competes from its launch day through Sunday, in UTC.
-          </p>
+          <p>Only activity on your selected launch date counts, in UTC.</p>
         </header>
         <article className="ranking-body">
           <section id="rules" className="ranking-panel">
             <h2>How scores work</h2>
             <p>
-              We count views, visits and upvotes during the launch week. Scores
-              update after each UTC day ends. Launch on Monday to get the full
-              week. The listing stays public after the competition ends.
+              We count views and visits on the launch date, and upvotes from the
+              moment you launch until midnight UTC. Scores update after the day
+              ends. Your listing stays public.
             </p>
           </section>
           <section className="ranking-panel">
             <h2>Choosing a period</h2>
             <p>
-              Weekly shows the competition. Daily shows that day’s activity for
-              the week’s launches. Monthly shows each product’s strongest launch
-              in the month. Use the archive to look back at earlier results.
+              Daily shows launches on that date. Weekly and monthly standings
+              use each product’s best launch day in the period. Scores from
+              different days are never added together.
             </p>
           </section>
           <section className="ranking-panel">

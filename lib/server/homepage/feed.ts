@@ -531,6 +531,7 @@ async function getHomepageWeekFeedPoolsImpl(
         product: organicBaseWhere,
       },
       orderBy: [{ launchDate: "desc" }, { launchedAt: "desc" }, { id: "asc" }],
+      distinct: ["productId"],
       take: HOMEPAGE_FEED_POOL_LIMIT,
       select: { launchedAt: true, product: { select: homepageFeedSelect } },
     })
@@ -1242,13 +1243,17 @@ export async function getLaunchEdition(week: string) {
   const [rows, products, planIds] = await Promise.all([
     prisma.$queryRaw<{ id: string; launchedAt: Date; relaunch: boolean }[]>`
       SELECT l."productId" AS id, l."launchedAt", l."paymentId" IS NOT NULL AS relaunch
-      FROM "ProductLaunch" l
+      FROM (
+        SELECT DISTINCT ON ("productId") "productId", "launchDate", "launchedAt", "paymentId"
+        FROM "ProductLaunch"
+        WHERE state = 'launched' AND "productId" IS NOT NULL
+          AND "launchDate" >= ${start}::date AND "launchDate" < ${end}::date
+        ORDER BY "productId", "launchedAt" DESC
+      ) l
       LEFT JOIN "LeaderboardRun" board
         ON board."periodStart" = ${start} AND board."periodEnd" = ${end}
       LEFT JOIN "ProductLeaderboardScore" standing
         ON standing."runId" = board.id AND standing."productId" = l."productId"
-      WHERE l.state = 'launched' AND l."productId" IS NOT NULL
-        AND l."launchDate" >= ${start}::date AND l."launchDate" < ${end}::date
       ORDER BY l."launchDate" DESC, standing.rank ASC NULLS LAST, l."launchedAt" DESC, l."productId" ASC
     `,
     prisma.product.findMany({
@@ -1325,11 +1330,14 @@ export async function getPreviousEditionPreview(week: string) {
     }[]
   >`
     SELECT p.slug, p.name, p.logo, c.name AS category, (count(*) OVER ())::int AS total
-    FROM "ProductLaunch" l
+    FROM (
+      SELECT "productId", max("launchedAt") AS "launchedAt" FROM "ProductLaunch"
+      WHERE state = 'launched' AND "launchDate" >= ${start}::date AND "launchDate" < ${end}::date
+      GROUP BY "productId"
+    ) l
     JOIN "Product" p ON p.id = l."productId"
     JOIN "Category" c ON c.id = p."categoryId"
-    WHERE p.status = 'published' AND l.state = 'launched'
-      AND l."launchDate" >= ${start}::date AND l."launchDate" < ${end}::date
+    WHERE p.status = 'published'
     ORDER BY l."launchedAt" DESC, p.id ASC
     LIMIT 3
   `

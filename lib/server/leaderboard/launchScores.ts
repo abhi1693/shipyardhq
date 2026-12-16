@@ -1,4 +1,3 @@
-import { weekOf } from "@/lib/homepage/edition"
 import prisma from "@/lib/prisma"
 import { Prisma } from "@/lib/vendor/prisma/client"
 import {
@@ -18,22 +17,27 @@ type LaunchSignals = {
 
 // Read only eligible launches, never the whole catalog. The two aggregates
 // are independent so a vote cannot multiply traffic rows or vice versa.
-// Traffic is a UTC daily rollup. Votes have exact timestamps. Both stop at
-// the Monday boundary even when a recap spans more than one launch week.
-async function getLaunchSignals(start: Date, end: Date, productIds?: string[]) {
+// Traffic is a UTC daily rollup. Votes start at activation. Both stop at
+// midnight, including when the requested recap spans multiple launches.
+async function getLaunchSignals(
+  db: Pick<Prisma.TransactionClient, "$queryRaw">,
+  start: Date,
+  end: Date,
+  productIds?: string[],
+) {
   if (productIds && !productIds.length) return []
   const caps = LEADERBOARD_DAILY_TRAFFIC_CAPS
-  return prisma.$queryRaw<LaunchSignals[]>`
+  return db.$queryRaw<LaunchSignals[]>`
     WITH eligible AS (
       SELECT l."productId",
-        greatest(l."launchDate"::timestamp, ${start}::timestamp) AS traffic_start,
-        greatest(l."launchedAt", ${start}::timestamp) AS vote_start,
-        least(date_trunc('week', l."launchDate"::timestamp) + interval '7 days',
-          ${end}::timestamp) AS cutoff
+        l."launchDate"::timestamp AS traffic_start,
+        min(l."launchedAt") AS vote_start,
+        l."launchDate" + interval '1 day' AS cutoff
       FROM "ProductLaunch" l JOIN "Product" p ON p.id = l."productId"
       WHERE l.state = 'launched' AND p.status = 'published'
-        AND l."launchDate" >= ${weekOf(start)}::date AND l."launchDate" < ${end}::timestamp
+        AND l."launchDate" >= ${start}::date AND l."launchDate" < ${end}::date
         ${productIds ? Prisma.sql`AND l."productId" IN (${Prisma.join(productIds)})` : Prisma.empty}
+      GROUP BY l."productId", l."launchDate"
     )
     SELECT e."productId", traffic.*, votes.upvotes FROM eligible e
     CROSS JOIN LATERAL (
@@ -78,10 +82,10 @@ export async function rankLaunches(
   end: Date,
   weights: LeaderboardWeights,
   productIds?: string[],
+  db: Pick<Prisma.TransactionClient, "$queryRaw"> = prisma,
 ) {
-  const signals = await getLaunchSignals(start, end, productIds)
-  // Monthly recaps show the strongest appearance once. Paying to re-enter
-  // in another week never carries over points or stacks multiple scores.
+  const signals = await getLaunchSignals(db, start, end, productIds)
+  // A weekly or monthly recap counts only the strongest launch day.
   const best = new Map<string, LeaderboardScoreRow>()
   for (const {
     productId,
@@ -115,4 +119,41 @@ export async function rankLaunches(
   return [...best.values()]
     .sort(compareScores)
     .map((row, index) => ({ ...row, rank: index + 1 }))
+}
+
+// Full runs, partial refreshes and refunds use the same ranking tie-breaks.
+export async function replaceScores(
+  tx: Prisma.TransactionClient,
+  runId: string,
+  rows: LeaderboardScoreRow[],
+  productIds?: string[],
+) {
+  await tx.productLeaderboardScore.deleteMany({
+    where: { runId, ...(productIds && { productId: { in: productIds } }) },
+  })
+  if (rows.length) {
+    await tx.productLeaderboardScore.createMany({
+      data: rows.map((row) => ({
+        runId,
+        productId: row.productId,
+        views: row.browserRequests,
+        uniqueVisitors: row.browserVisits,
+        upvotes: row.upvotes,
+        score: row.score,
+        scoreComponents: row.scoreComponents,
+        rank: row.rank,
+      })),
+    })
+  }
+  if (productIds) {
+    await tx.$executeRaw`
+        WITH ranked AS (
+          SELECT id, row_number() OVER (
+            ORDER BY score DESC, upvotes DESC, "uniqueVisitors" DESC, views DESC, "productId" ASC
+          ) AS position FROM "ProductLeaderboardScore" WHERE "runId" = ${runId}
+        )
+        UPDATE "ProductLeaderboardScore" s SET rank = ranked.position
+        FROM ranked WHERE s.id = ranked.id AND s.rank IS DISTINCT FROM ranked.position
+      `
+  }
 }

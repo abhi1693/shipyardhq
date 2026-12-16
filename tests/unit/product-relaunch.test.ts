@@ -14,7 +14,8 @@ const store = vi.hoisted(() => ({
   tx: {
     productLaunch: { findUnique: vi.fn(), update: vi.fn(), upsert: vi.fn() },
     $queryRaw: vi.fn(),
-    productLeaderboardScore: { updateMany: vi.fn() },
+    $executeRaw: vi.fn(),
+    productLeaderboardScore: { deleteMany: vi.fn(), createMany: vi.fn() },
   },
 }))
 vi.mock("@/lib/prisma", () => ({
@@ -98,10 +99,10 @@ afterEach(() => {
 })
 
 describe("plan relaunch checkout", () => {
-  it("checks the owner, launch week and unused payments before opening checkout", async () => {
+  it("checks the owner, launch date and unused payments before opening checkout", async () => {
     store.listing.mockResolvedValueOnce(undefined)
     expect(await checkout()).toEqual({ error: "listing_unavailable" })
-    for (const date of ["2026-12-17", today, "2026-12-20", "2027-02-29"]) {
+    for (const date of ["2026-12-17", "2027-02-29"]) {
       expect(await checkout(date)).toEqual({ error: "invalid_launch_date" })
     }
     for (const history of [
@@ -117,6 +118,20 @@ describe("plan relaunch checkout", () => {
     })
     expect(store.session).not.toHaveBeenCalled()
   })
+  it.each([today, "2026-12-19", "2026-12-20"])(
+    "books %s without waiting for Monday",
+    async (date) => {
+      const selected = { ...order, launchDate: new Date(date) }
+      tx.productLaunch.upsert.mockResolvedValueOnce(selected)
+      tx.productLaunch.findUnique.mockResolvedValueOnce(selected)
+      expect(await checkout(date)).toHaveProperty("checkoutUrl")
+      const receipt = await reconcileRelaunchPayment({
+        ...payment,
+        metadata: { ...metadata, launchDate: date },
+      })
+      expect(receipt.state).toBe(date === today ? "launched" : "scheduled")
+    },
+  )
   it("only opens a bound session and never publishes before payment", async () => {
     expect(await checkout()).toEqual({
       checkoutUrl: "https://checkout.example.com",
@@ -297,19 +312,50 @@ describe("relaunch payment verification", () => {
     )
     expect(store.assign).not.toHaveBeenCalled()
   })
-  it("withdraws the refunded week's score without deleting the public listing", async () => {
+  it("falls back to the best remaining day after a refund and reranks the recap", async () => {
     tx.productLaunch.findUnique.mockResolvedValueOnce({
       ...order,
       state: "launched",
       paymentId: "payment",
     })
-    tx.$queryRaw.mockResolvedValueOnce([{ runId: "that-week", rank: 2 }])
+    tx.$queryRaw
+      .mockResolvedValueOnce([
+        {
+          id: "that-week",
+          periodStart: new Date(day),
+          periodEnd: new Date("2026-12-28"),
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          productId: listed.id,
+          browserRequests: 1,
+          browserVisits: 1,
+          scoredRequests: 1,
+          scoredVisits: 1,
+          upvotes: 1,
+        },
+      ])
     expect(
-      (await reconcileRelaunchPayment(payment, { revoke: true })).state,
+      (
+        await reconcileRelaunchPayment(payment, {
+          revoke: true,
+          now: new Date("2026-12-29"),
+        })
+      ).state,
     ).toBe("revoked")
-    expect(tx.productLeaderboardScore.updateMany).toHaveBeenCalledWith({
-      where: { runId: "that-week", rank: { gt: 2 } },
-      data: { rank: { decrement: 1 } },
+    expect(tx.productLeaderboardScore.deleteMany).toHaveBeenCalledWith({
+      where: { runId: "that-week", productId: { in: [listed.id] } },
     })
+    expect(tx.productLeaderboardScore.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({
+          productId: listed.id,
+          runId: "that-week",
+          upvotes: 1,
+        }),
+      ],
+    })
+    expect(tx.$executeRaw).toHaveBeenCalledOnce()
   })
 })
