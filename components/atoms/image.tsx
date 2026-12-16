@@ -63,9 +63,6 @@ export function Image({
     return fallback
 
   const shouldEager = eager || loading === "eager" || fetchPriority === "high"
-  const resolvedLoading = shouldEager ? "eager" : (loading ?? "lazy")
-  const resolvedFetchPriority =
-    fetchPriority ?? (shouldEager ? ("high" as const) : ("auto" as const))
   const resolvedPlaceholder =
     placeholder ?? (blurDataURL || fallbackBlurDataURL ? "blur" : "empty")
   const resolvedBlur =
@@ -101,8 +98,8 @@ export function Image({
       }}
       onError={onError}
       unoptimized={unoptimized}
-      loading={resolvedLoading}
-      fetchPriority={resolvedFetchPriority}
+      loading={shouldEager ? "eager" : loading}
+      fetchPriority={fetchPriority ?? (shouldEager ? "high" : undefined)}
       placeholder={resolvedPlaceholder}
       blurDataURL={resolvedBlur}
     />

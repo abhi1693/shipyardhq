@@ -21,6 +21,25 @@ it("keeps art-directed sources, dimensions and priority on a loading guide cover
   expect(img).toHaveAttribute("fetchpriority", "high")
 })
 
+it("keeps preload and default lazy loading mutually exclusive", () => {
+  const host = document.createElement("div")
+  for (const preload of [true, false]) {
+    host.innerHTML = renderToStaticMarkup(
+      <Image
+        src="/sailboat.avif"
+        alt=""
+        width={400}
+        height={240}
+        preload={preload}
+      />,
+    )
+    const img = host.querySelector("img")
+    expect(img).toHaveAttribute("data-image-pending")
+    if (preload) expect(img).not.toHaveAttribute("loading", "lazy")
+    else expect(img).toHaveAttribute("loading", "lazy")
+  }
+})
+
 it("does not cover a supplied blur or an in-memory image with another placeholder", () => {
   for (const props of [
     { src: "/cover.webp", blurDataURL: "data:image/png;base64,iVBORw0KGgo=" },
