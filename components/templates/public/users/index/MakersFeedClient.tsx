@@ -3,7 +3,9 @@
 import { Disclosure } from "@/components/atoms/disclosure"
 import Link from "next/link"
 import { Minus, Plus } from "lucide-react"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { SkeletonRegion } from "@/components/atoms/skeleton"
+import { MakerFeed } from "../MakerFeed"
+import { MakerCardsSkeleton } from "./MakerCardsSkeleton"
 
 import type { PublicUsersPageResult } from "@/actions/public/users/actions"
 import { getPublicUsersPage } from "@/actions/public/users/server-actions"
@@ -30,90 +32,7 @@ function MakersFeedClient({
   pageSize,
   initialHasMore,
 }: MakersFeedClientProps) {
-  const normalizedInitialPage =
-    Number.isFinite(initialPage) && initialPage > 0 ? initialPage : 2
-  const normalizedPageSize =
-    Number.isFinite(pageSize) && pageSize > 0 ? Math.floor(pageSize) : 18
-
-  const [items, setItems] = useState<MakerListItem[]>(initialItems)
-  const [page, setPage] = useState<number>(normalizedInitialPage)
-  const [hasMore, setHasMore] = useState<boolean>(initialHasMore)
-  const [isLoading, setIsLoading] = useState(false)
-  const sentinelRef = useRef<HTMLDivElement | null>(null)
-
-  const resetKey = useMemo(
-    () =>
-      [
-        normalizedPageSize,
-        normalizedInitialPage,
-        initialItems.map((item) => item.id).join("|"),
-      ].join(":"),
-    [initialItems, normalizedInitialPage, normalizedPageSize],
-  )
-
-  useEffect(() => {
-    setItems(initialItems)
-    setPage(normalizedInitialPage)
-    setHasMore(initialHasMore)
-  }, [initialHasMore, initialItems, normalizedInitialPage, resetKey])
-
-  const loadMore = useCallback(async () => {
-    if (!hasMore || isLoading) return
-
-    setIsLoading(true)
-    try {
-      const result = await getPublicUsersPage({
-        page,
-        pageSize: normalizedPageSize,
-        query,
-        category,
-      })
-
-      setItems((previous) => {
-        const existingIds = new Set(previous.map((item) => item.id))
-        const nextItems = result.items.filter(
-          (item) => !existingIds.has(item.id),
-        )
-
-        if (!nextItems.length) return previous
-        return [...previous, ...nextItems]
-      })
-
-      setHasMore(result.hasMore)
-      setPage((current) => {
-        if (result.nextPage) return result.nextPage
-        if (result.hasMore) return current + 1
-        return current
-      })
-    } catch {
-      setHasMore(false)
-    } finally {
-      setIsLoading(false)
-    }
-  }, [hasMore, isLoading, normalizedPageSize, page, query, category])
-
-  useEffect(() => {
-    const node = sentinelRef.current
-    if (!node || !hasMore) return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const isVisible = entries.some((entry) => entry.isIntersecting)
-        if (isVisible) {
-          loadMore()
-        }
-      },
-      { rootMargin: "0px 0px 320px 0px" },
-    )
-
-    observer.observe(node)
-
-    return () => {
-      observer.disconnect()
-    }
-  }, [hasMore, loadMore, resetKey])
-
-  if (!items.length && !hasMore) {
+  if (!initialItems.length && !initialHasMore) {
     return (
       <section className="maker-no-results">
         <p>
@@ -129,23 +48,29 @@ function MakersFeedClient({
   }
 
   return (
-    <div>
-      <ul className="makers-grid">
-        {items.map((maker) => (
-          <li key={maker.id}>
-            <MakerCard maker={maker} filteredByCategory={Boolean(category)} />
-          </li>
-        ))}
-      </ul>
-      {hasMore ? (
-        <div
-          ref={sentinelRef}
-          className="flex justify-center py-4 text-sm text-[#43474c]"
-        >
-          {isLoading ? "Loading more makers..." : "Keep scrolling for more"}
-        </div>
-      ) : null}
-    </div>
+    <MakerFeed
+      initialItems={initialItems}
+      initialPage={initialPage}
+      initialHasMore={initialHasMore}
+      fetchPage={(page) =>
+        getPublicUsersPage({ page, pageSize, query, category })
+      }
+      placeholder={
+        <SkeletonRegion label="Loading more makers" className="mt-3.5">
+          <MakerCardsSkeleton count={Math.min(pageSize, 4)} />
+        </SkeletonRegion>
+      }
+    >
+      {(items) => (
+        <ul className="makers-grid">
+          {items.map((maker) => (
+            <li key={maker.id}>
+              <MakerCard maker={maker} filteredByCategory={Boolean(category)} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </MakerFeed>
   )
 }
 

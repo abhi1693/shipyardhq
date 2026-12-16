@@ -12,7 +12,7 @@ import {
 import { Suspense } from "react"
 
 import { UsersIndexPageContent } from "@/components/templates/public/users/index/page-content"
-import { MakersSkeleton } from "@/components/templates/public/users/MakersLayout"
+import { MakersSkeleton } from "@/components/templates/public/users/MakersSkeleton"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import type { Metadata } from "next"
 import { buildPageMetadata } from "@/lib/metadata"

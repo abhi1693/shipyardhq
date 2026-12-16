@@ -1,6 +1,7 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { MakerFeed } from "../MakerFeed"
+import { MoreProductsSkeleton } from "../../browse/ProductRowsSkeleton"
 
 import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
 import { getUserProductsPage } from "@/actions/public/users/server-actions"
@@ -21,101 +22,19 @@ export function UserFeedClient({
   pageSize,
   initialHasMore,
 }: UserFeedClientProps) {
-  const normalizedInitialPage =
-    Number.isFinite(initialPage) && initialPage > 0 ? initialPage : 2
-  const normalizedPageSize =
-    Number.isFinite(pageSize) && pageSize > 0 ? Math.floor(pageSize) : 20
-
-  const [items, setItems] = useState<HomepageFeedItem[]>(initialItems)
-  const [page, setPage] = useState<number>(normalizedInitialPage)
-  const [hasMore, setHasMore] = useState<boolean>(initialHasMore)
-  const [isLoading, setIsLoading] = useState(false)
-  const sentinelRef = useRef<HTMLDivElement | null>(null)
-
-  const resetKey = useMemo(
-    () =>
-      [
-        userId,
-        normalizedPageSize,
-        normalizedInitialPage,
-        initialItems.map((item) => item.id).join("|"),
-      ].join(":"),
-    [initialItems, normalizedInitialPage, normalizedPageSize, userId],
-  )
-
-  useEffect(() => {
-    setItems(initialItems)
-    setPage(normalizedInitialPage)
-    setHasMore(initialHasMore)
-  }, [initialHasMore, initialItems, normalizedInitialPage, resetKey])
-
-  const loadMore = useCallback(async () => {
-    if (!hasMore || isLoading) return
-
-    setIsLoading(true)
-    try {
-      const result = await getUserProductsPage({
-        userId,
-        page,
-        pageSize: normalizedPageSize,
-      })
-
-      setItems((previous) => {
-        const existingIds = new Set(previous.map((item) => item.id))
-        const nextItems = result.items.filter(
-          (item) => !existingIds.has(item.id),
-        )
-
-        if (!nextItems.length) return previous
-        return [...previous, ...nextItems]
-      })
-
-      setHasMore(result.hasMore)
-      setPage((current) => {
-        if (result.nextPage) return result.nextPage
-        if (result.hasMore) return current + 1
-        return current
-      })
-    } catch {
-      setHasMore(false)
-    } finally {
-      setIsLoading(false)
-    }
-  }, [hasMore, isLoading, normalizedPageSize, page, userId])
-
-  useEffect(() => {
-    const node = sentinelRef.current
-    if (!node || !hasMore) return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const isVisible = entries.some((entry) => entry.isIntersecting)
-        if (isVisible) {
-          loadMore()
-        }
-      },
-      { rootMargin: "0px 0px 320px 0px" },
-    )
-
-    observer.observe(node)
-
-    return () => {
-      observer.disconnect()
-    }
-  }, [hasMore, loadMore, resetKey])
-
   return (
-    <div className="space-y-4">
-      {items.length ? <UserProductList items={items} /> : null}
-
-      {hasMore ? (
-        <div
-          ref={sentinelRef}
-          className="flex justify-center py-4 text-sm text-[#43474c]"
-        >
-          {isLoading ? "Loading more launches..." : "Keep scrolling for more"}
+    <MakerFeed
+      initialItems={initialItems}
+      initialPage={initialPage}
+      initialHasMore={initialHasMore}
+      fetchPage={(page) => getUserProductsPage({ userId, page, pageSize })}
+      placeholder={
+        <div className="browse-list">
+          <MoreProductsSkeleton count={pageSize} />
         </div>
-      ) : null}
-    </div>
+      }
+    >
+      {(items) => (items.length ? <UserProductList items={items} /> : null)}
+    </MakerFeed>
   )
 }

@@ -147,7 +147,7 @@ export async function UserProfilePageContent({
             {remaining.length > 0 && <UserProductList items={remaining} />}
             {productsPage.hasMore ? (
               <UserFeedClient
-                key={page}
+                key={JSON.stringify([profile.id, page])}
                 userId={profile.id}
                 initialItems={[]}
                 initialPage={initialFeedPage}

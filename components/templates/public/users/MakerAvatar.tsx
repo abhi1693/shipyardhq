@@ -1,5 +1,5 @@
 import { stableUnitInterval } from "@/lib/stable-random"
-import { SquareImage } from "@/components/molecules/SquareImage"
+import { ResilientImage } from "@/components/atoms/resilient-image"
 
 export function MakerAvatar({
   name,
@@ -26,10 +26,13 @@ export function MakerAvatar({
   return (
     <span className="maker-avatar" data-tone={tone} aria-hidden="true">
       {avatarUrl ? (
-        <SquareImage
+        <ResilientImage
           src={avatarUrl}
           alt=""
-          size={64}
+          width={64}
+          height={64}
+          sizes="64px"
+          fallback={initials}
           className="h-full w-full object-cover"
         />
       ) : (

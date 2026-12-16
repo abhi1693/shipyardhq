@@ -35,18 +35,3 @@ export async function MakersLayout({
     </div>
   )
 }
-
-export function MakersSkeleton() {
-  return (
-    <div className="makers-shell" aria-busy="true" aria-label="Loading makers">
-      <div className="makers-main" aria-hidden="true">
-        <div className="makers-loading-title" />
-        <div className="makers-grid">
-          {[0, 1, 2, 3].map((key) => (
-            <div key={key} className="makers-loading-card" />
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}

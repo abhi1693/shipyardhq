@@ -9,8 +9,10 @@
 @import "../../components/templates/public/browse/browse-directory.css";
 @source "../../components/templates/public/common/TaxonomySponsorsSidebar.tsx";
 @source "../../components/templates/public/browse/BrowseProductRows.tsx";
+@source "../../components/templates/public/browse/ProductRowsSkeleton.tsx";
+@source "../../components/templates/public/CategoryNavSkeleton.tsx";
 @source "../../components/molecules/DirectoryPagination.tsx";
-@source "../../components/templates/public/users/**/*.{js,ts,jsx,tsx}";
+@source "../../components/templates/public/users";
 
 .makers-shell {
   display: grid;
@@ -26,6 +28,12 @@
   padding: 25px 16px 60px;
   color: #192d33;
   background: #fdfefd;
+}
+/* The navigation and rail follow the feed on small screens. Anchor to the
+   visible rows when appending results so the trigger can leave the viewport. */
+.makers-shell > .edition-left,
+.makers-rail {
+  overflow-anchor: none;
 }
 .makers-shell > .edition-left {
   grid-area: nav;
@@ -520,19 +528,6 @@
 }
 .makers-main nav[aria-label="Directory pages"] {
   margin-top: 16px;
-}
-.makers-loading-title,
-.makers-loading-card {
-  background: #eef3f0;
-  border-radius: 12px;
-}
-.makers-loading-title {
-  width: min(220px, 80%);
-  height: 50px;
-  margin-bottom: 22px;
-}
-.makers-loading-card {
-  height: 160px;
 }
 @media (max-width: 1000px) {
   .makers-shell {
