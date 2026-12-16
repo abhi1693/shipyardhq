@@ -256,7 +256,9 @@ export default async function PricingPage() {
                 <h2>Free listing</h2>
                 <p className="my-3">Create a public page for your product.</p>
                 <Button asChild>
-                  <Link href={MEMBER_PRODUCTS_ADD_PATH}>Submit for free</Link>
+                  <Link href={MEMBER_PRODUCTS_ADD_PATH} prefetch={false}>
+                    Submit for free
+                  </Link>
                 </Button>
               </>
             )}

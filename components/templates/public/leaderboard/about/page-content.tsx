@@ -71,7 +71,11 @@ export function LeaderboardGuidePageContent() {
           <Link className="ranking-guide-link" href={LEADERBOARD_PATH}>
             View this week’s rankings <ArrowRight size={16} />
           </Link>
-          <Link className="ranking-guide-link" href={MEMBER_PRODUCTS_ADD_PATH}>
+          <Link
+            className="ranking-guide-link"
+            href={MEMBER_PRODUCTS_ADD_PATH}
+            prefetch={false}
+          >
             Submit a product <ArrowRight size={16} />
           </Link>
           <Link className="ranking-guide-link" href={PRICING_PATH}>
