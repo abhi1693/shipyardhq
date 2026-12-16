@@ -10,7 +10,7 @@ let root: ReturnType<typeof createRoot>
 const navigation = new EventTarget()
 
 beforeEach(() => {
-  vi.useFakeTimers()
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "queueMicrotask"] })
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
   vi.stubGlobal("navigation", navigation)
   container = document.createElement("div")
@@ -42,6 +42,7 @@ function navigate(overrides: Partial<NavigateEvent> = {}) {
   })
   act(() => {
     navigation.dispatchEvent(event)
+    vi.runAllTicks()
   })
   return request
 }
@@ -77,6 +78,18 @@ it("clears document progress on cancellation and history restore", () => {
   act(() => {
     window.dispatchEvent(new Event("pageshow"))
   })
+  expect(container).toBeEmptyDOMElement()
+})
+
+it("skips redirects cancelled by another listener before the next render", () => {
+  navigation.addEventListener("navigate", (event) => event.preventDefault(), {
+    once: true,
+  })
+  navigate()
+  tick(250)
+  expect(container).toBeEmptyDOMElement()
+  navigate({ signal: AbortSignal.abort() })
+  tick(250)
   expect(container).toBeEmptyDOMElement()
 })
 

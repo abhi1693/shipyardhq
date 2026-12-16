@@ -15,15 +15,19 @@ export function NavigationProgress() {
     // Full document loads, including ad-isolated links, bypass the app router.
     function navigate(event: NavigateEvent) {
       if (
-        event.defaultPrevented ||
         event.destination.sameDocument ||
         event.hashChange ||
         event.downloadRequest !== null ||
         !/^https?:/.test(event.destination.url)
       )
         return
-      setLeaving(true)
-      event.signal.addEventListener("abort", reset, { once: true })
+      // A redirect can dispatch navigate while the router is rendering.
+      // Let it finish and give later listeners a chance to cancel the request.
+      queueMicrotask(() => {
+        if (event.defaultPrevented || event.signal.aborted) return
+        setLeaving(true)
+        event.signal.addEventListener("abort", reset, { once: true })
+      })
     }
     window.addEventListener("shipyard:navigation-start", begin)
     window.navigation?.addEventListener("navigate", navigate)
