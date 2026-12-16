@@ -5,6 +5,7 @@ import { fireEvent, within } from "@testing-library/dom"
 import { expect, it, vi } from "vitest"
 
 import { SeoAuditTool } from "@/components/organisms/tools/SeoAuditTools"
+import { KeywordDensityTool } from "@/components/organisms/tools/TextAnalysisTools"
 import {
   AuditSkeleton,
   ComparisonSkeleton,
@@ -22,7 +23,21 @@ it("reserves an input panel for every tool without exposing fake controls", () =
       host.querySelector("[inert] [data-tool-input] [data-shimmer]"),
     ).not.toBeNull()
     expect(host.querySelector("button, input, textarea")).toBeNull()
+    expect(host.querySelectorAll('[role="status"]')).toHaveLength(1)
+    expect(host.querySelector("[inert] #tool")).not.toBeNull()
+    expect(host.querySelector("[inert] .tool-launch a")).toBeNull()
+    expect(
+      host.querySelector("[inert] .tool-launch [data-shimmer]"),
+    ).not.toBeNull()
   }
+})
+
+it("keeps the phrase selector in a stable row with or without its hidden form control", () => {
+  const host = document.createElement("div")
+  host.innerHTML = renderToStaticMarkup(<KeywordDensityTool />)
+  const trigger = host.querySelector("#density-phrase-size")
+  expect(trigger).toHaveTextContent("Single words")
+  expect(trigger?.parentElement).toHaveClass("grid", "gap-2")
 })
 
 it.each([

@@ -22,6 +22,19 @@ type SourceTool = {
   run: (source: string, option: string) => string | Promise<string>
 }
 
+export function usesMultilineSource(slug: SourceSlug) {
+  const tool = sourceUtilities[slug]
+  return (
+    !tool.fields &&
+    !tool.documentType &&
+    ![
+      "url-inspector",
+      "canonical-tag-generator",
+      "url-component-encoder",
+    ].includes(slug)
+  )
+}
+
 function lines(text: string) {
   return text
     .split(/\r?\n/)

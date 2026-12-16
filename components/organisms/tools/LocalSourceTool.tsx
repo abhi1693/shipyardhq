@@ -5,7 +5,10 @@ import { useState } from "react"
 import { Button } from "@/components/atoms/button"
 import { Input } from "@/components/atoms/input"
 import { Textarea } from "@/components/atoms/textarea"
-import { sourceUtilities } from "@/lib/tools/source-utilities"
+import {
+  sourceUtilities,
+  usesMultilineSource,
+} from "@/lib/tools/source-utilities"
 import type { SOURCE_TOOL_SLUGS } from "@/lib/tools/types"
 import {
   ToolSelect,
@@ -67,14 +70,6 @@ export function LocalSourceTool({
       setBusy(false)
     }
   }
-  const multiline =
-    !tool.fields &&
-    !tool.documentType &&
-    ![
-      "url-inspector",
-      "canonical-tag-generator",
-      "url-component-encoder",
-    ].includes(slug)
   return (
     <div className="space-y-5">
       <ToolInputPanel>
@@ -113,7 +108,7 @@ export function LocalSourceTool({
               </div>
             ) : (
               <ToolField htmlFor="source-value" label={tool.label}>
-                {multiline ? (
+                {usesMultilineSource(slug) ? (
                   <Textarea
                     id="source-value"
                     rows={7}

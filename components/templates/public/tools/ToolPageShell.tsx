@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { Suspense, type ReactNode } from "react"
 import Link from "next/link"
 import { Check } from "lucide-react"
 
@@ -8,6 +8,7 @@ import { FounderLaunchCta } from "@/components/templates/public/tools/FounderLau
 import { ToolFaqSection } from "@/components/templates/public/tools/ToolFaqSection"
 import { ToolIcon } from "@/components/templates/public/tools/ToolIcon"
 import { ToolRelatedCards } from "@/components/templates/public/tools/ToolRelatedCards"
+import { ToolWorkspaceSkeleton } from "./ToolWorkspaceSkeleton"
 import { FREE_TOOLS_PATH, getRelatedFreeTools } from "@/lib/tools/catalog"
 import type { FreeToolDefinition } from "@/lib/tools/types"
 
@@ -72,17 +73,24 @@ export function ToolPageShell({
           <p>{tool.description}</p>
         </header>
         <div className="tool-detail-layout">
-          <div className="tool-main">
-            <section id="tool" aria-labelledby="tool-workspace-heading">
-              <h2 id="tool-workspace-heading" className="sr-only">
-                {tool.shortName}
-              </h2>
-              {children}
-            </section>
-            <FounderLaunchCta />
-            {resolvedEducation}
-            {resolvedFaq}
-          </div>
+          {/* The position of every link below the form depends on its height.
+              Reveal them together so a late form can't move a link under a pointer. */}
+          <Suspense
+            key={tool.slug}
+            fallback={<ToolWorkspaceSkeleton slug={tool.slug} />}
+          >
+            <div className="tool-main">
+              <section id="tool" aria-labelledby="tool-workspace-heading">
+                <h2 id="tool-workspace-heading" className="sr-only">
+                  {tool.shortName}
+                </h2>
+                {children}
+              </section>
+              <FounderLaunchCta />
+              {resolvedEducation}
+              {resolvedFaq}
+            </div>
+          </Suspense>
           <aside className="tool-sidebar">
             <section
               className="tool-output-info"

@@ -173,7 +173,14 @@ export function ToolField({
   className?: string
 }) {
   return (
-    <div className={cn("space-y-2", className)}>
+    // Selects can drop their hidden form control on hydration. A grid gap
+    // depends only on visible rows, so that change never adds a trailing margin.
+    <div
+      className={cn(
+        "grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2",
+        className,
+      )}
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <label htmlFor={htmlFor} className="text-sm font-medium text-slate-900">
           {label}

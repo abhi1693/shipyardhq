@@ -1,12 +1,10 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { JsonLdScript } from "next-seo"
-import { Suspense } from "react"
 
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { ToolPageShell } from "@/components/templates/public/tools"
 import { ToolWorkspace } from "@/components/templates/public/tools/ToolWorkspace"
-import { ToolWorkspaceSkeleton } from "@/components/templates/public/tools/ToolWorkspaceSkeleton"
 import { BRAND_NAME } from "@/lib/brand"
 import { buildPageMetadata } from "@/lib/metadata"
 import { HOME_PATH, TOOLS_PATH, toolPath } from "@/lib/routes"
@@ -99,12 +97,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
         </>
       }
     >
-      <Suspense
-        key={tool.slug}
-        fallback={<ToolWorkspaceSkeleton slug={tool.slug} />}
-      >
-        <ToolWorkspace slug={tool.slug} />
-      </Suspense>
+      <ToolWorkspace slug={tool.slug} />
     </ToolPageShell>
   )
 }

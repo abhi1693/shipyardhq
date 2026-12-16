@@ -16,7 +16,7 @@ import {
 } from "./ToolWorkspaceUi"
 
 const SAMPLE =
-  "Clear product pages explain who a product is for, what problem it solves, and why the solution is credible. Useful details help readers decide whether the product fits their workflow."
+  "Clear product pages explain who a product is for, what problem it solves, and why the solution is credible."
 
 const STOP_WORDS = new Set(
   "a an and are as at be been but by for from had has have he her hers him his i if in into is it its me my nor not of on or our ours she so than that the their theirs them they this those to too us was we were what when where which who will with you your yours".split(
