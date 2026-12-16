@@ -1,7 +1,7 @@
 "use client"
 
+import { navigateDocument } from "@/lib/ui/navigateDocument"
 import { useActionState, type ReactNode } from "react"
-import { LoaderCircle } from "lucide-react"
 import { Button } from "@/components/atoms/button"
 import { hasPixelConsent, pixelId } from "@/lib/analytics/openaiPixel"
 import { choosePlanForCheckout } from "@/actions/member/products/actions"
@@ -23,8 +23,13 @@ export function PlanCheckoutForm({
         if (pixelId && hasPixelConsent()) {
           window.oaiq?.("measure", "checkout_started", { type: "contents" })
         }
-      } finally {
-        window.location.assign(result.checkoutUrl)
+      } catch {
+        // Measurement must never interrupt checkout.
+      }
+      try {
+        await navigateDocument(result.checkoutUrl)
+      } catch {
+        return "Couldn’t open checkout. Please try again."
       }
       return null
     },
@@ -43,11 +48,9 @@ export function PlanCheckoutForm({
         size="auto"
         type="submit"
         pending={pending}
+        pendingLabel="Please wait…"
         className="member-primary w-full bg-primary"
       >
-        {pending && (
-          <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
-        )}
         {label}
       </Button>
     </form>

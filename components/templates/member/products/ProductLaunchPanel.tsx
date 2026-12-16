@@ -1,5 +1,6 @@
 "use client"
 
+import { navigateDocument } from "@/lib/ui/navigateDocument"
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { ArrowUpRight, CalendarClock } from "lucide-react"
@@ -133,7 +134,7 @@ function LaunchDialog({ productId, launch, price, published }: LaunchOptions) {
         if (buying && price && date) {
           const result = await checkoutProductRelaunch(productId, date, price)
           if ("error" in result) setError(result.error)
-          else window.location.assign(result.checkoutUrl)
+          else await navigateDocument(result.checkoutUrl)
           return
         }
         const result = await updateProductLaunch(productId, scheduled, date)
@@ -201,7 +202,7 @@ function LaunchDialog({ productId, launch, price, published }: LaunchOptions) {
           type="button"
           className="member-primary"
           pending={pending && !removing}
-          pendingLabel="Updating…"
+          pendingLabel={buying ? "Opening checkout…" : "Updating…"}
           disabled={pending || scheduled === day}
           onClick={() => save(day)}
         >

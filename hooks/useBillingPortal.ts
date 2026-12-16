@@ -1,5 +1,6 @@
 "use client"
 
+import { navigateDocument } from "@/lib/ui/navigateDocument"
 import { useTransition } from "react"
 import { toast } from "sonner"
 import { createBillingPortalAction } from "@/actions/member/billing/portal"
@@ -11,7 +12,7 @@ export function useBillingPortal() {
     startTransition(async () => {
       try {
         const result = await createBillingPortalAction()
-        if (result.link) window.location.assign(result.link)
+        if (result.link) await navigateDocument(result.link)
         else
           toast.error(
             result.error || "Unable to open billing. Please try again.",

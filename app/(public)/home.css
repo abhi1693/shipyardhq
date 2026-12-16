@@ -188,8 +188,15 @@
   color: white;
   font-weight: 650;
 }
-.edition-listing-form button:hover {
+.edition-listing-form button:hover:not(:disabled) {
   background: #164a40;
+}
+.edition-listing-form [role="alert"] {
+  grid-column: 1 / -1;
+  color: #9d2929;
+  font-size: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 .edition-listing-form :is(input, button):focus-visible {
   outline: 2px solid var(--edition-green);
@@ -829,13 +836,8 @@
   }
 }
 @media (max-width: 370px) {
-  .edition-listing-form input,
-  .edition-listing-form button {
-    padding-inline: 8px;
-  }
-  .edition-listing-form button {
-    min-width: 8.25rem;
-    font-size: 13px;
+  .edition-listing-form {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

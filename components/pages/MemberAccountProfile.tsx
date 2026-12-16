@@ -1,5 +1,6 @@
 "use client"
 
+import { navigateDocument } from "@/lib/ui/navigateDocument"
 import { SkeletonRegion } from "@/components/atoms/skeleton"
 import { AuthLoadError } from "@/components/molecules/AuthLoadError"
 import {
@@ -251,7 +252,7 @@ export default function MemberAccountProfile({
             return setError("Enter your primary email exactly as shown.")
           const result = await deleteAccount(field("email"))
           if (result && "success" in result && result.success)
-            window.location.assign(HOME_PATH)
+            await navigateDocument(HOME_PATH)
           else
             setError(
               result && "error" in result && typeof result.error === "string"
@@ -489,7 +490,7 @@ export default function MemberAccountProfile({
                       })
                       const url =
                         result?.verification?.externalVerificationRedirectURL
-                      if (url) window.location.assign(url.href)
+                      if (url) await navigateDocument(url.href)
                       else await saved("Connected account added")
                     })
                   }
