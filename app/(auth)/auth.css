@@ -148,10 +148,17 @@
 .access-form[hidden] {
   display: none;
 }
-/* Anchor the first step while Clerk resolves the number of registration fields. */
+/* Keep the fields anchored as sign-in options and feedback arrive. */
 @media (min-width: 801px) {
-  .access-panel:has([data-registration="start"]) {
+  .access-page:is([data-mode="login"], [data-mode="register"]) .access-panel {
     align-self: start;
+    padding-top: max(36px, calc(50svh - 12rem));
+  }
+  .access-page[data-mode="login"] .access-panel:has(.access-card) {
+    padding-top: max(36px, calc(50svh - 16.5rem));
+  }
+  .access-page[data-mode="register"]
+    .access-panel:has([data-registration="start"]) {
     padding-top: max(36px, calc(50svh - 20rem));
   }
 }
@@ -292,6 +299,9 @@
   flex-wrap: wrap;
   gap: 8px 16px;
   justify-content: space-between;
+}
+.access-actions:empty {
+  display: none;
 }
 .access-action {
   color: var(--access-green);

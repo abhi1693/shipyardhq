@@ -1,8 +1,8 @@
 "use client"
 
 import { SkeletonLine, SkeletonRegion } from "@/components/atoms/skeleton"
-import { useClerk } from "@clerk/nextjs"
-import { useState } from "react"
+import { useSignOut } from "@/hooks/useSignOut"
+import { AuthActionButton } from "@/components/molecules/AuthActionButton"
 import AuthViewShell from "@/components/layout/AuthViewShell"
 import { Button } from "@/components/atoms/button"
 
@@ -15,8 +15,7 @@ export function AuthSessionResume({
   blocked: boolean
   retry: () => Promise<void>
 }) {
-  const clerk = useClerk()
-  const [error, setError] = useState(false)
+  const { signOut, pending, error } = useSignOut()
   return (
     <AuthViewShell
       mode={mode}
@@ -34,27 +33,16 @@ export function AuthSessionResume({
       ) : (
         <div className="access-form">
           <p role="alert">Allow cookies for this site and try again.</p>
-          <Button type="button" onClick={retry}>
+          <Button type="button" onClick={retry} disabled={pending}>
             Continue to Shipyard
           </Button>
-          <button
-            type="button"
-            className="access-action"
-            onClick={async () => {
-              try {
-                await clerk.signOut({ redirectUrl: window.location.href })
-              } catch {
-                setError(true)
-              }
-            }}
+          <AuthActionButton
+            pending={pending}
+            onClick={() => void signOut(window.location.href)}
           >
             Sign out and start over
-          </button>
-          {error && (
-            <p role="alert">
-              Couldn’t sign out. Reload this page and try again.
-            </p>
-          )}
+          </AuthActionButton>
+          {error && <p role="alert">{error}</p>}
         </div>
       )}
     </AuthViewShell>

@@ -5,7 +5,7 @@ import { AuthLoadingFields } from "@/components/molecules/AuthLoadingFields"
 import { useSignUp } from "@clerk/nextjs"
 import { AuthLoadError } from "@/components/molecules/AuthLoadError"
 import Link from "next/link"
-import { useRef, useState, type SubmitEvent } from "react"
+import { useState, type SubmitEvent } from "react"
 import { Button } from "@/components/atoms/button"
 import { Input } from "@/components/atoms/input"
 import AuthViewShell from "@/components/layout/AuthViewShell"
@@ -14,10 +14,9 @@ import { AuthProviderButtons } from "@/components/molecules/AuthProviderButtons"
 import { useClerkSettings } from "@/hooks/useOAuthProviders"
 import { measureRegistration } from "@/lib/analytics/openaiPixel"
 import { AuthSessionResume } from "@/components/molecules/AuthSessionResume"
-import { useExistingSession } from "@/hooks/useExistingSession"
-import { useSocialSignIn } from "@/hooks/useSocialSignIn"
+import { useAuthActions } from "@/hooks/useAuthActions"
+import { AuthActionButton } from "@/components/molecules/AuthActionButton"
 import { authNavigation } from "@/lib/auth/navigation"
-import { getErrorMessage } from "@/lib/auth/form-error"
 import {
   LEGAL_TERMS_PATH,
   LEGAL_PRIVACY_PATH,
@@ -100,10 +99,6 @@ export default function AuthRegisterPanel({
   const { loaded, failed, settings } = useClerkSettings()
   const attributes = settings?.attributes
   const { signUp } = useSignUp()
-  const [notice, setNotice] = useState("")
-  const [error, setError] = useState("")
-  const [pending, setPending] = useState(false)
-  const working = useRef(false)
   const continuing = !!signUp.id && signUp.status === "missing_requirements"
   const missing = signUp.missingFields ?? []
   const needsDetails = continuing && missing.length > 0
@@ -145,28 +140,10 @@ export default function AuthRegisterPanel({
     )
   }
   const destination = redirectUrl ?? MEMBER_OVERVIEW_PATH
-  const existing = useExistingSession(destination)
-  const social = useSocialSignIn(destination, existing.recover)
-  const busy = pending || !!social.provider || !loaded || !attributes
+  const { existing, social, pending, run, notice, setNotice, error } =
+    useAuthActions(destination)
+  const busy = !!pending || !!social.provider || !loaded || !attributes
 
-  async function run(action: () => Promise<void>) {
-    if (working.current || social.provider) return
-    working.current = true
-    setPending(true)
-    setError("")
-    setNotice("")
-    try {
-      await action()
-    } catch (cause) {
-      if (!existing.recover(cause))
-        setError(
-          getErrorMessage(cause, "Unable to continue. Please try again."),
-        )
-    } finally {
-      working.current = false
-      setPending(false)
-    }
-  }
   async function sendCode(method: "email" | "phone") {
     const result =
       method === "email"
@@ -194,7 +171,7 @@ export default function AuthRegisterPanel({
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    void run(async () => {
+    void run("submit", async () => {
       if (channel) {
         const params = { code: String(data.get("code") ?? "").trim() }
         const result =
@@ -285,7 +262,7 @@ export default function AuthRegisterPanel({
           key={channel ?? (continuing ? "details" : "register")}
           className="access-form"
           onSubmit={submit}
-          aria-busy={pending}
+          aria-busy={!!pending}
         >
           {channel ? (
             <label className="access-label">
@@ -342,6 +319,49 @@ export default function AuthRegisterPanel({
               </>
             )
           )}
+          <Button
+            type="submit"
+            className="access-primary"
+            disabled={busy}
+            pending={pending === "submit"}
+            pendingLabel="Please wait…"
+          >
+            {channel
+              ? `Verify ${channel}`
+              : continuing || completed
+                ? "Continue"
+                : "Create account"}
+          </Button>
+          {continuing && (
+            <div className="access-actions">
+              <AuthActionButton
+                disabled={busy}
+                pending={pending === "reset"}
+                onClick={() =>
+                  void run("reset", async () => {
+                    const result = await signUp.reset()
+                    if (result.error) throw result.error
+                  })
+                }
+              >
+                Start again
+              </AuthActionButton>
+              {channel && (
+                <AuthActionButton
+                  disabled={busy}
+                  pending={pending === "resend"}
+                  onClick={() =>
+                    void run("resend", async () => {
+                      await sendCode(channel)
+                      setNotice("A new code was sent.")
+                    })
+                  }
+                >
+                  Resend code
+                </AuthActionButton>
+              )}
+            </div>
+          )}
           {error && (
             <p className="access-message" role="alert">
               {error}
@@ -351,52 +371,6 @@ export default function AuthRegisterPanel({
             <p className="access-message" role="status">
               {notice}
             </p>
-          )}
-          <Button
-            type="submit"
-            className="access-primary"
-            disabled={busy}
-            pending={pending}
-          >
-            {pending
-              ? "Please wait…"
-              : channel
-                ? `Verify ${channel}`
-                : continuing || completed
-                  ? "Continue"
-                  : "Create account"}
-          </Button>
-          {continuing && (
-            <div className="access-actions">
-              <button
-                type="button"
-                className="access-action"
-                disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    const result = await signUp.reset()
-                    if (result.error) throw result.error
-                  })
-                }
-              >
-                Start again
-              </button>
-              {channel && (
-                <button
-                  type="button"
-                  className="access-action"
-                  disabled={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      await sendCode(channel)
-                      setNotice("A new code was sent.")
-                    })
-                  }
-                >
-                  Resend code
-                </button>
-              )}
-            </div>
           )}
         </form>
       </div>

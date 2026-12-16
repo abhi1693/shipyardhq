@@ -1,4 +1,4 @@
-import { act, type ReactNode } from "react"
+import { act } from "react"
 import { createRoot } from "react-dom/client"
 import { fireEvent, screen, within } from "@testing-library/dom"
 import { expect, it, vi } from "vitest"
@@ -6,11 +6,10 @@ import { expect, it, vi } from "vitest"
 import PublicHeaderAuth from "@/components/layout/headers/public-header-auth"
 
 const useUser = vi.hoisted(() => vi.fn())
-const clerk = vi.hoisted(() => ({ status: "loading" }))
+const clerk = vi.hoisted(() => ({ status: "loading", signOut: vi.fn() }))
 vi.mock("@clerk/nextjs", () => ({
   useUser,
   useClerk: () => clerk,
-  SignOutButton: ({ children }: { children: ReactNode }) => children,
 }))
 
 it("waits for the session, exposes the member menu and clears it on sign out", async () => {
@@ -62,7 +61,22 @@ it("waits for the session, exposes the member menu and clears it on sign out", a
     expect(
       menu.getByRole("menuitem", { name: "Account settings" }),
     ).toHaveAttribute("href", "/member/account/profile")
-    expect(menu.getByRole("menuitem", { name: "Sign out" })).toBeVisible()
+    const logout = Promise.withResolvers<void>()
+    clerk.signOut.mockReturnValueOnce(logout.promise)
+    await act(async () => {
+      fireEvent.click(menu.getByRole("menuitem", { name: "Sign out" }))
+    })
+    expect(
+      menu.getByRole("menuitem", { name: "Signing out…", busy: true }),
+    ).toHaveAttribute("data-shimmer")
+    expect(avatar).toHaveAttribute("aria-busy", "true")
+    expect(clerk.signOut).toHaveBeenCalledOnce()
+    await act(async () => logout.reject(new Error("Network failure")))
+    expect(menu.getByRole("alert")).toHaveTextContent("Couldn’t sign out")
+    expect(
+      menu.getByRole("menuitem", { name: "Sign out" }),
+    ).not.toHaveAttribute("data-shimmer")
+    expect(avatar).not.toHaveAttribute("aria-busy")
 
     useUser.mockReturnValue({ isLoaded: true, isSignedIn: false, user: null })
     await render()

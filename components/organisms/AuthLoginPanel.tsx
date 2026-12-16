@@ -22,8 +22,8 @@ import {
 } from "@/lib/auth/challenge-method"
 import { getErrorMessage } from "@/lib/auth/form-error"
 import { AuthSessionResume } from "@/components/molecules/AuthSessionResume"
-import { useExistingSession } from "@/hooks/useExistingSession"
-import { useSocialSignIn } from "@/hooks/useSocialSignIn"
+import { useAuthActions } from "@/hooks/useAuthActions"
+import { AuthActionButton } from "@/components/molecules/AuthActionButton"
 import { authNavigation } from "@/lib/auth/navigation"
 import { MEMBER_OVERVIEW_PATH } from "@/lib/routes"
 
@@ -77,9 +77,11 @@ function check(result: { error: unknown }) {
 function FactorOptions({
   methods,
   disabled,
+  pending,
   onChoose,
 }: {
   methods: ChallengeMethod[]
+  pending: ReturnType<typeof useAuthActions>["pending"]
   disabled: boolean
   onChoose: (method: ChallengeMethod) => void
 }) {
@@ -90,6 +92,7 @@ function FactorOptions({
       variant="outline"
       className="access-provider"
       disabled={disabled}
+      pending={pending === method}
       onClick={() => onChoose(method)}
     >
       {challengeLabels[method]}
@@ -171,10 +174,6 @@ export default function AuthLoginPanel({
   const [identifier, setIdentifier] = useState("")
   const [code, setCode] = useState("")
   const [factor, setFactor] = useState<ChallengeMethod | null>(null)
-  const [notice, setNotice] = useState("")
-  const [error, setError] = useState("")
-  const [pending, setPending] = useState(false)
-  const working = useRef(false)
   const resetIssued = useRef(false)
   const [linkVersion, setLinkVersion] = useState(0)
   const destination = redirectUrl ?? MEMBER_OVERVIEW_PATH
@@ -213,9 +212,9 @@ export default function AuthLoginPanel({
       ),
     ),
   )
-  const existing = useExistingSession(destination)
-  const social = useSocialSignIn(destination, existing.recover)
-  const busy = pending || !!social.provider || !loaded
+  const { existing, social, pending, run, notice, setNotice, error, setError } =
+    useAuthActions(destination)
+  const busy = !!pending || !!social.provider || !loaded
   const identifierEntry =
     (step === "login" && passwordLogin) ||
     step === "requestPhone" ||
@@ -245,25 +244,6 @@ export default function AuthLoginPanel({
     )
       setIdentifier("")
     setStep(next)
-  }
-
-  async function run(action: () => Promise<void>) {
-    if (working.current || social.provider) return
-    working.current = true
-    setPending(true)
-    setError("")
-    setNotice("")
-    try {
-      await action()
-    } catch (cause) {
-      if (!existing.recover(cause))
-        setError(
-          getErrorMessage(cause, "Unable to continue. Please try again."),
-        )
-    } finally {
-      working.current = false
-      setPending(false)
-    }
   }
 
   async function advance() {
@@ -397,7 +377,7 @@ export default function AuthLoginPanel({
     const password = String(
       new FormData(event.currentTarget).get("password") ?? "",
     )
-    void run(async () => {
+    void run("submit", async () => {
       switch (step) {
         case "login":
           if (!passwordLogin) return
@@ -517,7 +497,7 @@ export default function AuthLoginPanel({
             <AuthProviderButtons disabled={busy} social={social} />
           )
         )}
-        <form className="access-form" onSubmit={submit} aria-busy={pending}>
+        <form className="access-form" onSubmit={submit} aria-busy={!!pending}>
           {identifierEntry && (
             <label className="access-label">
               {step === "login"
@@ -551,25 +531,11 @@ export default function AuthLoginPanel({
               label={step === "newPassword" ? "New password" : "Password"}
             />
           )}
-          {step === "login" && attributes?.passkey?.enabled && (
-            <Button
-              type="button"
-              className="access-provider"
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  check(await signIn.passkey({ flow: "discoverable" }))
-                  await advance()
-                })
-              }
-            >
-              Sign in with a passkey
-            </Button>
-          )}
           {(step === "methods" || (step === "login" && !passwordLogin)) &&
             options.map((option) => (
               <Button
                 key={option.strategy}
+                disabled={busy}
                 type="button"
                 className="access-provider"
                 onClick={() => changeStep(option.step)}
@@ -582,7 +548,10 @@ export default function AuthLoginPanel({
               <FactorOptions
                 methods={methods}
                 disabled={busy}
-                onChoose={(method) => void run(() => sendFactor(method))}
+                pending={pending}
+                onChoose={(method) =>
+                  void run(method, () => sendFactor(method))
+                }
               />
             ) : (
               <p role="alert">
@@ -603,6 +572,93 @@ export default function AuthLoginPanel({
               />
             </label>
           )}
+          {(step !== "login" || passwordLogin) &&
+            step !== "methods" &&
+            step !== "chooseFactor" && (
+              <Button
+                type="submit"
+                pending={pending === "submit"}
+                pendingLabel="Please wait…"
+                disabled={busy}
+                className="access-primary"
+              >
+                {submitLabels[step]}
+              </Button>
+            )}
+          <div className="access-actions">
+            {step === "login" ? (
+              <>
+                {passwordLogin && (!loaded || emailSettings?.enabled) && (
+                  <AuthActionButton
+                    disabled={busy}
+                    onClick={() => changeStep("requestReset")}
+                  >
+                    Forgot password?
+                  </AuthActionButton>
+                )}
+                {passwordLogin && alternative && (
+                  <AuthActionButton
+                    disabled={busy}
+                    onClick={() => changeStep(alternative.step)}
+                  >
+                    {alternative.label}
+                  </AuthActionButton>
+                )}
+              </>
+            ) : (
+              <>
+                <AuthActionButton
+                  disabled={busy}
+                  pending={pending === "reset"}
+                  onClick={() =>
+                    void run("reset", async () => {
+                      check(await signIn.reset())
+                      changeStep("login")
+                    })
+                  }
+                >
+                  Back to sign in
+                </AuthActionButton>
+                {step === "factor" && methods.length > 1 && (
+                  <AuthActionButton
+                    disabled={busy}
+                    onClick={() => changeStep("chooseFactor")}
+                  >
+                    Use another method
+                  </AuthActionButton>
+                )}
+                {(step === "resetCode" ||
+                  step === "emailCode" ||
+                  step === "phoneCode" ||
+                  (step === "factor" &&
+                    (factor === "email_code" || factor === "phone_code"))) && (
+                  <AuthActionButton
+                    disabled={busy}
+                    pending={pending === "resend"}
+                    onClick={() => void run("resend", resend)}
+                  >
+                    Resend code
+                  </AuthActionButton>
+                )}
+              </>
+            )}
+          </div>
+          {step === "login" && attributes?.passkey?.enabled && (
+            <Button
+              type="button"
+              className="access-provider"
+              disabled={busy}
+              pending={pending === "passkey"}
+              onClick={() =>
+                void run("passkey", async () => {
+                  check(await signIn.passkey({ flow: "discoverable" }))
+                  await advance()
+                })
+              }
+            >
+              Sign in with a passkey
+            </Button>
+          )}
           {error && (
             <p className="access-message" role="alert">
               {error}
@@ -613,84 +669,6 @@ export default function AuthLoginPanel({
               {notice}
             </p>
           )}
-          {(step !== "login" || passwordLogin) &&
-            step !== "methods" &&
-            step !== "chooseFactor" && (
-              <Button
-                type="submit"
-                pending={pending}
-                disabled={busy}
-                className="access-primary"
-              >
-                {pending ? "Please wait…" : submitLabels[step]}
-              </Button>
-            )}
-          <div className="access-actions">
-            {step === "login" ? (
-              <>
-                {passwordLogin && (!loaded || emailSettings?.enabled) && (
-                  <button
-                    type="button"
-                    className="access-action"
-                    disabled={busy}
-                    onClick={() => changeStep("requestReset")}
-                  >
-                    Forgot password?
-                  </button>
-                )}
-                {passwordLogin && alternative && (
-                  <button
-                    type="button"
-                    className="access-action"
-                    disabled={busy}
-                    onClick={() => changeStep(alternative.step)}
-                  >
-                    {alternative.label}
-                  </button>
-                )}
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="access-action"
-                  disabled={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      check(await signIn.reset())
-                      changeStep("login")
-                    })
-                  }
-                >
-                  Back to sign in
-                </button>
-                {step === "factor" && methods.length > 1 && (
-                  <button
-                    type="button"
-                    className="access-action"
-                    disabled={busy}
-                    onClick={() => changeStep("chooseFactor")}
-                  >
-                    Use another method
-                  </button>
-                )}
-                {(step === "resetCode" ||
-                  step === "emailCode" ||
-                  step === "phoneCode" ||
-                  (step === "factor" &&
-                    (factor === "email_code" || factor === "phone_code"))) && (
-                  <button
-                    type="button"
-                    className="access-action"
-                    disabled={busy}
-                    onClick={() => void run(resend)}
-                  >
-                    Resend code
-                  </button>
-                )}
-              </>
-            )}
-          </div>
         </form>
       </div>
     </AuthViewShell>

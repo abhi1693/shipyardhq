@@ -1,8 +1,8 @@
 "use client"
 
-import { ClerkFailed, useClerk, useSession } from "@clerk/nextjs"
+import { useClerk, useSession } from "@clerk/nextjs"
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
+import { AuthCallbackStatus } from "@/components/molecules/AuthCallbackStatus"
 import AuthViewShell from "@/components/layout/AuthViewShell"
 import { sanitizeRedirectUrl } from "@/lib/auth/redirect"
 import { MEMBER_OVERVIEW_PATH } from "@/lib/routes"
@@ -11,9 +11,9 @@ export function AuthEmailLinkCallback() {
   const clerk = useClerk()
   const { isLoaded } = useSession()
   const started = useRef(false)
-  const [message, setMessage] = useState("Checking your sign-in link…")
+  const [message, setMessage] = useState<string>()
   useEffect(() => {
-    if (!isLoaded || started.current) return
+    if (!isLoaded || clerk.status === "error" || started.current) return
     started.current = true
     const destination =
       sanitizeRedirectUrl(
@@ -43,17 +43,11 @@ export function AuthEmailLinkCallback() {
       title="Verify sign-in link"
       description="Email verification"
     >
-      <p className="access-message" role="status">
-        {message}
-      </p>
-      <ClerkFailed>
-        <p role="alert">
-          Verification couldn’t load. Refresh the page to try again.
-        </p>
-      </ClerkFailed>
-      <Link className="access-action" href="/login">
-        Return to sign in
-      </Link>
+      <AuthCallbackStatus
+        label="Checking your sign-in link…"
+        login="/login"
+        message={message}
+      />
     </AuthViewShell>
   )
 }

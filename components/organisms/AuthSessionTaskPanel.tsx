@@ -5,6 +5,8 @@ import { AuthFieldSkeleton } from "@/components/molecules/AuthLoadingFields"
 import { AuthLoadError } from "@/components/molecules/AuthLoadError"
 import { useClerk, useReverification, useSession } from "@clerk/nextjs"
 import { useState } from "react"
+import { useSignOut } from "@/hooks/useSignOut"
+import { AuthActionButton } from "@/components/molecules/AuthActionButton"
 import AuthViewShell from "@/components/layout/AuthViewShell"
 import { AuthPasswordField } from "@/components/molecules/AuthPasswordField"
 import { AccountVerificationDialog } from "@/components/organisms/AccountVerificationDialog"
@@ -21,6 +23,7 @@ export function AuthSessionTaskPanel({
   redirectUrl?: string
 }) {
   const clerk = useClerk()
+  const logout = useSignOut()
   const { session, isLoaded } = useSession()
   const verification = useAccountVerification()
   const [secret, setSecret] = useState("")
@@ -58,7 +61,7 @@ export function AuthSessionTaskPanel({
         className="access-form"
         onSubmit={async (event) => {
           event.preventDefault()
-          if (!session || busy) return
+          if (!session || busy || logout.pending) return
           const data = new FormData(event.currentTarget)
           setBusy(true)
           setError("")
@@ -94,76 +97,81 @@ export function AuthSessionTaskPanel({
           }
         }}
       >
-        {clerk.status === "error" ? (
-          <AuthLoadError message="Account verification couldn’t load." />
-        ) : (
-          !isLoaded && (
-            <SkeletonRegion
-              label="Loading your account…"
-              className="access-form"
-            >
-              <AuthFieldSkeleton />
-              <Skeleton className="h-[42px]" tone="brand" />
-            </SkeletonRegion>
-          )
-        )}
-        {task === "reset-password" && (
-          <AuthPasswordField newPassword label="New password" />
-        )}
-        {task === "setup-mfa" &&
-          (secret ? (
-            <>
-              <p className="access-message">
-                Enter this setup key in your authenticator app.
-              </p>
-              <code className="break-all select-all">{secret}</code>
-              <label className="access-label">
-                Authenticator code
-                <Input
-                  name="code"
-                  autoComplete="one-time-code"
-                  inputMode="numeric"
-                  className="access-field"
-                  required
-                />
-              </label>
-            </>
+        <div className="access-form min-h-[123px] content-start">
+          {clerk.status === "error" ? (
+            <AuthLoadError message="Account verification couldn’t load." />
           ) : (
-            <p className="access-message">
-              Connect an authenticator app to generate a code for future
-              sign-ins.
-            </p>
-          ))}
-        {error && (
-          <p role="alert" className="access-message">
-            {error}
-          </p>
-        )}
-        {task === "reset-password" || task === "setup-mfa" ? (
-          <Button pending={busy} className="access-primary" type="submit">
-            {busy
-              ? "Please wait…"
-              : task === "reset-password"
+            !isLoaded && (
+              <SkeletonRegion
+                label="Loading your account…"
+                className="access-form"
+              >
+                <AuthFieldSkeleton />
+                <Skeleton className="h-[42px]" tone="brand" />
+              </SkeletonRegion>
+            )
+          )}
+          {task === "reset-password" && (
+            <AuthPasswordField newPassword label="New password" />
+          )}
+          {task === "setup-mfa" &&
+            (secret ? (
+              <>
+                <p className="access-message">
+                  Enter this setup key in your authenticator app.
+                </p>
+                <code className="break-all select-all">{secret}</code>
+                <label className="access-label">
+                  Authenticator code
+                  <Input
+                    name="code"
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    className="access-field"
+                    required
+                  />
+                </label>
+              </>
+            ) : (
+              <p className="access-message">
+                Connect an authenticator app to generate a code for future
+                sign-ins.
+              </p>
+            ))}
+          {task === "reset-password" || task === "setup-mfa" ? (
+            <Button
+              pending={busy}
+              disabled={logout.pending}
+              pendingLabel="Please wait…"
+              className="access-primary"
+              type="submit"
+            >
+              {task === "reset-password"
                 ? "Save new password"
                 : secret
                   ? "Verify code"
                   : "Set up authenticator"}
-          </Button>
-        ) : (
-          isLoaded && (
-            <p role="status">
-              Return to sign in to continue with your account.
-            </p>
-          )
-        )}
-        <button
-          type="button"
-          className="access-action"
+            </Button>
+          ) : (
+            isLoaded && (
+              <p role="status">
+                Return to sign in to continue with your account.
+              </p>
+            )
+          )}
+        </div>
+        <AuthActionButton
           disabled={busy || !isLoaded}
-          onClick={() => void clerk.signOut({ redirectUrl: "/login" })}
+          pending={logout.pending}
+          onClick={() => void logout.signOut("/login")}
         >
           Return to sign in
-        </button>
+        </AuthActionButton>
+        {(logout.error || error) && (
+          <p role="alert" className="access-message">
+            {logout.error || error}
+          </p>
+        )}
       </form>
       {verification.request && (
         <AccountVerificationDialog

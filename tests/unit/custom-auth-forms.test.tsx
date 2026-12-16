@@ -2,6 +2,8 @@ import { Activity, act, type ReactNode } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { fireEvent, screen } from "@testing-library/dom"
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest"
+import { AuthEmailLinkCallback } from "@/components/organisms/AuthEmailLinkCallback"
+import { AuthCallbackStatus } from "@/components/molecules/AuthCallbackStatus"
 import AuthLoginPanel from "@/components/organisms/AuthLoginPanel"
 import AuthRegisterPanel from "@/components/organisms/AuthRegisterPanel"
 import { AccountVerificationDialog } from "@/components/organisms/AccountVerificationDialog"
@@ -11,6 +13,7 @@ const sdk = vi.hoisted(() => ({
   loaded: true,
   failed: false,
   sessionId: undefined as string | undefined,
+  verifyLink: vi.fn(),
   reload: vi.fn(),
   setActive: vi.fn(),
   userSettings: {} as Record<string, unknown>,
@@ -61,6 +64,7 @@ const sdk = vi.hoisted(() => ({
 }))
 vi.mock("@clerk/nextjs", () => ({
   useClerk: () => ({
+    handleEmailLinkVerification: sdk.verifyLink,
     loaded: sdk.loaded,
     status: sdk.failed ? "error" : sdk.loaded ? "ready" : "loading",
     client: { signIn: sdk.signIn, reload: sdk.reload },
@@ -71,6 +75,7 @@ vi.mock("@clerk/nextjs", () => ({
   useSignIn: () => ({ signIn: sdk.signIn }),
   useSignUp: () => ({ signUp: sdk.signUp }),
   useSession: () => ({
+    isLoaded: sdk.loaded,
     session: sdk.sessionId ? { id: sdk.sessionId } : sdk.session,
   }),
   ClerkFailed: () => null,
@@ -153,6 +158,57 @@ function configureEmail(firstFactors: string[]) {
 }
 
 describe("Shipyard authentication forms", () => {
+  it("shows progress until the email link completes, preserving a way back", async () => {
+    const verification = Promise.withResolvers<void>()
+    sdk.verifyLink.mockReturnValue(verification.promise)
+    sdk.loaded = false
+    await render(<AuthEmailLinkCallback />)
+    expect(container.querySelector("[data-shimmer]")).toBeVisible()
+    expect(sdk.verifyLink).not.toHaveBeenCalled()
+    sdk.loaded = true
+    await render(<AuthEmailLinkCallback />)
+    expect(sdk.verifyLink).toHaveBeenCalledOnce()
+    expect(container.querySelector("[data-shimmer]")).toBeVisible()
+    await act(async () => verification.reject(new Error("expired")))
+    expect(container.querySelector("[data-shimmer]")).toBeNull()
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "could not be verified",
+    )
+    expect(
+      screen.getByRole("link", { name: "Return to sign in" }),
+    ).toHaveAttribute("href", "/login")
+  })
+
+  it("replaces stalled or failed callback loading with recovery", async () => {
+    vi.useFakeTimers()
+    try {
+      const status = (
+        <AuthCallbackStatus
+          label="Confirming sign-in"
+          login="/login?redirect_url=%2Fmember"
+        />
+      )
+      await render(status)
+      expect(container.querySelector("[data-shimmer]")).toBeVisible()
+      await act(async () => {
+        vi.advanceTimersByTime(15000)
+      })
+      expect(container.querySelector("[data-shimmer]")).toBeNull()
+      expect(screen.getByRole("status")).toHaveTextContent("longer than usual")
+      expect(
+        screen.getByRole("link", { name: "Return to sign in" }),
+      ).toHaveAttribute("href", "/login?redirect_url=%2Fmember")
+      sdk.failed = true
+      await render(
+        <AuthCallbackStatus label="Confirming sign-in" login="/login" />,
+      )
+      expect(screen.getByRole("alert")).toHaveTextContent("couldn’t load")
+      expect(screen.queryByText("Confirming sign-in")).toBeNull()
+      expect(container.querySelector("[data-shimmer]")).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
   it("offers a reload after unavailable sign-in services without erasing a typed email", async () => {
     sdk.loaded = false
     await render(<AuthLoginPanel />)
@@ -511,8 +567,25 @@ describe("Shipyard authentication forms", () => {
       fill("Password", "example-password")
       await click("Sign in")
       expect(sdk.signIn.finalize).not.toHaveBeenCalled()
+      const first = Promise.withResolvers<typeof ok>()
+      const second = Promise.withResolvers<typeof ok>()
+      sdk.signIn.mfa.sendEmailCode
+        .mockReturnValueOnce(first.promise)
+        .mockReturnValueOnce(second.promise)
       await click("Email code")
+      expect(
+        screen.getByRole("button", { name: "Email code", busy: true }),
+      ).toHaveAttribute("data-shimmer")
+      expect(screen.getByRole("button", { name: "Backup code" })).toBeDisabled()
+      await act(async () => first.resolve(ok))
       await click("Resend code")
+      expect(
+        screen.getByRole("button", { name: "Resend code", busy: true }),
+      ).toHaveAttribute("data-shimmer")
+      expect(
+        screen.getByRole("button", { name: "Verify code" }),
+      ).not.toHaveAttribute("data-shimmer")
+      await act(async () => second.resolve(ok))
       expect(sdk.signIn.mfa.sendEmailCode).toHaveBeenCalledTimes(2)
       fill("Verification code", "123456")
       await click("Verify code")

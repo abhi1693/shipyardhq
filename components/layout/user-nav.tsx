@@ -1,7 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { SignOutButton, useUser } from "@clerk/nextjs"
+import { useUser } from "@clerk/nextjs"
+import { useSignOut } from "@/hooks/useSignOut"
 import { LayoutDashboard, LogOut, UserRoundCog } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/atoms/avatar"
 import {
@@ -24,6 +25,7 @@ export function UserNav({
   showWorkspace?: boolean
 }) {
   const { user } = useUser()
+  const logout = useSignOut()
   const email = user?.primaryEmailAddress?.emailAddress ?? fallbackEmail
   const name =
     user?.fullName ||
@@ -41,9 +43,15 @@ export function UserNav({
     "gap-3 rounded-md px-3 py-2.5 text-[#243e39] focus:bg-[#edf5f0] focus:text-[#1b5344]"
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="group flex h-full shrink-0 cursor-pointer items-center outline-none">
+      <DropdownMenuTrigger
+        aria-busy={logout.pending || undefined}
+        className="group flex h-full shrink-0 cursor-pointer items-center outline-none"
+      >
         <span className="sr-only">Account menu</span>
-        <Avatar className="size-10 text-xs group-focus-visible:ring-2 group-focus-visible:ring-[#397663] group-focus-visible:ring-offset-2">
+        <Avatar
+          data-shimmer={logout.pending ? "" : undefined}
+          className="size-10 text-xs group-focus-visible:ring-2 group-focus-visible:ring-[#397663] group-focus-visible:ring-offset-2"
+        >
           <AvatarImage
             src={user?.imageUrl}
             width={80}
@@ -90,12 +98,26 @@ export function UserNav({
             Account settings
           </Link>
         </DropdownMenuItem>
-        <SignOutButton redirectUrl={process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL}>
-          <DropdownMenuItem className={itemClass}>
-            <LogOut className="text-[#526964]" />
-            Sign out
-          </DropdownMenuItem>
-        </SignOutButton>
+        <DropdownMenuItem
+          className={itemClass + " relative overflow-hidden"}
+          disabled={logout.pending}
+          data-shimmer={logout.pending ? "" : undefined}
+          aria-busy={logout.pending || undefined}
+          onSelect={(event) => {
+            event.preventDefault()
+            void logout.signOut(
+              process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ?? "/",
+            )
+          }}
+        >
+          <LogOut className="text-[#526964]" />
+          {logout.pending ? "Signing out…" : "Sign out"}
+        </DropdownMenuItem>
+        {logout.error && (
+          <p role="alert" className="px-3 py-1.5 text-sm text-destructive">
+            {logout.error}
+          </p>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
