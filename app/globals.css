@@ -699,6 +699,10 @@ body:has([data-partner-spotlight]) :is(chat-bubble-snippet, .site-chat-launch) {
     background: var(--loading-highlight);
     animation: skeleton-sweep 1.8s ease-in-out infinite;
   }
+
+  [data-slot="button"][data-shimmer]::after {
+    opacity: 0.35;
+  }
 }
 
 /* Paint behind the image so an eager image can be visible before hydration. */

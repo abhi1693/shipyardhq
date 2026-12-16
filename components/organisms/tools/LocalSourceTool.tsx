@@ -13,8 +13,10 @@ import {
   DownloadTextButton,
   ToolField,
   ToolInputPanel,
+  ToolRetry,
   ToolPanel,
 } from "./ToolWorkspaceUi"
+import { ToolResultSkeleton } from "./ToolResultSkeleton"
 
 export function LocalSourceTool({
   slug,
@@ -77,6 +79,7 @@ export function LocalSourceTool({
     <div className="space-y-5">
       <ToolInputPanel>
         <form
+          id="source-form"
           onSubmit={(e) => {
             e.preventDefault()
             void run()
@@ -167,6 +170,7 @@ export function LocalSourceTool({
             )}
             <Button
               type="submit"
+              pending={busy}
               disabled={
                 !(tool.preserveWhitespace && slug !== "markdown-to-html"
                   ? source
@@ -174,22 +178,24 @@ export function LocalSourceTool({
                 Boolean((tool.secondText || tool.fields) && !option.trim())
               }
             >
-              {busy
-                ? "Working…"
-                : tool.fields
-                  ? "Calculate"
-                  : tool.documentType
-                    ? "Check URL"
-                    : "Get result"}
+              {tool.fields
+                ? "Calculate"
+                : tool.documentType
+                  ? "Check URL"
+                  : "Get result"}
             </Button>
           </fieldset>
         </form>
-        {error && (
+        {error && !tool.documentType && (
           <p className="mt-3 text-sm text-red-700" role="alert">
             {error}
           </p>
         )}
       </ToolInputPanel>
+      {error && tool.documentType && (
+        <ToolRetry form="source-form" message={error} />
+      )}
+      {busy && <ToolResultSkeleton title={tool.resultTitle} />}
       {result && (
         <ToolPanel
           id="source-result"

@@ -10,6 +10,7 @@ import {
   ToolPanel,
   ToolMetric,
 } from "./ToolWorkspaceUi"
+import { ToolResultSkeleton } from "./ToolResultSkeleton"
 import {
   imageDimensions,
   type ImageToolSlug,
@@ -303,18 +304,16 @@ export function LaunchImageTool({ slug }: { slug: ImageToolSlug }) {
                 />
               </ToolField>
             )}
-            <Button type="submit" disabled={!file}>
-              {busy
-                ? "Processing…"
-                : optimize
-                  ? "Compress image"
-                  : resize
-                    ? "Resize image"
-                    : convert
-                      ? "Convert image"
-                      : crop
-                        ? "Crop image"
-                        : "Generate image"}
+            <Button type="submit" pending={busy} disabled={!file}>
+              {optimize
+                ? "Compress image"
+                : resize
+                  ? "Resize image"
+                  : convert
+                    ? "Convert image"
+                    : crop
+                      ? "Crop image"
+                      : "Generate image"}
             </Button>
           </fieldset>
         </form>
@@ -324,6 +323,7 @@ export function LaunchImageTool({ slug }: { slug: ImageToolSlug }) {
           </p>
         )}
       </ToolInputPanel>
+      {busy && <ToolResultSkeleton title="Export preview" image />}
       {output && file && (
         <ToolPanel
           id="image-output"
@@ -363,6 +363,8 @@ export function LaunchImageTool({ slug }: { slug: ImageToolSlug }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={output.url}
+            width={output.width}
+            height={output.height}
             alt="Exported artwork preview"
             className="mx-auto max-h-80 max-w-full rounded-md object-contain"
           />

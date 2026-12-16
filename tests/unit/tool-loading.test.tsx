@@ -1,0 +1,106 @@
+import { act } from "react"
+import { createRoot } from "react-dom/client"
+import { renderToStaticMarkup } from "react-dom/server"
+import { fireEvent, within } from "@testing-library/dom"
+import { expect, it, vi } from "vitest"
+
+import { SeoAuditTool } from "@/components/organisms/tools/SeoAuditTools"
+import {
+  AuditSkeleton,
+  ComparisonSkeleton,
+  ToolResultSkeleton,
+  VitalsSkeleton,
+} from "@/components/organisms/tools/ToolResultSkeleton"
+import { ToolWorkspaceSkeleton } from "@/components/templates/public/tools/ToolWorkspaceSkeleton"
+import { FREE_TOOL_SLUGS } from "@/lib/tools/types"
+
+it("reserves an input panel for every tool without exposing fake controls", () => {
+  const host = document.createElement("div")
+  for (const slug of FREE_TOOL_SLUGS) {
+    host.innerHTML = renderToStaticMarkup(<ToolWorkspaceSkeleton slug={slug} />)
+    expect(
+      host.querySelector("[inert] [data-tool-input] [data-shimmer]"),
+    ).not.toBeNull()
+    expect(host.querySelector("button, input, textarea")).toBeNull()
+  }
+})
+
+it.each([
+  [<AuditSkeleton />, "Scanning page"],
+  [<AuditSkeleton pages={5} />, "Scanning pages"],
+  [<ComparisonSkeleton pages={3} />, "Comparing pages"],
+  [<VitalsSkeleton />, "Running PageSpeed"],
+  [<ToolResultSkeleton title="Report" />, "Preparing result"],
+  [<ToolResultSkeleton title="Export preview" image />, "Processing image"],
+] as const)(
+  "only announces the pending result once for %s",
+  (pending, label) => {
+    const host = document.createElement("div")
+    host.innerHTML = renderToStaticMarkup(pending)
+    expect(within(host).getByRole("status")).toHaveTextContent(label)
+    expect(
+      host.querySelector('[aria-busy="true"][inert] [data-shimmer]'),
+    ).not.toBeNull()
+    expect(host.querySelector("a,button")).toBeNull()
+  },
+)
+
+it("keeps the audit form in place and removes loading on error and retry", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const host = document.createElement("div")
+  document.body.append(host)
+  const root = createRoot(host)
+  const { promise, resolve } = Promise.withResolvers<Response>()
+  const fetcher = vi
+    .fn()
+    .mockReturnValueOnce(promise)
+    .mockResolvedValueOnce(
+      Response.json({
+        results: [
+          {
+            url: "https://example.com",
+            audit: {
+              finalUrl: "https://example.com",
+              title: "Example",
+              score: 100,
+              findings: [],
+              responseTimeMs: 42,
+            },
+          },
+        ],
+      }),
+    )
+  vi.stubGlobal("fetch", fetcher)
+  try {
+    act(() => root.render(<SeoAuditTool />))
+    const view = within(host)
+    const url = view.getByLabelText("Page URL")
+    act(() => {
+      fireEvent.change(url, { target: { value: "https://example.com" } })
+    })
+    const action = view.getByRole("button", { name: "Run audit" })
+    await act(async () => action.click())
+    expect(action).toBeDisabled()
+    expect(action).toHaveAttribute("aria-busy", "true")
+    expect(action).toHaveAttribute("data-shimmer")
+    expect(view.getByRole("status")).toHaveTextContent("Scanning page")
+    expect(url).toHaveValue("https://example.com")
+    await act(async () =>
+      resolve(Response.json({ error: "Try again" }, { status: 503 })),
+    )
+    expect(view.getByRole("alert")).toHaveTextContent("Try again")
+    expect(host.querySelector("[data-shimmer]")).toBeNull()
+    expect(action).toBeEnabled()
+    await act(async () =>
+      view.getByRole("button", { name: "Try again" }).click(),
+    )
+    expect(view.getByText("Example")).toBeVisible()
+    expect(host.querySelector("[data-shimmer]")).toBeNull()
+    expect(view.queryByRole("alert")).toBeNull()
+    expect(fetcher).toHaveBeenCalledTimes(2)
+  } finally {
+    act(() => root.unmount())
+    host.remove()
+    vi.unstubAllGlobals()
+  }
+})

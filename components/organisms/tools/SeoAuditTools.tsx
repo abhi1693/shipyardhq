@@ -24,9 +24,12 @@ import {
   ToolField,
   ToolMetric,
   ToolInputPanel,
+  ToolRetry,
   ToolPanel,
   ToolStatusBadge,
 } from "./ToolWorkspaceUi"
+
+import { AuditSkeleton, ComparisonSkeleton } from "./ToolResultSkeleton"
 
 type ScanResponse = {
   results?: Array<{ url: string; audit?: SeoAuditResult; error?: string }>
@@ -185,7 +188,10 @@ function useAuditScan() {
 
 function ScanError({ message }: { message: string }) {
   return (
-    <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+    <div
+      role="alert"
+      className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+    >
       <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
       {message}
     </div>
@@ -200,6 +206,7 @@ export function SeoAuditTool() {
     <div className="space-y-6">
       <ToolInputPanel>
         <form
+          id="audit-form"
           onSubmit={(event) => {
             event.preventDefault()
             void scan([url], true)
@@ -209,6 +216,7 @@ export function SeoAuditTool() {
           <ToolField htmlFor="audit-url" label="Page URL" className="flex-1">
             <Input
               id="audit-url"
+              readOnly={loading}
               type="text"
               inputMode="url"
               autoCapitalize="none"
@@ -222,22 +230,27 @@ export function SeoAuditTool() {
           </ToolField>
           <Button
             type="submit"
-            disabled={loading || !url.trim()}
+            pending={loading}
+            disabled={!url.trim()}
             className="h-11 bg-[#285e4e] text-white hover:bg-[#204939]"
           >
             {loading ? (
-              <LoaderCircle className="animate-spin" aria-hidden />
+              <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
             ) : (
               <ScanSearch aria-hidden />
             )}
-            {loading ? "Scanning…" : "Run audit"}
+            Run audit
           </Button>
         </form>
       </ToolInputPanel>
-      {error ? (
-        <ScanError message={error} />
-      ) : result?.error ? (
-        <ScanError message={result.error} />
+      {loading ? (
+        <AuditSkeleton />
+      ) : error || result?.error ? (
+        <ToolRetry
+          form="audit-form"
+          disabled={!url.trim()}
+          message={error || result?.error || "The scan failed."}
+        />
       ) : result?.audit ? (
         <AuditReport audit={result.audit} />
       ) : null}
@@ -264,6 +277,7 @@ export function BulkSeoAuditTool() {
     <div className="space-y-6">
       <ToolInputPanel>
         <form
+          id="bulk-form"
           onSubmit={(event) => {
             event.preventDefault()
             void scan(urls)
@@ -277,6 +291,7 @@ export function BulkSeoAuditTool() {
           >
             <Textarea
               id="bulk-audit-urls"
+              readOnly={loading}
               placeholder={"https://example.com/\nhttps://example.com/product"}
               value={raw}
               onChange={(event) => setRaw(event.target.value)}
@@ -285,21 +300,23 @@ export function BulkSeoAuditTool() {
           </ToolField>
           <Button
             type="submit"
-            disabled={loading || !urls.length}
+            pending={loading}
+            disabled={!urls.length}
             className="bg-[#285e4e] text-white hover:bg-[#204939]"
           >
             {loading ? (
-              <LoaderCircle className="animate-spin" aria-hidden />
+              <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
             ) : (
               <ScanSearch aria-hidden />
             )}
-            {loading
-              ? "Scanning pages…"
-              : `Audit ${urls.length} page${urls.length === 1 ? "" : "s"}`}
+            Audit {urls.length} {urls.length === 1 ? "page" : "pages"}
           </Button>
         </form>
       </ToolInputPanel>
-      {error ? <ScanError message={error} /> : null}
+      {error && (
+        <ToolRetry form="bulk-form" disabled={!urls.length} message={error} />
+      )}
+      {loading && <AuditSkeleton pages={urls.length} />}
       {results.length ? (
         <div className="space-y-5">
           {results.map((result) => (
@@ -330,6 +347,7 @@ export function SeoComparisonTool() {
     <div className="space-y-6">
       <ToolInputPanel>
         <form
+          id="compare-form"
           onSubmit={(event) => {
             event.preventDefault()
             void scan(urls)
@@ -343,6 +361,7 @@ export function SeoComparisonTool() {
           >
             <Textarea
               id="compare-urls"
+              readOnly={loading}
               placeholder={
                 "https://example.com/first\nhttps://example.com/second"
               }
@@ -353,19 +372,27 @@ export function SeoComparisonTool() {
           </ToolField>
           <Button
             type="submit"
-            disabled={loading || urls.length < 2}
+            pending={loading}
+            disabled={urls.length < 2}
             className="bg-[#285e4e] text-white hover:bg-[#204939]"
           >
             {loading ? (
-              <LoaderCircle className="animate-spin" aria-hidden />
+              <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
             ) : (
               <ScanSearch aria-hidden />
             )}
-            {loading ? "Comparing…" : "Compare pages"}
+            Compare pages
           </Button>
         </form>
       </ToolInputPanel>
-      {error ? <ScanError message={error} /> : null}
+      {error && (
+        <ToolRetry
+          form="compare-form"
+          disabled={urls.length < 2}
+          message={error}
+        />
+      )}
+      {loading && <ComparisonSkeleton pages={urls.length} />}
       {audits.length > 0 && (
         <ToolPanel
           id="comparison-table"

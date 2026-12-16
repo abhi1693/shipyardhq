@@ -43,18 +43,30 @@ function Button({
   variant,
   size,
   asChild = false,
+  pending = false,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    /** Retain the action's label and dimensions while it runs. */
+    pending?: boolean
   }) {
   const Comp = asChild ? Slot : "button"
 
   return (
     <Comp
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(
+        buttonVariants({ variant, size }),
+        pending && "relative overflow-hidden disabled:opacity-90",
+        className,
+      )}
       {...props}
+      {...(pending && {
+        disabled: true,
+        "aria-busy": true,
+        "data-shimmer": "",
+      })}
     />
   )
 }

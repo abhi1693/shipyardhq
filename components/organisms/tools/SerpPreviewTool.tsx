@@ -90,8 +90,8 @@ function LengthGuide({
   const isOver = length > max
 
   return (
-    <div id={id} className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div id={id} className="@container space-y-2">
+      <div className="flex flex-col gap-2 text-xs @min-[25rem]:flex-row @min-[25rem]:items-center @min-[25rem]:justify-between">
         <span
           className={cn(
             "inline-flex items-center gap-1.5 font-medium",
@@ -108,7 +108,8 @@ function LengthGuide({
           {status.label}
         </span>
         <span className="text-slate-500 tabular-nums">
-          {length} characters · recommended {min}–{max}
+          <span className="inline-block min-w-[3ch] text-right">{length}</span>{" "}
+          characters · recommended {min}–{max}
         </span>
       </div>
       <div
@@ -220,15 +221,19 @@ export function SerpPreviewTool() {
               type="button"
               variant="outline"
               size="sm"
-              disabled={!url.valid || fetching}
+              pending={fetching}
+              disabled={!url.valid}
               onClick={() => void fetchMetadata()}
             >
               {fetching ? (
-                <LoaderCircle className="animate-spin" aria-hidden />
+                <LoaderCircle
+                  className="motion-safe:animate-spin"
+                  aria-hidden
+                />
               ) : (
                 <Search aria-hidden />
               )}
-              {fetching ? "Fetching…" : "Fetch from URL"}
+              Fetch from URL
             </Button>
             <ToolStatusBadge tone={completeFields === 3 ? "good" : "warning"}>
               {completeFields}/3 complete
@@ -249,6 +254,7 @@ export function SerpPreviewTool() {
           >
             <Input
               id="serp-title"
+              readOnly={fetching}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="Your product — A clear benefit"
@@ -282,6 +288,7 @@ export function SerpPreviewTool() {
           >
             <Textarea
               id="serp-description"
+              readOnly={fetching}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder="Explain what the page offers and who it helps."
@@ -315,20 +322,34 @@ export function SerpPreviewTool() {
           >
             <Input
               id="serp-url"
+              readOnly={fetching}
               type="url"
               inputMode="url"
               value={pageUrl}
-              onChange={(event) => setPageUrl(event.target.value)}
+              onChange={(event) => {
+                setFetchError("")
+                setPageUrl(event.target.value)
+              }}
               placeholder="https://example.com/product"
               aria-invalid={Boolean(pageUrl.trim()) && !url.valid}
               aria-describedby={
-                !pageUrl.trim() || !url.valid
-                  ? "serp-url-error"
-                  : "serp-url-guidance"
+                !pageUrl.trim()
+                  ? undefined
+                  : !url.valid
+                    ? "serp-url-error"
+                    : "serp-url-guidance"
               }
               className="h-11 rounded-lg border-slate-300 bg-white px-3.5"
             />
-            {url.valid ? (
+            {fetchError ? (
+              <p
+                id="serp-url-guidance"
+                role="alert"
+                className="inline-flex text-xs font-medium text-red-700"
+              >
+                {fetchError}
+              </p>
+            ) : url.valid ? (
               <p
                 id="serp-url-guidance"
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700"
@@ -336,9 +357,6 @@ export function SerpPreviewTool() {
                 <CircleCheck className="size-3.5" aria-hidden="true" />
                 Valid canonical URL
               </p>
-            ) : null}
-            {fetchError ? (
-              <p className="text-xs leading-5 text-red-700">{fetchError}</p>
             ) : null}
           </ToolField>
         </div>

@@ -1,7 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { Download } from "lucide-react"
+import { AlertCircle, Download } from "lucide-react"
 
 import { Button } from "@/components/atoms/button"
 import {
@@ -291,6 +291,29 @@ export function DownloadTextButton({
       <Download aria-hidden="true" />
       {label}
     </Button>
+  )
+}
+
+export function ToolRetry({
+  form,
+  message,
+  disabled,
+}: {
+  form: string
+  message: string
+  disabled?: boolean
+}) {
+  return (
+    <Card className="min-h-60 items-center justify-center gap-4 p-5 text-center shadow-none">
+      <AlertCircle className="size-8 text-amber-700" aria-hidden />
+      <div role="alert" className="space-y-1">
+        <p className="font-semibold">Couldn’t load the results</p>
+        <p className="max-w-prose text-sm text-slate-600">{message}</p>
+      </div>
+      <Button variant="outline" type="submit" form={form} disabled={disabled}>
+        Try again
+      </Button>
+    </Card>
   )
 }
 

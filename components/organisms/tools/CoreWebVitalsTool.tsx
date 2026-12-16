@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { Suspense, useState } from "react"
 import dynamic from "next/dynamic"
 import type {
   DeliveryReport,
@@ -14,8 +14,11 @@ import {
   ToolSelect,
   ToolMetric,
   ToolInputPanel,
+  ToolRetry,
   ToolPanel,
 } from "./ToolWorkspaceUi"
+
+import { VitalsSkeleton } from "./ToolResultSkeleton"
 
 const WebVitalsReport = dynamic(() =>
   import("./WebVitalsReport").then((module) => module.WebVitalsReport),
@@ -106,6 +109,7 @@ export function CoreWebVitalsTool() {
     <div className="space-y-5">
       <ToolInputPanel>
         <form
+          id="vitals-form"
           className="flex flex-wrap items-end gap-3"
           onSubmit={(e) => {
             e.preventDefault()
@@ -138,8 +142,8 @@ export function CoreWebVitalsTool() {
               ]}
             />
           </div>
-          <Button type="submit" disabled={checking}>
-            {checking ? "Working…" : "Run PageSpeed"}
+          <Button type="submit" pending={checking}>
+            Run PageSpeed
           </Button>
           <label className="flex w-full items-center gap-2 text-sm">
             <Checkbox
@@ -151,17 +155,12 @@ export function CoreWebVitalsTool() {
           </label>
         </form>
       </ToolInputPanel>
-      <span className="sr-only" role="status">
-        {checking
-          ? "Running PageSpeed."
-          : data || delivery
-            ? "Results ready."
-            : ""}
-      </span>
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
-        </p>
+      {checking && <VitalsSkeleton />}
+      {error && <ToolRetry form="vitals-form" message={error} />}
+      {delivery && (
+        <span className="sr-only" role="status">
+          Results ready.
+        </span>
       )}
       {delivery && (
         <ToolPanel
@@ -205,7 +204,14 @@ export function CoreWebVitalsTool() {
           )}
         </ToolPanel>
       )}
-      {data && <WebVitalsReport report={data} />}
+      {data && (
+        <Suspense fallback={<VitalsSkeleton />}>
+          <span className="sr-only" role="status">
+            Results ready.
+          </span>
+          <WebVitalsReport report={data} />
+        </Suspense>
+      )}
     </div>
   )
 }
