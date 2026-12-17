@@ -16,6 +16,22 @@ vi.mock("@/lib/server/directory-sitemap", () => ({
   getDirectorySitemapCount: vi.fn().mockResolvedValue(24),
 }))
 
+vi.mock("@/lib/server/submissionDirectories", () => ({
+  getSubmissionDirectories: vi.fn().mockResolvedValue([
+    {
+      slug: "example-listing",
+      name: "Example",
+      pricing: "free",
+      category: "software",
+      productTypes: ["saas"],
+      ratings: [],
+      rating: null,
+      updatedAt: new Date("2026-12-17"),
+      createdAt: new Date("2026-12-15"),
+    },
+  ]),
+}))
+
 vi.mock("next/server", () => ({ connection: vi.fn() }))
 
 vi.mock("@/lib/prisma", () => ({ default: {} }))
@@ -66,6 +82,11 @@ describe("sitemap utilities", () => {
     expect(xml).toContain("/platforms/ios</loc>")
     expect(xml).toContain("/pricing/free</loc>")
     expect(xml).toContain("/product-types/saas</loc>")
+    expect(xml).toContain("/directories</loc>")
+    expect(xml).toContain("/directories/example-listing</loc>")
+    expect(xml).toContain("/directories/collections/free</loc>")
+    expect(xml).not.toContain("/directories/collections/highest-dr</loc>")
+    expect(xml).not.toContain("/directories?")
     expect(xml).not.toContain("/platforms/windows</loc>")
     expect(xml).not.toContain("/pricing/custom</loc>")
     expect(xml).not.toMatch(/<loc>[^<]*\/(?:member|login|register)(?:[/?<])/)

@@ -28,6 +28,7 @@ export const TAGS = {
   homepage: "homepage",
   browse: "browse",
   categoryDirectory: "categories:directory",
+  submissionDirectories: "submission-directories",
 } as const
 
 export type Tag = (typeof TAGS)[keyof typeof TAGS] | string

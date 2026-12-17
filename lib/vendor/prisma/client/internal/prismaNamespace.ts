@@ -448,7 +448,9 @@ export const ModelName = {
   FeatureEntitlement: 'FeatureEntitlement',
   PlacementSchedule: 'PlacementSchedule',
   EventEnvelope: 'EventEnvelope',
-  EventAttempt: 'EventAttempt'
+  EventAttempt: 'EventAttempt',
+  SubmissionDirectory: 'SubmissionDirectory',
+  SubmissionDirectoryRating: 'SubmissionDirectoryRating'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -464,7 +466,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "product" | "productLaunch" | "productKeyword" | "productDraft" | "alternativeProduct" | "leaderboardRun" | "productLeaderboardScore" | "productMedia" | "productVerification" | "productMetadata" | "productAnalytics" | "analyticsIngestionRun" | "productTrafficDaily" | "productTrafficBrowserDaily" | "productTrafficOperatingSystemDaily" | "productTrafficDeviceDaily" | "productTrafficCountryDaily" | "productTrafficCityDaily" | "categoryPageTrafficDaily" | "siteTrafficDaily" | "siteTrafficHourly" | "siteTrafficCompositionDaily" | "siteAiCrawlerStatusDaily" | "siteAiCrawlerEndpointDaily" | "siteTrafficBrowserDaily" | "siteTrafficOperatingSystemDaily" | "siteTrafficDeviceDaily" | "siteTrafficCountryDaily" | "siteTrafficRegionDaily" | "siteTrafficCityDaily" | "productUpvote" | "user" | "category" | "productCategory" | "plan" | "planFeature" | "planFeatureAssignment" | "userPlanPurchase" | "placementReservation" | "productPlanGrant" | "productBadge" | "useCase" | "useCaseCategory" | "rewardBalance" | "rewardRule" | "rewardCatalogItem" | "rewardTransaction" | "redemption" | "featureEntitlement" | "placementSchedule" | "eventEnvelope" | "eventAttempt"
+    modelProps: "product" | "productLaunch" | "productKeyword" | "productDraft" | "alternativeProduct" | "leaderboardRun" | "productLeaderboardScore" | "productMedia" | "productVerification" | "productMetadata" | "productAnalytics" | "analyticsIngestionRun" | "productTrafficDaily" | "productTrafficBrowserDaily" | "productTrafficOperatingSystemDaily" | "productTrafficDeviceDaily" | "productTrafficCountryDaily" | "productTrafficCityDaily" | "categoryPageTrafficDaily" | "siteTrafficDaily" | "siteTrafficHourly" | "siteTrafficCompositionDaily" | "siteAiCrawlerStatusDaily" | "siteAiCrawlerEndpointDaily" | "siteTrafficBrowserDaily" | "siteTrafficOperatingSystemDaily" | "siteTrafficDeviceDaily" | "siteTrafficCountryDaily" | "siteTrafficRegionDaily" | "siteTrafficCityDaily" | "productUpvote" | "user" | "category" | "productCategory" | "plan" | "planFeature" | "planFeatureAssignment" | "userPlanPurchase" | "placementReservation" | "productPlanGrant" | "productBadge" | "useCase" | "useCaseCategory" | "rewardBalance" | "rewardRule" | "rewardCatalogItem" | "rewardTransaction" | "redemption" | "featureEntitlement" | "placementSchedule" | "eventEnvelope" | "eventAttempt" | "submissionDirectory" | "submissionDirectoryRating"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4316,6 +4318,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    SubmissionDirectory: {
+      payload: Prisma.$SubmissionDirectoryPayload<ExtArgs>
+      fields: Prisma.SubmissionDirectoryFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionDirectoryFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionDirectoryFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryPayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionDirectoryFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionDirectoryFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryPayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionDirectoryFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryPayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionDirectoryCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryPayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionDirectoryCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionDirectoryCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryPayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionDirectoryDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryPayload>
+        }
+        update: {
+          args: Prisma.SubmissionDirectoryUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryPayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionDirectoryDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionDirectoryUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionDirectoryUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryPayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionDirectoryUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryPayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionDirectoryAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionDirectory>
+        }
+        groupBy: {
+          args: Prisma.SubmissionDirectoryGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionDirectoryGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionDirectoryCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionDirectoryCountAggregateOutputType> | number
+        }
+      }
+    }
+    SubmissionDirectoryRating: {
+      payload: Prisma.$SubmissionDirectoryRatingPayload<ExtArgs>
+      fields: Prisma.SubmissionDirectoryRatingFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionDirectoryRatingFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryRatingPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionDirectoryRatingFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryRatingPayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionDirectoryRatingFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryRatingPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionDirectoryRatingFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryRatingPayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionDirectoryRatingFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryRatingPayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionDirectoryRatingCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryRatingPayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionDirectoryRatingCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionDirectoryRatingCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryRatingPayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionDirectoryRatingDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryRatingPayload>
+        }
+        update: {
+          args: Prisma.SubmissionDirectoryRatingUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryRatingPayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionDirectoryRatingDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionDirectoryRatingUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionDirectoryRatingUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryRatingPayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionDirectoryRatingUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryRatingPayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionDirectoryRatingAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionDirectoryRating>
+        }
+        groupBy: {
+          args: Prisma.SubmissionDirectoryRatingGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionDirectoryRatingGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionDirectoryRatingCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionDirectoryRatingCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -5208,6 +5358,53 @@ export const EventAttemptScalarFieldEnum = {
 export type EventAttemptScalarFieldEnum = (typeof EventAttemptScalarFieldEnum)[keyof typeof EventAttemptScalarFieldEnum]
 
 
+export const SubmissionDirectoryScalarFieldEnum = {
+  slug: 'slug',
+  status: 'status',
+  name: 'name',
+  domain: 'domain',
+  logo: 'logo',
+  cover: 'cover',
+  category: 'category',
+  productTypes: 'productTypes',
+  summary: 'summary',
+  headline: 'headline',
+  searchDescription: 'searchDescription',
+  article: 'article',
+  eligibility: 'eligibility',
+  submissionUrl: 'submissionUrl',
+  instructionsOnly: 'instructionsOnly',
+  sourceUrl: 'sourceUrl',
+  method: 'method',
+  pricing: 'pricing',
+  priceNote: 'priceNote',
+  linkType: 'linkType',
+  linkEvidence: 'linkEvidence',
+  linkNote: 'linkNote',
+  linkSourceUrl: 'linkSourceUrl',
+  reciprocal: 'reciprocal',
+  requirements: 'requirements',
+  steps: 'steps',
+  review: 'review',
+  verifiedAt: 'verifiedAt',
+  publishedAt: 'publishedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SubmissionDirectoryScalarFieldEnum = (typeof SubmissionDirectoryScalarFieldEnum)[keyof typeof SubmissionDirectoryScalarFieldEnum]
+
+
+export const SubmissionDirectoryRatingScalarFieldEnum = {
+  directorySlug: 'directorySlug',
+  measuredOn: 'measuredOn',
+  rating: 'rating',
+  version: 'version'
+} as const
+
+export type SubmissionDirectoryRatingScalarFieldEnum = (typeof SubmissionDirectoryRatingScalarFieldEnum)[keyof typeof SubmissionDirectoryRatingScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -5660,6 +5857,104 @@ export type EnumEventAttemptStatusFieldRefInput<$PrismaModel> = FieldRefInputTyp
 export type ListEnumEventAttemptStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EventAttemptStatus[]'>
     
 
+
+/**
+ * Reference to a field of type 'SubmissionDirectoryStatus'
+ */
+export type EnumSubmissionDirectoryStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionDirectoryStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionDirectoryStatus[]'
+ */
+export type ListEnumSubmissionDirectoryStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionDirectoryStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionCategory'
+ */
+export type EnumSubmissionCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionCategory'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionCategory[]'
+ */
+export type ListEnumSubmissionCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionCategory[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionMethod'
+ */
+export type EnumSubmissionMethodFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionMethod'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionMethod[]'
+ */
+export type ListEnumSubmissionMethodFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionMethod[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionPricing'
+ */
+export type EnumSubmissionPricingFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionPricing'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionPricing[]'
+ */
+export type ListEnumSubmissionPricingFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionPricing[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionLink'
+ */
+export type EnumSubmissionLinkFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionLink'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionLink[]'
+ */
+export type ListEnumSubmissionLinkFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionLink[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionLinkEvidence'
+ */
+export type EnumSubmissionLinkEvidenceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionLinkEvidence'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionLinkEvidence[]'
+ */
+export type ListEnumSubmissionLinkEvidenceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionLinkEvidence[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ReciprocalLink'
+ */
+export type EnumReciprocalLinkFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReciprocalLink'>
+    
+
+
+/**
+ * Reference to a field of type 'ReciprocalLink[]'
+ */
+export type ListEnumReciprocalLinkFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReciprocalLink[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -5863,6 +6158,8 @@ export type GlobalOmitConfig = {
   placementSchedule?: Prisma.PlacementScheduleOmit
   eventEnvelope?: Prisma.EventEnvelopeOmit
   eventAttempt?: Prisma.EventAttemptOmit
+  submissionDirectory?: Prisma.SubmissionDirectoryOmit
+  submissionDirectoryRating?: Prisma.SubmissionDirectoryRatingOmit
 }
 
 /* Types for Logging */

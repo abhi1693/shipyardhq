@@ -17,6 +17,7 @@ import {
   categoryPricingPath,
   categoryProductTypePath,
   dailyLeaderboardPath,
+  DIRECTORIES_PATH,
   EDITORIAL_POLICY_PATH,
   editorPickCategoryPath,
   GUIDES_PATH,
@@ -227,6 +228,7 @@ const homeMarkdownDescription = [
   "",
   "## Key Directories and Retrieval Targets",
   "",
+  `- App submission directories: ${absoluteUrl(DIRECTORIES_PATH)} - compare submission costs, eligibility and link policies for external listings`,
   `- Browse directory: ${absoluteUrl(BROWSE_PATH)} - all public product launches and filters`,
   `- Categories: ${absoluteUrl(CATEGORIES_PATH)} - product launches grouped by category`,
   `- Tags: ${absoluteUrl(TAGS_PATH)} - keyword and technology tag pages`,
@@ -352,6 +354,12 @@ export const llmsTxtSections: LlmsTxtSection[] = [
     description:
       "Directory pages are built for filtered discovery and answer-engine retrieval. Prefer the narrowest matching route for category, platform, pricing, product-type, verified, editor-pick, and alternatives questions.",
     links: [
+      {
+        title: "Startup submission directories",
+        href: absoluteUrl(DIRECTORIES_PATH),
+        description:
+          "Use /directories/{slug} for submission requirements, fees, review dates and official sources. Browse /directories/collections/{collection} for curated groups.",
+      },
       {
         title: "Platform directory",
         href: absoluteUrl(platformPath("web")),

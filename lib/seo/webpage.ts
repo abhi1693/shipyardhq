@@ -3,7 +3,7 @@ import { resolveSiteUrl, toAbsoluteUrlFromSite } from "@/lib/seo/base"
 
 export type WebPageStructuredData = {
   "@context": "https://schema.org"
-  "@type": "WebPage"
+  "@type": "WebPage" | "CollectionPage"
   "@id": string
   url: string
   name: string
@@ -22,6 +22,7 @@ export type WebPageStructuredData = {
 }
 
 export type BuildWebPageStructuredDataOptions = {
+  type?: WebPageStructuredData["@type"]
   /**
    * Absolute or relative URL for the page. Defaults to the site root.
    */
@@ -102,7 +103,7 @@ export function buildWebPageStructuredData(
 
   return {
     "@context": "https://schema.org",
-    "@type": "WebPage",
+    "@type": options.type ?? "WebPage",
     "@id": id,
     url,
     name,

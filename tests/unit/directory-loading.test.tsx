@@ -9,6 +9,7 @@ import { BrowseProductRowsClient } from "@/components/templates/public/browse/Br
 import { BrowsePageSkeleton } from "@/components/templates/public/browse/skeleton"
 import { DirectoryDetailSkeleton } from "@/components/templates/public/categories/detail/DirectoryDetailSkeleton"
 import { DirectorySkeleton } from "@/components/templates/public/common/DirectorySkeleton"
+import { DirectorySkeleton as SubmissionSkeleton } from "@/components/templates/public/directories/DirectorySkeleton"
 import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
 
 vi.mock("@/actions/public/products/feedPage", () => ({
@@ -17,6 +18,8 @@ vi.mock("@/actions/public/products/feedPage", () => ({
 
 it.each([
   ["browse", <BrowsePageSkeleton />, ".browse-weekly"],
+  ["submission catalog", <SubmissionSkeleton />, ".browse-list .browse-row"],
+  ["submission guide", <SubmissionSkeleton guide />, ".sd-panel"],
   ["filtered browse", <TaxonomyDetailSkeleton />, ".browse-refinements"],
   ["category index", <DirectorySkeleton kind="categories" />, "ul li"],
   ["tags index", <DirectorySkeleton kind="tags" />, "ul li"],

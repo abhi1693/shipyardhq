@@ -250,3 +250,76 @@ export const EventAttemptStatus = {
 } as const
 
 export type EventAttemptStatus = (typeof EventAttemptStatus)[keyof typeof EventAttemptStatus]
+
+
+export const SubmissionDirectoryStatus = {
+  draft: 'draft',
+  published: 'published',
+  paused: 'paused',
+  retired: 'retired'
+} as const
+
+export type SubmissionDirectoryStatus = (typeof SubmissionDirectoryStatus)[keyof typeof SubmissionDirectoryStatus]
+
+
+export const SubmissionCategory = {
+  launches: 'launches',
+  software: 'software',
+  developer_tools: 'developer_tools',
+  ai_tools: 'ai_tools',
+  open_source: 'open_source',
+  marketplaces: 'marketplaces'
+} as const
+
+export type SubmissionCategory = (typeof SubmissionCategory)[keyof typeof SubmissionCategory]
+
+
+export const SubmissionPricing = {
+  free: 'free',
+  freemium: 'freemium',
+  paid: 'paid',
+  unknown: 'unknown'
+} as const
+
+export type SubmissionPricing = (typeof SubmissionPricing)[keyof typeof SubmissionPricing]
+
+
+export const SubmissionLink = {
+  dofollow: 'dofollow',
+  nofollow: 'nofollow',
+  sponsored: 'sponsored',
+  conditional: 'conditional',
+  unknown: 'unknown'
+} as const
+
+export type SubmissionLink = (typeof SubmissionLink)[keyof typeof SubmissionLink]
+
+
+export const SubmissionLinkEvidence = {
+  unknown: 'unknown',
+  example: 'example',
+  policy: 'policy',
+  free_plan: 'free_plan'
+} as const
+
+export type SubmissionLinkEvidence = (typeof SubmissionLinkEvidence)[keyof typeof SubmissionLinkEvidence]
+
+
+export const ReciprocalLink = {
+  required: 'required',
+  optional: 'optional',
+  none: 'none',
+  unknown: 'unknown'
+} as const
+
+export type ReciprocalLink = (typeof ReciprocalLink)[keyof typeof ReciprocalLink]
+
+
+export const SubmissionMethod = {
+  form: 'form',
+  account: 'account',
+  repository: 'repository',
+  email: 'email'
+} as const
+
+export type SubmissionMethod = (typeof SubmissionMethod)[keyof typeof SubmissionMethod]

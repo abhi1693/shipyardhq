@@ -1,5 +1,6 @@
 import { getCategoryMeta } from "@/actions/public/categories/actions"
 import { getCategoryDetailPayload } from "@/lib/categories/page-cache"
+import { submissionMarkdown } from "@/lib/directories/markdown"
 import { getPlatformMeta } from "@/lib/platforms/config"
 import { getPricingModelMeta } from "@/lib/pricing/models"
 import { getProductTypeMeta } from "@/lib/product-types/models"
@@ -12,8 +13,10 @@ import {
   categoryPlatformPath,
   categoryPricingPath,
   categoryProductTypePath,
+  isSubmissionDirectoryPath,
 } from "@/lib/routes"
 import { buildDirectoryMarkdownDocument } from "@/lib/server/directoryMarkdownDocument"
+import { getSubmissionDirectories } from "@/lib/server/submissionDirectories"
 
 async function renderCategoryMarkdown(slug: string) {
   const payload = await getCategoryDetailPayload(slug)
@@ -103,6 +106,10 @@ async function renderCategorySliceMarkdown({
 }
 
 export async function renderDirectoryMarkdownForPath(pathname: string) {
+  if (isSubmissionDirectoryPath(pathname)) {
+    return submissionMarkdown(pathname, await getSubmissionDirectories())
+  }
+
   const categoryMatch = pathname.match(/^\/categories\/([^/]+)\/?$/)
   if (categoryMatch?.[1]) {
     return renderCategoryMarkdown(decodeURIComponent(categoryMatch[1]))

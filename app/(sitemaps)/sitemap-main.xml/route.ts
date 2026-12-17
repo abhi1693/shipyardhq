@@ -1,3 +1,6 @@
+import { summarizeDirectory } from "@/lib/directories/catalog"
+import { getCollections } from "@/lib/directories/collections"
+import { getSubmissionDirectories } from "@/lib/server/submissionDirectories"
 import { GUIDES } from "@/lib/guides/catalog"
 import {
   ALTERNATIVES_PATH,
@@ -6,6 +9,9 @@ import {
   BROWSE_PATH,
   CATEGORIES_PATH,
   EDITORIAL_POLICY_PATH,
+  DIRECTORIES_PATH,
+  directoryPath,
+  directoryCollectionPath,
   GUIDES_PATH,
   LEADERBOARD_GUIDE_PATH,
   LEADERBOARD_PATH,
@@ -50,6 +56,7 @@ const STATIC_ENTRIES = [
   { path: PRODUCT_TYPES_PATH, changefreq: "weekly", priority: "0.6" },
   { path: USERS_PATH, changefreq: "weekly", priority: "0.6" },
   { path: TAGS_PATH, changefreq: "weekly", priority: "0.6" },
+  { path: DIRECTORIES_PATH, changefreq: "weekly", priority: "0.7" },
   { path: GUIDES_PATH, changefreq: "monthly", priority: "0.7" },
   { path: PRICING_PATH, changefreq: "monthly", priority: "0.6" },
   { path: ANALYTICS_PATH, changefreq: "weekly", priority: "0.5" },
@@ -73,14 +80,28 @@ export async function GET() {
   const base = resolveSiteUrl()
   const now = new Date()
 
-  const { categories, platforms, pricingModels, productTypes } =
-    await getMainSitemapData()
+  const [{ categories, platforms, pricingModels, productTypes }, directories] =
+    await Promise.all([getMainSitemapData(), getSubmissionDirectories()])
+  const collections = getCollections(directories.map(summarizeDirectory))
 
   const entries: SitemapUrlEntry[] = [
     ...STATIC_ENTRIES.map(({ path, changefreq, priority }) => ({
       loc: `${base}${path}`,
       changefreq,
       priority,
+    })),
+    ...collections.map((c) => ({
+      loc: base + directoryCollectionPath(c.slug),
+      changefreq: "weekly" as const,
+      priority: "0.65",
+    })),
+    ...directories.map(({ slug, updatedAt, ratings }) => ({
+      lastmod: new Date(
+        Math.max(updatedAt.getTime(), ratings[0]?.measuredOn.getTime() ?? 0),
+      ).toISOString(),
+      loc: base + directoryPath(slug),
+      changefreq: "monthly" as const,
+      priority: "0.6",
     })),
     ...GUIDES.map(({ slug, updatedAt }) => ({
       lastmod: updatedAt,

@@ -25,6 +25,7 @@ import { seedCategories } from "./seed.categories"
 import { seedPlanFeatures } from "./seed.plan-features"
 import { seedLeaderboardShowcase } from "./seed.leaderboard"
 import { seedPlans } from "./seed.plans"
+import { seedSubmissionDirectories } from "./seed.submission-directories"
 
 const prismaPromise = import("@/lib/prisma").then(
   (module) => module.default as PrismaClient,
@@ -264,6 +265,7 @@ async function main() {
   await seedCategories(prisma)
   await seedPlanFeatures(prisma)
   await seedPlans(prisma)
+  await seedSubmissionDirectories(prisma)
 
   const userSeeds = [
     {

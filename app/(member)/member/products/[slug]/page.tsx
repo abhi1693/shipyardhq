@@ -42,6 +42,7 @@ import { formatPricingOfferPrice } from "@/lib/pricing/offer"
 import { getProductTypeMeta } from "@/lib/product-types/models"
 import { platformSchemaLabel } from "@/lib/products/page-cache"
 import {
+  DIRECTORIES_PATH,
   MEMBER_PRODUCTS_PATH,
   memberProductAnalyticsPath,
   memberProductsStatusPath,
@@ -125,6 +126,10 @@ export default async function ViewUserProductPage({
   }
 
   const publicPath = productPath(productSlug)
+  const directoryType =
+    product.type && product.type !== "other"
+      ? getProductTypeMeta(product.type)?.slug
+      : undefined
   const analyticsPath = memberProductAnalyticsPath(productSlug)
   const editPath = memberProductEditPath(productSlug)
   const { hasBasicAnalytics } = resolveProductAnalyticsAccess({
@@ -403,6 +408,16 @@ export default async function ViewUserProductPage({
                   {publicUrl.host}
                   {publicPath}
                 </span>
+              </Link>
+              <Link
+                className="mt-3 block text-sm text-primary hover:underline"
+                href={
+                  directoryType
+                    ? DIRECTORIES_PATH + "?type=" + directoryType
+                    : DIRECTORIES_PATH
+                }
+              >
+                Find more places to submit
               </Link>
             </section>
           )}

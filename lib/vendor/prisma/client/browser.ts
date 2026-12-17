@@ -277,3 +277,13 @@ export type EventEnvelope = Prisma.EventEnvelopeModel
  * 
  */
 export type EventAttempt = Prisma.EventAttemptModel
+/**
+ * Model SubmissionDirectory
+ * 
+ */
+export type SubmissionDirectory = Prisma.SubmissionDirectoryModel
+/**
+ * Model SubmissionDirectoryRating
+ * 
+ */
+export type SubmissionDirectoryRating = Prisma.SubmissionDirectoryRatingModel

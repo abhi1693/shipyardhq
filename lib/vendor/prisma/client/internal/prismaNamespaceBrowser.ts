@@ -102,7 +102,9 @@ export const ModelName = {
   FeatureEntitlement: 'FeatureEntitlement',
   PlacementSchedule: 'PlacementSchedule',
   EventEnvelope: 'EventEnvelope',
-  EventAttempt: 'EventAttempt'
+  EventAttempt: 'EventAttempt',
+  SubmissionDirectory: 'SubmissionDirectory',
+  SubmissionDirectoryRating: 'SubmissionDirectoryRating'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -972,6 +974,53 @@ export const EventAttemptScalarFieldEnum = {
 } as const
 
 export type EventAttemptScalarFieldEnum = (typeof EventAttemptScalarFieldEnum)[keyof typeof EventAttemptScalarFieldEnum]
+
+
+export const SubmissionDirectoryScalarFieldEnum = {
+  slug: 'slug',
+  status: 'status',
+  name: 'name',
+  domain: 'domain',
+  logo: 'logo',
+  cover: 'cover',
+  category: 'category',
+  productTypes: 'productTypes',
+  summary: 'summary',
+  headline: 'headline',
+  searchDescription: 'searchDescription',
+  article: 'article',
+  eligibility: 'eligibility',
+  submissionUrl: 'submissionUrl',
+  instructionsOnly: 'instructionsOnly',
+  sourceUrl: 'sourceUrl',
+  method: 'method',
+  pricing: 'pricing',
+  priceNote: 'priceNote',
+  linkType: 'linkType',
+  linkEvidence: 'linkEvidence',
+  linkNote: 'linkNote',
+  linkSourceUrl: 'linkSourceUrl',
+  reciprocal: 'reciprocal',
+  requirements: 'requirements',
+  steps: 'steps',
+  review: 'review',
+  verifiedAt: 'verifiedAt',
+  publishedAt: 'publishedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SubmissionDirectoryScalarFieldEnum = (typeof SubmissionDirectoryScalarFieldEnum)[keyof typeof SubmissionDirectoryScalarFieldEnum]
+
+
+export const SubmissionDirectoryRatingScalarFieldEnum = {
+  directorySlug: 'directorySlug',
+  measuredOn: 'measuredOn',
+  rating: 'rating',
+  version: 'version'
+} as const
+
+export type SubmissionDirectoryRatingScalarFieldEnum = (typeof SubmissionDirectoryRatingScalarFieldEnum)[keyof typeof SubmissionDirectoryRatingScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -86,9 +86,12 @@ export default async function RootLayout({
         </Suspense>
         <NavigationProgress />
         <LazyToaster position="top-right" />
-        <Suspense fallback={null}>
-          <SiteSearchWidgets />
-        </Suspense>
+        {/* Modal controls hide body siblings, even while the widgets are hydrating. */}
+        <div className="contents">
+          <Suspense fallback={null}>
+            <SiteSearchWidgets />
+          </Suspense>
+        </div>
         {children}
         {gaId && <DeferredGoogleAnalytics gaId={gaId} />}
       </body>

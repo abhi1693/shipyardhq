@@ -1314,3 +1314,103 @@ enum EventAttemptStatus {
   failed
   timed_out
 }
+
+// External destinations, independent of Shipyard product listings and billing.
+enum SubmissionDirectoryStatus {
+  draft
+  published
+  paused
+  retired
+}
+
+enum SubmissionCategory {
+  launches
+  software
+  developer_tools
+  ai_tools
+  open_source
+  marketplaces
+}
+
+enum SubmissionPricing {
+  free
+  freemium
+  paid
+  unknown
+}
+
+enum SubmissionLink {
+  dofollow
+  nofollow
+  sponsored
+  conditional
+  unknown
+}
+
+enum SubmissionLinkEvidence {
+  unknown
+  example
+  policy
+  free_plan
+}
+
+enum ReciprocalLink {
+  required
+  optional
+  none
+  unknown
+}
+
+enum SubmissionMethod {
+  form
+  account
+  repository
+  email
+}
+
+model SubmissionDirectory {
+  slug              String                      @id
+  status            SubmissionDirectoryStatus   @default(draft)
+  name              String
+  domain            String                      @unique
+  logo              String?
+  cover             String?
+  category          SubmissionCategory
+  productTypes      ProductType[]
+  summary           String
+  headline          String?
+  searchDescription String?
+  article           String?
+  eligibility       String
+  submissionUrl     String
+  instructionsOnly  Boolean                     @default(false)
+  sourceUrl         String
+  method            SubmissionMethod
+  pricing           SubmissionPricing           @default(unknown)
+  priceNote         String
+  linkType          SubmissionLink              @default(unknown)
+  linkEvidence      SubmissionLinkEvidence      @default(unknown)
+  linkNote          String
+  linkSourceUrl     String?
+  reciprocal        ReciprocalLink              @default(unknown)
+  requirements      String[]
+  steps             String[]
+  review            String
+  verifiedAt        DateTime                    @db.Date
+  publishedAt       DateTime?                   @db.Timestamptz(3)
+  createdAt         DateTime                    @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime                    @default(now()) @updatedAt @db.Timestamptz(3)
+  ratings           SubmissionDirectoryRating[]
+
+  @@index([status, category])
+}
+
+model SubmissionDirectoryRating {
+  directorySlug String
+  measuredOn    DateTime            @db.Date
+  rating        Float
+  version       String              @default("dr3")
+  directory     SubmissionDirectory @relation(fields: [directorySlug], references: [slug], onDelete: Cascade)
+
+  @@id([directorySlug, measuredOn])
+}

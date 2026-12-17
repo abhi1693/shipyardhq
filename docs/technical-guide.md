@@ -206,10 +206,11 @@ Development seed overrides:
 - `npm run prisma:seed` - run the main seed.
 - `npm run prisma:seed:dev` - seed local development data.
 - `npm run prisma:seed:categories` - seed categories.
+- `npm run prisma:seed:directories` - insert missing submission guides and their initial ratings. Use `npm run directories -- edit` for ongoing changes.
 - `npm run prisma:seed:plan-features` - seed plan features.
 - `npm run prisma:seed:plans` - seed plans.
 - `npm run prisma:seed:alternatives` - seed alternatives.
-- `npm run prisma:seed:prod` - seed production taxonomy and plan-feature data.
+- `npm run prisma:seed:prod` - seed production taxonomy, plan-feature data and missing submission guides.
 
 ## Data, Cache, and Background Work
 

@@ -11,6 +11,7 @@ import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import type { GuideDefinition } from "@/lib/guides/catalog"
 import { getGuide } from "@/lib/guides/catalog"
 import {
+  DIRECTORIES_PATH,
   EDITORIAL_POLICY_PATH,
   GUIDES_PATH,
   HOME_PATH,
@@ -160,6 +161,16 @@ export function GuidePage({
             <section key={section.id} id={section.id} tabIndex={-1}>
               <h2>{section.title}</h2>
               <p>{section.summary}</p>
+              {((guide.slug === "startup-backlinks-domain-rating" &&
+                section.id === "directories") ||
+                (guide.slug === "submit-product-to-directories" &&
+                  section.id === "choose")) && (
+                <p>
+                  <Link href={DIRECTORIES_PATH}>
+                    Compare app submission directories
+                  </Link>
+                </p>
+              )}
               <div className="guide-section-detail">
                 {section.paragraphs.map((paragraph) => (
                   <p key={paragraph}>{paragraph}</p>

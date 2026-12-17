@@ -1,4 +1,5 @@
 import { seedDirectorySponsors } from "./seed.directory-sponsors"
+import { seedSubmissionDirectories } from "./seed.submission-directories"
 import { seedLeaderboardShowcase } from "./seed.leaderboard"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
@@ -704,6 +705,7 @@ async function seedReferenceData(prisma: PrismaClient) {
   await seedPlanFeatures(prisma)
   await seedPlans(prisma)
   await seedDirectorySponsors(prisma)
+  await seedSubmissionDirectories(prisma)
 }
 
 async function loadContext(prisma: PrismaClient): Promise<SeedContext> {

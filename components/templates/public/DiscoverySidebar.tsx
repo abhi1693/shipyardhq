@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import {
   ChartNoAxesCombined,
   LayoutGrid,
+  BookOpen,
   List,
   Users,
   CircleX,
@@ -11,6 +12,7 @@ import { directoryPath } from "@/lib/directory-url"
 import { CategoryIcon } from "@/components/molecules/CategoryIcons"
 import {
   BROWSE_PATH,
+  DIRECTORIES_PATH,
   HOME_PATH,
   LEADERBOARD_PATH,
   USERS_PATH,
@@ -22,6 +24,7 @@ const links = [
   { label: "Browse products", href: BROWSE_PATH, icon: LayoutGrid },
   { label: "Leaderboard", href: LEADERBOARD_PATH, icon: ChartNoAxesCombined },
   { label: "Makers", href: USERS_PATH, icon: Users },
+  { label: "Directories", href: DIRECTORIES_PATH, icon: BookOpen },
 ]
 
 export function DiscoverySidebar({

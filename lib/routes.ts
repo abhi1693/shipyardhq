@@ -12,6 +12,7 @@ export const ALTERNATIVES_PATH = "/alternatives" as const
 export const PLATFORMS_PATH = "/platforms" as const
 
 export const BROWSE_PATH = "/browse" as const
+export const DIRECTORIES_PATH = "/directories" as const
 export const TOOLS_PATH = "/tools" as const
 export const LEADERBOARD_PATH = "/leaderboard" as const
 export const LEADERBOARD_MONTHLY_PATH = `${LEADERBOARD_PATH}/monthly` as const
@@ -122,6 +123,11 @@ export const categoryProductTypePath = (
   productType: string,
 ) => `${categoryPath(categorySlug)}/product-types/${productType}`
 export const tagPath = (slug: string) => `${TAGS_PATH}/${slug}`
+export const directoryPath = (slug: string) => `${DIRECTORIES_PATH}/${slug}`
+export const isSubmissionDirectoryPath = (path: string) =>
+  path === DIRECTORIES_PATH || path.startsWith(`${DIRECTORIES_PATH}/`)
+export const directoryCollectionPath = (slug: string) =>
+  `${DIRECTORIES_PATH}/collections/${slug}`
 export const toolPath = (slug: string) => `${TOOLS_PATH}/${slug}`
 export const productPath = (slug: string) => `/products/${slug}`
 export const userPath = (id: string) => `${USERS_PATH}/${id}`

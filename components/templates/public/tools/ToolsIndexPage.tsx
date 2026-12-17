@@ -6,7 +6,11 @@ import { FounderLaunchCta } from "./FounderLaunchCta"
 import { ToolLink } from "./ToolLink"
 import { ToolCard } from "./ToolCard"
 import { ToolIcon } from "./ToolIcon"
-import { MEMBER_PRODUCTS_ADD_PATH, toolPath } from "@/lib/routes"
+import {
+  DIRECTORIES_PATH,
+  MEMBER_PRODUCTS_ADD_PATH,
+  toolPath,
+} from "@/lib/routes"
 import { FREE_SEO_TOOLS } from "@/lib/tools/catalog"
 import { IMAGE_TOOL_SLUGS } from "@/lib/tools/types"
 import type {
@@ -79,6 +83,11 @@ export function ToolsIndexPage({
           <div>
             <h1>{title}</h1>
             <p>{description}</p>
+            <p>
+              <Link className="underline" href={DIRECTORIES_PATH}>
+                Find directories for your app
+              </Link>
+            </p>
             {tools.some((tool) => tool.slug === "seo-audit") && (
               <ToolLink className="tools-button" href={toolPath("seo-audit")}>
                 Audit a page
