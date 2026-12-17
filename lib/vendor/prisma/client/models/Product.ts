@@ -377,6 +377,7 @@ export type ProductWhereInput = {
   featureEntitlements?: Prisma.FeatureEntitlementListRelationFilter
   planGrants?: Prisma.ProductPlanGrantListRelationFilter
   reservations?: Prisma.PlacementReservationListRelationFilter
+  submissionCampaigns?: Prisma.SubmissionCampaignListRelationFilter
   alternatives?: Prisma.AlternativeProductListRelationFilter
 }
 
@@ -429,6 +430,7 @@ export type ProductOrderByWithRelationInput = {
   featureEntitlements?: Prisma.FeatureEntitlementOrderByRelationAggregateInput
   planGrants?: Prisma.ProductPlanGrantOrderByRelationAggregateInput
   reservations?: Prisma.PlacementReservationOrderByRelationAggregateInput
+  submissionCampaigns?: Prisma.SubmissionCampaignOrderByRelationAggregateInput
   alternatives?: Prisma.AlternativeProductOrderByRelationAggregateInput
 }
 
@@ -484,6 +486,7 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   featureEntitlements?: Prisma.FeatureEntitlementListRelationFilter
   planGrants?: Prisma.ProductPlanGrantListRelationFilter
   reservations?: Prisma.PlacementReservationListRelationFilter
+  submissionCampaigns?: Prisma.SubmissionCampaignListRelationFilter
   alternatives?: Prisma.AlternativeProductListRelationFilter
 }, "id" | "slug" | "subscriptionId">
 
@@ -593,6 +596,7 @@ export type ProductCreateInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -642,6 +646,7 @@ export type ProductUncheckedCreateInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -691,6 +696,7 @@ export type ProductUpdateInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -740,6 +746,7 @@ export type ProductUncheckedUpdateInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -1470,6 +1477,20 @@ export type ProductUpdateOneRequiredWithoutPlacementSchedulesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutPlacementSchedulesInput, Prisma.ProductUpdateWithoutPlacementSchedulesInput>, Prisma.ProductUncheckedUpdateWithoutPlacementSchedulesInput>
 }
 
+export type ProductCreateNestedOneWithoutSubmissionCampaignsInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutSubmissionCampaignsInput, Prisma.ProductUncheckedCreateWithoutSubmissionCampaignsInput>
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutSubmissionCampaignsInput
+  connect?: Prisma.ProductWhereUniqueInput
+}
+
+export type ProductUpdateOneRequiredWithoutSubmissionCampaignsNestedInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutSubmissionCampaignsInput, Prisma.ProductUncheckedCreateWithoutSubmissionCampaignsInput>
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutSubmissionCampaignsInput
+  upsert?: Prisma.ProductUpsertWithoutSubmissionCampaignsInput
+  connect?: Prisma.ProductWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutSubmissionCampaignsInput, Prisma.ProductUpdateWithoutSubmissionCampaignsInput>, Prisma.ProductUncheckedUpdateWithoutSubmissionCampaignsInput>
+}
+
 export type ProductCreateWithoutLaunchesInput = {
   id?: string
   name: string
@@ -1515,6 +1536,7 @@ export type ProductCreateWithoutLaunchesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -1563,6 +1585,7 @@ export type ProductUncheckedCreateWithoutLaunchesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -1627,6 +1650,7 @@ export type ProductUpdateWithoutLaunchesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -1675,6 +1699,7 @@ export type ProductUncheckedUpdateWithoutLaunchesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -1723,6 +1748,7 @@ export type ProductCreateWithoutKeywordIndexInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -1771,6 +1797,7 @@ export type ProductUncheckedCreateWithoutKeywordIndexInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -1835,6 +1862,7 @@ export type ProductUpdateWithoutKeywordIndexInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -1883,6 +1911,7 @@ export type ProductUncheckedUpdateWithoutKeywordIndexInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -1932,6 +1961,7 @@ export type ProductCreateWithoutAlternativesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutAlternativesInput = {
@@ -1980,6 +2010,7 @@ export type ProductUncheckedCreateWithoutAlternativesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutAlternativesInput = {
@@ -2077,6 +2108,7 @@ export type ProductCreateWithoutLeaderboardScoresInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -2125,6 +2157,7 @@ export type ProductUncheckedCreateWithoutLeaderboardScoresInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -2189,6 +2222,7 @@ export type ProductUpdateWithoutLeaderboardScoresInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -2237,6 +2271,7 @@ export type ProductUncheckedUpdateWithoutLeaderboardScoresInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -2285,6 +2320,7 @@ export type ProductCreateWithoutProductMediaInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -2333,6 +2369,7 @@ export type ProductUncheckedCreateWithoutProductMediaInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -2397,6 +2434,7 @@ export type ProductUpdateWithoutProductMediaInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -2445,6 +2483,7 @@ export type ProductUncheckedUpdateWithoutProductMediaInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -2493,6 +2532,7 @@ export type ProductCreateWithoutVerificationInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -2541,6 +2581,7 @@ export type ProductUncheckedCreateWithoutVerificationInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -2605,6 +2646,7 @@ export type ProductUpdateWithoutVerificationInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -2653,6 +2695,7 @@ export type ProductUncheckedUpdateWithoutVerificationInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -2701,6 +2744,7 @@ export type ProductCreateWithoutMetadataInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -2749,6 +2793,7 @@ export type ProductUncheckedCreateWithoutMetadataInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -2813,6 +2858,7 @@ export type ProductUpdateWithoutMetadataInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -2861,6 +2907,7 @@ export type ProductUncheckedUpdateWithoutMetadataInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -2909,6 +2956,7 @@ export type ProductCreateWithoutAnalyticsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -2957,6 +3005,7 @@ export type ProductUncheckedCreateWithoutAnalyticsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -3021,6 +3070,7 @@ export type ProductUpdateWithoutAnalyticsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -3069,6 +3119,7 @@ export type ProductUncheckedUpdateWithoutAnalyticsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -3117,6 +3168,7 @@ export type ProductCreateWithoutTrafficDailyInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -3165,6 +3217,7 @@ export type ProductUncheckedCreateWithoutTrafficDailyInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -3229,6 +3282,7 @@ export type ProductUpdateWithoutTrafficDailyInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -3277,6 +3331,7 @@ export type ProductUncheckedUpdateWithoutTrafficDailyInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -3325,6 +3380,7 @@ export type ProductCreateWithoutTrafficBrowsersInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -3373,6 +3429,7 @@ export type ProductUncheckedCreateWithoutTrafficBrowsersInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -3437,6 +3494,7 @@ export type ProductUpdateWithoutTrafficBrowsersInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -3485,6 +3543,7 @@ export type ProductUncheckedUpdateWithoutTrafficBrowsersInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -3533,6 +3592,7 @@ export type ProductCreateWithoutTrafficOperatingSystemsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -3581,6 +3641,7 @@ export type ProductUncheckedCreateWithoutTrafficOperatingSystemsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -3645,6 +3706,7 @@ export type ProductUpdateWithoutTrafficOperatingSystemsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -3693,6 +3755,7 @@ export type ProductUncheckedUpdateWithoutTrafficOperatingSystemsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -3741,6 +3804,7 @@ export type ProductCreateWithoutTrafficDevicesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -3789,6 +3853,7 @@ export type ProductUncheckedCreateWithoutTrafficDevicesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -3853,6 +3918,7 @@ export type ProductUpdateWithoutTrafficDevicesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -3901,6 +3967,7 @@ export type ProductUncheckedUpdateWithoutTrafficDevicesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -3949,6 +4016,7 @@ export type ProductCreateWithoutTrafficCountriesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -3997,6 +4065,7 @@ export type ProductUncheckedCreateWithoutTrafficCountriesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -4061,6 +4130,7 @@ export type ProductUpdateWithoutTrafficCountriesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -4109,6 +4179,7 @@ export type ProductUncheckedUpdateWithoutTrafficCountriesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -4157,6 +4228,7 @@ export type ProductCreateWithoutTrafficCitiesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -4205,6 +4277,7 @@ export type ProductUncheckedCreateWithoutTrafficCitiesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -4269,6 +4342,7 @@ export type ProductUpdateWithoutTrafficCitiesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -4317,6 +4391,7 @@ export type ProductUncheckedUpdateWithoutTrafficCitiesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -4365,6 +4440,7 @@ export type ProductCreateWithoutProductUpvoteInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -4413,6 +4489,7 @@ export type ProductUncheckedCreateWithoutProductUpvoteInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -4477,6 +4554,7 @@ export type ProductUpdateWithoutProductUpvoteInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -4525,6 +4603,7 @@ export type ProductUncheckedUpdateWithoutProductUpvoteInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -4573,6 +4652,7 @@ export type ProductCreateWithoutUserInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -4621,6 +4701,7 @@ export type ProductUncheckedCreateWithoutUserInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -4695,6 +4776,7 @@ export type ProductCreateWithoutCategoryInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -4743,6 +4825,7 @@ export type ProductUncheckedCreateWithoutCategoryInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -4817,6 +4900,7 @@ export type ProductCreateWithoutCategoriesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -4865,6 +4949,7 @@ export type ProductUncheckedCreateWithoutCategoriesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -4929,6 +5014,7 @@ export type ProductUpdateWithoutCategoriesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -4977,6 +5063,7 @@ export type ProductUncheckedUpdateWithoutCategoriesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -5025,6 +5112,7 @@ export type ProductCreateWithoutPlanInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -5073,6 +5161,7 @@ export type ProductUncheckedCreateWithoutPlanInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -5147,6 +5236,7 @@ export type ProductCreateWithoutReservationsInput = {
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -5195,6 +5285,7 @@ export type ProductUncheckedCreateWithoutReservationsInput = {
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -5259,6 +5350,7 @@ export type ProductUpdateWithoutReservationsInput = {
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -5307,6 +5399,7 @@ export type ProductUncheckedUpdateWithoutReservationsInput = {
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -5355,6 +5448,7 @@ export type ProductCreateWithoutPlanGrantsInput = {
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -5403,6 +5497,7 @@ export type ProductUncheckedCreateWithoutPlanGrantsInput = {
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -5467,6 +5562,7 @@ export type ProductUpdateWithoutPlanGrantsInput = {
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -5515,6 +5611,7 @@ export type ProductUncheckedUpdateWithoutPlanGrantsInput = {
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -5563,6 +5660,7 @@ export type ProductCreateWithoutProductBadgeInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -5611,6 +5709,7 @@ export type ProductUncheckedCreateWithoutProductBadgeInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -5675,6 +5774,7 @@ export type ProductUpdateWithoutProductBadgeInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -5723,6 +5823,7 @@ export type ProductUncheckedUpdateWithoutProductBadgeInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -5771,6 +5872,7 @@ export type ProductCreateWithoutRewardTransactionsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -5819,6 +5921,7 @@ export type ProductUncheckedCreateWithoutRewardTransactionsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -5883,6 +5986,7 @@ export type ProductUpdateWithoutRewardTransactionsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -5931,6 +6035,7 @@ export type ProductUncheckedUpdateWithoutRewardTransactionsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -5979,6 +6084,7 @@ export type ProductCreateWithoutRedemptionsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -6027,6 +6133,7 @@ export type ProductUncheckedCreateWithoutRedemptionsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -6091,6 +6198,7 @@ export type ProductUpdateWithoutRedemptionsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -6139,6 +6247,7 @@ export type ProductUncheckedUpdateWithoutRedemptionsInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -6187,6 +6296,7 @@ export type ProductCreateWithoutFeatureEntitlementsInput = {
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -6235,6 +6345,7 @@ export type ProductUncheckedCreateWithoutFeatureEntitlementsInput = {
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -6299,6 +6410,7 @@ export type ProductUpdateWithoutFeatureEntitlementsInput = {
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -6347,6 +6459,7 @@ export type ProductUncheckedUpdateWithoutFeatureEntitlementsInput = {
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -6395,6 +6508,7 @@ export type ProductCreateWithoutPlacementSchedulesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -6443,6 +6557,7 @@ export type ProductUncheckedCreateWithoutPlacementSchedulesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
   planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
   reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
@@ -6507,6 +6622,7 @@ export type ProductUpdateWithoutPlacementSchedulesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -6547,6 +6663,219 @@ export type ProductUncheckedUpdateWithoutPlacementSchedulesInput = {
   ProductBadge?: Prisma.ProductBadgeUncheckedUpdateManyWithoutProductNestedInput
   ProductMedia?: Prisma.ProductMediaUncheckedUpdateManyWithoutProductNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutProductNestedInput
+  leaderboardScores?: Prisma.ProductLeaderboardScoreUncheckedUpdateManyWithoutProductNestedInput
+  launches?: Prisma.ProductLaunchUncheckedUpdateManyWithoutProductNestedInput
+  keywordIndex?: Prisma.ProductKeywordUncheckedUpdateManyWithoutProductNestedInput
+  rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
+  redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
+  featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
+  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
+  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
+  alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
+}
+
+export type ProductCreateWithoutSubmissionCampaignsInput = {
+  id?: string
+  name: string
+  slug: string
+  tagline: string
+  description: string
+  websiteUrl: string
+  logo: string
+  subscriptionId?: string | null
+  planAssignedAt?: Date | string | null
+  type: $Enums.ProductType
+  pricingModel: $Enums.PricingModel
+  status?: $Enums.ProductStatus
+  publishedAt?: Date | string | null
+  startingPriceCents?: number | null
+  currencyCode?: string | null
+  bannerImage?: string | null
+  keywords?: Prisma.ProductCreatekeywordsInput | string[]
+  platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutProductsInput
+  category: Prisma.CategoryCreateNestedOneWithoutProductsInput
+  categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
+  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
+  metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
+  analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
+  trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
+  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyCreateNestedManyWithoutProductInput
+  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyCreateNestedManyWithoutProductInput
+  trafficDevices?: Prisma.ProductTrafficDeviceDailyCreateNestedManyWithoutProductInput
+  trafficCountries?: Prisma.ProductTrafficCountryDailyCreateNestedManyWithoutProductInput
+  trafficCities?: Prisma.ProductTrafficCityDailyCreateNestedManyWithoutProductInput
+  verification?: Prisma.ProductVerificationCreateNestedOneWithoutProductInput
+  ProductBadge?: Prisma.ProductBadgeCreateNestedManyWithoutProductInput
+  ProductMedia?: Prisma.ProductMediaCreateNestedManyWithoutProductInput
+  ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutProductInput
+  placementSchedules?: Prisma.PlacementScheduleCreateNestedManyWithoutProductInput
+  leaderboardScores?: Prisma.ProductLeaderboardScoreCreateNestedManyWithoutProductInput
+  launches?: Prisma.ProductLaunchCreateNestedManyWithoutProductInput
+  keywordIndex?: Prisma.ProductKeywordCreateNestedManyWithoutProductInput
+  rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
+  redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
+  featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
+  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
+  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
+  alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
+}
+
+export type ProductUncheckedCreateWithoutSubmissionCampaignsInput = {
+  id?: string
+  name: string
+  slug: string
+  tagline: string
+  description: string
+  websiteUrl: string
+  logo: string
+  userId: string
+  categoryId: string
+  planId?: string | null
+  subscriptionId?: string | null
+  planAssignedAt?: Date | string | null
+  type: $Enums.ProductType
+  pricingModel: $Enums.PricingModel
+  status?: $Enums.ProductStatus
+  publishedAt?: Date | string | null
+  startingPriceCents?: number | null
+  currencyCode?: string | null
+  bannerImage?: string | null
+  keywords?: Prisma.ProductCreatekeywordsInput | string[]
+  platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
+  metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
+  analytics?: Prisma.ProductAnalyticsUncheckedCreateNestedOneWithoutProductInput
+  trafficDaily?: Prisma.ProductTrafficDailyUncheckedCreateNestedManyWithoutProductInput
+  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUncheckedCreateNestedManyWithoutProductInput
+  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUncheckedCreateNestedManyWithoutProductInput
+  trafficDevices?: Prisma.ProductTrafficDeviceDailyUncheckedCreateNestedManyWithoutProductInput
+  trafficCountries?: Prisma.ProductTrafficCountryDailyUncheckedCreateNestedManyWithoutProductInput
+  trafficCities?: Prisma.ProductTrafficCityDailyUncheckedCreateNestedManyWithoutProductInput
+  verification?: Prisma.ProductVerificationUncheckedCreateNestedOneWithoutProductInput
+  ProductBadge?: Prisma.ProductBadgeUncheckedCreateNestedManyWithoutProductInput
+  ProductMedia?: Prisma.ProductMediaUncheckedCreateNestedManyWithoutProductInput
+  ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutProductInput
+  placementSchedules?: Prisma.PlacementScheduleUncheckedCreateNestedManyWithoutProductInput
+  leaderboardScores?: Prisma.ProductLeaderboardScoreUncheckedCreateNestedManyWithoutProductInput
+  launches?: Prisma.ProductLaunchUncheckedCreateNestedManyWithoutProductInput
+  keywordIndex?: Prisma.ProductKeywordUncheckedCreateNestedManyWithoutProductInput
+  rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
+  redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
+  featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
+  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
+  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
+}
+
+export type ProductCreateOrConnectWithoutSubmissionCampaignsInput = {
+  where: Prisma.ProductWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProductCreateWithoutSubmissionCampaignsInput, Prisma.ProductUncheckedCreateWithoutSubmissionCampaignsInput>
+}
+
+export type ProductUpsertWithoutSubmissionCampaignsInput = {
+  update: Prisma.XOR<Prisma.ProductUpdateWithoutSubmissionCampaignsInput, Prisma.ProductUncheckedUpdateWithoutSubmissionCampaignsInput>
+  create: Prisma.XOR<Prisma.ProductCreateWithoutSubmissionCampaignsInput, Prisma.ProductUncheckedCreateWithoutSubmissionCampaignsInput>
+  where?: Prisma.ProductWhereInput
+}
+
+export type ProductUpdateToOneWithWhereWithoutSubmissionCampaignsInput = {
+  where?: Prisma.ProductWhereInput
+  data: Prisma.XOR<Prisma.ProductUpdateWithoutSubmissionCampaignsInput, Prisma.ProductUncheckedUpdateWithoutSubmissionCampaignsInput>
+}
+
+export type ProductUpdateWithoutSubmissionCampaignsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logo?: Prisma.StringFieldUpdateOperationsInput | string
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
+  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  startingPriceCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  keywords?: Prisma.ProductUpdatekeywordsInput | string[]
+  platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
+  category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
+  categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
+  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
+  metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
+  analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
+  trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
+  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUpdateManyWithoutProductNestedInput
+  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUpdateManyWithoutProductNestedInput
+  trafficDevices?: Prisma.ProductTrafficDeviceDailyUpdateManyWithoutProductNestedInput
+  trafficCountries?: Prisma.ProductTrafficCountryDailyUpdateManyWithoutProductNestedInput
+  trafficCities?: Prisma.ProductTrafficCityDailyUpdateManyWithoutProductNestedInput
+  verification?: Prisma.ProductVerificationUpdateOneWithoutProductNestedInput
+  ProductBadge?: Prisma.ProductBadgeUpdateManyWithoutProductNestedInput
+  ProductMedia?: Prisma.ProductMediaUpdateManyWithoutProductNestedInput
+  ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutProductNestedInput
+  placementSchedules?: Prisma.PlacementScheduleUpdateManyWithoutProductNestedInput
+  leaderboardScores?: Prisma.ProductLeaderboardScoreUpdateManyWithoutProductNestedInput
+  launches?: Prisma.ProductLaunchUpdateManyWithoutProductNestedInput
+  keywordIndex?: Prisma.ProductKeywordUpdateManyWithoutProductNestedInput
+  rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
+  redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
+  featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
+  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
+  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
+}
+
+export type ProductUncheckedUpdateWithoutSubmissionCampaignsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logo?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  categoryId?: Prisma.StringFieldUpdateOperationsInput | string
+  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
+  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  startingPriceCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  keywords?: Prisma.ProductUpdatekeywordsInput | string[]
+  platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
+  metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
+  analytics?: Prisma.ProductAnalyticsUncheckedUpdateOneWithoutProductNestedInput
+  trafficDaily?: Prisma.ProductTrafficDailyUncheckedUpdateManyWithoutProductNestedInput
+  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUncheckedUpdateManyWithoutProductNestedInput
+  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUncheckedUpdateManyWithoutProductNestedInput
+  trafficDevices?: Prisma.ProductTrafficDeviceDailyUncheckedUpdateManyWithoutProductNestedInput
+  trafficCountries?: Prisma.ProductTrafficCountryDailyUncheckedUpdateManyWithoutProductNestedInput
+  trafficCities?: Prisma.ProductTrafficCityDailyUncheckedUpdateManyWithoutProductNestedInput
+  verification?: Prisma.ProductVerificationUncheckedUpdateOneWithoutProductNestedInput
+  ProductBadge?: Prisma.ProductBadgeUncheckedUpdateManyWithoutProductNestedInput
+  ProductMedia?: Prisma.ProductMediaUncheckedUpdateManyWithoutProductNestedInput
+  ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutProductNestedInput
+  placementSchedules?: Prisma.PlacementScheduleUncheckedUpdateManyWithoutProductNestedInput
   leaderboardScores?: Prisma.ProductLeaderboardScoreUncheckedUpdateManyWithoutProductNestedInput
   launches?: Prisma.ProductLaunchUncheckedUpdateManyWithoutProductNestedInput
   keywordIndex?: Prisma.ProductKeywordUncheckedUpdateManyWithoutProductNestedInput
@@ -6604,6 +6933,7 @@ export type ProductUpdateWithoutAlternativesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutAlternativesInput = {
@@ -6652,6 +6982,7 @@ export type ProductUncheckedUpdateWithoutAlternativesInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateManyWithoutAlternativesInput = {
@@ -6750,6 +7081,7 @@ export type ProductUpdateWithoutUserInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -6798,6 +7130,7 @@ export type ProductUncheckedUpdateWithoutUserInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -6896,6 +7229,7 @@ export type ProductUpdateWithoutCategoryInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -6944,6 +7278,7 @@ export type ProductUncheckedUpdateWithoutCategoryInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -7042,6 +7377,7 @@ export type ProductUpdateWithoutPlanInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
@@ -7090,6 +7426,7 @@ export type ProductUncheckedUpdateWithoutPlanInput = {
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
   planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
   reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
 
@@ -7143,6 +7480,7 @@ export type ProductCountOutputType = {
   featureEntitlements: number
   planGrants: number
   reservations: number
+  submissionCampaigns: number
   alternatives: number
 }
 
@@ -7166,6 +7504,7 @@ export type ProductCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   featureEntitlements?: boolean | ProductCountOutputTypeCountFeatureEntitlementsArgs
   planGrants?: boolean | ProductCountOutputTypeCountPlanGrantsArgs
   reservations?: boolean | ProductCountOutputTypeCountReservationsArgs
+  submissionCampaigns?: boolean | ProductCountOutputTypeCountSubmissionCampaignsArgs
   alternatives?: boolean | ProductCountOutputTypeCountAlternativesArgs
 }
 
@@ -7315,6 +7654,13 @@ export type ProductCountOutputTypeCountReservationsArgs<ExtArgs extends runtime.
 /**
  * ProductCountOutputType without action
  */
+export type ProductCountOutputTypeCountSubmissionCampaignsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SubmissionCampaignWhereInput
+}
+
+/**
+ * ProductCountOutputType without action
+ */
 export type ProductCountOutputTypeCountAlternativesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.AlternativeProductWhereInput
 }
@@ -7369,6 +7715,7 @@ export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   featureEntitlements?: boolean | Prisma.Product$featureEntitlementsArgs<ExtArgs>
   planGrants?: boolean | Prisma.Product$planGrantsArgs<ExtArgs>
   reservations?: boolean | Prisma.Product$reservationsArgs<ExtArgs>
+  submissionCampaigns?: boolean | Prisma.Product$submissionCampaignsArgs<ExtArgs>
   alternatives?: boolean | Prisma.Product$alternativesArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["product"]>
@@ -7484,6 +7831,7 @@ export type ProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   featureEntitlements?: boolean | Prisma.Product$featureEntitlementsArgs<ExtArgs>
   planGrants?: boolean | Prisma.Product$planGrantsArgs<ExtArgs>
   reservations?: boolean | Prisma.Product$reservationsArgs<ExtArgs>
+  submissionCampaigns?: boolean | Prisma.Product$submissionCampaignsArgs<ExtArgs>
   alternatives?: boolean | Prisma.Product$alternativesArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -7526,6 +7874,7 @@ export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     featureEntitlements: Prisma.$FeatureEntitlementPayload<ExtArgs>[]
     planGrants: Prisma.$ProductPlanGrantPayload<ExtArgs>[]
     reservations: Prisma.$PlacementReservationPayload<ExtArgs>[]
+    submissionCampaigns: Prisma.$SubmissionCampaignPayload<ExtArgs>[]
     alternatives: Prisma.$AlternativeProductPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -7971,6 +8320,7 @@ export interface Prisma__ProductClient<T, Null = never, ExtArgs extends runtime.
   featureEntitlements<T extends Prisma.Product$featureEntitlementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$featureEntitlementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FeatureEntitlementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   planGrants<T extends Prisma.Product$planGrantsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$planGrantsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductPlanGrantPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   reservations<T extends Prisma.Product$reservationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$reservationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlacementReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  submissionCampaigns<T extends Prisma.Product$submissionCampaignsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$submissionCampaignsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubmissionCampaignPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   alternatives<T extends Prisma.Product$alternativesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$alternativesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AlternativeProductPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -8954,6 +9304,30 @@ export type Product$reservationsArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.PlacementReservationScalarFieldEnum | Prisma.PlacementReservationScalarFieldEnum[]
+}
+
+/**
+ * Product.submissionCampaigns
+ */
+export type Product$submissionCampaignsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SubmissionCampaign
+   */
+  select?: Prisma.SubmissionCampaignSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SubmissionCampaign
+   */
+  omit?: Prisma.SubmissionCampaignOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SubmissionCampaignInclude<ExtArgs> | null
+  where?: Prisma.SubmissionCampaignWhereInput
+  orderBy?: Prisma.SubmissionCampaignOrderByWithRelationInput | Prisma.SubmissionCampaignOrderByWithRelationInput[]
+  cursor?: Prisma.SubmissionCampaignWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SubmissionCampaignScalarFieldEnum | Prisma.SubmissionCampaignScalarFieldEnum[]
 }
 
 /**

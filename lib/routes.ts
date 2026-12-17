@@ -151,6 +151,9 @@ export const memberProductPath = (slug: string) =>
 export const memberProductEditPath = (slug: string) =>
   `${memberProductPath(slug)}/edit`
 
+export const memberProductSubmissionsPath = (slug: string) =>
+  `${memberProductPath(slug)}/submissions`
+
 export const memberProductAnalyticsPath = (slug: string) =>
   `${memberProductPath(slug)}/analytics`
 

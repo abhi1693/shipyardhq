@@ -58,6 +58,7 @@ model Product {
   featureEntitlements     FeatureEntitlement[]
   planGrants              ProductPlanGrant[]
   reservations            PlacementReservation[]
+  submissionCampaigns     SubmissionCampaign[]
   alternatives            AlternativeProduct[]                 @relation("ProductAlternativeProducts")
 
   @@index([userId, updatedAt, id])
@@ -744,6 +745,9 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  submissionCampaigns     SubmissionCampaign[]
+  submissionAccounts      SubmissionDirectoryAccount[]
+  submissionMailboxes     SubmissionMailbox[]
   products                Product[]
   productDrafts           ProductDraft[]
   ProductUpvote           ProductUpvote[]
@@ -1400,6 +1404,8 @@ model SubmissionDirectory {
   publishedAt       DateTime?                   @db.Timestamptz(3)
   createdAt         DateTime                    @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime                    @default(now()) @updatedAt @db.Timestamptz(3)
+  targets           SubmissionTarget[]
+  accounts          SubmissionDirectoryAccount[]
   ratings           SubmissionDirectoryRating[]
 
   @@index([status, category])
@@ -1413,4 +1419,313 @@ model SubmissionDirectoryRating {
   directory     SubmissionDirectory @relation(fields: [directorySlug], references: [slug], onDelete: Cascade)
 
   @@id([directorySlug, measuredOn])
+}
+
+// Saving selections grants no permission to execute a campaign.
+// The authorizing owner must also still own the product at every access.
+enum SubmissionSelection {
+  automatic
+  manual
+}
+
+enum SubmissionCampaignState {
+  pending
+  running
+  paused
+  cancelled
+  completed
+}
+
+enum SubmissionExecution {
+  pending
+  queued
+  processing
+  blocked
+  waiting
+  finished
+  failed
+  skipped
+  cancelled
+}
+
+enum SubmissionOutcome {
+  pending
+  submitted
+  published
+  rejected
+}
+
+enum SubmissionReview {
+  pending
+  awaiting_acceptance
+  changes_requested
+  accepted
+  expired
+}
+
+enum SubmissionRequirement {
+  badge
+  backlink
+  dns
+  meta_tag
+  file
+  email
+  human_check
+  payment
+  information
+  reconnect
+}
+
+enum SubmissionActionState {
+  open
+  verifying
+  verified
+  dismissed
+}
+
+enum SubmissionDecision {
+  changes_requested
+  accepted
+}
+
+model SubmissionCampaign {
+  id              String                  @id @default(cuid())
+  productId       String
+  ownerId         String
+  requestId       String
+  mode            SubmissionSelection
+  state           SubmissionCampaignState @default(pending)
+  snapshot        Json
+  preferences     Json
+  snapshotVersion Int                     @default(1)
+  consentVersion  String?
+  approvedAt      DateTime?               @db.Timestamptz(3)
+  createdAt       DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime                @updatedAt @db.Timestamptz(3)
+  closedAt        DateTime?               @db.Timestamptz(3)
+  mailboxId       String?
+  product         Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
+  owner           User                    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  mailbox         SubmissionMailbox?      @relation(fields: [mailboxId, ownerId], references: [id, ownerId], onDelete: Restrict, onUpdate: NoAction)
+  targets         SubmissionTarget[]
+
+  @@unique([ownerId, requestId])
+  @@unique([id, productId, ownerId])
+  @@unique([mailboxId, ownerId])
+  @@index([productId, ownerId, createdAt])
+}
+
+model SubmissionTarget {
+  id            String                      @id @default(cuid())
+  campaignId    String
+  productId     String
+  ownerId       String
+  directorySlug String
+  terms         Json
+  execution     SubmissionExecution         @default(pending)
+  outcome       SubmissionOutcome           @default(pending)
+  review        SubmissionReview            @default(pending)
+  revision      Int                         @default(0)
+  listingUrl    String?
+  receiptUrl    String?
+  nextCheckAt   DateTime?                   @db.Timestamptz(3)
+  submittedAt   DateTime?                   @db.Timestamptz(3)
+  publishedAt   DateTime?                   @db.Timestamptz(3)
+  reviewDueAt   DateTime?                   @db.Timestamptz(3)
+  updatedAt     DateTime                    @updatedAt @db.Timestamptz(3)
+  accountId     String?
+  campaign      SubmissionCampaign          @relation(fields: [campaignId, productId, ownerId], references: [id, productId, ownerId], onDelete: Cascade)
+  directory     SubmissionDirectory         @relation(fields: [directorySlug], references: [slug], onDelete: Restrict)
+  account       SubmissionDirectoryAccount? @relation(fields: [accountId, ownerId, directorySlug], references: [id, ownerId, directorySlug], onDelete: Restrict, onUpdate: NoAction)
+  attempts      SubmissionAttempt[]
+  actions       SubmissionAction[]
+  proofs        SubmissionProof[]
+  decisions     SubmissionAcceptance[]
+  events        SubmissionEvent[]
+  reminders     SubmissionReminder[]
+
+  // SQL also prevents duplicate active or published listings across campaigns.
+  @@unique([campaignId, directorySlug])
+  @@index([directorySlug])
+  @@index([accountId])
+  @@index([execution, nextCheckAt])
+  @@index([ownerId, review, reviewDueAt])
+}
+
+model SubmissionAttempt {
+  id         String            @id @default(cuid())
+  targetId   String
+  number     Int
+  requestId  String            @unique
+  workerId   String
+  leaseUntil DateTime          @db.Timestamptz(3)
+  startedAt  DateTime          @default(now()) @db.Timestamptz(3)
+  finishedAt DateTime?         @db.Timestamptz(3)
+  resultCode String?
+  receiptRef String?
+  target     SubmissionTarget  @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  proofs     SubmissionProof[]
+
+  @@unique([targetId, number])
+  @@unique([id, targetId])
+  @@index([finishedAt, leaseUntil])
+}
+
+model SubmissionAction {
+  id           String                         @id @default(cuid())
+  targetId     String
+  kind         SubmissionRequirement
+  state        SubmissionActionState          @default(open)
+  instructions String
+  snippet      String?
+  placementUrl String?
+  createdAt    DateTime                       @default(now()) @db.Timestamptz(3)
+  dueAt        DateTime?                      @db.Timestamptz(3)
+  resolvedAt   DateTime?                      @db.Timestamptz(3)
+  target       SubmissionTarget               @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  checks       SubmissionActionVerification[]
+
+  @@index([targetId, state])
+}
+
+model SubmissionActionVerification {
+  id         String           @id @default(cuid())
+  actionId   String
+  number     Int
+  passed     Boolean
+  reasonCode String?
+  checkedAt  DateTime         @default(now()) @db.Timestamptz(3)
+  action     SubmissionAction @relation(fields: [actionId], references: [id], onDelete: Cascade)
+
+  @@unique([actionId, number])
+}
+
+model SubmissionProof {
+  id         String             @id @default(cuid())
+  targetId   String
+  attemptId  String?
+  kind       String
+  objectKey  String             @unique
+  digest     String
+  redactedAt DateTime?          @db.Timestamptz(3)
+  createdAt  DateTime           @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime           @db.Timestamptz(3)
+  removedAt  DateTime?          @db.Timestamptz(3)
+  target     SubmissionTarget   @relation(fields: [targetId], references: [id], onDelete: Restrict)
+  attempt    SubmissionAttempt? @relation(fields: [attemptId, targetId], references: [id, targetId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([targetId, createdAt])
+  @@index([removedAt, expiresAt])
+}
+
+model SubmissionMailbox {
+  id             String                 @id @default(cuid())
+  ownerId        String
+  provider       String
+  addressHint    String?
+  scopes         String[]
+  createdAt      DateTime               @default(now()) @db.Timestamptz(3)
+  expiresAt      DateTime               @db.Timestamptz(3)
+  disconnectedAt DateTime?              @db.Timestamptz(3)
+  owner          User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  campaign       SubmissionCampaign?
+  credentials    SubmissionCredential[]
+
+  @@unique([id, ownerId])
+  @@index([ownerId, disconnectedAt])
+  @@index([expiresAt])
+}
+
+model SubmissionDirectoryAccount {
+  id            String                 @id @default(cuid())
+  ownerId       String
+  directorySlug String
+  loginUrl      String
+  method        String
+  createdAt     DateTime               @default(now()) @db.Timestamptz(3)
+  handedOverAt  DateTime?              @db.Timestamptz(3)
+  owner         User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  directory     SubmissionDirectory    @relation(fields: [directorySlug], references: [slug], onDelete: Restrict)
+  targets       SubmissionTarget[]
+  credentials   SubmissionCredential[]
+
+  @@unique([id, ownerId, directorySlug])
+  @@index([ownerId, directorySlug])
+  @@index([directorySlug])
+}
+
+// Temporary encrypted identifiers and secrets only. Key material stays outside
+// this database. SQL enforces one parent and erasure of the entire envelope.
+model SubmissionCredential {
+  id         String                       @id @default(cuid())
+  accountId  String?
+  mailboxId  String?
+  ciphertext Bytes?
+  keyRef     String?                      @unique
+  keyVersion Int?
+  nonce      Bytes?
+  authTag    Bytes?
+  createdAt  DateTime                     @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime                     @db.Timestamptz(3)
+  revokedAt  DateTime?                    @db.Timestamptz(3)
+  deletedAt  DateTime?                    @db.Timestamptz(3)
+  account    SubmissionDirectoryAccount?  @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  mailbox    SubmissionMailbox?           @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  accesses   SubmissionCredentialAccess[]
+
+  @@index([accountId])
+  @@index([mailboxId])
+  @@index([deletedAt, expiresAt])
+}
+
+model SubmissionCredentialAccess {
+  id           String               @id @default(cuid())
+  credentialId String
+  actorId      String
+  purpose      String
+  allowed      Boolean
+  createdAt    DateTime             @default(now()) @db.Timestamptz(3)
+  credential   SubmissionCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+
+  @@index([credentialId, createdAt])
+}
+
+model SubmissionAcceptance {
+  id              String             @id @default(cuid())
+  targetId        String
+  reviewerId      String
+  revision        Int
+  decision        SubmissionDecision
+  reason          String?
+  acknowledgement String?
+  createdAt       DateTime           @default(now()) @db.Timestamptz(3)
+  target          SubmissionTarget   @relation(fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([targetId, revision])
+}
+
+model SubmissionEvent {
+  id        String           @id @default(cuid())
+  targetId  String
+  sequence  Int
+  actor     String
+  kind      String
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  target    SubmissionTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([targetId, sequence])
+}
+
+model SubmissionReminder {
+  id          String           @id @default(cuid())
+  targetId    String
+  kind        String
+  scheduledAt DateTime         @db.Timestamptz(3)
+  deliveredAt DateTime?        @db.Timestamptz(3)
+  cancelledAt DateTime?        @db.Timestamptz(3)
+  attempts    Int              @default(0)
+  target      SubmissionTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([targetId, kind, scheduledAt])
+  @@index([deliveredAt, cancelledAt, scheduledAt])
 }

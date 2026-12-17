@@ -378,6 +378,8 @@ export type SubmissionDirectoryWhereInput = {
   publishedAt?: Prisma.DateTimeNullableFilter<"SubmissionDirectory"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"SubmissionDirectory"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"SubmissionDirectory"> | Date | string
+  targets?: Prisma.SubmissionTargetListRelationFilter
+  accounts?: Prisma.SubmissionDirectoryAccountListRelationFilter
   ratings?: Prisma.SubmissionDirectoryRatingListRelationFilter
 }
 
@@ -413,6 +415,8 @@ export type SubmissionDirectoryOrderByWithRelationInput = {
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  targets?: Prisma.SubmissionTargetOrderByRelationAggregateInput
+  accounts?: Prisma.SubmissionDirectoryAccountOrderByRelationAggregateInput
   ratings?: Prisma.SubmissionDirectoryRatingOrderByRelationAggregateInput
 }
 
@@ -451,6 +455,8 @@ export type SubmissionDirectoryWhereUniqueInput = Prisma.AtLeast<{
   publishedAt?: Prisma.DateTimeNullableFilter<"SubmissionDirectory"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"SubmissionDirectory"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"SubmissionDirectory"> | Date | string
+  targets?: Prisma.SubmissionTargetListRelationFilter
+  accounts?: Prisma.SubmissionDirectoryAccountListRelationFilter
   ratings?: Prisma.SubmissionDirectoryRatingListRelationFilter
 }, "slug" | "domain">
 
@@ -560,6 +566,8 @@ export type SubmissionDirectoryCreateInput = {
   publishedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  targets?: Prisma.SubmissionTargetCreateNestedManyWithoutDirectoryInput
+  accounts?: Prisma.SubmissionDirectoryAccountCreateNestedManyWithoutDirectoryInput
   ratings?: Prisma.SubmissionDirectoryRatingCreateNestedManyWithoutDirectoryInput
 }
 
@@ -595,6 +603,8 @@ export type SubmissionDirectoryUncheckedCreateInput = {
   publishedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  targets?: Prisma.SubmissionTargetUncheckedCreateNestedManyWithoutDirectoryInput
+  accounts?: Prisma.SubmissionDirectoryAccountUncheckedCreateNestedManyWithoutDirectoryInput
   ratings?: Prisma.SubmissionDirectoryRatingUncheckedCreateNestedManyWithoutDirectoryInput
 }
 
@@ -630,6 +640,8 @@ export type SubmissionDirectoryUpdateInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  targets?: Prisma.SubmissionTargetUpdateManyWithoutDirectoryNestedInput
+  accounts?: Prisma.SubmissionDirectoryAccountUpdateManyWithoutDirectoryNestedInput
   ratings?: Prisma.SubmissionDirectoryRatingUpdateManyWithoutDirectoryNestedInput
 }
 
@@ -665,6 +677,8 @@ export type SubmissionDirectoryUncheckedUpdateInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  targets?: Prisma.SubmissionTargetUncheckedUpdateManyWithoutDirectoryNestedInput
+  accounts?: Prisma.SubmissionDirectoryAccountUncheckedUpdateManyWithoutDirectoryNestedInput
   ratings?: Prisma.SubmissionDirectoryRatingUncheckedUpdateManyWithoutDirectoryNestedInput
 }
 
@@ -948,6 +962,34 @@ export type SubmissionDirectoryUpdateOneRequiredWithoutRatingsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.SubmissionDirectoryUpdateToOneWithWhereWithoutRatingsInput, Prisma.SubmissionDirectoryUpdateWithoutRatingsInput>, Prisma.SubmissionDirectoryUncheckedUpdateWithoutRatingsInput>
 }
 
+export type SubmissionDirectoryCreateNestedOneWithoutTargetsInput = {
+  create?: Prisma.XOR<Prisma.SubmissionDirectoryCreateWithoutTargetsInput, Prisma.SubmissionDirectoryUncheckedCreateWithoutTargetsInput>
+  connectOrCreate?: Prisma.SubmissionDirectoryCreateOrConnectWithoutTargetsInput
+  connect?: Prisma.SubmissionDirectoryWhereUniqueInput
+}
+
+export type SubmissionDirectoryUpdateOneRequiredWithoutTargetsNestedInput = {
+  create?: Prisma.XOR<Prisma.SubmissionDirectoryCreateWithoutTargetsInput, Prisma.SubmissionDirectoryUncheckedCreateWithoutTargetsInput>
+  connectOrCreate?: Prisma.SubmissionDirectoryCreateOrConnectWithoutTargetsInput
+  upsert?: Prisma.SubmissionDirectoryUpsertWithoutTargetsInput
+  connect?: Prisma.SubmissionDirectoryWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SubmissionDirectoryUpdateToOneWithWhereWithoutTargetsInput, Prisma.SubmissionDirectoryUpdateWithoutTargetsInput>, Prisma.SubmissionDirectoryUncheckedUpdateWithoutTargetsInput>
+}
+
+export type SubmissionDirectoryCreateNestedOneWithoutAccountsInput = {
+  create?: Prisma.XOR<Prisma.SubmissionDirectoryCreateWithoutAccountsInput, Prisma.SubmissionDirectoryUncheckedCreateWithoutAccountsInput>
+  connectOrCreate?: Prisma.SubmissionDirectoryCreateOrConnectWithoutAccountsInput
+  connect?: Prisma.SubmissionDirectoryWhereUniqueInput
+}
+
+export type SubmissionDirectoryUpdateOneRequiredWithoutAccountsNestedInput = {
+  create?: Prisma.XOR<Prisma.SubmissionDirectoryCreateWithoutAccountsInput, Prisma.SubmissionDirectoryUncheckedCreateWithoutAccountsInput>
+  connectOrCreate?: Prisma.SubmissionDirectoryCreateOrConnectWithoutAccountsInput
+  upsert?: Prisma.SubmissionDirectoryUpsertWithoutAccountsInput
+  connect?: Prisma.SubmissionDirectoryWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SubmissionDirectoryUpdateToOneWithWhereWithoutAccountsInput, Prisma.SubmissionDirectoryUpdateWithoutAccountsInput>, Prisma.SubmissionDirectoryUncheckedUpdateWithoutAccountsInput>
+}
+
 export type SubmissionDirectoryCreateWithoutRatingsInput = {
   slug: string
   status?: $Enums.SubmissionDirectoryStatus
@@ -980,6 +1022,8 @@ export type SubmissionDirectoryCreateWithoutRatingsInput = {
   publishedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  targets?: Prisma.SubmissionTargetCreateNestedManyWithoutDirectoryInput
+  accounts?: Prisma.SubmissionDirectoryAccountCreateNestedManyWithoutDirectoryInput
 }
 
 export type SubmissionDirectoryUncheckedCreateWithoutRatingsInput = {
@@ -1014,6 +1058,8 @@ export type SubmissionDirectoryUncheckedCreateWithoutRatingsInput = {
   publishedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  targets?: Prisma.SubmissionTargetUncheckedCreateNestedManyWithoutDirectoryInput
+  accounts?: Prisma.SubmissionDirectoryAccountUncheckedCreateNestedManyWithoutDirectoryInput
 }
 
 export type SubmissionDirectoryCreateOrConnectWithoutRatingsInput = {
@@ -1064,6 +1110,8 @@ export type SubmissionDirectoryUpdateWithoutRatingsInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  targets?: Prisma.SubmissionTargetUpdateManyWithoutDirectoryNestedInput
+  accounts?: Prisma.SubmissionDirectoryAccountUpdateManyWithoutDirectoryNestedInput
 }
 
 export type SubmissionDirectoryUncheckedUpdateWithoutRatingsInput = {
@@ -1098,6 +1146,328 @@ export type SubmissionDirectoryUncheckedUpdateWithoutRatingsInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  targets?: Prisma.SubmissionTargetUncheckedUpdateManyWithoutDirectoryNestedInput
+  accounts?: Prisma.SubmissionDirectoryAccountUncheckedUpdateManyWithoutDirectoryNestedInput
+}
+
+export type SubmissionDirectoryCreateWithoutTargetsInput = {
+  slug: string
+  status?: $Enums.SubmissionDirectoryStatus
+  name: string
+  domain: string
+  logo?: string | null
+  cover?: string | null
+  category: $Enums.SubmissionCategory
+  productTypes?: Prisma.SubmissionDirectoryCreateproductTypesInput | $Enums.ProductType[]
+  summary: string
+  headline?: string | null
+  searchDescription?: string | null
+  article?: string | null
+  eligibility: string
+  submissionUrl: string
+  instructionsOnly?: boolean
+  sourceUrl: string
+  method: $Enums.SubmissionMethod
+  pricing?: $Enums.SubmissionPricing
+  priceNote: string
+  linkType?: $Enums.SubmissionLink
+  linkEvidence?: $Enums.SubmissionLinkEvidence
+  linkNote: string
+  linkSourceUrl?: string | null
+  reciprocal?: $Enums.ReciprocalLink
+  requirements?: Prisma.SubmissionDirectoryCreaterequirementsInput | string[]
+  steps?: Prisma.SubmissionDirectoryCreatestepsInput | string[]
+  review: string
+  verifiedAt: Date | string
+  publishedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  accounts?: Prisma.SubmissionDirectoryAccountCreateNestedManyWithoutDirectoryInput
+  ratings?: Prisma.SubmissionDirectoryRatingCreateNestedManyWithoutDirectoryInput
+}
+
+export type SubmissionDirectoryUncheckedCreateWithoutTargetsInput = {
+  slug: string
+  status?: $Enums.SubmissionDirectoryStatus
+  name: string
+  domain: string
+  logo?: string | null
+  cover?: string | null
+  category: $Enums.SubmissionCategory
+  productTypes?: Prisma.SubmissionDirectoryCreateproductTypesInput | $Enums.ProductType[]
+  summary: string
+  headline?: string | null
+  searchDescription?: string | null
+  article?: string | null
+  eligibility: string
+  submissionUrl: string
+  instructionsOnly?: boolean
+  sourceUrl: string
+  method: $Enums.SubmissionMethod
+  pricing?: $Enums.SubmissionPricing
+  priceNote: string
+  linkType?: $Enums.SubmissionLink
+  linkEvidence?: $Enums.SubmissionLinkEvidence
+  linkNote: string
+  linkSourceUrl?: string | null
+  reciprocal?: $Enums.ReciprocalLink
+  requirements?: Prisma.SubmissionDirectoryCreaterequirementsInput | string[]
+  steps?: Prisma.SubmissionDirectoryCreatestepsInput | string[]
+  review: string
+  verifiedAt: Date | string
+  publishedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  accounts?: Prisma.SubmissionDirectoryAccountUncheckedCreateNestedManyWithoutDirectoryInput
+  ratings?: Prisma.SubmissionDirectoryRatingUncheckedCreateNestedManyWithoutDirectoryInput
+}
+
+export type SubmissionDirectoryCreateOrConnectWithoutTargetsInput = {
+  where: Prisma.SubmissionDirectoryWhereUniqueInput
+  create: Prisma.XOR<Prisma.SubmissionDirectoryCreateWithoutTargetsInput, Prisma.SubmissionDirectoryUncheckedCreateWithoutTargetsInput>
+}
+
+export type SubmissionDirectoryUpsertWithoutTargetsInput = {
+  update: Prisma.XOR<Prisma.SubmissionDirectoryUpdateWithoutTargetsInput, Prisma.SubmissionDirectoryUncheckedUpdateWithoutTargetsInput>
+  create: Prisma.XOR<Prisma.SubmissionDirectoryCreateWithoutTargetsInput, Prisma.SubmissionDirectoryUncheckedCreateWithoutTargetsInput>
+  where?: Prisma.SubmissionDirectoryWhereInput
+}
+
+export type SubmissionDirectoryUpdateToOneWithWhereWithoutTargetsInput = {
+  where?: Prisma.SubmissionDirectoryWhereInput
+  data: Prisma.XOR<Prisma.SubmissionDirectoryUpdateWithoutTargetsInput, Prisma.SubmissionDirectoryUncheckedUpdateWithoutTargetsInput>
+}
+
+export type SubmissionDirectoryUpdateWithoutTargetsInput = {
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumSubmissionDirectoryStatusFieldUpdateOperationsInput | $Enums.SubmissionDirectoryStatus
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  domain?: Prisma.StringFieldUpdateOperationsInput | string
+  logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cover?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  category?: Prisma.EnumSubmissionCategoryFieldUpdateOperationsInput | $Enums.SubmissionCategory
+  productTypes?: Prisma.SubmissionDirectoryUpdateproductTypesInput | $Enums.ProductType[]
+  summary?: Prisma.StringFieldUpdateOperationsInput | string
+  headline?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  searchDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  article?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  eligibility?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  instructionsOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  method?: Prisma.EnumSubmissionMethodFieldUpdateOperationsInput | $Enums.SubmissionMethod
+  pricing?: Prisma.EnumSubmissionPricingFieldUpdateOperationsInput | $Enums.SubmissionPricing
+  priceNote?: Prisma.StringFieldUpdateOperationsInput | string
+  linkType?: Prisma.EnumSubmissionLinkFieldUpdateOperationsInput | $Enums.SubmissionLink
+  linkEvidence?: Prisma.EnumSubmissionLinkEvidenceFieldUpdateOperationsInput | $Enums.SubmissionLinkEvidence
+  linkNote?: Prisma.StringFieldUpdateOperationsInput | string
+  linkSourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reciprocal?: Prisma.EnumReciprocalLinkFieldUpdateOperationsInput | $Enums.ReciprocalLink
+  requirements?: Prisma.SubmissionDirectoryUpdaterequirementsInput | string[]
+  steps?: Prisma.SubmissionDirectoryUpdatestepsInput | string[]
+  review?: Prisma.StringFieldUpdateOperationsInput | string
+  verifiedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  accounts?: Prisma.SubmissionDirectoryAccountUpdateManyWithoutDirectoryNestedInput
+  ratings?: Prisma.SubmissionDirectoryRatingUpdateManyWithoutDirectoryNestedInput
+}
+
+export type SubmissionDirectoryUncheckedUpdateWithoutTargetsInput = {
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumSubmissionDirectoryStatusFieldUpdateOperationsInput | $Enums.SubmissionDirectoryStatus
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  domain?: Prisma.StringFieldUpdateOperationsInput | string
+  logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cover?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  category?: Prisma.EnumSubmissionCategoryFieldUpdateOperationsInput | $Enums.SubmissionCategory
+  productTypes?: Prisma.SubmissionDirectoryUpdateproductTypesInput | $Enums.ProductType[]
+  summary?: Prisma.StringFieldUpdateOperationsInput | string
+  headline?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  searchDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  article?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  eligibility?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  instructionsOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  method?: Prisma.EnumSubmissionMethodFieldUpdateOperationsInput | $Enums.SubmissionMethod
+  pricing?: Prisma.EnumSubmissionPricingFieldUpdateOperationsInput | $Enums.SubmissionPricing
+  priceNote?: Prisma.StringFieldUpdateOperationsInput | string
+  linkType?: Prisma.EnumSubmissionLinkFieldUpdateOperationsInput | $Enums.SubmissionLink
+  linkEvidence?: Prisma.EnumSubmissionLinkEvidenceFieldUpdateOperationsInput | $Enums.SubmissionLinkEvidence
+  linkNote?: Prisma.StringFieldUpdateOperationsInput | string
+  linkSourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reciprocal?: Prisma.EnumReciprocalLinkFieldUpdateOperationsInput | $Enums.ReciprocalLink
+  requirements?: Prisma.SubmissionDirectoryUpdaterequirementsInput | string[]
+  steps?: Prisma.SubmissionDirectoryUpdatestepsInput | string[]
+  review?: Prisma.StringFieldUpdateOperationsInput | string
+  verifiedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  accounts?: Prisma.SubmissionDirectoryAccountUncheckedUpdateManyWithoutDirectoryNestedInput
+  ratings?: Prisma.SubmissionDirectoryRatingUncheckedUpdateManyWithoutDirectoryNestedInput
+}
+
+export type SubmissionDirectoryCreateWithoutAccountsInput = {
+  slug: string
+  status?: $Enums.SubmissionDirectoryStatus
+  name: string
+  domain: string
+  logo?: string | null
+  cover?: string | null
+  category: $Enums.SubmissionCategory
+  productTypes?: Prisma.SubmissionDirectoryCreateproductTypesInput | $Enums.ProductType[]
+  summary: string
+  headline?: string | null
+  searchDescription?: string | null
+  article?: string | null
+  eligibility: string
+  submissionUrl: string
+  instructionsOnly?: boolean
+  sourceUrl: string
+  method: $Enums.SubmissionMethod
+  pricing?: $Enums.SubmissionPricing
+  priceNote: string
+  linkType?: $Enums.SubmissionLink
+  linkEvidence?: $Enums.SubmissionLinkEvidence
+  linkNote: string
+  linkSourceUrl?: string | null
+  reciprocal?: $Enums.ReciprocalLink
+  requirements?: Prisma.SubmissionDirectoryCreaterequirementsInput | string[]
+  steps?: Prisma.SubmissionDirectoryCreatestepsInput | string[]
+  review: string
+  verifiedAt: Date | string
+  publishedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  targets?: Prisma.SubmissionTargetCreateNestedManyWithoutDirectoryInput
+  ratings?: Prisma.SubmissionDirectoryRatingCreateNestedManyWithoutDirectoryInput
+}
+
+export type SubmissionDirectoryUncheckedCreateWithoutAccountsInput = {
+  slug: string
+  status?: $Enums.SubmissionDirectoryStatus
+  name: string
+  domain: string
+  logo?: string | null
+  cover?: string | null
+  category: $Enums.SubmissionCategory
+  productTypes?: Prisma.SubmissionDirectoryCreateproductTypesInput | $Enums.ProductType[]
+  summary: string
+  headline?: string | null
+  searchDescription?: string | null
+  article?: string | null
+  eligibility: string
+  submissionUrl: string
+  instructionsOnly?: boolean
+  sourceUrl: string
+  method: $Enums.SubmissionMethod
+  pricing?: $Enums.SubmissionPricing
+  priceNote: string
+  linkType?: $Enums.SubmissionLink
+  linkEvidence?: $Enums.SubmissionLinkEvidence
+  linkNote: string
+  linkSourceUrl?: string | null
+  reciprocal?: $Enums.ReciprocalLink
+  requirements?: Prisma.SubmissionDirectoryCreaterequirementsInput | string[]
+  steps?: Prisma.SubmissionDirectoryCreatestepsInput | string[]
+  review: string
+  verifiedAt: Date | string
+  publishedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  targets?: Prisma.SubmissionTargetUncheckedCreateNestedManyWithoutDirectoryInput
+  ratings?: Prisma.SubmissionDirectoryRatingUncheckedCreateNestedManyWithoutDirectoryInput
+}
+
+export type SubmissionDirectoryCreateOrConnectWithoutAccountsInput = {
+  where: Prisma.SubmissionDirectoryWhereUniqueInput
+  create: Prisma.XOR<Prisma.SubmissionDirectoryCreateWithoutAccountsInput, Prisma.SubmissionDirectoryUncheckedCreateWithoutAccountsInput>
+}
+
+export type SubmissionDirectoryUpsertWithoutAccountsInput = {
+  update: Prisma.XOR<Prisma.SubmissionDirectoryUpdateWithoutAccountsInput, Prisma.SubmissionDirectoryUncheckedUpdateWithoutAccountsInput>
+  create: Prisma.XOR<Prisma.SubmissionDirectoryCreateWithoutAccountsInput, Prisma.SubmissionDirectoryUncheckedCreateWithoutAccountsInput>
+  where?: Prisma.SubmissionDirectoryWhereInput
+}
+
+export type SubmissionDirectoryUpdateToOneWithWhereWithoutAccountsInput = {
+  where?: Prisma.SubmissionDirectoryWhereInput
+  data: Prisma.XOR<Prisma.SubmissionDirectoryUpdateWithoutAccountsInput, Prisma.SubmissionDirectoryUncheckedUpdateWithoutAccountsInput>
+}
+
+export type SubmissionDirectoryUpdateWithoutAccountsInput = {
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumSubmissionDirectoryStatusFieldUpdateOperationsInput | $Enums.SubmissionDirectoryStatus
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  domain?: Prisma.StringFieldUpdateOperationsInput | string
+  logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cover?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  category?: Prisma.EnumSubmissionCategoryFieldUpdateOperationsInput | $Enums.SubmissionCategory
+  productTypes?: Prisma.SubmissionDirectoryUpdateproductTypesInput | $Enums.ProductType[]
+  summary?: Prisma.StringFieldUpdateOperationsInput | string
+  headline?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  searchDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  article?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  eligibility?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  instructionsOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  method?: Prisma.EnumSubmissionMethodFieldUpdateOperationsInput | $Enums.SubmissionMethod
+  pricing?: Prisma.EnumSubmissionPricingFieldUpdateOperationsInput | $Enums.SubmissionPricing
+  priceNote?: Prisma.StringFieldUpdateOperationsInput | string
+  linkType?: Prisma.EnumSubmissionLinkFieldUpdateOperationsInput | $Enums.SubmissionLink
+  linkEvidence?: Prisma.EnumSubmissionLinkEvidenceFieldUpdateOperationsInput | $Enums.SubmissionLinkEvidence
+  linkNote?: Prisma.StringFieldUpdateOperationsInput | string
+  linkSourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reciprocal?: Prisma.EnumReciprocalLinkFieldUpdateOperationsInput | $Enums.ReciprocalLink
+  requirements?: Prisma.SubmissionDirectoryUpdaterequirementsInput | string[]
+  steps?: Prisma.SubmissionDirectoryUpdatestepsInput | string[]
+  review?: Prisma.StringFieldUpdateOperationsInput | string
+  verifiedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  targets?: Prisma.SubmissionTargetUpdateManyWithoutDirectoryNestedInput
+  ratings?: Prisma.SubmissionDirectoryRatingUpdateManyWithoutDirectoryNestedInput
+}
+
+export type SubmissionDirectoryUncheckedUpdateWithoutAccountsInput = {
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumSubmissionDirectoryStatusFieldUpdateOperationsInput | $Enums.SubmissionDirectoryStatus
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  domain?: Prisma.StringFieldUpdateOperationsInput | string
+  logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cover?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  category?: Prisma.EnumSubmissionCategoryFieldUpdateOperationsInput | $Enums.SubmissionCategory
+  productTypes?: Prisma.SubmissionDirectoryUpdateproductTypesInput | $Enums.ProductType[]
+  summary?: Prisma.StringFieldUpdateOperationsInput | string
+  headline?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  searchDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  article?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  eligibility?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  instructionsOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sourceUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  method?: Prisma.EnumSubmissionMethodFieldUpdateOperationsInput | $Enums.SubmissionMethod
+  pricing?: Prisma.EnumSubmissionPricingFieldUpdateOperationsInput | $Enums.SubmissionPricing
+  priceNote?: Prisma.StringFieldUpdateOperationsInput | string
+  linkType?: Prisma.EnumSubmissionLinkFieldUpdateOperationsInput | $Enums.SubmissionLink
+  linkEvidence?: Prisma.EnumSubmissionLinkEvidenceFieldUpdateOperationsInput | $Enums.SubmissionLinkEvidence
+  linkNote?: Prisma.StringFieldUpdateOperationsInput | string
+  linkSourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reciprocal?: Prisma.EnumReciprocalLinkFieldUpdateOperationsInput | $Enums.ReciprocalLink
+  requirements?: Prisma.SubmissionDirectoryUpdaterequirementsInput | string[]
+  steps?: Prisma.SubmissionDirectoryUpdatestepsInput | string[]
+  review?: Prisma.StringFieldUpdateOperationsInput | string
+  verifiedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  targets?: Prisma.SubmissionTargetUncheckedUpdateManyWithoutDirectoryNestedInput
+  ratings?: Prisma.SubmissionDirectoryRatingUncheckedUpdateManyWithoutDirectoryNestedInput
 }
 
 
@@ -1106,10 +1476,14 @@ export type SubmissionDirectoryUncheckedUpdateWithoutRatingsInput = {
  */
 
 export type SubmissionDirectoryCountOutputType = {
+  targets: number
+  accounts: number
   ratings: number
 }
 
 export type SubmissionDirectoryCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  targets?: boolean | SubmissionDirectoryCountOutputTypeCountTargetsArgs
+  accounts?: boolean | SubmissionDirectoryCountOutputTypeCountAccountsArgs
   ratings?: boolean | SubmissionDirectoryCountOutputTypeCountRatingsArgs
 }
 
@@ -1121,6 +1495,20 @@ export type SubmissionDirectoryCountOutputTypeDefaultArgs<ExtArgs extends runtim
    * Select specific fields to fetch from the SubmissionDirectoryCountOutputType
    */
   select?: Prisma.SubmissionDirectoryCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * SubmissionDirectoryCountOutputType without action
+ */
+export type SubmissionDirectoryCountOutputTypeCountTargetsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SubmissionTargetWhereInput
+}
+
+/**
+ * SubmissionDirectoryCountOutputType without action
+ */
+export type SubmissionDirectoryCountOutputTypeCountAccountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SubmissionDirectoryAccountWhereInput
 }
 
 /**
@@ -1163,6 +1551,8 @@ export type SubmissionDirectorySelect<ExtArgs extends runtime.Types.Extensions.I
   publishedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  targets?: boolean | Prisma.SubmissionDirectory$targetsArgs<ExtArgs>
+  accounts?: boolean | Prisma.SubmissionDirectory$accountsArgs<ExtArgs>
   ratings?: boolean | Prisma.SubmissionDirectory$ratingsArgs<ExtArgs>
   _count?: boolean | Prisma.SubmissionDirectoryCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["submissionDirectory"]>
@@ -1271,6 +1661,8 @@ export type SubmissionDirectorySelectScalar = {
 
 export type SubmissionDirectoryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"slug" | "status" | "name" | "domain" | "logo" | "cover" | "category" | "productTypes" | "summary" | "headline" | "searchDescription" | "article" | "eligibility" | "submissionUrl" | "instructionsOnly" | "sourceUrl" | "method" | "pricing" | "priceNote" | "linkType" | "linkEvidence" | "linkNote" | "linkSourceUrl" | "reciprocal" | "requirements" | "steps" | "review" | "verifiedAt" | "publishedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["submissionDirectory"]>
 export type SubmissionDirectoryInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  targets?: boolean | Prisma.SubmissionDirectory$targetsArgs<ExtArgs>
+  accounts?: boolean | Prisma.SubmissionDirectory$accountsArgs<ExtArgs>
   ratings?: boolean | Prisma.SubmissionDirectory$ratingsArgs<ExtArgs>
   _count?: boolean | Prisma.SubmissionDirectoryCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -1280,6 +1672,8 @@ export type SubmissionDirectoryIncludeUpdateManyAndReturn<ExtArgs extends runtim
 export type $SubmissionDirectoryPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "SubmissionDirectory"
   objects: {
+    targets: Prisma.$SubmissionTargetPayload<ExtArgs>[]
+    accounts: Prisma.$SubmissionDirectoryAccountPayload<ExtArgs>[]
     ratings: Prisma.$SubmissionDirectoryRatingPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1708,6 +2102,8 @@ readonly fields: SubmissionDirectoryFieldRefs;
  */
 export interface Prisma__SubmissionDirectoryClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  targets<T extends Prisma.SubmissionDirectory$targetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SubmissionDirectory$targetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubmissionTargetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  accounts<T extends Prisma.SubmissionDirectory$accountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SubmissionDirectory$accountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubmissionDirectoryAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   ratings<T extends Prisma.SubmissionDirectory$ratingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SubmissionDirectory$ratingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubmissionDirectoryRatingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -2159,6 +2555,54 @@ export type SubmissionDirectoryDeleteManyArgs<ExtArgs extends runtime.Types.Exte
    * Limit how many SubmissionDirectories to delete.
    */
   limit?: number
+}
+
+/**
+ * SubmissionDirectory.targets
+ */
+export type SubmissionDirectory$targetsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SubmissionTarget
+   */
+  select?: Prisma.SubmissionTargetSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SubmissionTarget
+   */
+  omit?: Prisma.SubmissionTargetOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SubmissionTargetInclude<ExtArgs> | null
+  where?: Prisma.SubmissionTargetWhereInput
+  orderBy?: Prisma.SubmissionTargetOrderByWithRelationInput | Prisma.SubmissionTargetOrderByWithRelationInput[]
+  cursor?: Prisma.SubmissionTargetWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SubmissionTargetScalarFieldEnum | Prisma.SubmissionTargetScalarFieldEnum[]
+}
+
+/**
+ * SubmissionDirectory.accounts
+ */
+export type SubmissionDirectory$accountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SubmissionDirectoryAccount
+   */
+  select?: Prisma.SubmissionDirectoryAccountSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SubmissionDirectoryAccount
+   */
+  omit?: Prisma.SubmissionDirectoryAccountOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SubmissionDirectoryAccountInclude<ExtArgs> | null
+  where?: Prisma.SubmissionDirectoryAccountWhereInput
+  orderBy?: Prisma.SubmissionDirectoryAccountOrderByWithRelationInput | Prisma.SubmissionDirectoryAccountOrderByWithRelationInput[]
+  cursor?: Prisma.SubmissionDirectoryAccountWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SubmissionDirectoryAccountScalarFieldEnum | Prisma.SubmissionDirectoryAccountScalarFieldEnum[]
 }
 
 /**

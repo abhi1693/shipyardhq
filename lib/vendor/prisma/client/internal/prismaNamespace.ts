@@ -450,7 +450,20 @@ export const ModelName = {
   EventEnvelope: 'EventEnvelope',
   EventAttempt: 'EventAttempt',
   SubmissionDirectory: 'SubmissionDirectory',
-  SubmissionDirectoryRating: 'SubmissionDirectoryRating'
+  SubmissionDirectoryRating: 'SubmissionDirectoryRating',
+  SubmissionCampaign: 'SubmissionCampaign',
+  SubmissionTarget: 'SubmissionTarget',
+  SubmissionAttempt: 'SubmissionAttempt',
+  SubmissionAction: 'SubmissionAction',
+  SubmissionActionVerification: 'SubmissionActionVerification',
+  SubmissionProof: 'SubmissionProof',
+  SubmissionMailbox: 'SubmissionMailbox',
+  SubmissionDirectoryAccount: 'SubmissionDirectoryAccount',
+  SubmissionCredential: 'SubmissionCredential',
+  SubmissionCredentialAccess: 'SubmissionCredentialAccess',
+  SubmissionAcceptance: 'SubmissionAcceptance',
+  SubmissionEvent: 'SubmissionEvent',
+  SubmissionReminder: 'SubmissionReminder'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -466,7 +479,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "product" | "productLaunch" | "productKeyword" | "productDraft" | "alternativeProduct" | "leaderboardRun" | "productLeaderboardScore" | "productMedia" | "productVerification" | "productMetadata" | "productAnalytics" | "analyticsIngestionRun" | "productTrafficDaily" | "productTrafficBrowserDaily" | "productTrafficOperatingSystemDaily" | "productTrafficDeviceDaily" | "productTrafficCountryDaily" | "productTrafficCityDaily" | "categoryPageTrafficDaily" | "siteTrafficDaily" | "siteTrafficHourly" | "siteTrafficCompositionDaily" | "siteAiCrawlerStatusDaily" | "siteAiCrawlerEndpointDaily" | "siteTrafficBrowserDaily" | "siteTrafficOperatingSystemDaily" | "siteTrafficDeviceDaily" | "siteTrafficCountryDaily" | "siteTrafficRegionDaily" | "siteTrafficCityDaily" | "productUpvote" | "user" | "category" | "productCategory" | "plan" | "planFeature" | "planFeatureAssignment" | "userPlanPurchase" | "placementReservation" | "productPlanGrant" | "productBadge" | "useCase" | "useCaseCategory" | "rewardBalance" | "rewardRule" | "rewardCatalogItem" | "rewardTransaction" | "redemption" | "featureEntitlement" | "placementSchedule" | "eventEnvelope" | "eventAttempt" | "submissionDirectory" | "submissionDirectoryRating"
+    modelProps: "product" | "productLaunch" | "productKeyword" | "productDraft" | "alternativeProduct" | "leaderboardRun" | "productLeaderboardScore" | "productMedia" | "productVerification" | "productMetadata" | "productAnalytics" | "analyticsIngestionRun" | "productTrafficDaily" | "productTrafficBrowserDaily" | "productTrafficOperatingSystemDaily" | "productTrafficDeviceDaily" | "productTrafficCountryDaily" | "productTrafficCityDaily" | "categoryPageTrafficDaily" | "siteTrafficDaily" | "siteTrafficHourly" | "siteTrafficCompositionDaily" | "siteAiCrawlerStatusDaily" | "siteAiCrawlerEndpointDaily" | "siteTrafficBrowserDaily" | "siteTrafficOperatingSystemDaily" | "siteTrafficDeviceDaily" | "siteTrafficCountryDaily" | "siteTrafficRegionDaily" | "siteTrafficCityDaily" | "productUpvote" | "user" | "category" | "productCategory" | "plan" | "planFeature" | "planFeatureAssignment" | "userPlanPurchase" | "placementReservation" | "productPlanGrant" | "productBadge" | "useCase" | "useCaseCategory" | "rewardBalance" | "rewardRule" | "rewardCatalogItem" | "rewardTransaction" | "redemption" | "featureEntitlement" | "placementSchedule" | "eventEnvelope" | "eventAttempt" | "submissionDirectory" | "submissionDirectoryRating" | "submissionCampaign" | "submissionTarget" | "submissionAttempt" | "submissionAction" | "submissionActionVerification" | "submissionProof" | "submissionMailbox" | "submissionDirectoryAccount" | "submissionCredential" | "submissionCredentialAccess" | "submissionAcceptance" | "submissionEvent" | "submissionReminder"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4466,6 +4479,968 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    SubmissionCampaign: {
+      payload: Prisma.$SubmissionCampaignPayload<ExtArgs>
+      fields: Prisma.SubmissionCampaignFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionCampaignFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCampaignPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionCampaignFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCampaignPayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionCampaignFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCampaignPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionCampaignFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCampaignPayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionCampaignFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCampaignPayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionCampaignCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCampaignPayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionCampaignCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionCampaignCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCampaignPayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionCampaignDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCampaignPayload>
+        }
+        update: {
+          args: Prisma.SubmissionCampaignUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCampaignPayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionCampaignDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionCampaignUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionCampaignUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCampaignPayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionCampaignUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCampaignPayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionCampaignAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionCampaign>
+        }
+        groupBy: {
+          args: Prisma.SubmissionCampaignGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionCampaignGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionCampaignCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionCampaignCountAggregateOutputType> | number
+        }
+      }
+    }
+    SubmissionTarget: {
+      payload: Prisma.$SubmissionTargetPayload<ExtArgs>
+      fields: Prisma.SubmissionTargetFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionTargetFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionTargetPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionTargetFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionTargetPayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionTargetFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionTargetPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionTargetFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionTargetPayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionTargetFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionTargetPayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionTargetCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionTargetPayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionTargetCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionTargetCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionTargetPayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionTargetDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionTargetPayload>
+        }
+        update: {
+          args: Prisma.SubmissionTargetUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionTargetPayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionTargetDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionTargetUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionTargetUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionTargetPayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionTargetUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionTargetPayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionTargetAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionTarget>
+        }
+        groupBy: {
+          args: Prisma.SubmissionTargetGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionTargetGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionTargetCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionTargetCountAggregateOutputType> | number
+        }
+      }
+    }
+    SubmissionAttempt: {
+      payload: Prisma.$SubmissionAttemptPayload<ExtArgs>
+      fields: Prisma.SubmissionAttemptFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionAttemptFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAttemptPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionAttemptFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAttemptPayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionAttemptFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAttemptPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionAttemptFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAttemptPayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionAttemptFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAttemptPayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionAttemptCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAttemptPayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionAttemptCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionAttemptCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAttemptPayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionAttemptDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAttemptPayload>
+        }
+        update: {
+          args: Prisma.SubmissionAttemptUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAttemptPayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionAttemptDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionAttemptUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionAttemptUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAttemptPayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionAttemptUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAttemptPayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionAttemptAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionAttempt>
+        }
+        groupBy: {
+          args: Prisma.SubmissionAttemptGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionAttemptGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionAttemptCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionAttemptCountAggregateOutputType> | number
+        }
+      }
+    }
+    SubmissionAction: {
+      payload: Prisma.$SubmissionActionPayload<ExtArgs>
+      fields: Prisma.SubmissionActionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionActionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionActionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionPayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionActionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionActionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionPayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionActionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionPayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionActionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionPayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionActionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionActionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionPayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionActionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionPayload>
+        }
+        update: {
+          args: Prisma.SubmissionActionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionPayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionActionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionActionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionActionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionPayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionActionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionPayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionActionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionAction>
+        }
+        groupBy: {
+          args: Prisma.SubmissionActionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionActionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionActionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionActionCountAggregateOutputType> | number
+        }
+      }
+    }
+    SubmissionActionVerification: {
+      payload: Prisma.$SubmissionActionVerificationPayload<ExtArgs>
+      fields: Prisma.SubmissionActionVerificationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionActionVerificationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionVerificationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionActionVerificationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionVerificationPayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionActionVerificationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionVerificationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionActionVerificationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionVerificationPayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionActionVerificationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionVerificationPayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionActionVerificationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionVerificationPayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionActionVerificationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionActionVerificationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionVerificationPayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionActionVerificationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionVerificationPayload>
+        }
+        update: {
+          args: Prisma.SubmissionActionVerificationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionVerificationPayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionActionVerificationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionActionVerificationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionActionVerificationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionVerificationPayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionActionVerificationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionActionVerificationPayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionActionVerificationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionActionVerification>
+        }
+        groupBy: {
+          args: Prisma.SubmissionActionVerificationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionActionVerificationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionActionVerificationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionActionVerificationCountAggregateOutputType> | number
+        }
+      }
+    }
+    SubmissionProof: {
+      payload: Prisma.$SubmissionProofPayload<ExtArgs>
+      fields: Prisma.SubmissionProofFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionProofFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionProofPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionProofFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionProofPayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionProofFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionProofPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionProofFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionProofPayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionProofFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionProofPayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionProofCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionProofPayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionProofCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionProofCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionProofPayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionProofDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionProofPayload>
+        }
+        update: {
+          args: Prisma.SubmissionProofUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionProofPayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionProofDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionProofUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionProofUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionProofPayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionProofUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionProofPayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionProofAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionProof>
+        }
+        groupBy: {
+          args: Prisma.SubmissionProofGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionProofGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionProofCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionProofCountAggregateOutputType> | number
+        }
+      }
+    }
+    SubmissionMailbox: {
+      payload: Prisma.$SubmissionMailboxPayload<ExtArgs>
+      fields: Prisma.SubmissionMailboxFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionMailboxFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionMailboxPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionMailboxFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionMailboxPayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionMailboxFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionMailboxPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionMailboxFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionMailboxPayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionMailboxFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionMailboxPayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionMailboxCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionMailboxPayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionMailboxCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionMailboxCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionMailboxPayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionMailboxDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionMailboxPayload>
+        }
+        update: {
+          args: Prisma.SubmissionMailboxUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionMailboxPayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionMailboxDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionMailboxUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionMailboxUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionMailboxPayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionMailboxUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionMailboxPayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionMailboxAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionMailbox>
+        }
+        groupBy: {
+          args: Prisma.SubmissionMailboxGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionMailboxGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionMailboxCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionMailboxCountAggregateOutputType> | number
+        }
+      }
+    }
+    SubmissionDirectoryAccount: {
+      payload: Prisma.$SubmissionDirectoryAccountPayload<ExtArgs>
+      fields: Prisma.SubmissionDirectoryAccountFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionDirectoryAccountFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryAccountPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionDirectoryAccountFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryAccountPayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionDirectoryAccountFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryAccountPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionDirectoryAccountFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryAccountPayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionDirectoryAccountFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryAccountPayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionDirectoryAccountCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryAccountPayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionDirectoryAccountCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionDirectoryAccountCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryAccountPayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionDirectoryAccountDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryAccountPayload>
+        }
+        update: {
+          args: Prisma.SubmissionDirectoryAccountUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryAccountPayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionDirectoryAccountDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionDirectoryAccountUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionDirectoryAccountUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryAccountPayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionDirectoryAccountUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionDirectoryAccountPayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionDirectoryAccountAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionDirectoryAccount>
+        }
+        groupBy: {
+          args: Prisma.SubmissionDirectoryAccountGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionDirectoryAccountGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionDirectoryAccountCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionDirectoryAccountCountAggregateOutputType> | number
+        }
+      }
+    }
+    SubmissionCredential: {
+      payload: Prisma.$SubmissionCredentialPayload<ExtArgs>
+      fields: Prisma.SubmissionCredentialFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionCredentialFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionCredentialFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialPayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionCredentialFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionCredentialFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialPayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionCredentialFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialPayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionCredentialCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialPayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionCredentialCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionCredentialCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialPayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionCredentialDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialPayload>
+        }
+        update: {
+          args: Prisma.SubmissionCredentialUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialPayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionCredentialDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionCredentialUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionCredentialUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialPayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionCredentialUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialPayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionCredentialAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionCredential>
+        }
+        groupBy: {
+          args: Prisma.SubmissionCredentialGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionCredentialGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionCredentialCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionCredentialCountAggregateOutputType> | number
+        }
+      }
+    }
+    SubmissionCredentialAccess: {
+      payload: Prisma.$SubmissionCredentialAccessPayload<ExtArgs>
+      fields: Prisma.SubmissionCredentialAccessFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionCredentialAccessFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialAccessPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionCredentialAccessFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialAccessPayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionCredentialAccessFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialAccessPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionCredentialAccessFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialAccessPayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionCredentialAccessFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialAccessPayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionCredentialAccessCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialAccessPayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionCredentialAccessCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionCredentialAccessCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialAccessPayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionCredentialAccessDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialAccessPayload>
+        }
+        update: {
+          args: Prisma.SubmissionCredentialAccessUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialAccessPayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionCredentialAccessDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionCredentialAccessUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionCredentialAccessUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialAccessPayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionCredentialAccessUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionCredentialAccessPayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionCredentialAccessAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionCredentialAccess>
+        }
+        groupBy: {
+          args: Prisma.SubmissionCredentialAccessGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionCredentialAccessGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionCredentialAccessCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionCredentialAccessCountAggregateOutputType> | number
+        }
+      }
+    }
+    SubmissionAcceptance: {
+      payload: Prisma.$SubmissionAcceptancePayload<ExtArgs>
+      fields: Prisma.SubmissionAcceptanceFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionAcceptanceFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAcceptancePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionAcceptanceFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAcceptancePayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionAcceptanceFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAcceptancePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionAcceptanceFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAcceptancePayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionAcceptanceFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAcceptancePayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionAcceptanceCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAcceptancePayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionAcceptanceCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionAcceptanceCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAcceptancePayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionAcceptanceDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAcceptancePayload>
+        }
+        update: {
+          args: Prisma.SubmissionAcceptanceUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAcceptancePayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionAcceptanceDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionAcceptanceUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionAcceptanceUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAcceptancePayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionAcceptanceUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionAcceptancePayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionAcceptanceAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionAcceptance>
+        }
+        groupBy: {
+          args: Prisma.SubmissionAcceptanceGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionAcceptanceGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionAcceptanceCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionAcceptanceCountAggregateOutputType> | number
+        }
+      }
+    }
+    SubmissionEvent: {
+      payload: Prisma.$SubmissionEventPayload<ExtArgs>
+      fields: Prisma.SubmissionEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionEventPayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionEventPayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionEventPayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionEventPayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionEventPayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionEventPayload>
+        }
+        update: {
+          args: Prisma.SubmissionEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionEventPayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionEvent>
+        }
+        groupBy: {
+          args: Prisma.SubmissionEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionEventCountAggregateOutputType> | number
+        }
+      }
+    }
+    SubmissionReminder: {
+      payload: Prisma.$SubmissionReminderPayload<ExtArgs>
+      fields: Prisma.SubmissionReminderFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SubmissionReminderFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReminderPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SubmissionReminderFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReminderPayload>
+        }
+        findFirst: {
+          args: Prisma.SubmissionReminderFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReminderPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SubmissionReminderFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReminderPayload>
+        }
+        findMany: {
+          args: Prisma.SubmissionReminderFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReminderPayload>[]
+        }
+        create: {
+          args: Prisma.SubmissionReminderCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReminderPayload>
+        }
+        createMany: {
+          args: Prisma.SubmissionReminderCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SubmissionReminderCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReminderPayload>[]
+        }
+        delete: {
+          args: Prisma.SubmissionReminderDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReminderPayload>
+        }
+        update: {
+          args: Prisma.SubmissionReminderUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReminderPayload>
+        }
+        deleteMany: {
+          args: Prisma.SubmissionReminderDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SubmissionReminderUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SubmissionReminderUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReminderPayload>[]
+        }
+        upsert: {
+          args: Prisma.SubmissionReminderUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SubmissionReminderPayload>
+        }
+        aggregate: {
+          args: Prisma.SubmissionReminderAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSubmissionReminder>
+        }
+        groupBy: {
+          args: Prisma.SubmissionReminderGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionReminderGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SubmissionReminderCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SubmissionReminderCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -5405,6 +6380,207 @@ export const SubmissionDirectoryRatingScalarFieldEnum = {
 export type SubmissionDirectoryRatingScalarFieldEnum = (typeof SubmissionDirectoryRatingScalarFieldEnum)[keyof typeof SubmissionDirectoryRatingScalarFieldEnum]
 
 
+export const SubmissionCampaignScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  ownerId: 'ownerId',
+  requestId: 'requestId',
+  mode: 'mode',
+  state: 'state',
+  snapshot: 'snapshot',
+  preferences: 'preferences',
+  snapshotVersion: 'snapshotVersion',
+  consentVersion: 'consentVersion',
+  approvedAt: 'approvedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  closedAt: 'closedAt',
+  mailboxId: 'mailboxId'
+} as const
+
+export type SubmissionCampaignScalarFieldEnum = (typeof SubmissionCampaignScalarFieldEnum)[keyof typeof SubmissionCampaignScalarFieldEnum]
+
+
+export const SubmissionTargetScalarFieldEnum = {
+  id: 'id',
+  campaignId: 'campaignId',
+  productId: 'productId',
+  ownerId: 'ownerId',
+  directorySlug: 'directorySlug',
+  terms: 'terms',
+  execution: 'execution',
+  outcome: 'outcome',
+  review: 'review',
+  revision: 'revision',
+  listingUrl: 'listingUrl',
+  receiptUrl: 'receiptUrl',
+  nextCheckAt: 'nextCheckAt',
+  submittedAt: 'submittedAt',
+  publishedAt: 'publishedAt',
+  reviewDueAt: 'reviewDueAt',
+  updatedAt: 'updatedAt',
+  accountId: 'accountId'
+} as const
+
+export type SubmissionTargetScalarFieldEnum = (typeof SubmissionTargetScalarFieldEnum)[keyof typeof SubmissionTargetScalarFieldEnum]
+
+
+export const SubmissionAttemptScalarFieldEnum = {
+  id: 'id',
+  targetId: 'targetId',
+  number: 'number',
+  requestId: 'requestId',
+  workerId: 'workerId',
+  leaseUntil: 'leaseUntil',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt',
+  resultCode: 'resultCode',
+  receiptRef: 'receiptRef'
+} as const
+
+export type SubmissionAttemptScalarFieldEnum = (typeof SubmissionAttemptScalarFieldEnum)[keyof typeof SubmissionAttemptScalarFieldEnum]
+
+
+export const SubmissionActionScalarFieldEnum = {
+  id: 'id',
+  targetId: 'targetId',
+  kind: 'kind',
+  state: 'state',
+  instructions: 'instructions',
+  snippet: 'snippet',
+  placementUrl: 'placementUrl',
+  createdAt: 'createdAt',
+  dueAt: 'dueAt',
+  resolvedAt: 'resolvedAt'
+} as const
+
+export type SubmissionActionScalarFieldEnum = (typeof SubmissionActionScalarFieldEnum)[keyof typeof SubmissionActionScalarFieldEnum]
+
+
+export const SubmissionActionVerificationScalarFieldEnum = {
+  id: 'id',
+  actionId: 'actionId',
+  number: 'number',
+  passed: 'passed',
+  reasonCode: 'reasonCode',
+  checkedAt: 'checkedAt'
+} as const
+
+export type SubmissionActionVerificationScalarFieldEnum = (typeof SubmissionActionVerificationScalarFieldEnum)[keyof typeof SubmissionActionVerificationScalarFieldEnum]
+
+
+export const SubmissionProofScalarFieldEnum = {
+  id: 'id',
+  targetId: 'targetId',
+  attemptId: 'attemptId',
+  kind: 'kind',
+  objectKey: 'objectKey',
+  digest: 'digest',
+  redactedAt: 'redactedAt',
+  createdAt: 'createdAt',
+  expiresAt: 'expiresAt',
+  removedAt: 'removedAt'
+} as const
+
+export type SubmissionProofScalarFieldEnum = (typeof SubmissionProofScalarFieldEnum)[keyof typeof SubmissionProofScalarFieldEnum]
+
+
+export const SubmissionMailboxScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  provider: 'provider',
+  addressHint: 'addressHint',
+  scopes: 'scopes',
+  createdAt: 'createdAt',
+  expiresAt: 'expiresAt',
+  disconnectedAt: 'disconnectedAt'
+} as const
+
+export type SubmissionMailboxScalarFieldEnum = (typeof SubmissionMailboxScalarFieldEnum)[keyof typeof SubmissionMailboxScalarFieldEnum]
+
+
+export const SubmissionDirectoryAccountScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  directorySlug: 'directorySlug',
+  loginUrl: 'loginUrl',
+  method: 'method',
+  createdAt: 'createdAt',
+  handedOverAt: 'handedOverAt'
+} as const
+
+export type SubmissionDirectoryAccountScalarFieldEnum = (typeof SubmissionDirectoryAccountScalarFieldEnum)[keyof typeof SubmissionDirectoryAccountScalarFieldEnum]
+
+
+export const SubmissionCredentialScalarFieldEnum = {
+  id: 'id',
+  accountId: 'accountId',
+  mailboxId: 'mailboxId',
+  ciphertext: 'ciphertext',
+  keyRef: 'keyRef',
+  keyVersion: 'keyVersion',
+  nonce: 'nonce',
+  authTag: 'authTag',
+  createdAt: 'createdAt',
+  expiresAt: 'expiresAt',
+  revokedAt: 'revokedAt',
+  deletedAt: 'deletedAt'
+} as const
+
+export type SubmissionCredentialScalarFieldEnum = (typeof SubmissionCredentialScalarFieldEnum)[keyof typeof SubmissionCredentialScalarFieldEnum]
+
+
+export const SubmissionCredentialAccessScalarFieldEnum = {
+  id: 'id',
+  credentialId: 'credentialId',
+  actorId: 'actorId',
+  purpose: 'purpose',
+  allowed: 'allowed',
+  createdAt: 'createdAt'
+} as const
+
+export type SubmissionCredentialAccessScalarFieldEnum = (typeof SubmissionCredentialAccessScalarFieldEnum)[keyof typeof SubmissionCredentialAccessScalarFieldEnum]
+
+
+export const SubmissionAcceptanceScalarFieldEnum = {
+  id: 'id',
+  targetId: 'targetId',
+  reviewerId: 'reviewerId',
+  revision: 'revision',
+  decision: 'decision',
+  reason: 'reason',
+  acknowledgement: 'acknowledgement',
+  createdAt: 'createdAt'
+} as const
+
+export type SubmissionAcceptanceScalarFieldEnum = (typeof SubmissionAcceptanceScalarFieldEnum)[keyof typeof SubmissionAcceptanceScalarFieldEnum]
+
+
+export const SubmissionEventScalarFieldEnum = {
+  id: 'id',
+  targetId: 'targetId',
+  sequence: 'sequence',
+  actor: 'actor',
+  kind: 'kind',
+  createdAt: 'createdAt'
+} as const
+
+export type SubmissionEventScalarFieldEnum = (typeof SubmissionEventScalarFieldEnum)[keyof typeof SubmissionEventScalarFieldEnum]
+
+
+export const SubmissionReminderScalarFieldEnum = {
+  id: 'id',
+  targetId: 'targetId',
+  kind: 'kind',
+  scheduledAt: 'scheduledAt',
+  deliveredAt: 'deliveredAt',
+  cancelledAt: 'cancelledAt',
+  attempts: 'attempts'
+} as const
+
+export type SubmissionReminderScalarFieldEnum = (typeof SubmissionReminderScalarFieldEnum)[keyof typeof SubmissionReminderScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -5955,6 +7131,132 @@ export type EnumReciprocalLinkFieldRefInput<$PrismaModel> = FieldRefInputType<$P
 export type ListEnumReciprocalLinkFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReciprocalLink[]'>
     
 
+
+/**
+ * Reference to a field of type 'SubmissionSelection'
+ */
+export type EnumSubmissionSelectionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionSelection'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionSelection[]'
+ */
+export type ListEnumSubmissionSelectionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionSelection[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionCampaignState'
+ */
+export type EnumSubmissionCampaignStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionCampaignState'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionCampaignState[]'
+ */
+export type ListEnumSubmissionCampaignStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionCampaignState[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionExecution'
+ */
+export type EnumSubmissionExecutionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionExecution'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionExecution[]'
+ */
+export type ListEnumSubmissionExecutionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionExecution[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionOutcome'
+ */
+export type EnumSubmissionOutcomeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionOutcome'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionOutcome[]'
+ */
+export type ListEnumSubmissionOutcomeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionOutcome[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionReview'
+ */
+export type EnumSubmissionReviewFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionReview'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionReview[]'
+ */
+export type ListEnumSubmissionReviewFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionReview[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionRequirement'
+ */
+export type EnumSubmissionRequirementFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionRequirement'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionRequirement[]'
+ */
+export type ListEnumSubmissionRequirementFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionRequirement[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionActionState'
+ */
+export type EnumSubmissionActionStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionActionState'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionActionState[]'
+ */
+export type ListEnumSubmissionActionStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionActionState[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Bytes'
+ */
+export type BytesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Bytes'>
+    
+
+
+/**
+ * Reference to a field of type 'Bytes[]'
+ */
+export type ListBytesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Bytes[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionDecision'
+ */
+export type EnumSubmissionDecisionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionDecision'>
+    
+
+
+/**
+ * Reference to a field of type 'SubmissionDecision[]'
+ */
+export type ListEnumSubmissionDecisionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionDecision[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -6160,6 +7462,19 @@ export type GlobalOmitConfig = {
   eventAttempt?: Prisma.EventAttemptOmit
   submissionDirectory?: Prisma.SubmissionDirectoryOmit
   submissionDirectoryRating?: Prisma.SubmissionDirectoryRatingOmit
+  submissionCampaign?: Prisma.SubmissionCampaignOmit
+  submissionTarget?: Prisma.SubmissionTargetOmit
+  submissionAttempt?: Prisma.SubmissionAttemptOmit
+  submissionAction?: Prisma.SubmissionActionOmit
+  submissionActionVerification?: Prisma.SubmissionActionVerificationOmit
+  submissionProof?: Prisma.SubmissionProofOmit
+  submissionMailbox?: Prisma.SubmissionMailboxOmit
+  submissionDirectoryAccount?: Prisma.SubmissionDirectoryAccountOmit
+  submissionCredential?: Prisma.SubmissionCredentialOmit
+  submissionCredentialAccess?: Prisma.SubmissionCredentialAccessOmit
+  submissionAcceptance?: Prisma.SubmissionAcceptanceOmit
+  submissionEvent?: Prisma.SubmissionEventOmit
+  submissionReminder?: Prisma.SubmissionReminderOmit
 }
 
 /* Types for Logging */

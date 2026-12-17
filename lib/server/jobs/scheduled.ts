@@ -23,6 +23,11 @@ export const SCHEDULED_JOB_DEFINITIONS = [
       "Publish scheduled launches from midnight UTC and catch up after downtime.",
   },
   {
+    id: "expire-campaign-inboxes",
+    pattern: "0 */5 * * * *",
+    description: "Detach expired campaign inboxes and erase their credentials.",
+  },
+  {
     id: "expire-plans",
     pattern: "0 0 6 * * *",
     description: "Expire boosted and recurring plans.",

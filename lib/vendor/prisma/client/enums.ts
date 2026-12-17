@@ -323,3 +323,92 @@ export const SubmissionMethod = {
 } as const
 
 export type SubmissionMethod = (typeof SubmissionMethod)[keyof typeof SubmissionMethod]
+
+
+export const SubmissionSelection = {
+  automatic: 'automatic',
+  manual: 'manual'
+} as const
+
+export type SubmissionSelection = (typeof SubmissionSelection)[keyof typeof SubmissionSelection]
+
+
+export const SubmissionCampaignState = {
+  pending: 'pending',
+  running: 'running',
+  paused: 'paused',
+  cancelled: 'cancelled',
+  completed: 'completed'
+} as const
+
+export type SubmissionCampaignState = (typeof SubmissionCampaignState)[keyof typeof SubmissionCampaignState]
+
+
+export const SubmissionExecution = {
+  pending: 'pending',
+  queued: 'queued',
+  processing: 'processing',
+  blocked: 'blocked',
+  waiting: 'waiting',
+  finished: 'finished',
+  failed: 'failed',
+  skipped: 'skipped',
+  cancelled: 'cancelled'
+} as const
+
+export type SubmissionExecution = (typeof SubmissionExecution)[keyof typeof SubmissionExecution]
+
+
+export const SubmissionOutcome = {
+  pending: 'pending',
+  submitted: 'submitted',
+  published: 'published',
+  rejected: 'rejected'
+} as const
+
+export type SubmissionOutcome = (typeof SubmissionOutcome)[keyof typeof SubmissionOutcome]
+
+
+export const SubmissionReview = {
+  pending: 'pending',
+  awaiting_acceptance: 'awaiting_acceptance',
+  changes_requested: 'changes_requested',
+  accepted: 'accepted',
+  expired: 'expired'
+} as const
+
+export type SubmissionReview = (typeof SubmissionReview)[keyof typeof SubmissionReview]
+
+
+export const SubmissionRequirement = {
+  badge: 'badge',
+  backlink: 'backlink',
+  dns: 'dns',
+  meta_tag: 'meta_tag',
+  file: 'file',
+  email: 'email',
+  human_check: 'human_check',
+  payment: 'payment',
+  information: 'information',
+  reconnect: 'reconnect'
+} as const
+
+export type SubmissionRequirement = (typeof SubmissionRequirement)[keyof typeof SubmissionRequirement]
+
+
+export const SubmissionActionState = {
+  open: 'open',
+  verifying: 'verifying',
+  verified: 'verified',
+  dismissed: 'dismissed'
+} as const
+
+export type SubmissionActionState = (typeof SubmissionActionState)[keyof typeof SubmissionActionState]
+
+
+export const SubmissionDecision = {
+  changes_requested: 'changes_requested',
+  accepted: 'accepted'
+} as const
+
+export type SubmissionDecision = (typeof SubmissionDecision)[keyof typeof SubmissionDecision]

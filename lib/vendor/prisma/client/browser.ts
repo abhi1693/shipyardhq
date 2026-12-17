@@ -287,3 +287,68 @@ export type SubmissionDirectory = Prisma.SubmissionDirectoryModel
  * 
  */
 export type SubmissionDirectoryRating = Prisma.SubmissionDirectoryRatingModel
+/**
+ * Model SubmissionCampaign
+ * 
+ */
+export type SubmissionCampaign = Prisma.SubmissionCampaignModel
+/**
+ * Model SubmissionTarget
+ * 
+ */
+export type SubmissionTarget = Prisma.SubmissionTargetModel
+/**
+ * Model SubmissionAttempt
+ * 
+ */
+export type SubmissionAttempt = Prisma.SubmissionAttemptModel
+/**
+ * Model SubmissionAction
+ * 
+ */
+export type SubmissionAction = Prisma.SubmissionActionModel
+/**
+ * Model SubmissionActionVerification
+ * 
+ */
+export type SubmissionActionVerification = Prisma.SubmissionActionVerificationModel
+/**
+ * Model SubmissionProof
+ * 
+ */
+export type SubmissionProof = Prisma.SubmissionProofModel
+/**
+ * Model SubmissionMailbox
+ * 
+ */
+export type SubmissionMailbox = Prisma.SubmissionMailboxModel
+/**
+ * Model SubmissionDirectoryAccount
+ * 
+ */
+export type SubmissionDirectoryAccount = Prisma.SubmissionDirectoryAccountModel
+/**
+ * Model SubmissionCredential
+ * 
+ */
+export type SubmissionCredential = Prisma.SubmissionCredentialModel
+/**
+ * Model SubmissionCredentialAccess
+ * 
+ */
+export type SubmissionCredentialAccess = Prisma.SubmissionCredentialAccessModel
+/**
+ * Model SubmissionAcceptance
+ * 
+ */
+export type SubmissionAcceptance = Prisma.SubmissionAcceptanceModel
+/**
+ * Model SubmissionEvent
+ * 
+ */
+export type SubmissionEvent = Prisma.SubmissionEventModel
+/**
+ * Model SubmissionReminder
+ * 
+ */
+export type SubmissionReminder = Prisma.SubmissionReminderModel

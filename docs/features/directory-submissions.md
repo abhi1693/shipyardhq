@@ -2,7 +2,33 @@
 
 People can find a suitable listing, check its terms and submit on the destination site. Shipyard HQ appears in the catalog with the same review fields as other directories. Its action opens the current deployment’s `/member/products/add` form. Other submission actions open the recorded HTTPS destination in a new tab. Instructions, requests and email contacts have distinct labels.
 
-The submission agent and bot belong in a separate future project. This feature stores public editorial data and ratings. It does not send product data to directories, collect third-party credentials, run submission jobs or change billing.
+The submission agent and bot belong in a separate future project. The app stores public editorial data, ratings, private campaign selections and an optional encrypted inbox login. It does not connect to email providers, send data to directories, run submission jobs or change billing.
+
+## Member campaigns
+
+An active, onboarded owner opens **Manage submissions** on a published product. The product page links to `/member/products/[slug]/submissions`. Choose **New campaign** to review directories, edit campaign-specific copy and save the selection. Only the current product owner who saved the campaign can access it. Both member routes are private and excluded from indexing.
+
+Automatic and manual refer to how members choose destinations. Both offer free routes, exclude Shipyard HQ, and prevent duplicate active or published destinations. Automatic selection preselects relevant matches once using product type, platform, category, keywords and directory requirements. Both modes let members select additional compatible free routes, including specialist directories. Account sign-ups and mandatory links or badges require explicit acknowledgement at review. These directories start unchecked. There is no directory count limit. Manual selection starts empty. Each mode remembers its own choices. Unchecking a directory leaves it out, and widening the filters never adds a directory automatically. An explicit DR minimum requires a score no more than 14 days old. The catalogue cannot prove all eligibility rules, so members see each guide’s eligibility and pricing notes at review.
+
+Each save checks the current product and directory versions in a serializable transaction. The server issues a request ID when the form opens. An identical retry returns the original campaign. A stale selection requires a refresh. Product edits after saving do not change the recorded snapshot.
+
+**Pending** means the member saved a selection. No work is dispatched. An inbox can be attached while execution approval and consent fields remain empty. Cancellation is available only while the campaign and every directory are still pending and work has never started. Queuing even one directory closes cancellation for the entire campaign. Pausing or retrying work does not reopen it. Cancelling an untouched campaign keeps its history and frees the selected directories. The app provides no per-directory progress controls. Future execution must recheck ownership, terms and consent.
+
+## Campaign inbox
+
+Choose **Add inbox** at review or on an untouched pending campaign. Use a dedicated inbox, an app password and a username if it differs from the address. Saving requires explicit permission to store the login. The owner can replace the login while the campaign is untouched and remove it even after work starts. The dashboard shows a masked address and UTC expiry. No login check or submission takes place.
+
+- Set `SUBMISSION_MAILBOX_KEY_V1` on the web server to a separate random 32-byte key encoded as standard base64. Generate it once per environment, keep it stable across replicas and restarts, and store the local value only in the ignored `.env.local`. Never use a public environment variable or a billing or authentication key. The form stays available for directory selections if the inbox key is missing or invalid.
+- Both the browser and the server action accept HTTP only when `NODE_ENV=development`, including on LAN hosts. Use dummy credentials over HTTP. Production requires HTTPS. See [OWASP transport guidance](https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html).
+- The server stores the address, username and app password together in `SubmissionCredential` using AES-256-GCM with a fresh 12-byte nonce and 16-byte tag. Authenticated data binds the credential to its key version and reference, owner, product, campaign, mailbox and expiry. The key stays outside PostgreSQL. Only a masked hint and non-secret metadata are available to the dashboard. Campaign snapshots, request fingerprints, event payloads and worker jobs exclude the login. The web app has no credential reveal endpoint. See [OWASP cryptographic storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html).
+- Each saved login expires after 30 days. The app immediately excludes expired logins from the active inbox view. Run the existing Shipyard worker with the updated job definitions. Its `expire-campaign-inboxes` task detaches expired inboxes every five minutes without reading the login or using the key. If the worker was offline, the next sweep catches up.
+- Replacement, removal, cancellation and deletion of the campaign or product erase the old encrypted login, nonce, tag, key reference, key version and masked hint in the database transaction. Closing a campaign requires clearing `mailboxId` in the same update. Access audit entries survive until account deletion. Database backups follow their own retention schedule. Owners should also revoke the app password at the email provider. A future submission service must independently enforce expiry, revocation, access auditing and execution approval.
+
+## Schema and rollback
+
+The schema migration `20261218000000_submission_campaigns` adds 13 tables for campaigns, targets, progress, verification, proof, acceptance and account handover. `20261218000100_campaign_inboxes` allows one inbox per pending campaign without granting execution approval, restricts mailbox lifetime and adds transactional cleanup. These migrations require no directory seed changes.
+
+Apply the database migrations before deploying the app and worker. To roll back the app, keep the additive schema and retain the cleanup worker for any saved inboxes. An older build cannot close a campaign with an attached inbox. Remove attached inboxes through the current owner flow before reverting that behavior. Preserve saved campaigns and never reset the database to roll back this feature.
 
 ## Set up the database
 

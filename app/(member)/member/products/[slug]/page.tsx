@@ -45,6 +45,7 @@ import {
   DIRECTORIES_PATH,
   MEMBER_PRODUCTS_PATH,
   memberProductAnalyticsPath,
+  memberProductSubmissionsPath,
   memberProductsStatusPath,
   memberProductEditPath,
   memberProductPath,
@@ -376,6 +377,19 @@ export default async function ViewUserProductPage({
           )}
         </div>
         <aside className={styles.sidebar}>
+          {published && (
+            <section className="member-panel p-5">
+              <h2 className={styles.title}>Directory submissions</h2>
+              <p className="mt-2 text-sm leading-5 text-[#526964]">
+                Choose directories and review your saved campaigns.
+              </p>
+              <Button asChild className="member-primary mt-4 w-full">
+                <Link href={memberProductSubmissionsPath(productSlug)}>
+                  Manage submissions
+                </Link>
+              </Button>
+            </section>
+          )}
           {launch &&
             (launch.lastLaunch || launch.scheduled || launch.hasCredit) && (
               <ProductLaunchPanel

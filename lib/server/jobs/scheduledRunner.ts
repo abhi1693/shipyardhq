@@ -1,6 +1,7 @@
 import { revalidateMonthlyLeaderboard } from "@/lib/cache/revalidate"
 import { ANALYTICS_REPORTING_WINDOW_DAYS } from "@/lib/analytics/reportingWindow"
 import prisma from "@/lib/prisma"
+import { expireCampaignInboxes } from "@/lib/submissions/expiry"
 import { refreshProductInterestCache } from "@/lib/server/analytics/productInterest"
 import { hasAnalyticsIngestionCoverage } from "@/lib/server/analytics/ingestion/coverage"
 import {
@@ -63,6 +64,7 @@ const SCHEDULED_JOB_HANDLERS = {
   "badges-trending": runBadgesTrendingJob,
   "dodo-discounts-cleanup": runDodoDiscountsCleanupJob,
   "publish-launches": runPublishLaunchesJob,
+  "expire-campaign-inboxes": () => expireCampaignInboxes(prisma),
   "expire-plans": runExpirePlansJob,
   "homepage-feed-refresh": runHomepageFeedRefreshJob,
   "leaderboard-highlights-day": () => runLeaderboardHighlightsJob("day"),
