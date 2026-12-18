@@ -463,7 +463,8 @@ export const ModelName = {
   SubmissionCredentialAccess: 'SubmissionCredentialAccess',
   SubmissionAcceptance: 'SubmissionAcceptance',
   SubmissionEvent: 'SubmissionEvent',
-  SubmissionReminder: 'SubmissionReminder'
+  SubmissionReminder: 'SubmissionReminder',
+  BlogPost: 'BlogPost'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -479,7 +480,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "product" | "productLaunch" | "productKeyword" | "productDraft" | "alternativeProduct" | "leaderboardRun" | "productLeaderboardScore" | "productMedia" | "productVerification" | "productMetadata" | "productAnalytics" | "analyticsIngestionRun" | "productTrafficDaily" | "productTrafficBrowserDaily" | "productTrafficOperatingSystemDaily" | "productTrafficDeviceDaily" | "productTrafficCountryDaily" | "productTrafficCityDaily" | "categoryPageTrafficDaily" | "siteTrafficDaily" | "siteTrafficHourly" | "siteTrafficCompositionDaily" | "siteAiCrawlerStatusDaily" | "siteAiCrawlerEndpointDaily" | "siteTrafficBrowserDaily" | "siteTrafficOperatingSystemDaily" | "siteTrafficDeviceDaily" | "siteTrafficCountryDaily" | "siteTrafficRegionDaily" | "siteTrafficCityDaily" | "productUpvote" | "user" | "category" | "productCategory" | "plan" | "planFeature" | "planFeatureAssignment" | "userPlanPurchase" | "placementReservation" | "productPlanGrant" | "productBadge" | "useCase" | "useCaseCategory" | "rewardBalance" | "rewardRule" | "rewardCatalogItem" | "rewardTransaction" | "redemption" | "featureEntitlement" | "placementSchedule" | "eventEnvelope" | "eventAttempt" | "submissionDirectory" | "submissionDirectoryRating" | "submissionCampaign" | "submissionTarget" | "submissionAttempt" | "submissionAction" | "submissionActionVerification" | "submissionProof" | "submissionMailbox" | "submissionDirectoryAccount" | "submissionCredential" | "submissionCredentialAccess" | "submissionAcceptance" | "submissionEvent" | "submissionReminder"
+    modelProps: "product" | "productLaunch" | "productKeyword" | "productDraft" | "alternativeProduct" | "leaderboardRun" | "productLeaderboardScore" | "productMedia" | "productVerification" | "productMetadata" | "productAnalytics" | "analyticsIngestionRun" | "productTrafficDaily" | "productTrafficBrowserDaily" | "productTrafficOperatingSystemDaily" | "productTrafficDeviceDaily" | "productTrafficCountryDaily" | "productTrafficCityDaily" | "categoryPageTrafficDaily" | "siteTrafficDaily" | "siteTrafficHourly" | "siteTrafficCompositionDaily" | "siteAiCrawlerStatusDaily" | "siteAiCrawlerEndpointDaily" | "siteTrafficBrowserDaily" | "siteTrafficOperatingSystemDaily" | "siteTrafficDeviceDaily" | "siteTrafficCountryDaily" | "siteTrafficRegionDaily" | "siteTrafficCityDaily" | "productUpvote" | "user" | "category" | "productCategory" | "plan" | "planFeature" | "planFeatureAssignment" | "userPlanPurchase" | "placementReservation" | "productPlanGrant" | "productBadge" | "useCase" | "useCaseCategory" | "rewardBalance" | "rewardRule" | "rewardCatalogItem" | "rewardTransaction" | "redemption" | "featureEntitlement" | "placementSchedule" | "eventEnvelope" | "eventAttempt" | "submissionDirectory" | "submissionDirectoryRating" | "submissionCampaign" | "submissionTarget" | "submissionAttempt" | "submissionAction" | "submissionActionVerification" | "submissionProof" | "submissionMailbox" | "submissionDirectoryAccount" | "submissionCredential" | "submissionCredentialAccess" | "submissionAcceptance" | "submissionEvent" | "submissionReminder" | "blogPost"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -5441,6 +5442,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    BlogPost: {
+      payload: Prisma.$BlogPostPayload<ExtArgs>
+      fields: Prisma.BlogPostFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BlogPostFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlogPostPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BlogPostFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlogPostPayload>
+        }
+        findFirst: {
+          args: Prisma.BlogPostFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlogPostPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BlogPostFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlogPostPayload>
+        }
+        findMany: {
+          args: Prisma.BlogPostFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlogPostPayload>[]
+        }
+        create: {
+          args: Prisma.BlogPostCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlogPostPayload>
+        }
+        createMany: {
+          args: Prisma.BlogPostCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BlogPostCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlogPostPayload>[]
+        }
+        delete: {
+          args: Prisma.BlogPostDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlogPostPayload>
+        }
+        update: {
+          args: Prisma.BlogPostUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlogPostPayload>
+        }
+        deleteMany: {
+          args: Prisma.BlogPostDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BlogPostUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BlogPostUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlogPostPayload>[]
+        }
+        upsert: {
+          args: Prisma.BlogPostUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BlogPostPayload>
+        }
+        aggregate: {
+          args: Prisma.BlogPostAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBlogPost>
+        }
+        groupBy: {
+          args: Prisma.BlogPostGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BlogPostGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BlogPostCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BlogPostCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -6581,6 +6656,33 @@ export const SubmissionReminderScalarFieldEnum = {
 export type SubmissionReminderScalarFieldEnum = (typeof SubmissionReminderScalarFieldEnum)[keyof typeof SubmissionReminderScalarFieldEnum]
 
 
+export const BlogPostScalarFieldEnum = {
+  allowance: 'allowance',
+  byline: 'byline',
+  original: 'original',
+  id: 'id',
+  productId: 'productId',
+  authorId: 'authorId',
+  topic: 'topic',
+  stage: 'stage',
+  version: 'version',
+  brief: 'brief',
+  answers: 'answers',
+  draft: 'draft',
+  published: 'published',
+  publishedAt: 'publishedAt',
+  revisedAt: 'revisedAt',
+  reviewerId: 'reviewerId',
+  feedback: 'feedback',
+  leaseUntil: 'leaseUntil',
+  requestedAt: 'requestedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BlogPostScalarFieldEnum = (typeof BlogPostScalarFieldEnum)[keyof typeof BlogPostScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -7257,6 +7359,20 @@ export type EnumSubmissionDecisionFieldRefInput<$PrismaModel> = FieldRefInputTyp
 export type ListEnumSubmissionDecisionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubmissionDecision[]'>
     
 
+
+/**
+ * Reference to a field of type 'BlogStage'
+ */
+export type EnumBlogStageFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BlogStage'>
+    
+
+
+/**
+ * Reference to a field of type 'BlogStage[]'
+ */
+export type ListEnumBlogStageFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BlogStage[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -7475,6 +7591,7 @@ export type GlobalOmitConfig = {
   submissionAcceptance?: Prisma.SubmissionAcceptanceOmit
   submissionEvent?: Prisma.SubmissionEventOmit
   submissionReminder?: Prisma.SubmissionReminderOmit
+  blogPost?: Prisma.BlogPostOmit
 }
 
 /* Types for Logging */

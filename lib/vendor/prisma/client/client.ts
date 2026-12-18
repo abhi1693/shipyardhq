@@ -376,3 +376,8 @@ export type SubmissionEvent = Prisma.SubmissionEventModel
  * 
  */
 export type SubmissionReminder = Prisma.SubmissionReminderModel
+/**
+ * Model BlogPost
+ * 
+ */
+export type BlogPost = Prisma.BlogPostModel

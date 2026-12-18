@@ -9,6 +9,7 @@ import {
   Globe2,
   Settings,
   Package,
+  Newspaper,
   X,
   type LucideIcon,
 } from "lucide-react"
@@ -115,6 +116,11 @@ export default function AppSidebar({ billing }: { billing: ReactNode }) {
               href={MEMBER_PRODUCTS_PATH}
               label="Products"
               icon={Package}
+            />
+            <NavigationLink
+              href="/member/blog"
+              label="Blog studio"
+              icon={Newspaper}
             />
             <NavigationLink
               href={MEMBER_ACCOUNT_PROFILE_PATH}

@@ -412,3 +412,16 @@ export const SubmissionDecision = {
 } as const
 
 export type SubmissionDecision = (typeof SubmissionDecision)[keyof typeof SubmissionDecision]
+
+
+export const BlogStage = {
+  research: 'research',
+  interview: 'interview',
+  drafting: 'drafting',
+  editing: 'editing',
+  reviewing: 'reviewing',
+  human: 'human',
+  approved: 'approved'
+} as const
+
+export type BlogStage = (typeof BlogStage)[keyof typeof BlogStage]

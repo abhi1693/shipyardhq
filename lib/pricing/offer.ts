@@ -292,7 +292,7 @@ export function getPricingPlanDescription(plan: OfferPlan) {
 }
 
 function enabledFeatureItems(plan: OfferPlan): PricingOfferItem[] {
-  return plan.features
+  const items = plan.features
     .filter(
       (feature) => feature.enabled && !OMITTED_FEATURE_KEYS.has(feature.key),
     )
@@ -300,6 +300,16 @@ function enabledFeatureItems(plan: OfferPlan): PricingOfferItem[] {
       id: feature.key,
       label: FEATURE_COPY[feature.key] ?? (feature.displayName || feature.name),
     }))
+  if (plan.slug === "pro" || plan.slug === "pro-recurring") {
+    items.push({
+      id: "founderBlog",
+      label:
+        plan.slug === "pro"
+          ? "One AI-assisted founder article, subject to review"
+          : "One AI-assisted founder article per billing cycle, subject to review",
+    })
+  }
+  return items
 }
 
 export function getPricingPlanBenefits(plan: OfferPlan): PricingOfferItem[] {

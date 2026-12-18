@@ -8,6 +8,7 @@ datasource db {
 }
 
 model Product {
+  blogPosts          BlogPost[]
   id                 String        @id @default(cuid())
   name               String
   slug               String        @unique
@@ -1728,4 +1729,43 @@ model SubmissionReminder {
 
   @@unique([targetId, kind, scheduledAt])
   @@index([deliveredAt, cancelledAt, scheduledAt])
+}
+
+enum BlogStage {
+  research
+  interview
+  drafting
+  editing
+  reviewing
+  human
+  approved
+}
+
+model BlogPost {
+  allowance   String    @unique
+  byline      String
+  original    String?
+  id          String    @id @default(cuid())
+  productId   String
+  authorId    String
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  topic       String
+  stage       BlogStage @default(research)
+  version     Int       @default(1)
+  brief       Json?
+  answers     String[]
+  draft       Json?
+  published   Json?
+  publishedAt DateTime?
+  revisedAt   DateTime?
+  reviewerId  String?
+  feedback    String?
+  leaseUntil  DateTime?
+  requestedAt DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([productId, createdAt])
+  @@index([stage, leaseUntil])
+  @@index([publishedAt])
 }

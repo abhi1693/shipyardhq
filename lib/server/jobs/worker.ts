@@ -1,3 +1,4 @@
+import { startBlogWorker } from "@/lib/blog/worker"
 import { Job, Worker } from "bullmq"
 
 import { ensureEventHandlersRegistered } from "@/lib/server/events"
@@ -48,6 +49,7 @@ export async function startShipyardWorker(
   }
 
   const reconcileTimer = startEventEnvelopeReconciler()
+  const stopBlogs = startBlogWorker()
 
   const eventWorker = new Worker<
     EventEnvelopeJobData,
@@ -116,6 +118,7 @@ export async function startShipyardWorker(
     async close() {
       clearInterval(reconcileTimer)
       await Promise.allSettled([
+        stopBlogs(),
         eventWorker.close(),
         scheduledWorker.close(),
         closeEventEnvelopeQueue(),

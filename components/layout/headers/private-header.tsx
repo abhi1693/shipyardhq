@@ -33,6 +33,8 @@ export default function PrivateHeader({
     .split("/")
   const productParent = nested && slug !== "add" && Boolean(action)
   let title = "Products"
+  if (pathname === "/member/blog") title = "Blog studio"
+  if (pathname === "/member/admin/blog") title = "Blog review"
   if (pathname === MEMBER_ACCOUNT_PROFILE_PATH) title = "Account settings"
   if (nested)
     title =

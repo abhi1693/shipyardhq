@@ -322,7 +322,15 @@ describe("pricing offer packaging", () => {
     }
     for (const plan of [pro, proRecurring]) {
       expect(labels(plan).sort()).toEqual(
-        [...shared, sponsored, priority, ...advanced].sort(),
+        [
+          ...shared,
+          sponsored,
+          priority,
+          ...advanced,
+          plan === pro
+            ? "One AI-assisted founder article, subject to review"
+            : "One AI-assisted founder article per billing cycle, subject to review",
+        ].sort(),
       )
     }
   })
@@ -377,6 +385,7 @@ describe("pricing offer packaging", () => {
       "product.aiSearchReady",
       "partnerSpotlight",
       "homepageLaunch",
+      "founderBlog",
     ])
   })
 })

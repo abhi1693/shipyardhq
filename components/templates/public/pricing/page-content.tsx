@@ -10,6 +10,11 @@ export const PRICING_FAQS = [
       "One-time boosts end after the placement window. Subscriptions renew at the interval shown next to the price until you cancel. Your free listing stays published after a boost ends.",
   },
   {
+    question: "How many founder articles can I write with Pro?",
+    answer:
+      "One-time Pro includes one article per purchase. Pro recurring includes one new article per billing cycle. Starting research uses the allowance. Retries and edits are included while Pro is active. Each article and every update must pass review before publication. Search indexing is never guaranteed.",
+  },
+  {
     question: "Where do paid placements appear?",
     answer:
       "Sponsored cards appear in the homepage launch feed. Priority placement covers Browse and matching directory results. Launch of the Day appears on the homepage, and Partner Spotlight runs in the sitewide bar and on product, leaderboard, and directory pages. Each plan lists its placements.",

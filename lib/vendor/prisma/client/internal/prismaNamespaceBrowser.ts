@@ -117,7 +117,8 @@ export const ModelName = {
   SubmissionCredentialAccess: 'SubmissionCredentialAccess',
   SubmissionAcceptance: 'SubmissionAcceptance',
   SubmissionEvent: 'SubmissionEvent',
-  SubmissionReminder: 'SubmissionReminder'
+  SubmissionReminder: 'SubmissionReminder',
+  BlogPost: 'BlogPost'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -1235,6 +1236,33 @@ export const SubmissionReminderScalarFieldEnum = {
 } as const
 
 export type SubmissionReminderScalarFieldEnum = (typeof SubmissionReminderScalarFieldEnum)[keyof typeof SubmissionReminderScalarFieldEnum]
+
+
+export const BlogPostScalarFieldEnum = {
+  allowance: 'allowance',
+  byline: 'byline',
+  original: 'original',
+  id: 'id',
+  productId: 'productId',
+  authorId: 'authorId',
+  topic: 'topic',
+  stage: 'stage',
+  version: 'version',
+  brief: 'brief',
+  answers: 'answers',
+  draft: 'draft',
+  published: 'published',
+  publishedAt: 'publishedAt',
+  revisedAt: 'revisedAt',
+  reviewerId: 'reviewerId',
+  feedback: 'feedback',
+  leaseUntil: 'leaseUntil',
+  requestedAt: 'requestedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BlogPostScalarFieldEnum = (typeof BlogPostScalarFieldEnum)[keyof typeof BlogPostScalarFieldEnum]
 
 
 export const SortOrder = {

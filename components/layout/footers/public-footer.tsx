@@ -36,6 +36,7 @@ const footerColumns = [
     links: [
       { label: "Browse Products", href: BROWSE_PATH },
       { label: "Founder Guides", href: GUIDES_PATH },
+      { label: "Founder Blog", href: "/blog" },
       { label: "Free SEO Tools", href: TOOLS_PATH },
       { label: "Submission Directories", href: DIRECTORIES_PATH },
       { label: "Leaderboard", href: LEADERBOARD_PATH },

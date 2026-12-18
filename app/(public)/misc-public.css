@@ -5,6 +5,9 @@
 @import "./_public-common.css";
 
 @source "./analytics";
+@source "./blog/**/*.tsx";
+@source "../../components/atoms/skeleton.tsx";
+@source "../../components/molecules/BlogBody.tsx";
 @source "./about/**/*.{js,ts,jsx,tsx,mdx}";
 @source "./editorial-policy/**/*.{js,ts,jsx,tsx,mdx}";
 @source "../../components/templates/public/homepage/SponsorShelfSkeleton.tsx";

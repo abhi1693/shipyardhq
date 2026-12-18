@@ -1004,6 +1004,23 @@ export type EnumSubmissionDecisionWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumSubmissionDecisionFilter<$PrismaModel>
 }
 
+export type EnumBlogStageFilter<$PrismaModel = never> = {
+  equals?: $Enums.BlogStage | Prisma.EnumBlogStageFieldRefInput<$PrismaModel>
+  in?: $Enums.BlogStage[] | Prisma.ListEnumBlogStageFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BlogStage[] | Prisma.ListEnumBlogStageFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBlogStageFilter<$PrismaModel> | $Enums.BlogStage
+}
+
+export type EnumBlogStageWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.BlogStage | Prisma.EnumBlogStageFieldRefInput<$PrismaModel>
+  in?: $Enums.BlogStage[] | Prisma.ListEnumBlogStageFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BlogStage[] | Prisma.ListEnumBlogStageFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBlogStageWithAggregatesFilter<$PrismaModel> | $Enums.BlogStage
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumBlogStageFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumBlogStageFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1929,6 +1946,23 @@ export type NestedEnumSubmissionDecisionWithAggregatesFilter<$PrismaModel = neve
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumSubmissionDecisionFilter<$PrismaModel>
   _max?: Prisma.NestedEnumSubmissionDecisionFilter<$PrismaModel>
+}
+
+export type NestedEnumBlogStageFilter<$PrismaModel = never> = {
+  equals?: $Enums.BlogStage | Prisma.EnumBlogStageFieldRefInput<$PrismaModel>
+  in?: $Enums.BlogStage[] | Prisma.ListEnumBlogStageFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BlogStage[] | Prisma.ListEnumBlogStageFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBlogStageFilter<$PrismaModel> | $Enums.BlogStage
+}
+
+export type NestedEnumBlogStageWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.BlogStage | Prisma.EnumBlogStageFieldRefInput<$PrismaModel>
+  in?: $Enums.BlogStage[] | Prisma.ListEnumBlogStageFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BlogStage[] | Prisma.ListEnumBlogStageFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBlogStageWithAggregatesFilter<$PrismaModel> | $Enums.BlogStage
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumBlogStageFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumBlogStageFilter<$PrismaModel>
 }
 
 
