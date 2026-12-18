@@ -8,18 +8,15 @@ import {
 } from "lucide-react"
 import type { ReactNode } from "react"
 
-import {
-  TaxonomyIndexPage,
-  type TaxonomyIndexItem,
-} from "@/components/templates/public/common/TaxonomyIndexPage"
+import { TaxonomyIndexPage } from "@/components/templates/public/common/TaxonomyIndexPage"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import {
   getPlatformMeta,
   PLATFORM_SLUGS,
   type PlatformSlug,
 } from "@/lib/platforms/config"
-import { getPlatformPagePayload } from "@/lib/platforms/page-cache"
-import { HOME_PATH, PLATFORMS_PATH, platformPath } from "@/lib/routes"
+import { getProductSliceTotal } from "@/lib/pseo/product-slices"
+import { HOME_PATH, PLATFORMS_PATH } from "@/lib/routes"
 import { buildPageMetadata } from "@/lib/metadata"
 import { BRAND_NAME } from "@/lib/brand"
 
@@ -42,58 +39,30 @@ const platformIcons: Record<PlatformSlug, ReactNode> = {
 }
 
 export default async function PlatformsPage() {
-  const platformItems = await Promise.all(
-    PLATFORM_SLUGS.map(async (slug, index) => {
+  const items = await Promise.all(
+    PLATFORM_SLUGS.map(async (slug) => {
       const meta = getPlatformMeta(slug)
-      const payload = await getPlatformPagePayload(slug, {
-        sort: "new",
-        page: 1,
-        verified: false,
-      })
 
       if (!meta) {
         throw new Error(`Missing platform metadata for ${slug}`)
       }
 
       return {
-        key: meta.slug,
-        title: meta.label,
+        slug: meta.slug,
+        name: meta.label,
         description: meta.description,
-        href: platformPath(meta.slug),
-        count: payload?.total ?? 0,
+        count: await getProductSliceTotal({ platform: meta.value }),
         icon: platformIcons[slug],
-        momentum: 4.1 + (index % 4) * 1.7,
-        tone: index % 3 === 0 ? "blue" : index % 3 === 1 ? "green" : "orange",
-      } satisfies TaxonomyIndexItem
+      }
     }),
   )
-
-  const items: TaxonomyIndexItem[] = platformItems
-  const totalProducts = items.reduce((sum, item) => sum + item.count, 0)
 
   return (
     <TaxonomyIndexPage
       carbonPathname="/platforms"
-      title="Discover products by platform"
-      description="Find launches by the surfaces they ship on, from web and mobile to desktop apps and browser extensions."
-      searchPlaceholder={`Search ${items.length.toLocaleString()} platforms...`}
-      itemsHeading="All Platforms"
+      kind="platforms"
+      description="Find products for your devices and operating systems."
       items={items}
-      totalItems={items.length}
-      pulseTitle="Platform Pulse"
-      pulseStats={[
-        { label: "Active platforms", value: items.length.toLocaleString() },
-        { label: "Mapped products", value: totalProducts.toLocaleString() },
-        {
-          label: "Largest platform",
-          value:
-            [...items].sort((a, b) => b.count - a.count)[0]?.title ??
-            "No platforms yet",
-        },
-      ]}
-      quickLinksTitle="Popular Platforms"
-      emptyTitle="No platforms yet"
-      emptyDescription="Once products declare their supported platforms, this directory will populate automatically."
       structuredData={
         <CoreStructuredData
           scriptKeyPrefix="platforms"

@@ -1,3 +1,9 @@
+import type { Payment } from "dodopayments/resources/payments"
+import {
+  isRelaunchPayment,
+  isPlanRelaunch,
+  reconcileRelaunchPayment,
+} from "@/lib/server/relaunchPayment"
 import { NextResponse } from "next/server"
 
 import { dodoClient } from "@/lib/dodo"
@@ -31,6 +37,16 @@ async function refreshChangedProjection(
   await refreshProductPlanGrantCaches(grantResult.productId, reason)
 }
 
+async function applyRelaunch(payment: Payment, revoke = false) {
+  const result = await reconcileRelaunchPayment(payment, { revoke })
+  if (result.outcome === "invalid")
+    throw new Error("Relaunch payment does not match its checkout")
+  if (result.productId) {
+    await refreshProductPlanGrantCaches(result.productId, "dodo.relaunch")
+  }
+  return result
+}
+
 export async function POST(req: Request) {
   if (!WEBHOOK_SECRET) {
     console.error("[dodo-webhook] missing DODO_WEBHOOK_SECRET")
@@ -59,9 +75,39 @@ export async function POST(req: Request) {
   try {
     switch (event.type) {
       case "payment.succeeded": {
-        const payment = event.data
+        let payment = event.data
+        if (isRelaunchPayment(payment)) {
+          // A late success must see any refund or dispute that already arrived.
+          payment = await dodoClient.payments.retrieve(payment.payment_id)
+          const receipt = await applyRelaunch(payment)
+          if (
+            !isPlanRelaunch(payment) ||
+            receipt.state === "revoked" ||
+            receipt.outcome === "ignored"
+          )
+            break
+        }
         let grantResult: ProductPlanGrantResult
-        if (payment.subscription_id) {
+        if (payment.is_multi_subscription) {
+          if (!payment.subscription_ids.length)
+            throw Error("Missing cart subscriptions")
+          const results: ProductPlanGrantResult[] = []
+          for (const id of payment.subscription_ids) {
+            const sub = await dodoClient.subscriptions.retrieve(id)
+            grantResult = await syncDodoSubscriptionGrant(sub, {
+              providerObservedAt: new Date(),
+            })
+            results.push(grantResult)
+          }
+          grantResult =
+            results.find((r) => r.outcome === "invalid") ?? results[0]
+        } else if (payment.subscription_id) {
+          if (payment.charge_type === "new" && payment.metadata?.oneTimeCart) {
+            await refreshChangedProjection(
+              await fulfillDodoOneTimePayment(payment),
+              "dodo.cart.payment",
+            )
+          }
           const subscription = await dodoClient.subscriptions.retrieve(
             payment.subscription_id,
           )
@@ -110,6 +156,10 @@ export async function POST(req: Request) {
           throw new Error("Missing payment id for refund.succeeded")
         }
         const payment = await dodoClient.payments.retrieve(paymentId)
+        if (isRelaunchPayment(payment)) {
+          await applyRelaunch(payment, true)
+          if (!isPlanRelaunch(payment)) break
+        }
         const grantResult = await refundDodoOneTimePayment(payment, refund)
         await refreshChangedProjection(grantResult, "dodo.refund.succeeded")
 
@@ -138,6 +188,10 @@ export async function POST(req: Request) {
           throw new Error(`Missing payment id for ${event.type}`)
         }
         const payment = await dodoClient.payments.retrieve(paymentId)
+        if (isRelaunchPayment(payment)) {
+          await applyRelaunch(payment, true)
+          if (!isPlanRelaunch(payment)) break
+        }
         const grantResult = await revokeDodoOneTimePaymentForDispute(
           payment,
           dispute,

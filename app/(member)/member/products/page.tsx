@@ -1,9 +1,8 @@
 import { connection } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 
-import { Suspense } from "react"
-
 import { MemberProductsPageContent } from "@/components/templates/member/products/page-content"
+import type { ProductListQuery } from "@/lib/products/member-list"
 import { buildPageMetadata } from "@/lib/metadata"
 
 export const metadata = buildPageMetadata({
@@ -11,13 +10,12 @@ export const metadata = buildPageMetadata({
   description: "Manage your products, chart growth, and track performance.",
 })
 
-export default async function MemberProductsPage() {
+export default async function MemberProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<ProductListQuery>
+}) {
   await connection()
   await auth.protect()
-
-  return (
-    <Suspense fallback={null}>
-      <MemberProductsPageContent />
-    </Suspense>
-  )
+  return <MemberProductsPageContent query={await searchParams} />
 }

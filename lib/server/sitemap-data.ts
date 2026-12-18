@@ -1,4 +1,3 @@
-import { getPublicUseCasesWithCounts } from "@/actions/public/use-cases/actions"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import prisma from "@/lib/prisma"
 import type { Platform } from "@/lib/vendor/prisma/client"
@@ -31,22 +30,19 @@ export async function getMainSitemapCategories() {
 
 export async function getMainSitemapData() {
   "use cache"
-  applyCache([TAGS.categories, TAGS.products, TAGS.useCases], SITEMAP_DATA_TTL)
+  applyCache([TAGS.categories, TAGS.products], SITEMAP_DATA_TTL)
   const where = buildPublicDiscoveryProductWhere()
-  const [categories, useCases, platformRows, pricingRows, typeRows] =
-    await Promise.all([
-      getMainSitemapCategories(),
-      getPublicUseCasesWithCounts(),
-      prisma.$queryRaw<
-        { platform: Platform }[]
-      >`SELECT DISTINCT unnest(p.platforms) AS platform FROM "Product" p WHERE p.status='published' ${buildPublicDiscoverySqlFilter("p")}`,
-      prisma.product.groupBy({ by: ["pricingModel"], where }),
-      prisma.product.groupBy({ by: ["type"], where }),
-    ])
+  const [categories, platformRows, pricingRows, typeRows] = await Promise.all([
+    getMainSitemapCategories(),
+    prisma.$queryRaw<
+      { platform: Platform }[]
+    >`SELECT DISTINCT unnest(p.platforms) AS platform FROM "Product" p WHERE p.status='published' ${buildPublicDiscoverySqlFilter("p")}`,
+    prisma.product.groupBy({ by: ["pricingModel"], where }),
+    prisma.product.groupBy({ by: ["type"], where }),
+  ])
 
   return {
     categories,
-    useCases,
     platforms: platformRows.map((row) => row.platform),
     pricingModels: pricingRows.map((row) => row.pricingModel),
     productTypes: typeRows.map((row) => row.type),

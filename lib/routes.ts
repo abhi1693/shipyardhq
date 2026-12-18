@@ -1,7 +1,6 @@
 export const HOME_PATH = "/" as const
 
 export const MEMBER_BASE_PATH = "/member" as const
-export const MEMBER_OVERVIEW_PATH = `${MEMBER_BASE_PATH}/overview` as const
 export const MEMBER_ONBOARDING_PATH = `${MEMBER_BASE_PATH}/onboarding` as const
 export const MEMBER_ACCOUNT_PROFILE_PATH =
   `${MEMBER_BASE_PATH}/account/profile` as const
@@ -13,6 +12,7 @@ export const ALTERNATIVES_PATH = "/alternatives" as const
 export const PLATFORMS_PATH = "/platforms" as const
 
 export const BROWSE_PATH = "/browse" as const
+export const DIRECTORIES_PATH = "/directories" as const
 export const TOOLS_PATH = "/tools" as const
 export const LEADERBOARD_PATH = "/leaderboard" as const
 export const LEADERBOARD_MONTHLY_PATH = `${LEADERBOARD_PATH}/monthly` as const
@@ -22,6 +22,12 @@ export const dailyLeaderboardPath = (
   month: string | number,
   day: string | number,
 ) => `${LEADERBOARD_PATH}/daily/${year}/${month}/${day}`
+export const currentDailyLeaderboardPath = (date: Date) =>
+  dailyLeaderboardPath(
+    date.getUTCFullYear(),
+    date.getUTCMonth() + 1,
+    date.getUTCDate(),
+  )
 export const weeklyLeaderboardPath = (
   year: string | number,
   week: string | number,
@@ -90,7 +96,6 @@ export const EDITORIAL_POLICY_PATH = "/editorial-policy" as const
 export const GUIDES_PATH = "/guides" as const
 export const guidePath = (slug: string) => `${GUIDES_PATH}/${slug}`
 export const ANALYTICS_PATH = "/analytics" as const
-export const USE_CASES_PATH = "/use-cases" as const
 export const CATEGORIES_PATH = "/categories" as const
 export const USERS_PATH = "/users" as const
 export const TAGS_PATH = "/tags" as const
@@ -117,16 +122,12 @@ export const categoryProductTypePath = (
   categorySlug: string,
   productType: string,
 ) => `${categoryPath(categorySlug)}/product-types/${productType}`
-export const usecasePath = (slug: string) => `${USE_CASES_PATH}/${slug}`
-export const usecaseCategoryPath = (
-  useCaseSlug: string,
-  categorySlug: string,
-) => `${usecasePath(useCaseSlug)}/categories/${categorySlug}`
-export const usecasePricingPath = (useCaseSlug: string, pricingModel: string) =>
-  `${usecasePath(useCaseSlug)}/pricing/${pricingModel}`
-export const usecasePlatformPath = (useCaseSlug: string, platform: string) =>
-  `${usecasePath(useCaseSlug)}/platforms/${platform}`
 export const tagPath = (slug: string) => `${TAGS_PATH}/${slug}`
+export const directoryPath = (slug: string) => `${DIRECTORIES_PATH}/${slug}`
+export const isSubmissionDirectoryPath = (path: string) =>
+  path === DIRECTORIES_PATH || path.startsWith(`${DIRECTORIES_PATH}/`)
+export const directoryCollectionPath = (slug: string) =>
+  `${DIRECTORIES_PATH}/collections/${slug}`
 export const toolPath = (slug: string) => `${TOOLS_PATH}/${slug}`
 export const productPath = (slug: string) => `/products/${slug}`
 export const userPath = (id: string) => `${USERS_PATH}/${id}`
@@ -150,11 +151,14 @@ export const memberProductPath = (slug: string) =>
 export const memberProductEditPath = (slug: string) =>
   `${memberProductPath(slug)}/edit`
 
+export const memberProductSubmissionsPath = (slug: string) =>
+  `${memberProductPath(slug)}/submissions`
+
 export const memberProductAnalyticsPath = (slug: string) =>
   `${memberProductPath(slug)}/analytics`
 
 export const memberProductDeletePath = (slug: string) =>
-  `${memberProductPath(slug)}/delete`
+  `${memberProductPath(slug)}?delete=1`
 
 export const memberProductUpgradePath = (slug: string) =>
   `${memberProductPath(slug)}/upgrade`

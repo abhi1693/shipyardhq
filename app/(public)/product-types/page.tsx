@@ -9,18 +9,15 @@ import {
   Smartphone,
 } from "lucide-react"
 
-import {
-  TaxonomyIndexPage,
-  type TaxonomyIndexItem,
-} from "@/components/templates/public/common/TaxonomyIndexPage"
+import { TaxonomyIndexPage } from "@/components/templates/public/common/TaxonomyIndexPage"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import {
   getProductTypeMeta,
   PRODUCT_TYPE_SLUGS,
   type ProductTypeSlug,
 } from "@/lib/product-types/models"
-import { getProductTypePagePayload } from "@/lib/product-types/page-cache"
-import { HOME_PATH, PRODUCT_TYPES_PATH, productTypePath } from "@/lib/routes"
+import { getProductSliceTotal } from "@/lib/pseo/product-slices"
+import { HOME_PATH, PRODUCT_TYPES_PATH } from "@/lib/routes"
 import { buildPageMetadata } from "@/lib/metadata"
 import { BRAND_NAME } from "@/lib/brand"
 
@@ -43,58 +40,30 @@ const productTypeIcons: Record<ProductTypeSlug, ReactNode> = {
 }
 
 export default async function ProductTypesPage() {
-  const productTypeItems = await Promise.all(
-    PRODUCT_TYPE_SLUGS.map(async (slug, index) => {
+  const items = await Promise.all(
+    PRODUCT_TYPE_SLUGS.map(async (slug) => {
       const meta = getProductTypeMeta(slug)
-      const payload = await getProductTypePagePayload(slug, {
-        sort: "new",
-        page: 1,
-        verified: false,
-      })
 
       if (!meta) {
         throw new Error(`Missing product type metadata for ${slug}`)
       }
 
       return {
-        key: meta.slug,
-        title: meta.label,
+        slug: meta.slug,
+        name: meta.label,
         description: meta.description,
-        href: productTypePath(meta.slug),
-        count: payload?.total ?? 0,
+        count: await getProductSliceTotal({ productType: meta.value }),
         icon: productTypeIcons[slug],
-        momentum: 4.4 + (index % 4) * 1.5,
-        tone: index % 3 === 0 ? "blue" : index % 3 === 1 ? "green" : "orange",
-      } satisfies TaxonomyIndexItem
+      }
     }),
   )
-
-  const items: TaxonomyIndexItem[] = productTypeItems
-  const totalProducts = items.reduce((sum, item) => sum + item.count, 0)
 
   return (
     <TaxonomyIndexPage
       carbonPathname="/product-types"
-      title="Discover products by type"
-      description="Browse launches by the way they are packaged, delivered, and used by customers."
-      searchPlaceholder={`Search ${items.length.toLocaleString()} product types...`}
-      itemsHeading="All Product Types"
+      kind="product types"
+      description="Explore web apps, APIs, browser extensions, and other product types."
       items={items}
-      totalItems={items.length}
-      pulseTitle="Product Type Pulse"
-      pulseStats={[
-        { label: "Active product types", value: items.length.toLocaleString() },
-        { label: "Mapped products", value: totalProducts.toLocaleString() },
-        {
-          label: "Largest product type",
-          value:
-            [...items].sort((a, b) => b.count - a.count)[0]?.title ??
-            "No product types yet",
-        },
-      ]}
-      quickLinksTitle="Popular Product Types"
-      emptyTitle="No product types yet"
-      emptyDescription="Once products declare their type, this directory will populate automatically."
       structuredData={
         <CoreStructuredData
           scriptKeyPrefix="product-types"

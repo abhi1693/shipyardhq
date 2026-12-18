@@ -1,0 +1,73 @@
+import prisma from "@/lib/prisma"
+import {
+  buildPublicDiscoveryProductWhere,
+  productTagMatch,
+} from "@/lib/products/public-discovery"
+import { DEFAULT_APP_BASE_URL } from "@/lib/app-url"
+import { productPath } from "@/lib/routes"
+import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
+import { discoveryResults } from "./discovery-results"
+import { searchDiscoveryIndex } from "./discovery-search"
+
+export async function getIndexedProductSlugs(query: string) {
+  "use cache"
+  applyCache([TAGS.products], DEFAULT_TTL.medium)
+  try {
+    const response = await searchDiscoveryIndex(
+      [{ role: "user", content: query }],
+      "keyword",
+      AbortSignal.timeout(1500),
+    )
+    if (!response.ok) return []
+    const data = await response.json()
+    if (!data.success || !Array.isArray(data.result?.chunks)) return []
+    return discoveryResults(query, data.result.chunks).flatMap(({ item }) => {
+      const match = /^\/products\/([^/]+)$/.exec(new URL(item.key).pathname)
+      return match ? [match[1]] : []
+    })
+  } catch {
+    // Browse still searches the local catalog when the index is unavailable.
+    return []
+  }
+}
+
+export async function getCatalogSearchProducts(
+  text: string,
+  tagsOnly: boolean,
+) {
+  if (!text || text.length > 120) return []
+  const find = (prefix: boolean) => {
+    const filters = [productTagMatch(text, prefix)]
+    if (!tagsOnly) {
+      const literal = text.replace(/[\\%_]/g, "\\$&")
+      filters.push(
+        {
+          name: {
+            mode: "insensitive",
+            ...(prefix ? { startsWith: literal } : { equals: literal }),
+          },
+        },
+        { slug: text.toLowerCase() },
+      )
+    }
+    return prisma.product.findMany({
+      where: buildPublicDiscoveryProductWhere({ OR: filters }),
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        tagline: true,
+        keywords: true,
+        type: true,
+      },
+      orderBy: [{ publishedAt: "desc" }, { slug: "asc" }],
+      take: 24,
+    })
+  }
+  const exact = await find(false)
+  const matches = exact.length || text.length < 3 ? exact : await find(true)
+  return matches.map(({ slug, ...product }) => ({
+    ...product,
+    url: new URL(productPath(slug), DEFAULT_APP_BASE_URL).href,
+  }))
+}

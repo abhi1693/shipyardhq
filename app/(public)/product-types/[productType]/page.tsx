@@ -1,14 +1,15 @@
+import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
 import { notFound } from "next/navigation"
 import { directoryPath } from "@/lib/directory-url"
-import { parsePseoSearchParams } from "@/lib/pseo/product-slices"
+import {
+  getProductSlicePayload,
+  parsePseoSearchParams,
+} from "@/lib/pseo/product-slices"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
 import { ProductTypePageContent } from "@/components/templates/public/product-types/product-type-page-content"
-import {
-  getProductTypePagePayload,
-  getProductTypeStaticParams,
-} from "@/lib/product-types/page-cache"
+import { getProductTypeStaticParams } from "@/lib/product-types/page-cache"
 import { getProductTypeMeta } from "@/lib/product-types/models"
 import { buildPageMetadata } from "@/lib/metadata"
 import { PRODUCT_TYPES_PATH, productTypePath } from "@/lib/routes"
@@ -29,7 +30,10 @@ export async function generateMetadata(
   if (!meta) notFound()
 
   const parsed = parsePseoSearchParams(await props.searchParams)
-  const payload = await getProductTypePagePayload(meta.slug, parsed)
+  const payload = await getProductSlicePayload({
+    filters: { productType: meta.value },
+    parsed,
+  })
 
   const description = payload?.total
     ? `Explore ${payload.total} ${meta.label.toLowerCase()} ${pluralize(payload.total, "product")} launching on ${BRAND_NAME}. ${meta.description}`
@@ -57,7 +61,7 @@ export default function ProductTypePage(
   props: Parameters<typeof ProductTypePageContent>[0],
 ) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<TaxonomyDetailSkeleton />}>
       <ProductTypePageContent {...props} />
     </Suspense>
   )

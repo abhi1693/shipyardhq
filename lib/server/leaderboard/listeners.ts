@@ -40,7 +40,7 @@ registerEventHandler({
       return
     }
 
-    const monthKey = toMonthKey(periodStart)
+    const monthKey = toMonthKey(asOf)
     revalidateLeaderboard("revalidate")
     revalidateMonthlyLeaderboard(monthKey, "revalidate")
 

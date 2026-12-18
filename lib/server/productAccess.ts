@@ -20,7 +20,7 @@ type RequireOptions = {
   missingRedirect?: string | null
 }
 
-function handleMissing(redirectPath: string | null | undefined) {
+function handleMissing(redirectPath: string | null | undefined): never {
   if (redirectPath === null) {
     notFound()
   }
@@ -30,7 +30,7 @@ function handleMissing(redirectPath: string | null | undefined) {
   notFound()
 }
 
-function handleUnauthorized(redirectPath: string | null | undefined) {
+function handleUnauthorized(redirectPath: string | null | undefined): never {
   if (redirectPath === null) {
     notFound()
   }
@@ -48,7 +48,7 @@ export async function requireManageableProduct(
     handleUnauthorized(unauthorizedRedirect)
   }
 
-  const currentUser = await getActiveUserByClerkId(clerkId!)
+  const currentUser = await getActiveUserByClerkId(clerkId)
   if (!currentUser) {
     handleUnauthorized(unauthorizedRedirect)
   }
@@ -67,14 +67,10 @@ export async function requireManageableProduct(
     handleMissing(missingRedirect)
   }
 
-  const canManage = product!.userId === currentUser!.id
-
-  if (!canManage) {
+  if (product.userId !== currentUser.id)
     handleUnauthorized(unauthorizedRedirect)
-  }
-
   return {
-    product: product!,
-    currentUser: currentUser!,
+    product,
+    currentUser,
   }
 }

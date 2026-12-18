@@ -33,7 +33,7 @@ Browse without an account, or sign in to submit your own product.
 - **Start for free.** Create a public product page with your description, screenshots,
   website, pricing model, and supported platforms.
 - **Stay discoverable.** Eligible products appear across launch feeds, categories,
-  use cases, tags, and other directories, so discovery can continue after launch day.
+  tags, and other directories, so discovery can continue after launch day.
 - **See what gets attention.** Track product visits, website clicks, votes, and
   rankings from your dashboard, with analytics depth depending on your plan.
 - **Add visibility when you need it.** Optional paid plans offer promoted placements.
@@ -45,7 +45,7 @@ Browse without an account, or sign in to submit your own product.
 
 Explore apps, SaaS products, developer tools, APIs, and AI products by what you need
 and how you work. Browse by [category](https://shipyardhq.dev/categories),
-[use case](https://shipyardhq.dev/use-cases), or
+[tag](https://shipyardhq.dev/tags), or
 [platform](https://shipyardhq.dev/platforms), and compare
 [alternatives](https://shipyardhq.dev/alternatives) to tools you already know.
 

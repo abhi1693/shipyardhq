@@ -1,394 +1,427 @@
+import { FilterForm, FilterLink } from "@/components/molecules/FilterNavigation"
+import {
+  listingFilters,
+  LISTINGS_PER_PAGE,
+  LISTING_SEARCH_LIMIT,
+  type ProductListQuery,
+} from "@/lib/products/member-list"
+import { reviewableForm } from "@/lib/ui/webMcp"
 import Link from "next/link"
 import {
-  BarChart3,
-  BookOpen,
-  CheckCircle2,
   Megaphone,
-  Monitor,
-  Network,
-  Pencil,
-  Plus,
-  Rocket,
-  Trash2,
-  Upload,
-  XCircle,
+  ChevronRight,
+  ChevronLeft,
+  Search,
+  FilePenLine,
+  ArrowRight,
 } from "lucide-react"
-
-import { getUserProducts } from "@/actions/member/products/actions"
-import { Image } from "@/components/atoms/image"
-import ProductDraftStartButton from "@/components/pages/products/ProductDraftStartButton"
-import type {
-  Product,
-  ProductAnalytics,
-  ProductVerification,
-} from "@/lib/vendor/prisma/client"
 import {
-  WHY_SHIPYARD_PATH,
-  memberProductAnalyticsPath,
-  memberProductDeletePath,
-  memberProductEditPath,
+  FirstListing,
+  ListingIdentity,
+  ListingStatus,
+  NewListing,
+} from "./listing"
+import { ProductTable } from "./ProductTable"
+import { getUserProducts } from "@/actions/member/products/actions"
+import { TableRow, TableHead, TableCell } from "@/components/atoms/table"
+import { Button } from "@/components/atoms/button"
+import { Input } from "@/components/atoms/input"
+import { InlineSelect } from "@/components/molecules/InlineSelect"
+import { productDraftStepPath } from "@/lib/productWizard/draft"
+import { requiredListingFields } from "@/lib/productWizard/listing"
+import {
+  MEMBER_PRODUCTS_PATH,
   memberProductPath,
   memberProductUpgradePath,
 } from "@/lib/routes"
-import { cn } from "@/lib/utils"
 
-type MemberProductRow = Product & {
-  verification: ProductVerification | null
-  analytics: ProductAnalytics | null
-  category?: { id: string; name: string; slug: string }
-  plan?: { id: string; name: string }
-  hasValidatedPlan?: boolean
-  canDelete?: boolean
-  canViewAnalytics?: boolean
-}
+type Inventory = Awaited<ReturnType<typeof getUserProducts>>
+type Row = Inventory["rows"][number]
 
-const logoToneClasses = [
-  "bg-black text-white",
-  "bg-[#0051d5] text-white",
-  "border border-[#E2E8F0] bg-[#e5eeff] text-[#0b1c30]",
-  "border border-[#E2E8F0] bg-[#d3e4fe] text-[#0b1c30]",
-]
+const date = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+})
 
-function getInitials(name: string) {
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("")
-
-  return initials || "SY"
-}
-
-function formatStatus(status: unknown) {
-  return String(status || "draft").replace(/_/g, " ")
-}
-
-function getStatusClassName(status: unknown) {
-  const normalized = String(status || "").toLowerCase()
-  if (normalized === "published") {
-    return "bg-[#16a34a]/10 text-[#16a34a]"
-  }
-  if (normalized === "archived") {
-    return "bg-[#ffdad6] text-[#93000a]"
-  }
-  return "bg-[#dce9ff] text-[#43474c]"
-}
-
-function ProductActions({ product }: { product: MemberProductRow }) {
-  const iconLinkClass =
-    "inline-flex size-9 items-center justify-center rounded-lg text-[#74777d] transition-colors hover:bg-[#eff4ff] hover:text-[#0051d5] active:scale-95"
-
+function ProductRow({ row }: { row: Row }) {
+  const domain = URL.parse(row.websiteUrl)?.hostname
+  const draft = "currentStep" in row
+  const href = draft
+    ? productDraftStepPath("member", row.id, row.currentStep)
+    : memberProductPath(row.slug)
+  const published = !draft && row.status === "published"
+  const scheduled = !draft && row.status === "draft" && row.launchDate
+  const action = draft
+    ? "Resume"
+    : published
+      ? "Promote"
+      : row.status === "draft" && !scheduled
+        ? "Publish"
+        : null
   return (
-    <div className="flex items-center justify-end gap-2">
-      {product.canViewAnalytics ? (
+    <TableRow className="member-product relative hover:bg-[#f6f9f7] focus-within:bg-[#f6f9f7]">
+      <TableHead scope="row">
         <Link
-          href={memberProductAnalyticsPath(product.slug)}
-          className={iconLinkClass}
-          aria-label={`View analytics for ${product.name}`}
-          title="Analytics"
+          className="flex min-h-10 min-w-0 items-center gap-3 after:absolute after:inset-0 hover:underline focus-visible:underline"
+          href={href}
         >
-          <BarChart3 className="size-5" />
-        </Link>
-      ) : null}
-      <Link
-        href={memberProductUpgradePath(product.slug)}
-        className={iconLinkClass}
-        aria-label={`Promote ${product.name}`}
-        title="Promote"
-      >
-        <Megaphone className="size-5" />
-      </Link>
-      <Link
-        href={memberProductEditPath(product.slug)}
-        className={iconLinkClass}
-        aria-label={`Edit ${product.name}`}
-        title="Edit"
-      >
-        <Pencil className="size-5" />
-      </Link>
-      {product.canDelete ? (
-        <Link
-          href={memberProductDeletePath(product.slug)}
-          className="inline-flex size-9 items-center justify-center rounded-lg text-[#74777d] transition-colors hover:bg-[#ffdad6] hover:text-[#ba1a1a] active:scale-95"
-          aria-label={`Delete ${product.name}`}
-          title="Delete"
-        >
-          <Trash2 className="size-5" />
-        </Link>
-      ) : null}
-    </div>
-  )
-}
-
-function ProductTable({
-  products,
-  total,
-}: {
-  products: MemberProductRow[]
-  total: number
-}) {
-  return (
-    <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-[0px_4px_12px_rgba(0,0,0,0.05)]">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[900px] border-collapse text-left">
-          <thead>
-            <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC]">
-              <th className="px-5 py-5 text-[12px] font-bold uppercase tracking-[0.05em] text-[#43474c] md:px-6">
-                Product
-              </th>
-              <th className="px-5 py-5 text-[12px] font-bold uppercase tracking-[0.05em] text-[#43474c] md:px-6">
-                Category
-              </th>
-              <th className="px-5 py-5 text-[12px] font-bold uppercase tracking-[0.05em] text-[#43474c] md:px-6">
-                Plan
-              </th>
-              <th className="px-5 py-5 text-center text-[12px] font-bold uppercase tracking-[0.05em] text-[#43474c] md:px-6">
-                Domain
-              </th>
-              <th className="px-5 py-5 text-[12px] font-bold uppercase tracking-[0.05em] text-[#43474c] md:px-6">
-                Status
-              </th>
-              <th className="px-5 py-5 text-right text-[12px] font-bold uppercase tracking-[0.05em] text-[#43474c] md:px-6">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#E2E8F0]">
-            {products.map((product, index) => {
-              const isDraft = String(product.status).toLowerCase() === "draft"
-              const verified = Boolean(product.verification?.isVerified)
-              const planName = product.plan?.name ?? "Free"
-              const planIsPaid = !/^free$/i.test(planName)
-
-              return (
-                <tr
-                  key={product.id}
-                  className="group transition-colors hover:bg-[#F8FAFC]/70"
-                >
-                  <td className="px-5 py-6 md:px-6">
-                    <div
-                      className={cn(
-                        "flex items-center gap-4",
-                        isDraft ? "opacity-70" : "",
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg text-xl font-bold shadow-sm",
-                          logoToneClasses[index % logoToneClasses.length],
-                        )}
-                      >
-                        {product.logo ? (
-                          <Image
-                            src={product.logo}
-                            alt={`${product.name} logo`}
-                            width={40}
-                            height={40}
-                            className="size-10 object-contain"
-                          />
-                        ) : (
-                          getInitials(product.name)
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <Link
-                          href={
-                            product.hasValidatedPlan
-                              ? memberProductPath(product.slug)
-                              : memberProductUpgradePath(product.slug)
-                          }
-                          className="block truncate text-[16px] font-bold leading-6 text-black transition-colors hover:text-[#0051d5]"
-                        >
-                          {product.name}
-                        </Link>
-                        <p className="truncate text-[11px] leading-[14px] text-[#43474c]">
-                          /{product.slug}
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-5 py-6 md:px-6">
-                    {product.category ? (
-                      <span className="inline-flex rounded-full border border-[#E2E8F0] bg-[#e5eeff] px-3 py-1 text-[11px] font-medium leading-[14px] text-[#43474c]">
-                        {product.category.name}
-                      </span>
-                    ) : (
-                      <span className="text-sm text-[#74777d]">None</span>
-                    )}
-                  </td>
-                  <td className="px-5 py-6 md:px-6">
-                    <span
-                      className={cn(
-                        "text-[14px] leading-5",
-                        planIsPaid
-                          ? "font-bold text-[#0051d5]"
-                          : "text-[#0b1c30]",
-                      )}
-                    >
-                      {planName}
-                    </span>
-                  </td>
-                  <td className="px-5 py-6 text-center md:px-6">
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-medium leading-[14px]",
-                        verified
-                          ? "border-[#16a34a]/20 bg-[#16a34a]/10 text-[#16a34a]"
-                          : "border-[#E2E8F0] bg-[#e5eeff] text-[#43474c]",
-                      )}
-                    >
-                      {verified ? (
-                        <CheckCircle2 className="size-3.5" />
-                      ) : (
-                        <XCircle className="size-3.5" />
-                      )}
-                      {verified ? "Verified" : "Unverified"}
-                    </span>
-                  </td>
-                  <td className="px-5 py-6 md:px-6">
-                    <span
-                      className={cn(
-                        "inline-flex rounded px-2.5 py-1 text-[11px] font-bold uppercase leading-[14px]",
-                        getStatusClassName(product.status),
-                      )}
-                    >
-                      {formatStatus(product.status)}
-                    </span>
-                  </td>
-                  <td className="px-5 py-6 text-right md:px-6">
-                    <ProductActions product={product} />
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="flex flex-col gap-3 border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-6">
-        <span className="text-[14px] font-medium leading-5 text-[#43474c]">
-          Showing {products.length} of {total} products
-        </span>
-      </div>
-    </div>
-  )
-}
-
-function EmptyProductsState() {
-  return (
-    <div className="relative flex min-h-[calc(100vh-11rem)] items-center justify-center overflow-hidden rounded-xl px-4 py-10 sm:py-14">
-      <div className="relative z-10 flex w-full max-w-xl flex-col items-center text-center">
-        <div className="group relative mb-6">
-          <div className="absolute inset-0 scale-150 rounded-full bg-[#0051d5]/5 blur-3xl" />
-          <div className="relative flex size-48 items-center justify-center overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-sm transition-transform duration-500 group-hover:scale-[1.03]">
-            <div
-              className="absolute inset-0 opacity-10"
-              style={{
-                backgroundImage:
-                  "radial-gradient(#0051d5 1px, transparent 1px)",
-                backgroundSize: "8px 8px",
-              }}
+          {draft ? (
+            <>
+              <span className="listing-logo grid size-10 shrink-0 place-items-center rounded-lg border bg-[#f6f9f7] text-primary">
+                <FilePenLine size={18} aria-hidden />
+              </span>
+              <span className="min-w-0">
+                <strong className="block truncate text-sm font-semibold">
+                  {row.title}
+                </strong>
+                <span className="block truncate text-xs text-[#526964]">
+                  {row.done} of {requiredListingFields.length} complete
+                </span>
+              </span>
+            </>
+          ) : (
+            <ListingIdentity
+              product={row}
+              detail={domain || row.slug}
+              verified={row.verification?.isVerified}
             />
-            <div className="relative flex flex-col items-center">
-              <Rocket className="mb-3 size-20 text-[#0051d5]/30" />
-              <div className="flex gap-2">
-                <div className="h-1 w-8 rounded-full bg-[#0051d5]/20" />
-                <div className="h-1 w-4 rounded-full bg-[#F97316]/20" />
-              </div>
-            </div>
-            <Upload className="absolute right-4 top-4 size-5 text-[#F97316]" />
-            <BarChart3 className="absolute bottom-6 left-6 size-6 text-[#0051d5]/40" />
-          </div>
-        </div>
-
-        <h1 className="text-2xl font-semibold leading-8 text-black">
-          No products yet
-        </h1>
-        <p className="mt-3 max-w-md text-[16px] leading-6 text-[#43474c]">
-          Your project portfolio starts here. Launch your first product to begin
-          tracking analytics, verification, and growth.
-        </p>
-
-        <div className="mt-8 flex flex-col items-center gap-4">
-          <ProductDraftStartButton
-            mode="member"
-            className="inline-flex h-14 items-center justify-center gap-3 rounded-lg bg-black px-8 text-[18px] font-semibold leading-6 text-white shadow-lg shadow-black/10 transition-all hover:bg-[#0051d5] hover:scale-[1.02] active:scale-95"
+          )}
+        </Link>
+      </TableHead>
+      <TableCell>
+        <ListingStatus
+          status={draft ? "draft" : scheduled ? "scheduled" : row.status}
+        />
+        {!draft && row.launchDate && (
+          <time
+            className="mt-1 block text-xs text-[#526964]"
+            dateTime={row.launchDate}
           >
-            <Plus className="size-5" />
-            Add new product
-          </ProductDraftStartButton>
-          <Link
-            href={WHY_SHIPYARD_PATH}
-            className="inline-flex items-center gap-1 text-[12px] font-semibold uppercase tracking-[0.05em] text-[#0051d5] underline-offset-4 hover:underline"
+            {published && "Relaunch · "}
+            {date.format(new Date(row.launchDate))}
+          </time>
+        )}
+      </TableCell>
+      <TableCell className="inventory-category">
+        {draft ? "—" : row.category.name}
+      </TableCell>
+      <TableCell className="inventory-plan">
+        <span>Plan </span>
+        {draft || (!row.planId && !published) ? "—" : row.plan}
+      </TableCell>
+      <TableCell className="inventory-clicks">
+        <span>Website clicks </span>
+        {published
+          ? (row.analytics?.websiteClicks ?? 0).toLocaleString("en-US")
+          : "—"}
+      </TableCell>
+      <TableCell className="inventory-updated">
+        <time dateTime={row.updatedAt.toISOString()}>
+          {date.format(row.updatedAt)}
+        </time>
+      </TableCell>
+      <TableCell className="inventory-actions">
+        {action && (
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="relative min-h-9 rounded-md border-[#bfd6c9] bg-white text-primary shadow-none hover:bg-accent hover:text-primary"
           >
-            <BookOpen className="size-4" />
-            Read onboarding guide
-          </Link>
-        </div>
-
-        <div className="mt-16 grid w-full grid-cols-1 gap-3 opacity-80 sm:grid-cols-2">
-          <div className="flex items-start gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 text-left">
-            <div className="flex size-10 items-center justify-center rounded bg-[#e5eeff] text-[#0051d5]">
-              <Monitor className="size-5" />
-            </div>
-            <div>
-              <h2 className="text-[12px] font-semibold uppercase tracking-[0.05em] text-black">
-                Market Insights
-              </h2>
-              <p className="mt-1 text-[11px] leading-relaxed text-[#43474c]">
-                Benchmark launches against peer products and category trends.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 text-left">
-            <div className="flex size-10 items-center justify-center rounded bg-[#e5eeff] text-[#F97316]">
-              <Network className="size-5" />
-            </div>
-            <div>
-              <h2 className="text-[12px] font-semibold uppercase tracking-[0.05em] text-black">
-                Shipyard Ecosystem
-              </h2>
-              <p className="mt-1 text-[11px] leading-relaxed text-[#43474c]">
-                Connect launches to traffic, feedback, and product analytics.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+            <Link
+              href={draft ? href : memberProductUpgradePath(row.slug)}
+              aria-label={action + " " + (draft ? row.title : row.name)}
+            >
+              {published && <Megaphone size={15} aria-hidden />}
+              {action}
+              {!published && <ArrowRight size={15} aria-hidden />}
+            </Link>
+          </Button>
+        )}
+      </TableCell>
+    </TableRow>
   )
 }
 
-export async function MemberProductsPageContent() {
-  const { products, total } = await getUserProducts({ limit: "1000" })
-  const productRows = products as unknown as MemberProductRow[]
+const notices = new Map([
+  ["deleted", "Product deleted."],
+  ["invalid", "That product link is invalid."],
+  ["not-found", "This product is no longer available."],
+  ["unauthorized", "You don’t have access to this product."],
+  ["error", "We couldn’t delete the product. Please try again."],
+])
 
-  if (total === 0) {
-    return <EmptyProductsState />
-  }
+function listingUrl(
+  { q, status, sort, planId }: ReturnType<typeof listingFilters>,
+  page = 1,
+) {
+  const params = new URLSearchParams()
+  if (planId) params.set("planId", planId)
+  if (q) params.set("q", q)
+  if (sort !== "new") params.set("sort", sort)
+  if (status) params.set("status", status)
+  if (page > 1) params.set("page", String(page))
+  return params.size
+    ? `${MEMBER_PRODUCTS_PATH}?${params}`
+    : MEMBER_PRODUCTS_PATH
+}
 
+function ListingSearch({
+  filters,
+}: {
+  filters: ReturnType<typeof listingFilters>
+}) {
+  const { q, sort, status, planId } = filters
   return (
-    <section className="w-full space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="mb-1 text-[32px] font-bold leading-10 text-black">
-            My Products
-          </h1>
-          <p className="text-[16px] leading-6 text-[#43474c]">
-            Manage, monitor, and optimize your project portfolio.
-          </p>
-        </div>
-        <ProductDraftStartButton
-          mode="member"
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-black px-6 text-sm font-bold text-white shadow-sm transition-all hover:bg-black/90 active:scale-95"
+    <FilterForm
+      key={listingUrl(filters)}
+      action={MEMBER_PRODUCTS_PATH}
+      role="search"
+      aria-label="Search listings"
+      {...reviewableForm(
+        "search_member_listings",
+        "Find products or unfinished drafts by name or website within the selected view.",
+      )}
+      className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-sm"
+    >
+      {planId && <input type="hidden" name="planId" value={planId} />}
+      <label className="relative min-w-0 basis-full sm:min-w-44 sm:flex-1">
+        <span className="sr-only">Product name or website</span>
+        <Search
+          className="absolute left-3 top-3 size-4 text-[#526964]"
+          aria-hidden
+        />
+        <Input
+          type="search"
+          name="q"
+          maxLength={LISTING_SEARCH_LIMIT}
+          defaultValue={q}
+          placeholder="Search by name or website"
+          className="h-10 rounded-md bg-white pl-9 shadow-none"
+        />
+      </label>
+      {status && <input type="hidden" name="status" value={status} />}
+      <InlineSelect
+        name="sort"
+        defaultValue={sort}
+        ariaLabel="Sort listings"
+        triggerClassName="flex-1 bg-white shadow-none data-[size=default]:h-10 sm:w-36 sm:flex-none"
+        options={[
+          { value: "new", label: "Newest first" },
+          { value: "updated", label: "Last updated" },
+          { value: "az", label: "Name A–Z" },
+        ]}
+      />
+      <Button
+        variant="outline"
+        className="h-10 rounded-md border-[#c9d9d0] bg-white text-primary shadow-none max-sm:flex-1"
+        type="submit"
+      >
+        Search
+      </Button>
+      {(q || status || sort !== "new") && (
+        <FilterLink
+          href={listingUrl(listingFilters({ planId }))}
+          className="member-link p-2"
         >
-          <Plus className="size-5" />
-          Add new product
-        </ProductDraftStartButton>
-      </div>
+          Reset
+        </FilterLink>
+      )}
+    </FilterForm>
+  )
+}
 
-      <ProductTable products={productRows} total={total} />
+function ListingViews({
+  filters,
+  totals,
+}: {
+  filters: ReturnType<typeof listingFilters>
+  totals: Inventory["totals"]
+}) {
+  const views = [
+    [undefined, "All", totals.all],
+    ["published", "Published", totals.published],
+    ["scheduled", "Scheduled", totals.scheduled],
+    ["draft", "Drafts", totals.draft],
+    ["archived", "Archived", totals.archived],
+  ] as const
+  return (
+    <nav
+      aria-label="Filter products"
+      className="flex max-w-full flex-wrap items-center gap-1 rounded-lg border bg-white p-1"
+    >
+      {views
+        .filter(
+          ([status, , count]) =>
+            status !== "scheduled" || count || filters.status === status,
+        )
+        .map(([status, label, count]) => (
+          <FilterLink
+            key={label}
+            aria-current={filters.status === status ? "page" : undefined}
+            href={listingUrl({ ...filters, status })}
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-medium text-[#425d52] hover:bg-[#f4f8f5] aria-[current=page]:bg-[#e0f0e7] aria-[current=page]:font-semibold aria-[current=page]:text-primary max-[475px]:flex-1 max-[475px]:flex-col max-[475px]:gap-0 max-[475px]:px-1 max-[475px]:py-1 max-[360px]:text-xs"
+          >
+            {label}
+            <span className="text-xs tabular-nums">{count}</span>
+          </FilterLink>
+        ))}
+    </nav>
+  )
+}
+
+export async function MemberProductsPageContent({
+  query = {},
+}: { query?: ProductListQuery } = {}) {
+  const filters = listingFilters(query)
+  const { q, status, sort, page, planId } = filters
+  const filtered = Boolean(q || status)
+  const { rows, total, totals } = await getUserProducts(query)
+  const message = typeof query.status === "string" && notices.get(query.status)
+  const feedback = message && (
+    <p
+      role="status"
+      className="mb-5 rounded-lg border bg-white px-4 py-3 text-sm"
+    >
+      {message}
+    </p>
+  )
+  if (!total && !filtered && !planId) {
+    return (
+      <div>
+        {feedback}
+        <FirstListing heading="h1" />
+      </div>
+    )
+  }
+  const last = Math.ceil(total / LISTINGS_PER_PAGE)
+  const showSearch =
+    q || sort !== "new" || (planId ? total > 5 : totals.all > 1)
+  return (
+    <section>
+      {feedback}
+      <header className="member-heading">
+        <div>
+          <h1>{planId ? "Choose a product to promote" : "Your products"}</h1>
+          {(q || planId) && (
+            <p>
+              {total} {filtered && "matching "}
+              {total === 1 ? "product" : "products"}
+            </p>
+          )}
+        </div>
+        {planId ? (
+          <Link href={MEMBER_PRODUCTS_PATH} className="member-link">
+            Cancel
+          </Link>
+        ) : (
+          <NewListing />
+        )}
+      </header>
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 min-[1410px]:flex-row min-[1410px]:items-center min-[1410px]:justify-between">
+          {!planId && <ListingViews filters={filters} totals={totals} />}
+          {showSearch && (
+            <div className="min-w-0 flex-1 min-[1410px]:max-w-xl">
+              <ListingSearch filters={filters} />
+            </div>
+          )}
+        </div>
+        {!rows.length ? (
+          <div className="member-panel p-6 text-sm">
+            {total ? (
+              <>
+                This page is empty.{" "}
+                <Link href={listingUrl(filters)} className="member-link">
+                  Go to the first page
+                </Link>
+              </>
+            ) : filtered ? (
+              <>
+                {q
+                  ? "No listings match this search."
+                  : status === "scheduled"
+                    ? "You have no scheduled launches."
+                    : status === "draft"
+                      ? "You have no drafts."
+                      : status === "archived"
+                        ? "You have no archived products."
+                        : "No published products yet."}{" "}
+                <Link
+                  href={listingUrl(listingFilters({ planId }))}
+                  className="member-link"
+                >
+                  View all products
+                </Link>
+              </>
+            ) : (
+              <>
+                Add a listing before choosing a promotion. <NewListing />
+              </>
+            )}
+          </div>
+        ) : planId ? (
+          <ul className="member-panel divide-y">
+            {rows.map(
+              (row) =>
+                "slug" in row && (
+                  <li key={row.id}>
+                    <Link
+                      className="flex items-center justify-between gap-4 px-5 py-3 hover:bg-[#f6f9f7]"
+                      href={`${memberProductUpgradePath(row.slug)}?planId=${encodeURIComponent(planId)}`}
+                    >
+                      <ListingIdentity
+                        product={row}
+                        detail={row.category.name}
+                      />
+                      <ChevronRight className="size-4 shrink-0" aria-hidden />
+                    </Link>
+                  </li>
+                ),
+            )}
+          </ul>
+        ) : (
+          <ProductTable>
+            {rows.map((row) => (
+              <ProductRow key={row.id} row={row} />
+            ))}
+          </ProductTable>
+        )}
+        {last > 1 && page <= last && (
+          <nav
+            aria-label="Listing pages"
+            className="flex flex-wrap items-center justify-between gap-2 text-sm"
+          >
+            <span>
+              Page {page} of {last}
+            </span>
+            <div className="flex items-center gap-2">
+              {page > 1 && (
+                <FilterLink
+                  rel="prev"
+                  className="member-link inline-flex items-center gap-1 rounded-md border bg-white p-2"
+                  href={listingUrl(filters, page - 1)}
+                >
+                  <ChevronLeft size={16} aria-hidden />
+                  Previous
+                </FilterLink>
+              )}
+              {page < last && (
+                <FilterLink
+                  rel="next"
+                  className="member-link inline-flex items-center gap-1 rounded-md border bg-white p-2"
+                  href={listingUrl(filters, page + 1)}
+                >
+                  Next
+                  <ChevronRight size={16} aria-hidden />
+                </FilterLink>
+              )}
+            </div>
+          </nav>
+        )}
+      </div>
     </section>
   )
 }

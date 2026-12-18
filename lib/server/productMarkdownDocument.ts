@@ -284,10 +284,6 @@ function factItems(product: ProductMarkdownDetail, meta: ProductMarkdownMeta) {
   const publishedDate = formatDate(product.publishedAt ?? product.createdAt)
   const updatedDate = formatDate(product.updatedAt)
   const verifiedAt = formatDate(product.verification?.verifiedAt)
-  const upvotes =
-    typeof product._count?.ProductUpvote === "number"
-      ? product._count.ProductUpvote
-      : product.analytics?.upvotes
   const categories = productCategories(product, meta)
 
   return [
@@ -308,7 +304,6 @@ function factItems(product: ProductMarkdownDetail, meta: ProductMarkdownMeta) {
     ownerName ? `Maker: ${ownerName}` : null,
     `Verified product: ${product.verification?.isVerified ? "yes" : "no"}`,
     verifiedAt ? `Verified at: ${verifiedAt}` : null,
-    typeof upvotes === "number" ? `Upvotes: ${upvotes}` : null,
   ].filter((item): item is string => Boolean(item))
 }
 
@@ -342,12 +337,6 @@ function rankHistoryRows(product: ProductMarkdownDetail) {
       return [
         `${periodStart} to ${periodEnd}`,
         typeof entry.rank === "number" ? `#${entry.rank}` : "Unranked",
-        typeof entry.score === "number" ? String(entry.score) : "",
-        typeof entry.views === "number" ? String(entry.views) : "",
-        typeof entry.uniqueVisitors === "number"
-          ? String(entry.uniqueVisitors)
-          : "",
-        typeof entry.upvotes === "number" ? String(entry.upvotes) : "",
       ].map(escapeTableCell)
     })
     .filter((row): row is string[] => Boolean(row))
@@ -392,17 +381,7 @@ export function buildProductMarkdownDocument(
 
   if (rankRows.length) {
     sections.push(
-      `## Rank History\n\n${markdownTable(
-        [
-          "Period",
-          "Rank",
-          "Score",
-          "Browser requests",
-          "Browser visits",
-          "Upvotes",
-        ],
-        rankRows,
-      )}`,
+      `## Rank History\n\n${markdownTable(["Period", "Rank"], rankRows)}`,
     )
   }
 

@@ -1,16 +1,17 @@
+import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
-import { PublicAdLayout } from "@/components/templates/public/common/PublicAdLayout"
+import { browsePathFromParams, type BrowseSearchParams } from "@/lib/browse/seo"
 import Link from "next/link"
-import { ListFilter } from "lucide-react"
 
-import { EmptyState } from "@/components/molecules/empty-state"
+import { getPublicPlans } from "@/actions/public/plans/actions"
+import { getWeeklySponsorOffer } from "@/lib/pricing/offer"
 import { BROWSE_PATH, HOME_PATH } from "@/lib/routes"
 import { BROWSE_INITIAL_PAGE_SIZE, getBrowseResult } from "@/lib/browse/cache"
-import { browsePathFromParams, type BrowseSearchParams } from "@/lib/browse/seo"
-import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
-import { BrowseHeroSearch } from "@/components/templates/public/browse/BrowseHeroSearch"
-import { BrowseRisingStars } from "@/components/templates/public/browse/BrowseRisingStars"
-import { BrowseDiscoveryFilters } from "@/components/templates/public/browse/BrowseDiscoveryFilters"
+import { browseFilterGroups } from "@/lib/browse/filters"
+import { BrowseSearch } from "./BrowseSearch"
+import { BrowseToolbar } from "./BrowseToolbar"
+import { BrowseSidebar } from "./BrowseSidebar"
+import { getCurrentWeeklyLead } from "@/lib/server/homepage/weekly-sponsors"
 import { BrowseProductRowsClient } from "@/components/templates/public/browse/BrowseProductRowsClient"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { resolveSiteUrl } from "@/lib/siteConfig"
@@ -20,30 +21,30 @@ export async function BrowsePageContent({
 }: {
   searchParams: Promise<BrowseSearchParams>
 }) {
-  const canonical = browsePathFromParams(await searchParams)
+  const params = await searchParams
+  const path = browsePathFromParams(params)
+
+  const [payload, lead, plans] = await Promise.all([
+    getBrowseResult(path),
+    getCurrentWeeklyLead(),
+    getPublicPlans(),
+  ])
   const {
     filters: normalizedFilters,
     products,
     hasMore,
-    total,
-    useCases,
+    total = 0,
     categories,
     filterSummary,
     hasActiveFilters,
-    feedFilters,
-    pageTitle,
-  } = await getBrowseResult(canonical)
-  const page = normalizedFilters.page
+    feedFilters: feedParams,
+  } = payload
 
-  const launchedCount = categories.reduce(
-    (total, category) => total + (category._count?.products ?? 0),
-    0,
-  )
   const siteUrl = resolveSiteUrl()
   const itemList = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "@id": `${siteUrl}${canonical}#itemlist`,
+    "@id": `${siteUrl}${path}#itemlist`,
     name: hasActiveFilters
       ? `Shipyard products matching ${filterSummary.join(", ")}`
       : "Shipyard product launches",
@@ -57,17 +58,21 @@ export async function BrowsePageContent({
     itemListElement: products.slice(0, 20).map((product, index) =>
       buildProductListItem({
         product,
-        position: (page - 1) * BROWSE_INITIAL_PAGE_SIZE + index + 1,
+        position:
+          (normalizedFilters.page - 1) * BROWSE_INITIAL_PAGE_SIZE + index + 1,
         siteUrl,
       }),
     ),
   }
 
+  const groups = browseFilterGroups(categories)
+  const filterKey = path
+
   return (
-    <main className="min-h-screen bg-[#f8fafc] text-[#0b1c30]">
+    <div data-browse-directory className="browse-page">
       <CoreStructuredData
         scriptKeyPrefix="browse"
-        webPage={{ path: canonical, name: pageTitle }}
+        webPage={{ path, name: payload.pageTitle }}
         breadcrumbs={{
           items: [
             { name: "Home", path: HOME_PATH },
@@ -77,101 +82,78 @@ export async function BrowsePageContent({
       />
       <script
         type="application/ld+json"
-        suppressHydrationWarning
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(itemList).replace(/</g, "\\u003c"),
         }}
       />
-      <BrowseHeroSearch
-        key={normalizedFilters.query}
-        title={hasActiveFilters || page > 1 ? pageTitle : undefined}
-        query={normalizedFilters.query}
-        categories={categories}
-        useCases={useCases}
-        launchedCount={launchedCount}
-      />
-
-      <PublicAdLayout pathname={BROWSE_PATH}>
-        <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 gap-10 px-4 py-12 md:px-6 @[1024px]/public-ad:grid-cols-[minmax(0,1fr)_320px] xl:py-6">
-          <div className="min-w-0 space-y-12">
-            <BrowseRisingStars products={products} />
-
-            <section>
-              <div className="mb-8 flex flex-col gap-4 border-b border-[#e2e8f0] pb-6 sm:flex-row sm:items-end sm:justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-3">
-                    <ListFilter
-                      className="h-5 w-5 text-[#061d31]"
-                      aria-hidden
-                    />
-                    <h2 className="text-2xl font-bold tracking-tight text-[#061d31]">
-                      Fresh Finds
-                    </h2>
-                  </div>
-                  <p className="text-sm text-[#43474c]">
-                    {filterSummary.join(" • ")}
-                  </p>
-                </div>
-                {hasActiveFilters ? (
-                  <Link
-                    href={BROWSE_PATH}
-                    className="text-sm font-bold text-[#0051d5] underline-offset-4 hover:underline"
-                  >
-                    Reset filters
-                  </Link>
-                ) : null}
-              </div>
-
-              {products.length === 0 ? (
-                <div className="flex min-h-[640px] items-start justify-center rounded-lg border border-dashed border-[#c4c6cd] bg-white p-10 text-center">
-                  <EmptyState
-                    title="No results in sight"
-                    description="Adjust filters or jump into another category to keep your search going."
-                    actionLabel="Reset filters"
-                    actionHref={BROWSE_PATH}
-                  />
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  <BrowseProductRowsClient
-                    key={canonical}
-                    initialProducts={products}
-                    initialHasMore={hasMore}
-                    initialPage={page + 1}
-                    pageSize={BROWSE_INITIAL_PAGE_SIZE}
-                    searchParams={feedFilters}
-                  />
-                </div>
-              )}
-              <DirectoryPagination
-                page={page}
-                path={canonical}
-                hasMore={hasMore}
-              />
-            </section>
-          </div>
-
-          <BrowseDiscoveryFilters
-            path={canonical}
-            categories={categories}
-            useCases={useCases}
-            current={{
-              tag: normalizedFilters.tag,
-              useCase: normalizedFilters.useCase,
-              category: normalizedFilters.category,
-              sort: normalizedFilters.sort,
-              query: normalizedFilters.query,
-              platform: normalizedFilters.platform,
-              pricingModel: normalizedFilters.pricingModel,
-              productType: normalizedFilters.productType,
-              minPrice: normalizedFilters.minPrice,
-              maxPrice: normalizedFilters.maxPrice,
-              badge: normalizedFilters.badge,
-            }}
-            hasActiveFilters={hasActiveFilters}
+      <div className="browse-shell">
+        <div className="browse-intro">
+          <h1>
+            Browse products<span>.</span>
+          </h1>
+          <BrowseSearch
+            query={normalizedFilters.query}
+            visibleResults={products.length}
           />
         </div>
-      </PublicAdLayout>
-    </main>
+        <BrowseSidebar lead={lead} price={getWeeklySponsorOffer(plans).price}>
+          <BrowseToolbar
+            total={total}
+            filters={normalizedFilters}
+            groups={groups}
+            verification={normalizedFilters.verified}
+          />
+        </BrowseSidebar>
+        <div className="browse-results" id="browse-results" tabIndex={-1}>
+          <div className="browse-list-heading">
+            <div className="browse-summary">
+              <strong role="status">
+                {total.toLocaleString("en-US")}{" "}
+                {total === 1 ? "product" : "products"}
+              </strong>
+              {filterSummary.length > 2 && (
+                <span>{filterSummary.slice(2).join(" · ")}</span>
+              )}
+              {hasActiveFilters && products.length > 0 && (
+                <Link href={BROWSE_PATH}>Reset filters</Link>
+              )}
+            </div>
+            {products.length > 0 && (
+              <>
+                <span className="browse-category-heading" aria-hidden="true">
+                  Category
+                </span>
+                <span className="browse-price-heading" aria-hidden="true">
+                  Pricing
+                </span>
+              </>
+            )}
+          </div>
+          {products.length ? (
+            <BrowseProductRowsClient
+              key={filterKey}
+              initialProducts={products}
+              initialHasMore={hasMore}
+              initialPage={normalizedFilters.page + 1}
+              pageSize={BROWSE_INITIAL_PAGE_SIZE}
+              searchParams={feedParams}
+            />
+          ) : (
+            <div className="browse-empty">
+              <h2>No products found</h2>
+              <p>Try a different search or clear your filters.</p>
+              {hasActiveFilters && (
+                <Link href={BROWSE_PATH}>Clear filters</Link>
+              )}
+            </div>
+          )}
+          <DirectoryPagination
+            path={path}
+            page={normalizedFilters.page}
+            hasMore={hasMore}
+          />
+        </div>
+      </div>
+    </div>
   )
 }

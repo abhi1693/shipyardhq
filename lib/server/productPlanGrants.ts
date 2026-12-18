@@ -1,3 +1,6 @@
+import { z } from "zod"
+import { isStandalonePlacementPlan } from "@/lib/constants"
+import { confirmPositions } from "@/lib/server/placementReservations"
 import prisma from "@/lib/prisma"
 import { readMetadataString } from "@/lib/server/subscriptionMetadata"
 import {
@@ -40,6 +43,8 @@ type DodoCustomerLike = {
 }
 
 export type DodoPaymentLike = {
+  charge_type?: string | null
+  is_multi_subscription?: boolean
   payment_id?: string | null
   status?: string | null
   created_at?: string | null
@@ -59,6 +64,7 @@ export type DodoPaymentLike = {
 }
 
 export type DodoSubscriptionLike = {
+  quantity?: number
   subscription_id?: string | null
   status?: string | null
   created_at?: string | null
@@ -246,6 +252,15 @@ export async function projectEffectiveProductPlanGrant(
         subscriptionId: true,
         status: true,
         publishedAt: true,
+        launches: {
+          // A paid relaunch may still be awaiting its payment webhook or
+          // held as credit. Only the launch scheduler may publish those drafts.
+          where: {
+            OR: [{ state: "scheduled" }, { checkoutId: { not: null } }],
+          },
+          select: { id: true },
+          take: 1,
+        },
       },
     }),
     tx.productPlanGrant.findMany({
@@ -261,7 +276,8 @@ export async function projectEffectiveProductPlanGrant(
         createdAt: true,
         source: true,
         externalSubscriptionId: true,
-        plan: { select: { price: true } },
+        plan: { select: { price: true, slug: true } },
+        reservations: { select: { slot: true } },
       },
     }),
   ])
@@ -270,11 +286,16 @@ export async function projectEffectiveProductPlanGrant(
     return { changed: false, productId, boundaryJobs: [] }
   }
 
+  const liveGrants = activeGrants.filter((grant) =>
+    isGrantWindowActive(grant.startsAt, grant.expiresAt, now),
+  )
+  // A standalone reservation grants only its purchased position. Preserve the underlying launch plan.
   const activeGrant = resolveEffectivePlanGrant(
-    activeGrants.filter((grant) =>
-      isGrantWindowActive(grant.startsAt, grant.expiresAt, now),
+    liveGrants.filter(
+      (g) => !isStandalonePlacementPlan(g.plan.slug) || !g.reservations?.length,
     ),
   )
+  const paidGrant = resolveEffectivePlanGrant(liveGrants)
 
   let targetPlanId: string
   let targetAssignedAt: Date | null
@@ -307,9 +328,10 @@ export async function projectEffectiveProductPlanGrant(
     product.subscriptionId !== targetSubscriptionId
   const shouldPublish =
     product.status === ProductStatus.draft &&
-    activeGrant !== undefined &&
-    (activeGrant.source === ProductPlanGrantSource.dodo_payment ||
-      activeGrant.source === ProductPlanGrantSource.dodo_subscription)
+    !product.launches?.length &&
+    paidGrant !== undefined &&
+    (paidGrant.source === ProductPlanGrantSource.dodo_payment ||
+      paidGrant.source === ProductPlanGrantSource.dodo_subscription)
   const projectionChanged = changed || shouldPublish
 
   if (projectionChanged) {
@@ -417,6 +439,48 @@ function validateProductOwner(args: {
   return null
 }
 
+function readCart(payment: DodoPaymentLike): [string, number][] {
+  const raw = readMetadataString(
+    metadataRecord(payment.metadata),
+    "oneTimeCart",
+  )
+  if (!raw) return []
+  return z
+    .array(z.tuple([z.string().min(1), z.number().int().positive()]))
+    .min(1)
+    .max(20)
+    .parse(JSON.parse(raw))
+}
+function reservationFor(
+  metadata: Record<string, unknown> | null | undefined,
+  planId: string,
+) {
+  const reserved = readMetadataString(metadata, "reservedPlans")
+  if (reserved && !JSON.parse(reserved).includes(planId)) return
+  return readMetadataString(metadata, "bookingId")
+}
+function subscriptionOnly(payment: DodoPaymentLike) {
+  return (
+    payment.is_multi_subscription ||
+    (payment.subscription_id &&
+      !(payment.charge_type === "new" && readCart(payment).length))
+  )
+}
+async function closeCartGrants(
+  tx: Prisma.TransactionClient,
+  grant: { metadata?: unknown; productId: string; id: string },
+  status: "refunded" | "revoked",
+  now: Date,
+) {
+  if (!metadataRecord(grant.metadata)?.hasExtras) return
+  await tx.productPlanGrant.updateMany({
+    where: {
+      productId: grant.productId,
+      metadata: { path: ["parentGrantId"], equals: grant.id },
+    },
+    data: { status, refundedAt: status === "refunded" ? now : null },
+  })
+}
 export async function fulfillDodoOneTimePayment(
   payment: DodoPaymentLike,
   options: FulfillmentOptions = {},
@@ -435,7 +499,7 @@ export async function fulfillDodoOneTimePayment(
       projectionChanged: false,
     })
   }
-  if (payment.subscription_id) {
+  if (subscriptionOnly(payment)) {
     return result("ignored", {
       reason: "subscription_payment",
       projectionChanged: false,
@@ -444,7 +508,9 @@ export async function fulfillDodoOneTimePayment(
 
   const metadata = metadataRecord(payment.metadata)
   const productId = readMetadataString(metadata, "productId", "product_id")
-  const planId = readMetadataString(metadata, "planId", "plan_id")
+  const cart = readCart(payment)
+  const planId =
+    cart[0]?.[0] ?? readMetadataString(metadata, "planId", "plan_id")
   const metadataUserId = readMetadataString(metadata, "userId", "user_id")
   if (!productId || !planId) {
     return result("ignored", {
@@ -470,6 +536,7 @@ export async function fulfillDodoOneTimePayment(
           type: true,
           price: true,
           boostForDays: true,
+          slug: true,
           isDefault: true,
         },
       }),
@@ -525,6 +592,44 @@ export async function fulfillDodoOneTimePayment(
       })
     }
 
+    const additions = await Promise.all(
+      cart.slice(1).map(async ([id]) =>
+        tx.plan.findUniqueOrThrow({
+          where: { id },
+          select: {
+            id: true,
+            slug: true,
+            externalId: true,
+            type: true,
+            boostForDays: true,
+            price: true,
+          },
+        }),
+      ),
+    )
+    if (cart.length) {
+      const items = [plan, ...additions]
+      if (
+        additions.some(
+          (p) =>
+            !isStandalonePlacementPlan(p.slug) ||
+            p.type !== "one_time_price" ||
+            p.price <= 0,
+        ) ||
+        items.some(
+          (p, index) =>
+            !p.externalId ||
+            payment.product_cart?.find((i) => i.product_id === p.externalId)
+              ?.quantity !== cart[index][1],
+        )
+      ) {
+        return result("invalid", {
+          reason: "payment_cart_plan_mismatch",
+          productId,
+          projectionChanged: false,
+        })
+      }
+    }
     const window = resolveOneTimeGrantWindow(
       payment.created_at,
       plan.boostForDays,
@@ -614,6 +719,7 @@ export async function fulfillDodoOneTimePayment(
             currencyCode: payment.currency?.toString() ?? null,
             metadata: {
               durationDays: plan.boostForDays,
+              ...(additions.length ? { hasExtras: true } : {}),
               ...(payment.checkout_session_id
                 ? { checkoutSessionId: payment.checkout_session_id }
                 : {}),
@@ -621,6 +727,53 @@ export async function fulfillDodoOneTimePayment(
           },
         })
 
+    if (!existingGrant && status === ProductPlanGrantStatus.active)
+      await confirmPositions(
+        tx,
+        reservationFor(metadata, planId),
+        productId,
+        planId,
+        grant.id,
+        isStandalonePlacementPlan(plan.slug) ? (cart[0]?.[1] ?? 1) : undefined,
+      )
+    if (fullyRefunded) await closeCartGrants(tx, grant, "refunded", now)
+    if (!existingGrant && !fullyRefunded) {
+      for (const extra of additions) {
+        const duration = resolveOneTimeGrantWindow(
+          payment.created_at,
+          extra.boostForDays,
+        )
+        if (!duration) throw Error("Invalid sponsorship duration")
+        const live = duration.expiresAt > now
+        const child = await tx.productPlanGrant.create({
+          data: {
+            productId,
+            planId: extra.id,
+            source: "dodo_payment",
+            startsAt: duration.startsAt,
+            expiresAt: duration.expiresAt,
+            status: live ? "active" : "expired",
+            metadata: {
+              parentGrantId: grant.id,
+              durationDays: extra.boostForDays,
+            },
+          },
+        })
+        if (live)
+          await confirmPositions(
+            tx,
+            readMetadataString(metadata, "bookingId"),
+            productId,
+            extra.id,
+            child.id,
+            cart.find(([id]) => id === extra.id)?.[1],
+          )
+        await recordUserPlanPurchase(tx, {
+          userId: product.userId,
+          planId: extra.id,
+        })
+      }
+    }
     await recordUserPlanPurchase(tx, { userId: product.userId, planId })
 
     const revokedMigrationGrants = await revokeMigrationShadows(tx, {
@@ -857,7 +1010,12 @@ export async function syncDodoSubscriptionGrant(
       graceExpiry && graceExpiry <= now
         ? ProductPlanGrantStatus.expired
         : status
-    const planSelect = { id: true, type: true, isDefault: true } as const
+    const planSelect = {
+      id: true,
+      slug: true,
+      type: true,
+      isDefault: true,
+    } as const
     const planByExternalId =
       !inGrace && subscription.product_id
         ? await tx.plan.findUnique({
@@ -878,8 +1036,22 @@ export async function syncDodoSubscriptionGrant(
         projectionChanged: false,
       })
     }
-    const planByMetadata =
-      !inGrace && metadataPlanId
+    const recurringCart = readMetadataString(metadata, "subscriptionPlans")
+    if (
+      recurringCart &&
+      !existingGrant &&
+      (!planByExternalId ||
+        !JSON.parse(recurringCart).includes(planByExternalId.id))
+    ) {
+      return result("invalid", {
+        reason: "subscription_cart_mismatch",
+        productId,
+        projectionChanged: false,
+      })
+    }
+    const planByMetadata = recurringCart
+      ? planByExternalId
+      : !inGrace && metadataPlanId
         ? await tx.plan.findUnique({
             where: { id: metadataPlanId },
             select: planSelect,
@@ -1028,6 +1200,20 @@ export async function syncDodoSubscriptionGrant(
       },
     })
     if (
+      grantStatus === ProductPlanGrantStatus.active &&
+      (!existingGrant || existingGrant.status !== ProductPlanGrantStatus.active)
+    )
+      await confirmPositions(
+        tx,
+        reservationFor(metadata, plan.id),
+        productId,
+        plan.id,
+        grant.id,
+        isStandalonePlacementPlan(plan.slug)
+          ? (subscription.quantity ?? 1)
+          : undefined,
+      )
+    if (
       PURCHASED_SUBSCRIPTION_STATUSES.has(
         (subscription.status ?? "").toLowerCase(),
       )
@@ -1082,7 +1268,7 @@ export async function refundDodoOneTimePayment(
       projectionChanged: false,
     })
   }
-  if (payment.subscription_id) {
+  if (subscriptionOnly(payment)) {
     return result("ignored", {
       reason: "subscription_refund_uses_subscription_state",
       projectionChanged: false,
@@ -1162,6 +1348,7 @@ export async function refundDodoOneTimePayment(
         externalRefundId: refundId,
       },
     })
+    await closeCartGrants(tx, grant, "refunded", now)
     const revokedMigrationGrants = await revokeMigrationShadows(tx, {
       productId,
       planId: grant.planId,
@@ -1200,7 +1387,7 @@ export async function revokeDodoOneTimePaymentForDispute(
       projectionChanged: false,
     })
   }
-  if (payment.subscription_id) {
+  if (subscriptionOnly(payment)) {
     return result("ignored", {
       reason: "subscription_dispute_uses_subscription_state",
       projectionChanged: false,
@@ -1280,6 +1467,7 @@ export async function revokeDodoOneTimePaymentForDispute(
         },
       },
     })
+    await closeCartGrants(tx, grant, terminalStatus, now)
     const revokedMigrationGrants = await revokeMigrationShadows(tx, {
       productId,
       planId: grant.planId,

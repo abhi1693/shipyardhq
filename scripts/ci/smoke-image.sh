@@ -99,11 +99,12 @@ fixture_env=(
   -e NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="$fixture_clerk_public"
   -e CLERK_SECRET_KEY=sk_test_ci_fixture_only
   -e DODO_ENV=test_mode
+  -e DODO_WEBHOOK_SECRET="$(printf '%s' 'ci-runtime-webhook' | base64 | tr -d '\n')"
+  -e CRON_SECRET=ci-runtime-worker
   -e DODO_API_KEY=ci_fixture_only
   -e PRODUCTS_API_TOKEN=ci-runtime-only
   -e PRODUCTS_API_PLAN_ID=smoke-plan
   -e PRODUCT_PRERENDER_LIMIT=2
-  -e USE_CASE_PRERENDER_LIMIT=1
   -e NEXT_STATIC_GENERATION_MAX_CONCURRENCY=2
   -e HOSTNAME=0.0.0.0 -e PORT=3000
 )

@@ -2,8 +2,6 @@ import prisma from "@/lib/prisma"
 import { connection } from "next/server"
 import { Prisma } from "@/lib/vendor/prisma/client"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
-import { getActiveUserByClerkId } from "@/lib/server/userStatus"
-import { resolveVoteState } from "@/lib/server/productVotesStore"
 import { safelyReadStaticParams } from "@/lib/staticParams"
 import {
   buildActivePlacementPlanFilter,
@@ -14,6 +12,11 @@ import {
   buildPublicDiscoveryProductWhere,
   buildPublicDiscoverySqlFilter,
 } from "@/lib/products/public-discovery"
+import {
+  getPeriodWindow,
+  launchedBetween,
+} from "@/lib/server/leaderboard/windows"
+import { CURRENT_LEADERBOARD_SNAPSHOT } from "@/lib/server/leaderboard/scoring"
 import { getCurrentLeaderboardRun } from "@/lib/server/leaderboard/v2"
 import { resolveEffectivePlanGrant } from "@/lib/products/effective-plan-grants"
 import { getDefaultPlanWithFeatures } from "@/lib/server/planDefaults"
@@ -57,20 +60,7 @@ const publicProductSelect = {
   publishedAt: true,
   createdAt: true,
   updatedAt: true,
-  category: {
-    include: {
-      useCases: {
-        include: {
-          useCase: {
-            select: {
-              slug: true,
-              label: true,
-            },
-          },
-        },
-      },
-    },
-  },
+  category: true,
   categories: {
     orderBy: [{ createdAt: "asc" }, { categoryId: "asc" }],
     take: 3,
@@ -109,16 +99,6 @@ const publicProductSelect = {
       utmCampaign: true,
     },
   },
-  analytics: {
-    select: {
-      upvotes: true,
-    },
-  },
-  _count: {
-    select: {
-      ProductUpvote: true,
-    },
-  },
   verification: {
     select: {
       isVerified: true,
@@ -141,7 +121,14 @@ const publicProductSelect = {
       expiresAt: true,
     },
   },
+  launches: {
+    where: { state: "launched" },
+    orderBy: { launchDate: "desc" },
+    take: 1,
+    select: { launchDate: true },
+  },
   leaderboardScores: {
+    where: { run: CURRENT_LEADERBOARD_SNAPSHOT },
     orderBy: {
       run: {
         periodEnd: "desc",
@@ -150,10 +137,6 @@ const publicProductSelect = {
     take: 6,
     select: {
       rank: true,
-      score: true,
-      views: true,
-      uniqueVisitors: true,
-      upvotes: true,
       run: {
         select: {
           periodStart: true,
@@ -205,7 +188,6 @@ const publicProductMetaSelect = {
     },
   },
   user: { select: { id: true, firstName: true, lastName: true } },
-  analytics: { select: { upvotes: true } },
   metadata: { select: { videoUrl: true, utmCampaign: true } },
   ProductMedia: {
     select: {
@@ -308,24 +290,6 @@ function addUtcDaysDate(date: Date, days: number) {
   return nextDate
 }
 
-function buildReleaseWindowWhere({
-  gte,
-  lt,
-}: {
-  gte: Date
-  lt: Date
-}): Prisma.ProductWhereInput {
-  return {
-    OR: [
-      { publishedAt: { gte, lt } },
-      {
-        publishedAt: null,
-        createdAt: { gte, lt },
-      },
-    ],
-  }
-}
-
 function buildHomepageSponsoredWhere(
   now: Date,
   sponsoredPlanIds: readonly string[],
@@ -380,43 +344,21 @@ async function getHomepageOrganicStaticSlugs({
   now: Date
   sponsoredPlanIds: readonly string[]
 }) {
-  const startToday = startOfUtcDayDate(now)
-  const startTomorrow = addUtcDaysDate(startToday, 1)
-  const startYesterday = addUtcDaysDate(startToday, -1)
-  const startThisWeek = addUtcDaysDate(startToday, -7)
-  const sponsoredWhere = buildHomepageSponsoredWhere(now, sponsoredPlanIds)
-  const organicBaseWhere: Prisma.ProductWhereInput = {
-    AND: [buildPublicDiscoveryProductWhere(), { NOT: sponsoredWhere }],
-  }
-  const releaseWindows = [
-    { gte: startToday, lt: startTomorrow },
-    { gte: startYesterday, lt: startToday },
-    { gte: startThisWeek, lt: startYesterday },
-  ]
-  const slugs: string[] = []
-  const seen = new Set<string>()
-
-  for (const releaseWindow of releaseWindows) {
-    const remaining = HOMEPAGE_INITIAL_FEED_PAGE_SIZE - slugs.length
-    if (remaining <= 0) break
-
-    const products = await prisma.product.findMany({
-      where: {
-        AND: [organicBaseWhere, buildReleaseWindowWhere(releaseWindow)],
-      },
-      orderBy: homepageProductStaticParamsOrderBy,
-      take: remaining,
-      select: { slug: true },
-    })
-
-    appendUniqueSlugs(
-      slugs,
-      seen,
-      products.map((product) => product.slug),
-    )
-  }
-
-  return slugs
+  const { periodStart, periodEnd } = getPeriodWindow("week", now)
+  const products = await prisma.productLaunch.findMany({
+    where: {
+      launchDate: { gte: periodStart, lt: periodEnd },
+      state: "launched",
+      product: buildPublicDiscoveryProductWhere({
+        NOT: buildHomepageSponsoredWhere(now, sponsoredPlanIds),
+      }),
+    },
+    orderBy: [{ launchDate: "desc" }, { launchedAt: "desc" }],
+    distinct: ["productId"],
+    take: HOMEPAGE_INITIAL_FEED_PAGE_SIZE,
+    select: { product: { select: { slug: true } } },
+  })
+  return products.flatMap(({ product }) => (product ? [product.slug] : []))
 }
 
 async function getHomepageSponsoredStaticSlugs({
@@ -444,10 +386,7 @@ async function getHomepageSponsoredStaticSlugs({
 async function getHomepageLaunchStaticSlugs(now: Date) {
   const startToday = startOfUtcDayDate(now)
   const startTomorrow = addUtcDaysDate(startToday, 1)
-  const launchedTodayWhere = buildReleaseWindowWhere({
-    gte: startToday,
-    lt: startTomorrow,
-  })
+  const launchedTodayWhere = launchedBetween(startToday, startTomorrow)
   const baseWhere = buildPublicDiscoveryProductWhere()
   const run = await getCurrentLeaderboardRun(now)
   const slugs: string[] = []
@@ -478,7 +417,9 @@ async function getHomepageLaunchStaticSlugs(now: Date) {
       ? await prisma.productLeaderboardScore.findFirst({
           where: {
             runId: run.id,
-            product: baseWhere,
+            product: buildPublicDiscoveryProductWhere(
+              launchedBetween(run.periodStart, run.periodEnd),
+            ),
           },
           orderBy: [
             { score: "desc" },
@@ -623,11 +564,6 @@ export async function getProductStaticParams() {
 }
 
 const compactProductInclude = {
-  analytics: {
-    select: {
-      upvotes: true,
-    },
-  },
   category: {
     select: {
       name: true,
@@ -656,47 +592,6 @@ const compactProductInclude = {
 type CompactProduct = Prisma.ProductGetPayload<{
   include: typeof compactProductInclude
 }>
-
-export async function getPublicProductsByUseCase(
-  useCaseSlug: string,
-  excludeId: string,
-  limit = 6,
-): Promise<CompactProduct[]> {
-  "use cache"
-  applyCache(
-    [TAGS.products, TAGS.category(String(useCaseSlug))],
-    DEFAULT_TTL.medium,
-  )
-
-  const effectiveLimit = Math.max(1, Math.min(limit, 12))
-
-  const randomProductIds = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT p.id
-      FROM "Product" AS p
-      INNER JOIN "ProductCategory" AS pc ON pc."productId" = p.id
-      INNER JOIN "UseCaseCategory" AS uc ON uc."categoryId" = pc."categoryId"
-      INNER JOIN "UseCase" AS u ON u.id = uc."useCaseId"
-      WHERE u.slug = ${useCaseSlug}
-        AND p.status = 'published'
-        ${buildPublicDiscoverySqlFilter("p")}
-        AND p.id <> ${excludeId}
-      ORDER BY RANDOM()
-      LIMIT ${effectiveLimit}
-    `
-
-  if (!randomProductIds.length) {
-    return []
-  }
-
-  return prisma.product.findMany({
-    where: buildPublicDiscoveryProductWhere({
-      id: {
-        in: randomProductIds.map(({ id }: { id: string }) => id),
-      },
-    }),
-    include: compactProductInclude,
-  })
-}
 
 export async function getPublicProductsByCategory(
   categorySlug: string,
@@ -746,11 +641,4 @@ export async function getPublicProductsByCategory(
     }),
     include: compactProductInclude,
   })
-}
-
-export async function hasUserUpvoted(productId: string, clerkId: string) {
-  const user = await getActiveUserByClerkId(clerkId)
-  if (!user) return false
-  const { currentState } = await resolveVoteState(productId, user.id)
-  return currentState === "upvoted"
 }

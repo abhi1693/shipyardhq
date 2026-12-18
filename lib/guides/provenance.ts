@@ -31,6 +31,11 @@ export function buildGuideArticle(guide: GuideDefinition, pageUrl: string) {
     description: guide.metaDescription,
     ...(guide.publishedAt ? { datePublished: guide.publishedAt } : {}),
     dateModified: guide.updatedAt,
+    wordCount: guide.wordCount,
+    timeRequired: `PT${guide.readingMinutes}M`,
+    ...(guide.cover
+      ? { image: new URL(guide.cover, siteConfig.url).href }
+      : {}),
     mainEntityOfPage: pageUrl,
     author: {
       "@type": author.type,
@@ -68,6 +73,7 @@ export function guideProvenanceMarkdown(guide: GuideDefinition) {
   const author = getGuideAuthor(guide)
   return [
     `By ${author.url ? `[${author.name}](${author.url})` : author.name}`,
+    `Edition: ${guide.editionDate}`,
     ...(guide.publishedAt ? [`Published: ${guide.publishedAt}`] : []),
     `Updated: ${guide.updatedAt}`,
     ...(guide.factCheckedAt ? [`Fact-checked: ${guide.factCheckedAt}`] : []),

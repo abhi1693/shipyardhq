@@ -2,7 +2,7 @@
 
 [← Back to the project overview](../README.md)
 
-Shipyard HQ is a launch intelligence network for independent builders. Makers can submit products, publish launches, collect upvotes, track analytics, and buy placement plans. Public users can browse launches, leaderboards, categories, tags, use cases, platforms, pricing models, alternatives, and maker profiles.
+Shipyard HQ is a launch intelligence network for independent builders. Makers can submit products, publish launches, collect upvotes, track analytics, and buy placement plans. Public users can browse launches, leaderboards, categories, tags, platforms, pricing models, alternatives, and maker profiles.
 
 ## Stack
 
@@ -177,7 +177,17 @@ Media optimization:
 
 AI:
 
-- `OPENAI_API_KEY`
+- `AI_ROUTER` is the server-side bearer token for the web app and worker. Grant access to the configured pool, structured output and reasoning effort. Only blog research needs web search.
+- `AI_ROUTER_POOL` sets the pool name for all tasks. Set it on both the web app and blog worker, for example `AI_ROUTER_POOL=prod-writers`. Omit it for the default `openai` pool used in the examples below. Supply only the name, without `pool/` or a model ID.
+- `AI_ROUTER_URL` optionally overrides `http://localhost:4501/v1/chat/completions`. Use the full HTTPS endpoint for remote routers.
+
+Product imports use one structured call to `pool/openai/gpt-6-luna` with reasoning effort `none`. A maker-requested description rewrite uses `pool/openai/gpt-6.1-terra` at `low` effort and requests only the prose and its evidence. Neither mode enables web search or retries with another model. The server limits website text, removes duplicate summaries and checks the returned evidence against the submitted sources. Sparse pages can yield metadata without a description. The editor then asks for maker details.
+
+Autofill accepts the product URL without catalog arrays. PostgreSQL ranks public category names and alternative descriptions against website text. The model receives up to 40 category names and 10 alternatives with short references. The server accepts only shortlisted choices and resolves up to three per field. A pricing reference binds an amount to its source currency. A bare dollar sign defaults to USD. Makers should confirm the suggested plan and price before publishing.
+
+The authenticated `/api/products/choices` endpoint searches categories and alternatives in pages of 25 and resolves saved selections by ID. Apply `20261218000300_autofill_alternative_search` with `npm run prisma:deploy` for the PostgreSQL full-text index. To roll back the index independently, run `DROP INDEX CONCURRENTLY "AlternativeProduct_autofill_search_idx"` outside a transaction. No catalog rows are changed.
+
+[Founder blog settings](features/founder-blog.md) cover the Astra workflow. Cloudflare continues to serve directory search and Ask Shipyard.
 
 Development seed overrides:
 
@@ -206,15 +216,24 @@ Development seed overrides:
 - `npm run prisma:seed` - run the main seed.
 - `npm run prisma:seed:dev` - seed local development data.
 - `npm run prisma:seed:categories` - seed categories.
-- `npm run prisma:seed:usecases` - seed use cases.
+- `npm run prisma:seed:directories` - insert missing submission guides and their initial ratings. Use `npm run directories -- edit` for ongoing changes.
 - `npm run prisma:seed:plan-features` - seed plan features.
 - `npm run prisma:seed:plans` - seed plans.
 - `npm run prisma:seed:alternatives` - seed alternatives.
-- `npm run prisma:seed:prod` - seed production taxonomy and plan-feature data.
+- `npm run prisma:seed:prod` - seed production taxonomy, plan-feature data and missing submission guides.
 
 ## Data, Cache, and Background Work
 
 The public homepage uses both Next.js revalidation and Redis-backed cache helpers. Product, plan, placement, billing, vote, analytics-ingestion, and cron refresh paths are expected to invalidate or refresh dependent homepage and analytics caches.
+
+After deploying the leaderboard scoring version migration, run
+`npm run leaderboard:rebuild` to preview outdated closed periods and
+`npm run leaderboard:rebuild -- --apply` to replace their derived rankings.
+The job skips periods with launches and incomplete traffic data. Rerun it after
+analytics ingestion catches up. It leaves awards, plan grants and notifications
+alone. Public reads ignore outdated snapshots and compute from launch-day data
+when coverage is complete. To roll back the app, retain the nullable column and
+rebuild rankings with the target scoring rules before serving older readers.
 
 Historical leaderboard results expire 24 hours after they are cached. Reads do
 not extend that lifetime, so obsolete generations expire even after version-based
@@ -239,6 +258,50 @@ npm run worker
 ```
 
 Use it in production when scheduled jobs, BullMQ queues, cache refresh tasks, and placement/plan expiration work should run outside web requests.
+
+## Launch dates
+
+Run `npm run prisma:deploy` before starting the updated web app and worker.
+Migration `20261216000200_product_launches` backfills published and archived
+listings from the original publication time, falling back to creation time.
+The first publication consumes the free launch. The site key survives deletion
+to prevent resets. Each subdomain has its own key, with `www` treated as an alias.
+
+Migration `20261217000000_launch_dates` removes the weekly booking limit.
+Members select today or a future UTC date. Migration
+`20261217000200_unique_launch_day` limits each product to one scheduled or
+launched appearance per UTC date. A second payment for an occupied date becomes
+a credit for that product. Pending checkouts and credits leave the date open.
+Before deploying to an existing installation, check for multiple scheduled or
+launched rows per product and date. Resolve any conflicts while retaining paid
+orders. The unique index can be dropped independently on rollback.
+
+The worker checks for due launches
+every minute. A first listing stays private until activation. An existing public
+listing keeps its original publication date on relaunch. If the worker misses
+a paid date entirely, the owner receives a credit to choose another date.
+
+Scoring version 3 counts traffic on the launch date and votes from activation
+until the next UTC midnight. Weekly and monthly recaps use each product’s best
+single day. A product appears once per weekly feed, on its latest launch date.
+Before restoring the old weekly unique index during rollback, check for multiple
+launches in the same UTC week and reconcile those records without losing payments.
+
+Enable `payment.succeeded`, `refund.succeeded`, `dispute.accepted` and
+`dispute.lost` at the existing Dodo webhook. Relaunches use the existing paid plan
+and sponsorship catalog. Checkout verifies the selected prices and billing
+intervals with Dodo and records the session, amount and requested UTC date.
+Benefits begin on payment even when the relaunch is scheduled for later.
+Each paid checkout includes one relaunch when started from the Relaunch button.
+Subscription renewals and ordinary upgrades do not book a launch.
+A canceled paid date or late payment leaves a product-specific credit. Refunds
+and lost or accepted disputes revoke the booking or the weekly score.
+
+For rollback, stop new relaunch checkouts before reverting the checkout flow.
+Keep the updated worker and payment handler running while reconciling outstanding
+checkouts, credits and dates. Before reverting the app and worker together, export
+the launch records and settle any remaining paid obligations. Keep the additive
+table and trigger so launch history survives rollback.
 
 ## Authenticated Products API
 
@@ -428,7 +491,7 @@ builds the standalone artifact before web/worker readiness is assessed.
 ## Security
 
 - Keep secrets in `.env.local` locally and in your deployment secret manager in production.
-- Do not log Clerk, Dodo, database, Redis, R2, OpenAI, or GA credentials.
+- Do not log Clerk, Dodo, database, Redis, R2, AI Router, or GA credentials.
 - Webhook routes require their configured signing secrets.
 - Cron-style endpoints require `CRON_SECRET`.
 
@@ -443,7 +506,6 @@ Additional security notes live in:
 - `/leaderboard` - current leaderboard
 - `/categories` - category index
 - `/tags` - tag index
-- `/use-cases` - use-case index
 - `/platforms` - platform index
 - `/pricing` - pricing model index
 - `/alternatives` - alternatives index

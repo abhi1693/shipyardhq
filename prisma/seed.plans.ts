@@ -1,3 +1,7 @@
+import {
+  FEATURED_PARTNER_POSITIONS,
+  HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY,
+} from "@/lib/constants"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 
@@ -130,7 +134,9 @@ const PLANS: PlanSeed[] = [
       { key: "priorityPlacement" },
       { key: "sponsoredProducts" },
       { key: "partnerSpotlight" },
+      { key: "homepageFeaturedPartner" },
       { key: "homepageLaunch" },
+      { key: "heroWeeklySpot" },
     ],
   },
   {
@@ -157,8 +163,33 @@ const PLANS: PlanSeed[] = [
       { key: "priorityPlacement" },
       { key: "sponsoredProducts" },
       { key: "partnerSpotlight" },
+      { key: "homepageFeaturedPartner" },
       { key: "homepageLaunch" },
+      { key: "heroWeeklySpot" },
     ],
+  },
+  // TODO: Bind each standalone placement to its Dodo product when provisioned.
+  ...FEATURED_PARTNER_POSITIONS.map(({ after, slug, priceCents }) => ({
+    name: `Featured partner after product ${after}`,
+    slug,
+    description: `Seven days in the homepage launch grid after product ${after}.`,
+    type: PlanType.one_time_price,
+    price: priceCents,
+    boostForDays: 7,
+    features: [{ key: HOMEPAGE_FEATURED_PARTNER_FEATURE_KEY }],
+  })),
+  {
+    name: "Weekly sponsorship",
+    slug: "weekly-sponsor",
+    description:
+      "A sponsor card above the homepage launch feed, billed weekly until canceled.",
+    type: PlanType.recurring_price,
+    price: 4900,
+    boostForDays: 7,
+    paymentFrequencyCount: 1,
+    paymentFrequencyInterval: TimeInterval.week,
+    // TODO: Bind the weekly subscription to its Dodo product when provisioned.
+    features: [{ key: "heroWeeklySpot" }],
   },
 ]
 

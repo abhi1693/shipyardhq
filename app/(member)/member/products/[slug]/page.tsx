@@ -1,84 +1,95 @@
-import { SubscriptionRecoveryNotice } from "@/components/molecules/SubscriptionRecoveryNotice"
-import { getSubscriptionRecoveryNotice } from "@/lib/server/subscriptionRecoveryNotice"
-import { checkoutAttemptId } from "@/lib/server/dodoCheckout"
-import { connection } from "next/server"
-import { auth } from "@clerk/nextjs/server"
-
-import { notFound, redirect } from "next/navigation"
-import { formatDate } from "@/lib/ui/formatters"
-import { VerifyDomainButton } from "@/components/molecules/VerifyDomainButton"
-import { CarbonAd } from "@/components/molecules/CarbonAd"
-import { getProductById } from "@/actions/products/actions"
-import { requireManageableProduct } from "@/lib/server/productAccess"
-import CopyButton from "@/components/molecules/CopyButton"
 import Link from "next/link"
-import { Badge } from "@/components/atoms/badge"
-import { Button } from "@/components/atoms/button"
-import { PlanCheckoutForm } from "@/components/molecules/PlanCheckoutForm"
+import { revalidatePath } from "next/cache"
+import { notFound, redirect, RedirectType } from "next/navigation"
+import { connection } from "next/server"
 import {
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  ChartNoAxesCombined,
+  Copy,
+  CreditCard,
+  Globe2,
+  ImagePlus,
+  LayoutGrid,
+  Link2,
+  Monitor,
+  Package,
+  Tag,
+  type LucideIcon,
+} from "lucide-react"
+
+import { generateVerificationTxtFromWebsite } from "@/lib/products/verification"
+import { deleteProductAction, getProductById } from "@/actions/products/actions"
+import { getListingStartingPrice } from "@/actions/public/plans/actions"
+import { Button } from "@/components/atoms/button"
+import { ProductLogoImage } from "@/components/atoms/product-logo-image"
+import { Image } from "@/components/atoms/image"
+import { CarbonAd } from "@/components/molecules/CarbonAd"
+import CopyButton from "@/components/molecules/CopyButton"
+import { DomainVerificationPanel } from "@/components/molecules/DomainVerificationPanel"
+import MemberProductHeaderActions from "@/components/molecules/MemberProductHeaderActions"
+import {
+  BillingPortalButton,
+  SubscriptionRecoveryNotice,
+} from "@/components/molecules/SubscriptionRecoveryNotice"
+import { ProductMediaGallery } from "@/components/organisms/ProductMediaGallery"
+import { ListingDescription } from "@/components/pages/products/_components/ListingPreview"
+import { ProductLaunchPanel } from "@/components/templates/member/products/ProductLaunchPanel"
+import { getLaunchSummary } from "@/lib/server/productLaunches"
+import { MemberAnalyticsCharts } from "@/components/templates/member/products/analytics-charts"
+import { formatPricingOfferPrice } from "@/lib/pricing/offer"
+import { getProductTypeMeta } from "@/lib/product-types/models"
+import { platformSchemaLabel } from "@/lib/products/page-cache"
+import {
+  DIRECTORIES_PATH,
+  MEMBER_PRODUCTS_PATH,
   memberProductAnalyticsPath,
-  memberProductDeletePath,
+  memberProductSubmissionsPath,
+  memberProductsStatusPath,
   memberProductEditPath,
   memberProductPath,
   memberProductUpgradePath,
   productPath,
 } from "@/lib/routes"
-import {
-  ArrowUp,
-  CheckCircle2,
-  ExternalLink,
-  Megaphone,
-  Rocket,
-  ShieldCheck,
-  Sparkles,
-  TrendingUp,
-} from "lucide-react"
-import { getPublicPlans } from "@/actions/public/plans/actions"
-// startPlanCheckoutAction and setProductPlanAction are used inside choosePlanAction
-import { hasPlanFeature } from "@/lib/features"
 import { resolveProductAnalyticsAccess } from "@/lib/server/analytics/productAnalytics"
-import ProductBadgeCelebrationGate from "@/components/molecules/ProductBadgeCelebrationGate"
-import MemberProductHeaderActions from "@/components/molecules/MemberProductHeaderActions"
 import { getProductTrafficSummary } from "@/lib/server/analytics/productTrafficSummary"
-import { Image } from "@/components/atoms/image"
-import { cn } from "@/lib/utils"
-import { PrivateHeaderSlot } from "@/components/layout/headers/private-header-slot"
-import {
-  ANALYTICS_REPORTING_WINDOW_DAYS,
-  formatAnalyticsReportingWindowLabel,
-} from "@/lib/analytics/reportingWindow"
+import { getSubscriptionRecoveryNotice } from "@/lib/server/subscriptionRecoveryNotice"
+import { siteConfig } from "@/lib/siteConfig"
+import styles from "./details.module.css"
 
-const panelClass =
-  "rounded-lg border border-[#E2E8F0] bg-white p-5 shadow-[0_4px_12px_rgba(15,23,42,0.04)]"
-const panelTitleClass = "text-base font-semibold text-[#0b1c30]"
-const mutedTextClass = "text-sm text-[#43474c]"
+const listingDate = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+})
 
-function initials(value: string) {
-  const parts = value.trim().split(/\s+/).filter(Boolean)
-  return (parts[0]?.[0] ?? "P") + (parts[1]?.[0] ?? "")
+function ListingFact({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon
+  label: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3 py-2.5">
+      <dt className="flex shrink-0 items-center gap-2 text-[#526964]">
+        <Icon aria-hidden size={15} />
+        {label}
+      </dt>
+      <dd className="min-w-0 text-right font-medium wrap-anywhere">
+        {children}
+      </dd>
+    </div>
+  )
 }
 
 function humanize(value?: string | null) {
   if (!value) return "Not set"
   return value.replace(/_/g, " ")
-}
-
-function formatCompactNumber(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    notation: "compact",
-    maximumFractionDigits: value >= 10000 ? 1 : 0,
-  }).format(Math.max(0, value))
-}
-
-function formatFullNumber(value: number) {
-  return new Intl.NumberFormat("en-US").format(Math.max(0, value))
-}
-
-function formatSignedPercent(value?: number | null) {
-  if (!Number.isFinite(value ?? NaN)) return "0%"
-  const rounded = Math.round((value ?? 0) * 10) / 10
-  const prefix = rounded > 0 ? "+" : ""
-  return `${prefix}${rounded}%`
 }
 
 export default async function ViewUserProductPage({
@@ -89,7 +100,6 @@ export default async function ViewUserProductPage({
   searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
   await connection()
-  await auth.protect()
 
   const { slug } = await params
   const sp = (await searchParams) || {}
@@ -98,659 +108,448 @@ export default async function ViewUserProductPage({
     ? celebrateValue.includes("1")
     : celebrateValue === "1"
 
-  const { product: manageableProduct, currentUser } =
-    await requireManageableProduct(slug, {
-      unauthorizedRedirect: null,
-      missingRedirect: null,
-    })
-
-  const product = await getProductById(manageableProduct.id)
+  const product = await getProductById(slug, "slug")
   if (!product) return notFound()
-  if (!product.plan) {
-    redirect(memberProductUpgradePath(product.slug))
-  }
+  const published = product.status === "published"
   const productId = product.id
   const productSlug = product.slug
-  const isOwner = manageableProduct.userId === currentUser.id
+
+  async function removeProduct() {
+    "use server"
+    const result = await deleteProductAction(productId)
+    if ("error" in result) {
+      if (result.error === "Product not found")
+        redirect(memberProductsStatusPath("not-found"), RedirectType.replace)
+      return { error: "We couldn’t delete this product. Please try again." }
+    }
+    revalidatePath(MEMBER_PRODUCTS_PATH)
+    redirect(memberProductsStatusPath("deleted"), RedirectType.replace)
+  }
+
   const publicPath = productPath(productSlug)
+  const directoryType =
+    product.type && product.type !== "other"
+      ? getProductTypeMeta(product.type)?.slug
+      : undefined
   const analyticsPath = memberProductAnalyticsPath(productSlug)
   const editPath = memberProductEditPath(productSlug)
   const { hasBasicAnalytics } = resolveProductAnalyticsAccess({
     plan: product.plan,
   })
   const canViewAnalytics = hasBasicAnalytics
-  const isFreePlan = !product.plan || product.plan.isDefault
-  const [allPlans, recoveryNotice, trafficSummary] = await Promise.all([
-    getPublicPlans().catch(() => []),
-    getSubscriptionRecoveryNotice(productId),
-    getProductTrafficSummary(productId, {
-      rangeDays: ANALYTICS_REPORTING_WINDOW_DAYS,
-      includeAdvanced: canViewAnalytics,
-      previousComparison: true,
-    }).catch((error) => {
-      console.error("Failed to load product traffic summary", {
-        productId,
-        error,
-      })
-      return null
-    }),
-  ])
-  const currentPlanPublic = allPlans.find((p) => p.id === product.plan?.id)
-  const trafficWindowLabel = formatAnalyticsReportingWindowLabel(
-    trafficSummary?.rangeDays ?? ANALYTICS_REPORTING_WINDOW_DAYS,
+  const isFreePlan = product.plan?.isDefault ?? true
+  const [fromPrice, recoveryNotice, trafficSummary, launch] = await Promise.all(
+    [
+      published && isFreePlan
+        ? getListingStartingPrice().catch(() => null)
+        : null,
+      getSubscriptionRecoveryNotice(productId),
+      published
+        ? getProductTrafficSummary({
+            productId,
+            publishedAt: product.publishedAt,
+          }).catch((error) => {
+            console.error("Failed to load product traffic summary", {
+              productId,
+              error,
+            })
+            return null
+          })
+        : null,
+      product.status === "archived" ? null : getLaunchSummary(productId),
+    ],
   )
-  const productPlanType = product.plan?.type ?? currentPlanPublic?.type ?? null
-  const hasPaidPlan = !isFreePlan && (product.plan?.price ?? 0) > 0
-  const headerPlanAction = isFreePlan
-    ? "promote"
-    : hasPaidPlan && productPlanType === "recurring_price"
-      ? "manage_subscription"
-      : "none"
-  const sortedPlans = [...allPlans].sort(
-    (a, b) => (a.price ?? 0) - (b.price ?? 0),
-  )
-  const hasRecurringPlans = sortedPlans.some(
-    (plan) => plan.type === "recurring_price",
-  )
-  const targetPlanType =
-    isFreePlan && hasRecurringPlans
-      ? "recurring_price"
-      : currentPlanPublic?.type === "recurring_price"
-        ? "recurring_price"
-        : "one_time_price"
-  const typeFilteredPlans = sortedPlans.filter(
-    (plan) => plan.type === targetPlanType,
-  )
-  const upgradeCandidates = (() => {
-    if (!isFreePlan) {
-      return []
-    }
 
-    if (currentPlanPublic) {
-      return typeFilteredPlans.filter(
-        (plan) => (plan.price ?? 0) > (currentPlanPublic.price ?? 0),
-      )
-    }
-    const paidPlans = typeFilteredPlans.filter((plan) => (plan.price ?? 0) > 0)
-    return paidPlans.length ? paidPlans : typeFilteredPlans
-  })()
-  const nextPlan = upgradeCandidates[0]
-  const canPromoteProduct = Boolean(nextPlan)
-  const nextPlanNewBenefits = nextPlan
-    ? nextPlan.features
-        .filter((feature) => feature.enabled)
-        .filter((feature) => !hasPlanFeature(product.plan ?? null, feature.key))
-    : []
-  const nextPlanHighlights = nextPlanNewBenefits.slice(0, 3).map((feature) => ({
-    id: feature.id,
-    name: feature.displayName || feature.name,
-  }))
-  const nextPlanHighlightCount = nextPlanNewBenefits.length
-  const usdFormatter = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  })
-  const getPlanPricing = (plan: (typeof allPlans)[number]) => {
-    const pctRaw = plan.discount ?? 0
-    const pct = Math.min(Math.max(pctRaw, 0), 100)
-    const originalCents = plan.price ?? 0
-    const discountedCents =
-      pct > 0 && pct < 100
-        ? Math.round(originalCents * (1 - pct / 100))
-        : originalCents
-    return {
-      pct,
-      original:
-        pct > 0 && pct < 100 ? usdFormatter.format(originalCents / 100) : null,
-      priceText: usdFormatter.format(discountedCents / 100),
-    }
-  }
-
-  const checkoutContext = {
-    attemptId: checkoutAttemptId(sp.attempt),
-    productId,
-    redirectPath: memberProductPath(productSlug),
-  }
+  const status = !published && launch?.scheduled ? "scheduled" : product.status
   const upgradePath = memberProductUpgradePath(productSlug)
-
-  const formatHost = (value?: string | null) => {
-    if (!value) return null
-    try {
-      const host = new URL(value).hostname.replace(/^www\./, "")
-      return host || value
-    } catch {
-      return value
-    }
-  }
-
-  const tags = product.keywords || []
-  const websiteHost = formatHost(product.websiteUrl) ?? product.websiteUrl
-  const metadata = product.metadata
-
-  const descriptionLength = (product.description || "").trim().length
-  const descriptionReady = descriptionLength >= 200
-  const galleryCount = (product.ProductMedia || []).length
-  const galleryReady = galleryCount >= 3
-  const bannerReady = Boolean(product.bannerImage)
-
-  const requiresStartingPrice =
-    product.pricingModel === "subscription" ||
-    product.pricingModel === "one_time"
-  const hasStartingPrice =
-    product.startingPriceCents != null && Boolean(product.currencyCode)
-  const pricingReady = !requiresStartingPrice || hasStartingPrice
-
-  const keywordsReady = tags.length >= 3
-  const socialsReady = Boolean(
-    metadata?.githubUrl ||
-    metadata?.twitterUrl ||
-    metadata?.videoUrl ||
-    metadata?.contactEmail,
+  const recurring = product.plan?.type === "recurring_price" && !isFreePlan
+  const hasSubscription =
+    product.hasSubscription ||
+    recurring ||
+    product.sponsorships.some((s) => s.type === "recurring_price")
+  const change = trafficSummary?.change ?? 0
+  const hasMedia = Boolean(product.bannerImage || product.ProductMedia.length)
+  const website = URL.parse(product.websiteUrl)
+  const websiteLabel = product.websiteUrl
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/$/, "")
+  const publicUrl = new URL(publicPath, siteConfig.url)
+  const trafficHeading = (
+    <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 sm:px-6">
+      <h2 className={styles.title}>Listing traffic</h2>
+      <Link
+        className="member-link inline-flex items-center gap-1.5"
+        href={canViewAnalytics ? analyticsPath : upgradePath}
+      >
+        <ChartNoAxesCombined size={16} />
+        {canViewAnalytics ? "View analytics" : "Unlock analytics"}
+        <ArrowUpRight size={15} />
+      </Link>
+      {trafficSummary && change !== 0 && (
+        <p className="basis-full text-xs text-[#526964]">
+          Page views {change > 0 ? "up" : "down"} {Math.abs(change)}% compared
+          with the previous {trafficSummary.points.length}{" "}
+          {trafficSummary.points.length === 1 ? "day" : "days"}.
+        </p>
+      )}
+    </div>
   )
-
-  const listingChecklistItems: Array<{
-    key: string
-    label: string
-    note?: string
-    complete: boolean
-    href?: string
-  }> = [
-    {
-      key: "description",
-      label: "Description is strong",
-      note: `${descriptionLength} chars (aim for 200+)`,
-      complete: descriptionReady,
-      href: `${editPath}#section-core`,
-    },
-    {
-      key: "screenshots",
-      label: "Add screenshots",
-      note: `${galleryCount}/6 screenshots`,
-      complete: galleryReady,
-      href: `${editPath}#section-media`,
-    },
-    {
-      key: "banner",
-      label: "Set banner image",
-      note: bannerReady
-        ? "Looks great on the feed"
-        : "Recommended for better clicks",
-      complete: bannerReady,
-      href: `${editPath}#section-media`,
-    },
-    {
-      key: "pricing",
-      label: "Pricing details complete",
-      note: requiresStartingPrice
-        ? pricingReady
-          ? "Starting price set"
-          : "Add starting price + currency"
-        : "All set for this pricing model",
-      complete: pricingReady,
-      href: `${editPath}#section-pricing`,
-    },
-    {
-      key: "keywords",
-      label: "Add keywords",
-      note: `${tags.length} keywords`,
-      complete: keywordsReady,
-      href: `${editPath}#section-core`,
-    },
-    {
-      key: "socials",
-      label: "Add socials/contact",
-      note: socialsReady ? "Nice." : "GitHub, X, video, or email",
-      complete: socialsReady,
-      href: `${editPath}#section-details`,
-    },
-    {
-      key: "publish",
-      label: "Publish your listing",
-      note:
-        product.status === "published"
-          ? "Live"
-          : "Status is managed by Shipyard",
-      complete: product.status === "published",
-    },
-  ]
-  const upvoteCount = product.analytics?.upvotes ?? 0
-  const publishPrereqsComplete = listingChecklistItems
-    .filter((item) => item.key !== "publish")
-    .every((item) => item.complete)
-
-  const boostMode =
-    product.status !== "published"
-      ? publishPrereqsComplete
-        ? "setup_before_publish"
-        : "finish_setup"
-      : "boost"
-  const boostCardTitle =
-    product.status !== "published"
-      ? publishPrereqsComplete
-        ? "Ready for review — set up your boost"
-        : "Boost once you're live"
-      : upvoteCount === 0
-        ? "Want more impressions? Boost to get featured"
-        : "Want more visibility? Boost your listing"
-  const boostCtaLabel =
-    boostMode === "setup_before_publish"
-      ? "Set up boost"
-      : boostMode === "finish_setup"
-        ? "View upgrade options"
-        : upvoteCount === 0
-          ? "Boost to get featured"
-          : "Boost listing"
-  const boostCtaHint =
-    boostMode === "setup_before_publish"
-      ? "Checkout runs now; placement starts after Shipyard publishes."
-      : boostMode === "finish_setup"
-        ? "Choose a boost now; it starts after you publish."
-        : null
-  const boostTimingText =
-    product.status === "published"
-      ? "Starts immediately"
-      : "Starts after publish"
-  const pageViews = trafficSummary?.totalViews ?? 0
-  const visitors = trafficSummary?.uniqueVisitors ?? 0
-  const viewsDelta = trafficSummary?.totalViewsChange ?? 0
-  const trafficTrendPositive = viewsDelta >= 0
-  const trafficBars = trafficSummary?.viewsOverTime.slice(-8) ?? []
-  const trafficBarMax = Math.max(1, ...trafficBars.map((point) => point.views))
-  const publicUrl = `shipyardhq.dev${publicPath}`
-  const verificationStatus = product.verification?.isVerified
-    ? "Verified"
-    : product.verification
-      ? "Pending"
-      : "Not configured"
-  const verificationTone = product.verification?.isVerified
-    ? "text-emerald-700"
-    : product.verification
-      ? "text-amber-700"
-      : "text-slate-500"
   return (
-    <>
-      <ProductBadgeCelebrationGate
-        initialOpen={celebrate}
-        productPublicPath={publicPath}
-      />
-      <PrivateHeaderSlot>
-        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded bg-[#061d31] text-xs font-semibold text-white">
-              {product.logo ? (
-                <Image
-                  src={product.logo}
-                  alt={`${product.name} logo`}
-                  width={32}
-                  height={32}
-                  className="h-full w-full object-contain"
-                  eager
-                />
-              ) : (
-                initials(product.name)
-              )}
-            </div>
-            <div className="min-w-0">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h1 className="truncate text-lg font-semibold text-[#00162a]">
-                  {product.name}
-                </h1>
-                <span className="rounded border border-[#F97316]/20 bg-[#F97316]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#F97316]">
-                  {humanize(product.status)}
-                </span>
-              </div>
-              <p className="truncate text-xs text-[#71869e]">
-                {product.tagline || websiteHost}
-              </p>
-            </div>
+    <div data-product-details className={styles.page}>
+      <header className={styles.header}>
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border bg-white text-xl font-semibold text-primary sm:size-16">
+            <ProductLogoImage
+              src={product.logo}
+              name={product.name}
+              width={64}
+              height={64}
+              className="size-full object-contain"
+              fallbackClassName="bg-transparent text-xl text-primary"
+              loading="eager"
+            />
           </div>
-          <MemberProductHeaderActions
-            status={product.status as any}
-            publicPath={publicPath}
-            editPath={editPath}
-            analyticsPath={analyticsPath}
-            canViewAnalytics={canViewAnalytics}
-            upgradePath={upgradePath}
-            deletePath={memberProductDeletePath(product.slug)}
-            canDelete={isOwner}
-            showStatus={false}
-            planAction={headerPlanAction}
-            className="justify-start lg:justify-end"
-          />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="text-2xl leading-tight font-semibold tracking-tight wrap-anywhere sm:text-[30px]">
+                {product.name}
+              </h1>
+              <span className="member-status" data-status={status}>
+                {humanize(status)}
+              </span>
+            </div>
+            <p className="mt-1 text-sm leading-5 wrap-anywhere text-[#526964] sm:text-[15px]">
+              {product.tagline || product.websiteUrl}
+            </p>
+          </div>
         </div>
-      </PrivateHeaderSlot>
-      <main className="-m-4 bg-[#F8FAFC] text-[#0b1c30] md:-m-6">
-        <div className="w-full p-4 md:p-6">
-          {recoveryNotice && (
-            <SubscriptionRecoveryNotice message={recoveryNotice} />
-          )}
-          <div className="grid grid-cols-12 gap-6">
-            <div className="col-span-12 space-y-6 xl:col-span-8">
-              <section className={panelClass}>
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className={panelTitleClass}>Live Performance Pulse</h2>
-                    <p className={mutedTextClass}>{trafficWindowLabel}</p>
-                  </div>
-                  <div
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold",
-                      trafficTrendPositive
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-rose-50 text-rose-700",
-                    )}
-                  >
-                    <TrendingUp className="size-4" aria-hidden />
-                    {formatSignedPercent(viewsDelta)}
-                  </div>
-                </div>
-                <div className="grid gap-5 md:grid-cols-[1fr_1fr_1.4fr]">
-                  <div>
-                    <p className="text-xs font-semibold text-[#71869e]">
-                      Total Upvotes
-                    </p>
-                    <p className="mt-1 text-4xl font-semibold text-[#00162a]">
-                      {formatCompactNumber(upvoteCount)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-[#71869e]">
-                      Page Views
-                    </p>
-                    <p className="mt-1 text-4xl font-semibold text-[#00162a]">
-                      {formatCompactNumber(pageViews)}
-                    </p>
-                    <p className="mt-1 text-xs text-[#71869e]">
-                      {formatFullNumber(visitors)} visitors
-                    </p>
-                  </div>
-                  <div className="flex min-h-24 flex-col justify-end">
-                    <div className="mb-2 flex items-center justify-between text-xs text-[#0051d5]">
-                      <span className="font-semibold">Traffic trend</span>
-                      <Link
-                        href={canViewAnalytics ? analyticsPath : upgradePath}
-                        className="hover:underline"
-                      >
-                        {canViewAnalytics ? "Open analytics" : "Unlock"}
-                      </Link>
-                    </div>
-                    <div className="flex h-16 items-end gap-1">
-                      {(trafficBars.length
-                        ? trafficBars
-                        : Array(8).fill(null)
-                      ).map((point, index) => {
-                        const views = point?.views ?? 0
-                        const height = views
-                          ? Math.max(12, (views / trafficBarMax) * 100)
-                          : 8
-                        return (
-                          <div
-                            key={point?.date ?? index}
-                            className="min-w-0 flex-1 rounded-t bg-[#0051d5]"
-                            style={{
-                              height: `${height}%`,
-                              opacity: views ? 0.35 + index * 0.07 : 0.12,
-                            }}
-                            title={
-                              point
-                                ? `${point.label}: ${formatFullNumber(views)} views`
-                                : "No traffic"
-                            }
-                          />
-                        )
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              <section className={panelClass}>
-                <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className={panelTitleClass}>Public Listing Preview</h2>
-                    <p className={mutedTextClass}>{publicUrl}</p>
-                  </div>
+        <MemberProductHeaderActions
+          publishedSlug={published ? productSlug : undefined}
+          celebrate={celebrate}
+          publishPath={
+            status === "draft" && !launch?.lastLaunch ? upgradePath : undefined
+          }
+          editPath={editPath}
+          deletion={{
+            name: product.name,
+            logo: product.logo,
+            website: websiteLabel,
+            hasSubscription,
+            hasPaidLaunch: launch?.paid || launch?.hasCredit,
+            initiallyOpen: sp.delete === "1" && !celebrate,
+            action: removeProduct,
+          }}
+          className={styles.actions}
+        />
+      </header>
+      {(sp.relaunch === "pending" || sp.relaunch === "failed") && (
+        <p className="member-panel px-5 py-3 text-sm" role="status">
+          {sp.relaunch === "pending"
+            ? "We’re checking your payment. Refresh this page before trying again."
+            : "Your relaunch payment didn’t go through. No new date was booked."}
+        </p>
+      )}
+      {recoveryNotice && (
+        <SubscriptionRecoveryNotice message={recoveryNotice} />
+      )}
+      <div className={styles.layout}>
+        <div className="grid min-w-0 content-start gap-5">
+          <section className={`member-panel p-5 sm:p-6 ${styles.listing}`}>
+            <div className={styles.snapshot}>
+              <div className={styles.gallery}>
+                {hasMedia ? (
+                  <ProductMediaGallery
+                    bannerImage={product.bannerImage}
+                    media={product.ProductMedia}
+                    productName={product.name}
+                  />
+                ) : (
                   <Link
-                    href={publicPath}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Open public listing"
-                    className="rounded-md p-2 text-[#71869e] transition-colors hover:bg-[#F8FAFC] hover:text-[#0b1c30]"
+                    href={`${editPath}/assets`}
+                    className="flex aspect-video flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-[#f4f8f5] text-sm font-medium text-primary hover:bg-[#e9f3ec]"
                   >
-                    <ExternalLink className="size-5" aria-hidden />
+                    <ImagePlus aria-hidden size={24} />
+                    Add product images
                   </Link>
-                </div>
-                <div className="flex flex-col gap-5 border-t border-[#E2E8F0] pt-5 md:flex-row md:items-center">
-                  <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#061d31] text-2xl font-semibold text-white">
-                    {product.logo ? (
-                      <Image
-                        src={product.logo}
-                        alt={`${product.name} logo`}
-                        width={64}
-                        height={64}
-                        className="h-full w-full object-contain"
-                      />
+                )}
+              </div>
+              <div className="min-w-0">
+                <h2 className={styles.title}>Listing details</h2>
+                <dl className="mt-2 divide-y divide-[#eaf0ec] text-sm">
+                  <ListingFact icon={Globe2} label="Website">
+                    {website &&
+                    ["https:", "http:"].includes(website.protocol) ? (
+                      <a
+                        className="text-primary hover:underline"
+                        href={website.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {websiteLabel}
+                        <ArrowUpRight
+                          className="ml-1 inline"
+                          size={14}
+                          aria-hidden
+                        />
+                      </a>
                     ) : (
-                      initials(product.name)
+                      product.websiteUrl
                     )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate text-lg font-semibold text-[#0b1c30]">
-                        {product.name}
-                      </h3>
-                      <Badge variant="outline">{product.category.name}</Badge>
-                    </div>
-                    <p className="mt-1 text-sm text-[#43474c]">
-                      {product.tagline || "Add a concise tagline."}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {(tags.length
-                        ? tags.slice(0, 4)
-                        : [humanize(product.type)]
-                      ).map((tag) => (
-                        <span
+                  </ListingFact>
+                  <ListingFact icon={LayoutGrid} label="Category">
+                    {product.category.name}
+                  </ListingFact>
+                  <ListingFact icon={Package} label="Type">
+                    {getProductTypeMeta(product.type)?.label ||
+                      humanize(product.type)}
+                  </ListingFact>
+                  <ListingFact icon={Tag} label="Pricing">
+                    <span className="block first-letter:uppercase">
+                      {humanize(product.pricingModel)}
+                    </span>
+                  </ListingFact>
+                  {product.platforms.length > 0 && (
+                    <ListingFact
+                      icon={Monitor}
+                      label={
+                        product.platforms.length === 1
+                          ? "Platform"
+                          : "Platforms"
+                      }
+                    >
+                      {product.platforms.map(platformSchemaLabel).join(", ")}
+                    </ListingFact>
+                  )}
+                  {published && product.publishedAt && (
+                    <ListingFact icon={CalendarDays} label="Published">
+                      {listingDate.format(product.publishedAt)}
+                    </ListingFact>
+                  )}
+                </dl>
+              </div>
+              {(product.description || product.keywords.length > 0) && (
+                <div className={styles.about}>
+                  {product.description && (
+                    <>
+                      <h2 className={styles.title}>Description</h2>
+                      <ListingDescription description={product.description} />
+                    </>
+                  )}
+                  {product.keywords.length > 0 && (
+                    <ul
+                      aria-label="Keywords"
+                      className="flex flex-wrap gap-1.5"
+                    >
+                      {product.keywords.map((tag) => (
+                        <li
                           key={tag}
-                          className="rounded-md bg-[#F8FAFC] px-2 py-1 text-xs font-semibold text-[#43474c]"
+                          className="rounded-md bg-[#edf4f0] px-2.5 py-1 text-xs font-medium wrap-anywhere text-[#31594c]"
                         >
                           {tag}
-                        </span>
+                        </li>
                       ))}
-                    </div>
-                  </div>
-                  <div className="flex w-fit shrink-0 flex-col items-center rounded-lg border border-[#0051d5]/20 bg-[#EFF6FF] px-4 py-3 text-[#0051d5]">
-                    <ArrowUp className="size-5 fill-current" aria-hidden />
-                    <span className="text-lg font-semibold">
-                      {formatCompactNumber(upvoteCount)}
-                    </span>
-                  </div>
+                    </ul>
+                  )}
                 </div>
-              </section>
-              <CarbonAd
-                pathname={memberProductPath(productSlug)}
-                variant="banner"
-                className="mx-auto"
-              />
+              )}
             </div>
-
-            <aside className="col-span-12 space-y-6 xl:col-span-4">
-              {canPromoteProduct ? (
-                <section className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white shadow-[0_4px_12px_rgba(15,23,42,0.04)]">
-                  <div className="bg-[#061d31] p-5 text-white">
-                    <div className="flex items-center gap-2">
-                      <Megaphone className="size-5" aria-hidden />
-                      <h2 className="text-base font-semibold">
-                        Promotion Center
-                      </h2>
-                    </div>
-                    <p className="mt-1 text-sm text-white/75">
-                      Accelerate discovery for this listing.
-                    </p>
-                  </div>
-                  <div className="space-y-4 p-5">
-                    <div className="rounded-lg border border-[#E2E8F0] p-4">
-                      <div className="mb-3 flex items-start justify-between gap-3">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <Rocket
-                              className="size-4 text-[#F97316]"
-                              aria-hidden
-                            />
-                            <h3 className="text-sm font-semibold text-[#0b1c30]">
-                              {boostCardTitle}
-                            </h3>
-                          </div>
-                          <p className="mt-1 text-xs text-[#43474c]">
-                            {nextPlan.name} · Featured for{" "}
-                            {nextPlan.boostForDays ?? 1} day(s) ·{" "}
-                            {boostTimingText}
-                          </p>
-                        </div>
-                        {(() => {
-                          const pricing = getPlanPricing(nextPlan)
-                          return (
-                            <div className="shrink-0 text-right">
-                              {pricing.original ? (
-                                <div className="text-xs text-[#71869e] line-through">
-                                  {pricing.original}
-                                </div>
-                              ) : null}
-                              <div className="font-semibold text-[#F97316]">
-                                {pricing.priceText}
-                              </div>
-                            </div>
-                          )
-                        })()}
-                      </div>
-                      {nextPlanHighlights.length ? (
-                        <ul className="mb-4 space-y-1 text-xs text-[#43474c]">
-                          {nextPlanHighlights.map((feature) => (
-                            <li key={feature.id} className="flex gap-2">
-                              <CheckCircle2
-                                className="mt-0.5 size-3.5 text-emerald-700"
-                                aria-hidden
-                              />
-                              <span>{feature.name}</span>
-                            </li>
-                          ))}
-                          {nextPlanHighlightCount >
-                          nextPlanHighlights.length ? (
-                            <li className="text-[#71869e]">
-                              +{" "}
-                              {nextPlanHighlightCount -
-                                nextPlanHighlights.length}{" "}
-                              more benefits
-                            </li>
-                          ) : null}
-                        </ul>
-                      ) : nextPlan.description ? (
-                        <p className="mb-4 text-xs text-[#43474c]">
-                          {nextPlan.description}
-                        </p>
-                      ) : null}
-                      {boostMode === "finish_setup" ? (
-                        <Button className="w-full" asChild>
-                          <Link href={upgradePath}>
-                            <Sparkles className="size-4" aria-hidden />
-                            {boostCtaLabel}
-                          </Link>
-                        </Button>
-                      ) : (
-                        <PlanCheckoutForm context={checkoutContext}>
-                          <input
-                            type="hidden"
-                            name="planId"
-                            value={nextPlan.id}
-                          />
-                          <Button className="w-full">
-                            <Sparkles className="size-4" aria-hidden />
-                            {boostCtaLabel}
-                          </Button>
-                        </PlanCheckoutForm>
-                      )}
-                      {boostCtaHint ? (
-                        <p className="mt-2 text-xs text-[#71869e]">
-                          {boostCtaHint}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
+          </section>
+          {published && (
+            <div className={styles.traffic}>
+              {trafficSummary ? (
+                <MemberAnalyticsCharts
+                  publishedAt={product.publishedAt}
+                  traffic={{
+                    ...trafficSummary,
+                    clicks: product.analytics?.websiteClicks ?? 0,
+                  }}
+                  heading={trafficHeading}
+                />
+              ) : (
+                <section className="member-panel">
+                  {trafficHeading}
+                  <p className="p-5 text-sm text-[#526964]">
+                    Traffic data is temporarily unavailable.
+                  </p>
                 </section>
-              ) : null}
-
-              <section className={panelClass}>
-                <div className="mb-5 flex items-center gap-2">
-                  <ShieldCheck
-                    className="size-5 text-emerald-700"
-                    aria-hidden
+              )}
+            </div>
+          )}
+        </div>
+        <aside className={styles.sidebar}>
+          {published && (
+            <section className="member-panel p-5">
+              <h2 className={styles.title}>Directory submissions</h2>
+              <p className="mt-2 text-sm leading-5 text-[#526964]">
+                Choose directories and review your saved campaigns.
+              </p>
+              <Button asChild className="member-primary mt-4 w-full">
+                <Link href={memberProductSubmissionsPath(productSlug)}>
+                  Manage submissions
+                </Link>
+              </Button>
+            </section>
+          )}
+          {launch &&
+            (launch.lastLaunch || launch.scheduled || launch.hasCredit) && (
+              <ProductLaunchPanel
+                productId={productId}
+                slug={productSlug}
+                launch={launch}
+                published={published}
+              />
+            )}
+          {published && (
+            <section className="member-panel p-5 sm:px-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className={styles.title}>Share listing</h2>
+                <CopyButton
+                  text={publicUrl.href}
+                  className="min-w-24 rounded-md border-[#d4e3da] bg-white text-[13px] text-primary shadow-none"
+                >
+                  <Copy size={14} aria-hidden />
+                  Copy link
+                </CopyButton>
+              </div>
+              <Link
+                className="mt-3 flex items-start gap-2 text-sm wrap-anywhere text-primary hover:underline"
+                href={publicPath}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Link2 className="mt-0.5 shrink-0" size={16} aria-hidden />
+                <span>
+                  {publicUrl.host}
+                  {publicPath}
+                </span>
+              </Link>
+              <Link
+                className="mt-3 block text-sm text-primary hover:underline"
+                href={
+                  directoryType
+                    ? DIRECTORIES_PATH + "?type=" + directoryType
+                    : DIRECTORIES_PATH
+                }
+              >
+                Find more places to submit
+              </Link>
+            </section>
+          )}
+          {(published || hasSubscription) && (
+            <section className={`member-panel ${styles.offer}`}>
+              <div className={styles.plan}>
+                <span className={styles.planArtwork}>
+                  <Image
+                    src="/images/shipyard-sailboat.avif"
+                    alt=""
+                    fill
+                    sizes="182px"
+                    className="object-cover object-[50%_31%]"
                   />
-                  <h2 className={panelTitleClass}>System Health</h2>
-                </div>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-4 border-b border-[#E2E8F0] pb-3">
-                    <span className={mutedTextClass}>Domain status</span>
-                    <span
-                      className={cn("text-xs font-semibold", verificationTone)}
-                    >
-                      {verificationStatus}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-4 border-b border-[#E2E8F0] pb-3">
-                    <span className={mutedTextClass}>Primary domain</span>
-                    <code className="truncate text-xs text-[#0051d5]">
-                      {websiteHost}
-                    </code>
-                  </div>
-                  {product.verification ? (
-                    <div className="space-y-3">
-                      <div>
-                        <div className="mb-2 text-xs font-semibold text-[#71869e]">
-                          TXT record
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <code className="min-w-0 flex-1 truncate rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-xs text-[#43474c]">
-                            {product.verification.verificationTxt}
-                          </code>
-                          <CopyButton
-                            text={product.verification.verificationTxt}
-                            label="Copy"
-                            size="sm"
-                          />
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="text-xs text-[#71869e]">
-                          {product.verification.verifiedAt ? (
-                            <>
-                              Verified{" "}
-                              {formatDate(product.verification.verifiedAt)}
-                            </>
-                          ) : (
-                            "DNS check pending"
-                          )}
-                        </div>
-                        <VerifyDomainButton
-                          productId={product.id}
-                          label={
-                            product.verification.isVerified
-                              ? "Re-check"
-                              : "Verify"
-                          }
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <p className={mutedTextClass}>
-                      No verification record has been generated for this
-                      product.
+                </span>
+                <div className="relative z-10">
+                  <h2 className="text-sm font-medium text-white/85">
+                    Listing plan
+                  </h2>
+                  <p className="mt-1 text-[26px] leading-tight font-semibold tracking-tight wrap-anywhere">
+                    {product.plan?.name ?? "No plan assigned"}
+                  </p>
+                  {!isFreePlan && (
+                    <p className="mt-2 text-sm">
+                      {recurring ? "Subscription" : "One-time placement"}
+                      {product.planExpiresAt && (
+                        <span className="block">
+                          Active through{" "}
+                          {listingDate.format(product.planExpiresAt)}
+                        </span>
+                      )}
                     </p>
                   )}
                 </div>
-              </section>
-            </aside>
-          </div>
-        </div>
-      </main>
-    </>
+              </div>
+              <div className="space-y-4 p-5 text-sm leading-6 text-[#526964] sm:px-6">
+                {isFreePlan && (
+                  <p>
+                    Promote your product in the launch feed or a relevant
+                    category
+                    {fromPrice !== null && (
+                      <>
+                        {" "}
+                        from{" "}
+                        <strong className="text-[#182e33]">
+                          {formatPricingOfferPrice(fromPrice)}
+                        </strong>
+                      </>
+                    )}
+                    .
+                  </p>
+                )}
+                {product.sponsorships.length > 0 && (
+                  <div>
+                    <h3 className="font-semibold text-[#182e33]">
+                      Active sponsorships
+                    </h3>
+                    <ul className="divide-y">
+                      {product.sponsorships.map((s) => (
+                        <li key={s.id} className="py-2">
+                          {s.name}
+                          {s.expiresAt && (
+                            <span className="block text-xs">
+                              Active through {listingDate.format(s.expiresAt)}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {published && (
+                  <Button
+                    asChild
+                    size="auto"
+                    className="member-primary w-full py-2 text-center leading-5 whitespace-normal"
+                  >
+                    <Link href={upgradePath}>
+                      {isFreePlan
+                        ? "Compare plans & sponsorships"
+                        : "Add sponsorships"}
+                      <ArrowRight size={16} />
+                    </Link>
+                  </Button>
+                )}
+                {hasSubscription && (
+                  <BillingPortalButton className="h-10 w-full rounded-md border-[#d4e3da] text-primary shadow-none">
+                    <CreditCard aria-hidden />
+                    Manage subscription
+                  </BillingPortalButton>
+                )}
+              </div>
+            </section>
+          )}
+          <section aria-label="Domain verification" className="member-panel">
+            <DomainVerificationPanel
+              collapsible
+              website={product.websiteUrl}
+              productId={product.id}
+              record={
+                product.verification?.verificationTxt ||
+                generateVerificationTxtFromWebsite(product.websiteUrl)
+              }
+              verified={!!product.verification?.isVerified}
+              verifiedDate={
+                product.verification?.verifiedAt
+                  ? listingDate.format(product.verification.verifiedAt)
+                  : undefined
+              }
+            />
+          </section>
+          <CarbonAd
+            pathname={memberProductPath(productSlug)}
+            variant="banner"
+            className="mx-auto"
+          />
+        </aside>
+      </div>
+    </div>
   )
 }

@@ -4,13 +4,8 @@ import { isCarbonAdPath, isCarbonDiscoveryPath } from "@/lib/ads/placement"
 import nextConfig from "../../next.config"
 
 describe("ad network placement", () => {
-  it.each([
-    "/member/overview",
-    "/member/overview/",
-    "/member/products/shipyard-hq",
-    "/member/products/example/",
-  ])(
-    "allows Carbon on member overview and product detail pages: %s",
+  it.each(["/member/products/shipyard-hq", "/member/products/example/"])(
+    "allows Carbon on member product detail pages: %s",
     (path) => {
       expect(isCarbonAdPath(path)).toBe(true)
     },
@@ -18,6 +13,8 @@ describe("ad network placement", () => {
 
   it.each([
     "/member",
+    "/member/overview",
+    "/member/overview/",
     "/member/products",
     "/member/products/add",
     "/member/products/add/",
@@ -40,10 +37,16 @@ describe("ad network placement", () => {
   it.each([
     "/",
     "/browse",
+    "/tools/seo-audit",
+    "/tools/meta-tag-generator/",
+    "/tools/image-cropper",
+    "/guides/product-launch-checklist",
+    "/guides/submit-product-to-directories",
+    "/guides/startup-backlinks-domain-rating",
+    "/users",
+    "/users/example",
     "/categories",
     "/categories/developer-tools/",
-    "/use-cases",
-    "/use-cases/launch-a-saas",
     "/alternatives",
     "/alternatives/notion",
     "/tags",
@@ -56,9 +59,6 @@ describe("ad network placement", () => {
     "/categories/developer-tools/platforms/web",
     "/categories/developer-tools/pricing/free",
     "/categories/developer-tools/product-types/saas",
-    "/use-cases/launch-a-saas/categories/developer-tools",
-    "/use-cases/launch-a-saas/platforms/web",
-    "/use-cases/launch-a-saas/pricing/free",
     "/alternatives/notion/categories/developer-tools",
     "/verified/developer-tools",
     "/editor-picks/developer-tools",
@@ -74,17 +74,20 @@ describe("ad network placement", () => {
   })
 
   it.each([
+    "/use-cases",
+    "/use-cases/launch-a-saas",
+    "/use-cases/launch-a-saas/categories/developer-tools",
+    "/use-cases/launch-a-saas/platforms/web",
+    "/use-cases/launch-a-saas/pricing/free",
     "/guides",
-    "/guides/product-launch-checklist",
-    "/guides/submit-product-to-directories",
-    "/guides/startup-backlinks-domain-rating",
-    "/users/example",
+    "/guides/",
+    "/guides/product-launch-checklist/preview",
+    "/guides/product-launch-checklist.webp",
+    "/users/example/settings",
     "/member/products",
     "/legal/privacy-policy",
     "/pricing",
     "/tools",
-    "/tools/seo-audit",
-    "/tools/meta-tag-generator",
     "/tools/unknown",
     "/tools/seo-audit/results",
     "/platforms/web/other",

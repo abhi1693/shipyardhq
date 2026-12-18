@@ -24,7 +24,9 @@ const mocks = vi.hoisted(() => {
     findRun: vi.fn(),
     findScores: vi.fn(),
     findArchiveRuns: vi.fn(),
-    findUpvotes: vi.fn(),
+    findLaunchDays: vi.fn(),
+    findLaunches: vi.fn(),
+    compute: vi.fn(),
   }
 })
 
@@ -38,7 +40,10 @@ vi.mock("@/lib/prisma", () => ({
       findMany: mocks.findArchiveRuns,
     },
     productLeaderboardScore: { findMany: mocks.findScores },
-    productUpvote: { findMany: mocks.findUpvotes },
+    productLaunch: {
+      groupBy: mocks.findLaunchDays,
+      findMany: mocks.findLaunches,
+    },
   },
 }))
 vi.mock("@/lib/cache", () => ({
@@ -46,7 +51,9 @@ vi.mock("@/lib/cache", () => ({
   DEFAULT_TTL: { fast: 60, slow: 3600 },
   TAGS: { leaderboard: "leaderboard" },
 }))
-vi.mock("@/lib/server/leaderboard/v2", () => ({}))
+vi.mock("@/lib/server/leaderboard/v2", () => ({
+  computeLeaderboardWindow: mocks.compute,
+}))
 vi.mock("@/lib/server/analytics/cloudflareAnalytics", () => ({
   CLOUDFLARE_ANALYTICS_MIN_START_DATE: "2026-01-01",
 }))
@@ -54,9 +61,12 @@ vi.mock("@/lib/server/analytics/store", () => ({}))
 
 import {
   getLeaderboardSitemapPaths,
+  getUnrankedWeeklyLaunches,
   getPeriodicLeaderboard,
   invalidateHistoricalPeriodicLeaderboardCache,
 } from "@/actions/public/leaderboard/actions"
+
+import { LEADERBOARD_SCORING_VERSION } from "@/lib/server/leaderboard/scoring"
 
 const day = 24 * 60 * 60 * 1000
 const startedAt = Date.parse("2026-09-13T12:00:00Z")
@@ -72,13 +82,107 @@ describe("historical leaderboard cache retention", () => {
     vi.useFakeTimers()
     vi.setSystemTime(startedAt)
     mocks.entries.clear()
-    mocks.findRun.mockResolvedValue({ id: "run-1" })
+    mocks.findRun.mockResolvedValue({
+      id: "run-1",
+      updatedAt: new Date(startedAt),
+    })
+    mocks.compute.mockResolvedValue([])
+    mocks.findLaunches.mockResolvedValue([])
     mocks.findScores.mockResolvedValue([])
     mocks.findArchiveRuns.mockResolvedValue([])
-    mocks.findUpvotes.mockResolvedValue([])
+    mocks.findLaunchDays.mockResolvedValue([])
   })
 
   afterEach(() => vi.useRealTimers())
+
+  it("recomputes a closed date without a finalized snapshot under the current rules", async () => {
+    mocks.findRun.mockResolvedValueOnce(null)
+    await getPeriodicLeaderboard(window)
+    expect(mocks.findRun).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          status: "finalized",
+          scoringVersion: LEADERBOARD_SCORING_VERSION,
+          periodStart_periodEnd: {
+            periodStart: window.periodStart,
+            periodEnd: window.periodEnd,
+          },
+        },
+      }),
+    )
+    expect(mocks.findScores).not.toHaveBeenCalled()
+    expect(mocks.compute).toHaveBeenCalledOnce()
+  })
+
+  it("checks the product launched on the archived date even for current snapshots", async () => {
+    await getPeriodicLeaderboard(window)
+    expect(
+      mocks.findScores.mock.calls[0][0].where.product.is.AND,
+    ).toContainEqual({
+      launches: {
+        some: {
+          state: "launched",
+          launchDate: { gte: window.periodStart, lt: window.periodEnd },
+        },
+      },
+    })
+  })
+
+  it("ignores an unfinished Sunday snapshot after the week closes", async () => {
+    mocks.findRun.mockResolvedValueOnce({
+      id: "unfinished",
+      updatedAt: new Date("2026-09-06T23:10:00Z"),
+    })
+    const previous = {
+      period: "week" as const,
+      periodStart: new Date("2026-08-31"),
+      periodEnd: new Date("2026-09-07"),
+    }
+    await getPeriodicLeaderboard(previous)
+    expect(mocks.findScores).not.toHaveBeenCalled()
+    expect(mocks.compute).toHaveBeenCalledWith(
+      expect.objectContaining({ periodEnd: previous.periodEnd }),
+    )
+  })
+
+  it("shows only live, unranked launches from the selected category and week", async () => {
+    const current = {
+      period: "week" as const,
+      periodStart: new Date("2026-09-07"),
+      periodEnd: new Date("2026-09-14"),
+    }
+    mocks.findScores.mockResolvedValueOnce([
+      { product: { id: "ranked" }, rank: 1 },
+    ])
+    const board = await getPeriodicLeaderboard(current)
+    mocks.findLaunches.mockResolvedValueOnce([{ product: { id: "fresh" } }])
+    expect(await getUnrankedWeeklyLaunches(board, "tools")).toEqual([
+      { id: "fresh" },
+    ])
+    expect(mocks.findLaunches).toHaveBeenCalledWith(
+      expect.objectContaining({
+        take: 99,
+        where: {
+          state: "launched",
+          launchDate: { gte: current.periodStart, lt: current.periodEnd },
+          product: {
+            AND: [
+              { status: "published" },
+              expect.objectContaining({
+                id: { notIn: ["ranked"] },
+                OR: expect.arrayContaining([
+                  { category: { is: { slug: "tools" } } },
+                ]),
+              }),
+            ],
+          },
+        },
+      }),
+    )
+    vi.setSystemTime(current.periodEnd)
+    expect(await getUnrankedWeeklyLaunches(board)).toEqual([])
+    expect(mocks.findLaunches).toHaveBeenCalledTimes(1)
+  })
 
   it("advertises only supported calendar windows with ranked public products", async () => {
     mocks.findArchiveRuns.mockResolvedValue(
@@ -102,6 +206,8 @@ describe("historical leaderboard cache retention", () => {
     expect(mocks.findArchiveRuns).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
+          status: "finalized",
+          scoringVersion: LEADERBOARD_SCORING_VERSION,
           periodStart: {
             gte: new Date("2026-01-01"),
             lte: new Date("2026-09-13"),
@@ -142,7 +248,7 @@ describe("historical leaderboard cache retention", () => {
       key.endsWith(":historical:version"),
     )!
     const newKey = [...mocks.entries.keys()].find((key) =>
-      key.includes(`:historical:v3:${version}:`),
+      key.includes(`:historical:v4:${version}:`),
     )!
 
     vi.setSystemTime(startedAt + day + 1)

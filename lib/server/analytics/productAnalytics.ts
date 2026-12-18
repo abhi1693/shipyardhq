@@ -1,6 +1,7 @@
 import type { Prisma } from "@/lib/vendor/prisma/client"
 
 import prisma from "@/lib/prisma"
+import { isStandalonePlacementPlan } from "@/lib/constants"
 import { hasPlanFeature } from "@/lib/features"
 import {
   buildCacheKey,
@@ -13,6 +14,7 @@ import { getDefaultPlanWithFeatures } from "@/lib/server/planDefaults"
 import { resolveEffectivePlanGrant } from "@/lib/products/effective-plan-grants"
 
 const analyticsPlanSelect = {
+  slug: true,
   name: true,
   price: true,
   isDefault: true,
@@ -29,9 +31,10 @@ const productAnalyticsSelect = {
   name: true,
   slug: true,
   status: true,
-  createdAt: true,
-  updatedAt: true,
-  analytics: { select: { upvotes: true, websiteClicks: true } },
+  publishedAt: true,
+  tagline: true,
+  bannerImage: true,
+  analytics: { select: { websiteClicks: true } },
   planGrants: {
     select: {
       id: true,
@@ -47,9 +50,12 @@ const productAnalyticsSelect = {
 type RawProductAnalyticsRecord = Prisma.ProductGetPayload<{
   select: typeof productAnalyticsSelect
 }>
-type AnalyticsPlan = Prisma.PlanGetPayload<{
-  select: typeof analyticsPlanSelect
-}>
+type AnalyticsPlan = Omit<
+  Prisma.PlanGetPayload<{
+    select: typeof analyticsPlanSelect
+  }>,
+  "slug"
+>
 
 export type ProductAnalyticsRecord = Omit<
   RawProductAnalyticsRecord,
@@ -59,7 +65,7 @@ export type ProductAnalyticsRecord = Omit<
 }
 
 export async function getProductAnalyticsRecord(id: string) {
-  const cacheKey = buildCacheKey("analytics", "productAnalytics", "v4", id)
+  const cacheKey = buildCacheKey("analytics", "productAnalytics", "v6", id)
   const cacheTtlSeconds = resolveCacheTtl("fast")
 
   const cachedRecord = await cacheHit<ProductAnalyticsRecord | null>({
@@ -97,7 +103,9 @@ export async function getProductAnalyticsRecord(id: string) {
   let recordTtlSeconds = cacheTtlSeconds
   if (rawRecord) {
     const { planGrants, ...recordWithoutGrants } = rawRecord
-    const effectiveGrant = resolveEffectivePlanGrant(planGrants)
+    const effectiveGrant = resolveEffectivePlanGrant(
+      planGrants.filter(({ plan }) => !isStandalonePlacementPlan(plan.slug)),
+    )
     const defaultPlan = effectiveGrant
       ? null
       : await getDefaultPlanWithFeatures()
@@ -137,7 +145,7 @@ export async function invalidateProductAnalyticsRecordCache(
   reason = "manual",
 ) {
   return invalidateCacheByPrefix({
-    keyPrefix: buildCacheKey("analytics", "productAnalytics", "v4", productId),
+    keyPrefix: buildCacheKey("analytics", "productAnalytics", "v6", productId),
     onError: (error) => {
       console.error(
         "[analytics] failed to invalidate product analytics cache",

@@ -6,8 +6,11 @@ import { APP_EVENTS } from "@/lib/server/events/constants"
 import { dispatchEventAsync } from "@/lib/server/events"
 import {
   computeLeaderboardWindow,
-  getCurrentLeaderboardWindow,
+  generateLeaderboardRun,
 } from "@/lib/server/leaderboard/v2"
+import { getPeriodWindow, getPreviousCompletedPeriodWindow } from "./windows"
+import { invalidateHistoricalPeriodicLeaderboardCache } from "@/actions/public/leaderboard/actions"
+import { CURRENT_LEADERBOARD_SNAPSHOT } from "@/lib/server/leaderboard/scoring"
 import { normalizeMonth, toMonthKey } from "@/lib/server/leaderboard/months"
 import { getIsoWeekYearAndNumber } from "@/lib/server/leaderboard/weeks"
 import {
@@ -150,67 +153,6 @@ async function assignWinnerBadges(options: {
   }
 
   return { assigned: assignments.length, products: Array.from(touchedProducts) }
-}
-
-function getPeriodWindow(
-  period: PeriodCadence,
-  now: Date = new Date(),
-): { periodStart: Date; periodEnd: Date } {
-  if (period === "day") {
-    const start = new Date(
-      Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate(),
-        0,
-        0,
-        0,
-        0,
-      ),
-    )
-    const end = new Date(start)
-    end.setUTCDate(start.getUTCDate() + 1)
-    return { periodStart: start, periodEnd: end }
-  }
-
-  if (period === "week") {
-    const startOfDay = new Date(
-      Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate(),
-        0,
-        0,
-        0,
-        0,
-      ),
-    )
-    const day = startOfDay.getUTCDay()
-    const diff = (day + 6) % 7 // Monday anchor
-    const start = new Date(startOfDay)
-    start.setUTCDate(startOfDay.getUTCDate() - diff)
-    const end = new Date(start)
-    end.setUTCDate(start.getUTCDate() + 7)
-    return { periodStart: start, periodEnd: end }
-  }
-
-  return getCurrentLeaderboardWindow(now)
-}
-
-function getPreviousCompletedPeriodWindow(
-  period: Exclude<PeriodCadence, "month">,
-  now: Date,
-): { periodStart: Date; periodEnd: Date } {
-  const currentPeriod = getPeriodWindow(period, now)
-  const previousPeriodReference = new Date(
-    currentPeriod.periodStart.getTime() - 1,
-  )
-  const previousPeriod = getPeriodWindow(period, previousPeriodReference)
-
-  return {
-    periodStart: previousPeriod.periodStart,
-    periodEnd: currentPeriod.periodStart,
-  }
 }
 
 function formatPeriodLabel(
@@ -424,7 +366,7 @@ async function grantWinnerPerks(product: WinnerProduct, now: Date) {
 
 export async function processLeaderboardWinnersForRun(runId: string) {
   const run = await prisma.leaderboardRun.findUnique({
-    where: { id: runId },
+    where: { id: runId, ...CURRENT_LEADERBOARD_SNAPSHOT },
     select: { id: true, periodStart: true, periodEnd: true },
   })
   if (!run) {
@@ -539,6 +481,34 @@ export async function processLeaderboardWinnersForRun(runId: string) {
   }
 }
 
+async function finalizeLaunchWeek(
+  periodStart: Date,
+  periodEnd: Date,
+  limit: number,
+) {
+  const run = await generateLeaderboardRun({
+    periodStart,
+    periodEnd,
+    asOf: periodEnd,
+  })
+  if (run.deferred) return []
+  await invalidateHistoricalPeriodicLeaderboardCache("launch-week-finalized")
+  const rows = await prisma.productLeaderboardScore.findMany({
+    where: {
+      runId: run.runId,
+      score: { gt: 0 },
+      product: { status: "published" },
+    },
+    select: { productId: true, rank: true },
+    orderBy: { rank: "asc" },
+    take: limit,
+  })
+  return rows.map((row, i) => ({
+    productId: row.productId,
+    rank: row.rank ?? i + 1,
+  }))
+}
+
 export async function processLeaderboardPeriodWinners(options: {
   period: PeriodCadence
   limit?: number
@@ -549,11 +519,15 @@ export async function processLeaderboardPeriodWinners(options: {
   const limit = options.limit ?? 3
 
   if (period === "month") {
-    const { periodStart, periodEnd } = getCurrentLeaderboardWindow(
+    const { periodStart, periodEnd } = getPeriodWindow(
+      "month",
       options.now ?? new Date(),
     )
     const run = await prisma.leaderboardRun.findUnique({
-      where: { periodStart_periodEnd: { periodStart, periodEnd } },
+      where: {
+        periodStart_periodEnd: { periodStart, periodEnd },
+        ...CURRENT_LEADERBOARD_SNAPSHOT,
+      },
       select: { id: true },
     })
     if (!run) {
@@ -591,12 +565,17 @@ export async function processLeaderboardPeriodWinners(options: {
     }
   }
 
-  const winners = await computeLeaderboardWindow({
-    periodStart,
-    periodEnd,
-    asOf: periodEnd,
-    limit,
-  })
+  // The last hourly run before Monday only covers Monday to Saturday.
+  // Persist the full week before awarding winners or serving its archive.
+  const winners =
+    period === "week"
+      ? await finalizeLaunchWeek(periodStart, periodEnd, limit)
+      : await computeLeaderboardWindow({
+          periodStart,
+          periodEnd,
+          asOf: periodEnd,
+          limit,
+        })
   if (!winners.length) {
     return {
       processed: 0,

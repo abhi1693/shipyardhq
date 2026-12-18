@@ -5,10 +5,12 @@ import { useMemo, useState } from "react"
 import { Input } from "@/components/atoms/input"
 import { Textarea } from "@/components/atoms/textarea"
 import {
+  ToolSelect,
   CopyableCode,
   DownloadTextButton,
   ToolField,
   ToolMetric,
+  ToolInputPanel,
   ToolPanel,
   ToolStatusBadge,
   ToolWorkspaceGrid,
@@ -32,18 +34,16 @@ const categories = [
 ] as const
 
 export function SoftwareApplicationSchemaGeneratorTool() {
-  const [name, setName] = useState("My Startup")
-  const [description, setDescription] = useState(
-    "A concise description of what the product helps customers accomplish.",
-  )
-  const [url, setUrl] = useState("https://example.com")
+  const [name, setName] = useState("")
+  const [description, setDescription] = useState("")
+  const [url, setUrl] = useState("")
   const [imageUrl, setImageUrl] = useState("")
   const [applicationCategory, setApplicationCategory] = useState(
     "BusinessApplication",
   )
-  const [operatingSystem, setOperatingSystem] = useState("Web")
-  const [price, setPrice] = useState("0")
-  const [currency, setCurrency] = useState("USD")
+  const [operatingSystem, setOperatingSystem] = useState("")
+  const [price, setPrice] = useState("")
+  const [currency, setCurrency] = useState("")
 
   const json = useMemo(
     () =>
@@ -81,15 +81,12 @@ export function SoftwareApplicationSchemaGeneratorTool() {
 
   return (
     <ToolWorkspaceGrid>
-      <ToolPanel
-        id="software-schema-inputs"
-        title="Software details"
-        description="Describe the application and its offer in a machine-readable format."
-      >
+      <ToolInputPanel>
         <div className="space-y-5">
           <ToolField htmlFor="software-name" label="Product name" required>
             <Input
               id="software-name"
+              placeholder="Studio Calendar"
               value={name}
               onChange={(event) => setName(event.target.value)}
               className={inputClassName}
@@ -103,6 +100,7 @@ export function SoftwareApplicationSchemaGeneratorTool() {
           >
             <Textarea
               id="software-description"
+              placeholder="Help tutors publish availability and book lessons."
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               maxLength={300}
@@ -135,18 +133,15 @@ export function SoftwareApplicationSchemaGeneratorTool() {
               label="Application category"
               required
             >
-              <select
+              <ToolSelect
                 id="software-category"
                 value={applicationCategory}
-                onChange={(event) => setApplicationCategory(event.target.value)}
-                className={`${inputClassName} w-full rounded-md border px-3 text-sm outline-none`}
-              >
-                {categories.map((category) => (
-                  <option key={category} value={category}>
-                    {category.replace("Application", "")}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setApplicationCategory}
+                options={categories.map((category) => [
+                  category,
+                  category.replace("Application", ""),
+                ])}
+              />
             </ToolField>
             <ToolField htmlFor="software-os" label="Operating system" required>
               <Input
@@ -166,6 +161,7 @@ export function SoftwareApplicationSchemaGeneratorTool() {
             >
               <Input
                 id="software-price"
+                placeholder="0.00"
                 type="number"
                 min="0"
                 step="0.01"
@@ -186,55 +182,56 @@ export function SoftwareApplicationSchemaGeneratorTool() {
             </ToolField>
           </div>
         </div>
-      </ToolPanel>
+      </ToolInputPanel>
+      {Boolean(name.trim() || description.trim() || url.trim()) && (
+        <div className="space-y-6" aria-live="polite">
+          <ToolPanel
+            id="software-schema-summary"
+            title="Markup summary"
+            description="Check the key properties before adding the schema to your product page."
+            action={
+              <ToolStatusBadge tone={isComplete ? "good" : "warning"}>
+                {isComplete ? "Ready to use" : "Needs details"}
+              </ToolStatusBadge>
+            }
+          >
+            <div className="tool-metrics">
+              <ToolMetric
+                label="Required fields"
+                value={`${completeCount}/${requiredFields.length}`}
+                detail="Name, description, URL, category, and OS"
+              />
+              <ToolMetric
+                label="Offer"
+                value={price === "0" ? "Free" : price || "Not set"}
+                detail={price ? currency.toUpperCase() || "USD" : "Optional"}
+              />
+              <ToolMetric
+                label="Schema type"
+                value="Software"
+                detail="SoftwareApplication"
+              />
+            </div>
+          </ToolPanel>
 
-      <div className="space-y-6" aria-live="polite">
-        <ToolPanel
-          id="software-schema-summary"
-          title="Markup summary"
-          description="Check the key properties before adding the schema to your product page."
-          action={
-            <ToolStatusBadge tone={isComplete ? "good" : "warning"}>
-              {isComplete ? "Ready to use" : "Needs details"}
-            </ToolStatusBadge>
-          }
-        >
-          <div className="grid gap-3 sm:grid-cols-3">
-            <ToolMetric
-              label="Required fields"
-              value={`${completeCount}/${requiredFields.length}`}
-              detail="Name, description, URL, category, and OS"
-            />
-            <ToolMetric
-              label="Offer"
-              value={price === "0" ? "Free" : price || "Not set"}
-              detail={price ? currency.toUpperCase() || "USD" : "Optional"}
-            />
-            <ToolMetric
-              label="Schema type"
-              value="Software"
-              detail="SoftwareApplication"
-            />
-          </div>
-        </ToolPanel>
-
-        <ToolPanel
-          id="software-schema-code"
-          title="SoftwareApplication JSON-LD"
-          description="Paste the script into the product page that describes this application."
-          action={
-            <DownloadTextButton
-              content={json}
-              filename="software-application-schema.json"
-              label="Download JSON"
-              mimeType="application/ld+json;charset=utf-8"
-              disabled={!isComplete}
-            />
-          }
-        >
-          <CopyableCode code={script} label="JSON-LD script" />
-        </ToolPanel>
-      </div>
+          <ToolPanel
+            id="software-schema-code"
+            title="SoftwareApplication JSON-LD"
+            description="Paste the script into the product page that describes this application."
+            action={
+              <DownloadTextButton
+                content={json}
+                filename="software-application-schema.json"
+                label="Download JSON"
+                mimeType="application/ld+json;charset=utf-8"
+                disabled={!isComplete}
+              />
+            }
+          >
+            <CopyableCode code={script} label="JSON-LD script" />
+          </ToolPanel>
+        </div>
+      )}
     </ToolWorkspaceGrid>
   )
 }

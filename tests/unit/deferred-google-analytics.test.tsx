@@ -3,6 +3,7 @@ import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 
 import { DeferredGoogleAnalytics } from "@/components/analytics/DeferredGoogleAnalytics"
+import { trackDiscovery } from "@/lib/analytics/discoveryEvents"
 
 const GA_ID = "G-TEST123"
 
@@ -105,6 +106,33 @@ describe("DeferredGoogleAnalytics", () => {
     expect(queryGaScript()).not.toBeNull()
   })
 
+  it("queues first-use discovery events after config and honors subsequent opt-out", () => {
+    renderDeferredGoogleAnalytics()
+    const win = window as AnalyticsTestWindow
+    trackDiscovery({ name: "ai_search_open" })
+    trackDiscovery({
+      name: "ai_chat_message",
+      params: { input_method: "suggested", turn_number: 1 },
+    })
+    expect(
+      win.dataLayer?.map((command) => Array.from(command).slice(0, 2)),
+    ).toEqual([
+      ["js", expect.any(Date)],
+      ["config", GA_ID],
+      ["event", "ai_search_open"],
+      ["event", "ai_chat_message"],
+    ])
+    expect(win.dataLayer?.[3]?.[2]).toEqual({
+      input_method: "suggested",
+      turn_number: 1,
+      send_to: GA_ID,
+    })
+    ;(window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`] =
+      true
+    trackDiscovery({ name: "ai_chat_open" })
+    expect(win.dataLayer).toHaveLength(4)
+  })
+
   it("respects the ga-disable flag", () => {
     vi.spyOn(document, "readyState", "get").mockReturnValue("complete")
     ;(window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`] =
@@ -112,6 +140,8 @@ describe("DeferredGoogleAnalytics", () => {
 
     renderDeferredGoogleAnalytics()
 
+    trackDiscovery({ name: "ai_search_open" })
     expect(queryGaScript()).toBeNull()
+    expect((window as AnalyticsTestWindow).dataLayer).toBeUndefined()
   })
 })

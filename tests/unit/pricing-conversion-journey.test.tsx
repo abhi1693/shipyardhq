@@ -48,7 +48,7 @@ describe("pricing conversion journey", () => {
       "Standard card in the homepage launch feed",
     )
     expect(container).toHaveTextContent(
-      "Track views, visitors, audience insights, and upvotes",
+      "Track views, visitors, and audience insights",
     )
     expect(container).toHaveTextContent(
       "$0 to publish · One-time boosts never auto-renew",

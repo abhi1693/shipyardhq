@@ -1,0 +1,257 @@
+.page {
+  min-height: 65vh;
+  color: #142e3c;
+  background: #f8fafb;
+}
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(252px, 22vw, 320px);
+  grid-template-areas: "intro rail" "feed rail";
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 20px clamp(24px, 2.2vw, 36px);
+  max-width: 1700px;
+  margin: auto;
+  padding: 30px clamp(18px, 3vw, 54px) 44px;
+}
+.intro {
+  grid-area: intro;
+  min-width: 0;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  flex: none;
+  color: #386959;
+  background: #e9f1eb;
+}
+.title h1 {
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+.title h1 span {
+  color: #d97832;
+}
+.intro > p {
+  color: #52656a;
+  line-height: 1.5;
+  max-width: 76ch;
+}
+.title + p {
+  margin-top: 12px;
+}
+.sponsor {
+  min-width: 0;
+}
+.sponsor a {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 76px;
+}
+.sponsor a::before {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(25%, 120px);
+  background: linear-gradient(
+    126deg,
+    transparent 39%,
+    #a37aad18 40%,
+    #a37aad04 59%,
+    transparent 60%,
+    transparent 65%,
+    #a37aad1a 66%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+.feed {
+  grid-area: feed;
+  min-width: 0;
+}
+.listHeading,
+.feed :global(.browse-row) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(76px, 15%);
+  gap: 12px;
+  align-items: center;
+  padding-inline: 16px;
+}
+.feed :global(.browse-price) {
+  grid-column: 2;
+}
+.listHeading {
+  margin-bottom: 8px;
+  color: #344e59;
+}
+.listHeading h2 {
+  font-weight: 650;
+  font-size: 0.9rem;
+}
+.listHeading > span {
+  font-size: 0.78rem;
+  text-align: right;
+  color: #526773;
+}
+.rail {
+  grid-area: rail;
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.empty {
+  text-align: center;
+  background: white;
+  border: 1px solid #d8e2e6;
+  border-radius: 12px;
+  padding: 40px 18px;
+}
+.empty h3 {
+  margin-bottom: 7px;
+  font-size: 1.08rem;
+  font-weight: 650;
+}
+.empty a {
+  color: #205e53;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.more {
+  margin-top: 16px;
+  text-align: center;
+}
+.more button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #cbd7dd;
+  border-radius: 8px;
+  background: white;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.more button:hover {
+  background: #edf3f2;
+}
+.more button:disabled {
+  opacity: 0.6;
+}
+.page :is(a, button):focus-visible {
+  outline: 2px solid #327387;
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "intro" "ad" "feed";
+    grid-template-rows: auto;
+    gap: 14px;
+    padding-block: 20px 32px;
+  }
+  .shell:has(.sponsor) {
+    grid-template-areas: "intro" "sponsor" "ad" "feed";
+  }
+  .rail {
+    display: contents;
+  }
+  .sponsor {
+    grid-area: sponsor;
+  }
+  .ad {
+    grid-area: ad;
+  }
+  .title {
+    gap: 9px;
+  }
+  .icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+  }
+  .icon svg {
+    width: 22px;
+  }
+  .title + p {
+    margin-top: 8px;
+  }
+  .sponsor a {
+    min-height: 68px;
+  }
+}
+@media (max-width: 520px) {
+  .listHeading,
+  .feed :global(.browse-row) {
+    padding-inline: 10px;
+    grid-template-columns: minmax(0, 1fr) minmax(76px, max-content);
+    gap: 8px;
+  }
+  .feed :global(.browse-logo) {
+    width: 36px;
+    height: 36px;
+  }
+  .feed :global(.browse-product) {
+    gap: 8px;
+  }
+  .feed :global(.browse-product p) {
+    -webkit-line-clamp: 2;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .feed :global(.browse-price) {
+    max-width: 87px;
+    overflow-wrap: normal;
+    font-size: 0.8rem;
+  }
+}
+
+.related {
+  margin-top: 32px;
+  display: grid;
+  gap: 22px;
+}
+.related h2 {
+  margin-bottom: 8px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.related ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.related a {
+  color: #205e53;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-decoration-color: #afc6c0;
+  text-underline-offset: 3px;
+}
+.related details {
+  border-bottom: 1px solid #dbe5e2;
+}
+.related summary {
+  cursor: pointer;
+  padding-block: 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.related details p {
+  max-width: 76ch;
+  margin-bottom: 14px;
+  color: #52656c;
+}

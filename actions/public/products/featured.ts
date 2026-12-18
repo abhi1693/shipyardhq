@@ -13,27 +13,12 @@ import {
   buildCatalogQueryCacheKey,
   cacheCatalogQuery,
 } from "@/lib/server/catalog-query-cache"
-import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
 import {
   buildActivePlacementPlanFilter,
   getPartnerSpotlightPlanIds,
+  PARTNER_SPOTLIGHT_FEATURE_KEY,
+  type PartnerSpotlightFeature,
 } from "@/lib/products/priority-plans"
-
-async function withFeaturedProductScores<T extends { product: { id: string } }>(
-  entries: T[],
-) {
-  const scoreMap = await getCurrentScoreMap(
-    entries.map((entry: T) => entry.product.id),
-  )
-
-  return entries.map((entry: T) => ({
-    ...entry,
-    product: {
-      ...entry.product,
-      scoreCount: scoreMap.get(entry.product.id),
-    },
-  }))
-}
 
 export async function getProducts(
   badge: string,
@@ -54,9 +39,7 @@ export async function getProducts(
     orderBy: { createdAt: "asc" },
   })
 
-  return (await withFeaturedProductScores(
-    entries,
-  )) as unknown as FeaturedProduct[]
+  return entries as unknown as FeaturedProduct[]
 }
 
 export async function getTrendingProducts(limit = 12) {
@@ -93,9 +76,7 @@ export async function getTrendingProducts(limit = 12) {
     select: featuredProductSelect,
   })
 
-  return (await withFeaturedProductScores(
-    trending,
-  )) as unknown as Prisma.ProductBadgeGetPayload<{
+  return trending as unknown as Prisma.ProductBadgeGetPayload<{
     select: typeof featuredProductSelect
   }>[]
 }
@@ -171,9 +152,7 @@ export async function getFeaturedByCategorySlug(
     take: limit,
   })
 
-  return (await withFeaturedProductScores(
-    entries,
-  )) as unknown as FeaturedProduct[]
+  return entries as unknown as FeaturedProduct[]
 }
 
 // Get published products whose assigned plan includes Partner Spotlight.
@@ -188,13 +167,14 @@ type PartnerSpotlightProduct = {
 
 export async function getPartnerSpotlightProducts(
   limit = 100,
+  feature: PartnerSpotlightFeature = PARTNER_SPOTLIGHT_FEATURE_KEY,
 ): Promise<PartnerSpotlightProduct[]> {
   "use cache"
   applyCache(
     [
       TAGS.products,
-      TAGS.placement("partnerSpotlight"),
-      TAGS.planFeature("partnerSpotlight"),
+      TAGS.placement(feature),
+      TAGS.planFeature(feature),
       TAGS.plans,
     ],
     600,
@@ -202,7 +182,7 @@ export async function getPartnerSpotlightProducts(
 
   const effectiveLimit = Math.max(1, limit)
   const now = new Date()
-  const partnerPlanIds = await getPartnerSpotlightPlanIds()
+  const partnerPlanIds = await getPartnerSpotlightPlanIds(feature)
   if (!partnerPlanIds.length) {
     return []
   }
@@ -243,29 +223,52 @@ export async function getPartnerSpotlightProducts(
 export async function getPartnerSpotlightProduct(
   rotationKey: string,
   limit = 100,
+  feature: PartnerSpotlightFeature = PARTNER_SPOTLIGHT_FEATURE_KEY,
 ): Promise<PartnerSpotlightProduct | null> {
+  const [partner] = await getRotatingPartnerSpotlights(rotationKey, {
+    slots: 1,
+    limit,
+    feature,
+  })
+  return partner ?? null
+}
+
+export async function getRotatingPartnerSpotlights(
+  rotationKey: string,
+  {
+    slots,
+    limit = 100,
+    feature,
+  }: {
+    slots: number
+    limit?: number
+    feature: PartnerSpotlightFeature
+  },
+): Promise<PartnerSpotlightProduct[]> {
   "use cache"
   applyCache(
     [
       TAGS.products,
-      TAGS.placement("partnerSpotlight"),
-      TAGS.planFeature("partnerSpotlight"),
+      TAGS.placement(feature),
+      TAGS.planFeature(feature),
       TAGS.plans,
     ],
     DEFAULT_TTL.fast,
   )
 
-  const products = await getPartnerSpotlightProducts(limit)
+  const products = await getPartnerSpotlightProducts(limit, feature)
 
-  if (!products.length) {
-    return null
-  }
+  return [...products]
+    .sort((a, b) => {
+      const aRank = stableUnitInterval(
+        `partner-spotlight:${rotationKey}:${a.id}`,
+      )
+      const bRank = stableUnitInterval(
+        `partner-spotlight:${rotationKey}:${b.id}`,
+      )
 
-  return [...products].sort((a, b) => {
-    const aRank = stableUnitInterval(`partner-spotlight:${rotationKey}:${a.id}`)
-    const bRank = stableUnitInterval(`partner-spotlight:${rotationKey}:${b.id}`)
-
-    if (aRank !== bRank) return aRank - bRank
-    return a.name.localeCompare(b.name)
-  })[0]
+      if (aRank !== bRank) return aRank - bRank
+      return a.name.localeCompare(b.name)
+    })
+    .slice(0, slots)
 }

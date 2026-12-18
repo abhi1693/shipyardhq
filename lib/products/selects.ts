@@ -26,11 +26,6 @@ export const productCardSelect = {
   currencyCode: true,
   createdAt: true,
   updatedAt: true,
-  analytics: {
-    select: {
-      upvotes: true,
-    },
-  },
   verification: {
     select: {
       isVerified: true,
@@ -104,19 +99,10 @@ export const mapProductCardRecordToBase = (
   product: ProductCardRecord,
   now: Date = new Date(),
   options?: {
-    scoreByProductId?: Map<string, number>
     priorityPlanIds?: PriorityPlanIds
     placementNow?: Date
   },
 ): ProductCardBase => {
-  const scoreOverride = options?.scoreByProductId?.get(product.id)
-  const scoreCount =
-    typeof scoreOverride === "number"
-      ? scoreOverride
-      : typeof (product as any).scoreCount === "number"
-        ? (product as any).scoreCount
-        : undefined
-
   const sponsored = options?.priorityPlanIds
     ? hasActivePlacementGrant(
         product,
@@ -140,7 +126,6 @@ export const mapProductCardRecordToBase = (
     keywords: product.keywords,
     startingPriceCents: product.startingPriceCents,
     currencyCode: product.currencyCode,
-    analytics: product.analytics,
     category: product.category,
     categories: resolveProductCategories(product.category, product.categories),
     badges: resolveBadges(product, now),
@@ -149,6 +134,5 @@ export const mapProductCardRecordToBase = (
     isVerified: Boolean(product.verification?.isVerified),
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,
-    scoreCount,
   }
 }

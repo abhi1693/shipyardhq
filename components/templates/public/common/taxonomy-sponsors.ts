@@ -1,5 +1,5 @@
 import { getPartnerSpotlightProducts } from "@/actions/public/products/featured"
-import type { TaxonomySponsorProduct } from "@/components/templates/public/common/TaxonomyDetailPage"
+import type { TaxonomySponsorProduct } from "@/components/templates/public/common/TaxonomySponsorsSidebar"
 import { stableUnitInterval } from "@/lib/stable-random"
 
 interface GetTaxonomySponsorProductsOptions {

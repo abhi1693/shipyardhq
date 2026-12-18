@@ -1,81 +1,79 @@
-import { Skeleton } from "@/components/atoms/skeleton"
+import "./browse-directory.css"
+import "./product-rows.css"
+import { CarbonResourceHints } from "@/components/atoms/carbon-resource-hints"
+import {
+  Skeleton,
+  SkeletonLine,
+  SkeletonRegion,
+} from "@/components/atoms/skeleton"
+import { ProductRowsSkeleton } from "./ProductRowsSkeleton"
 
-export function BrowsePageSkeleton() {
+function FiltersSkeleton() {
   return (
-    <main className="min-h-screen bg-[#f8fafc]">
-      <section className="bg-[#061d31] text-white">
-        <div className="mx-auto w-full max-w-[1240px] px-4 py-12 md:px-6 md:py-16">
-          <Skeleton className="h-6 w-44 rounded-full bg-white/15" />
-          <Skeleton className="mt-5 h-24 w-full max-w-2xl rounded-lg bg-white/15" />
-          <Skeleton className="mt-8 h-16 w-full max-w-3xl rounded-lg bg-white/15" />
-          <div className="mt-6 flex flex-wrap gap-3">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <Skeleton
-                key={`browse-hero-chip-${index}`}
-                className="h-8 w-32 rounded-full bg-white/15"
-              />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 gap-10 px-4 py-12 md:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-12">
-          <section>
-            <div className="mb-6 flex items-center justify-between">
-              <Skeleton className="h-8 w-48 rounded-full" tone="muted" />
-              <Skeleton className="h-4 w-20 rounded-full" tone="muted" />
+    <div className="browse-refinements">
+      <Skeleton className="browse-mobile-toggle h-[42px] w-36" />
+      <div className="browse-options">
+        {["h-9", "h-5", "h-20", "h-16", "h-16", "h-16", "h-12"].map(
+          (height, i) => (
+            <div key={i} className="browse-facet">
+              <SkeletonLine className="mb-2 w-24 text-sm" />
+              <Skeleton className={height} tone="soft" />
             </div>
-            <div className="flex gap-4 overflow-hidden">
-              {Array.from({ length: 3 }).map((_, index) => (
-                <Skeleton
-                  key={`browse-rising-skeleton-${index}`}
-                  className="h-48 min-w-[280px] rounded-lg"
-                  tone="soft"
-                />
-              ))}
-            </div>
-          </section>
-
-          <section>
-            <div className="mb-8 border-b border-[#e2e8f0] pb-6">
-              <Skeleton className="h-8 w-44 rounded-full" tone="muted" />
-              <Skeleton className="mt-3 h-4 w-72 rounded-full" tone="muted" />
-            </div>
-            <div className="space-y-3">
-              {Array.from({ length: 10 }).map((_, index) => (
-                <Skeleton
-                  key={`browse-row-skeleton-${index}`}
-                  className="h-[90px] rounded-lg"
-                  tone="soft"
-                />
-              ))}
-            </div>
-          </section>
-        </div>
-
-        <aside className="rounded-lg border border-[#e2e8f0] bg-white p-6">
-          <Skeleton className="h-5 w-28 rounded-full" tone="muted" />
-          <div className="mt-6 space-y-7">
-            {Array.from({ length: 5 }).map((_, sectionIndex) => (
-              <div key={`browse-filter-skeleton-${sectionIndex}`}>
-                <Skeleton className="h-4 w-32 rounded-full" tone="muted" />
-                <div className="mt-3 space-y-2">
-                  {Array.from({ length: sectionIndex === 0 ? 5 : 3 }).map(
-                    (_, rowIndex) => (
-                      <Skeleton
-                        key={`browse-filter-skeleton-${sectionIndex}-${rowIndex}`}
-                        className="h-8 rounded-md"
-                        tone="soft"
-                      />
-                    ),
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </aside>
+          ),
+        )}
       </div>
-    </main>
+    </div>
+  )
+}
+
+export function BrowsePageSkeleton({
+  taxonomy = false,
+}: { taxonomy?: boolean } = {}) {
+  return (
+    <div
+      data-browse-directory={!taxonomy || undefined}
+      data-taxonomy-directory={taxonomy || undefined}
+      className="browse-page browse-loading"
+    >
+      <CarbonResourceHints />
+      <SkeletonRegion page label="Loading products" className="browse-shell">
+        <div className="browse-intro">
+          <div className="flex items-center gap-3">
+            {taxonomy && (
+              <Skeleton
+                className="size-9 shrink-0 min-[761px]:size-[46px]"
+                radius="lg"
+              />
+            )}
+            <SkeletonLine className="w-80 max-w-full text-[clamp(2rem,3vw,2.75rem)] leading-[1.12]" />
+          </div>
+          {taxonomy && <SkeletonLine className="mt-3 w-96 max-w-full" />}
+          <div className="browse-search mt-5 max-[600px]:mt-3.5">
+            <Skeleton className="size-[18px] shrink-0" radius="full" />
+            <SkeletonLine className="w-60 max-w-full text-sm" />
+          </div>
+        </div>
+        <div className="browse-sidebar">
+          {!taxonomy && (
+            <div className="browse-weekly">
+              <SkeletonLine className="mb-2 w-24 text-sm" />
+              <SkeletonLine className="w-40 max-w-full text-xl" />
+              <SkeletonLine className="mt-1 w-24 text-sm" />
+            </div>
+          )}
+          <FiltersSkeleton />
+        </div>
+        <div className="browse-results">
+          <div className="browse-list-heading">
+            <SkeletonLine className="w-24 text-sm" />
+            <SkeletonLine className="browse-category-heading w-16" />
+            <SkeletonLine className="ml-auto w-12" />
+          </div>
+          <div className="browse-list">
+            <ProductRowsSkeleton />
+          </div>
+        </div>
+      </SkeletonRegion>
+    </div>
   )
 }

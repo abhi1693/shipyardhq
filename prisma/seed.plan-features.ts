@@ -1,5 +1,9 @@
 import path from "node:path"
 import { pathToFileURL } from "node:url"
+import {
+  CATEGORY_SPONSOR_FEATURE_KEY,
+  TAG_SPONSOR_FEATURE_KEY,
+} from "@/lib/constants"
 
 import type { PrismaClient } from "@/lib/vendor/prisma/client"
 
@@ -73,6 +77,34 @@ const FEATURES = [
     name: "Homepage Launch of the Day",
     displayName: "Homepage Launch of the Day slot",
     description: "Eligibility for the sponsored homepage launch slot",
+  },
+  {
+    key: "homepageFeaturedPartner",
+    name: "Homepage featured partner",
+    displayName: "Featured partner in the homepage launch grid",
+    description:
+      "Features your product in the homepage launch grid while the placement is active.",
+  },
+  {
+    key: CATEGORY_SPONSOR_FEATURE_KEY,
+    name: "Category sponsorship",
+    displayName: "Category sponsor slot",
+    description:
+      "Makes a published product eligible for a category sponsor slot while its placement is active.",
+  },
+  {
+    key: TAG_SPONSOR_FEATURE_KEY,
+    name: "Tag sponsorship",
+    displayName: "Tag sponsor slot",
+    description:
+      "Makes a published product eligible for the sponsor slot on matching tag pages during its active placement.",
+  },
+  {
+    key: "heroWeeklySpot",
+    name: "Weekly homepage sponsor spot",
+    displayName: "Weekly homepage sponsor card",
+    description:
+      "Displays your product above the homepage launch feed while your placement is active.",
   },
 ]
 

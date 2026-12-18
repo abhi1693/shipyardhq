@@ -1,33 +1,29 @@
 "use client"
 
-import { useClerk, useReverification, useUser } from "@clerk/nextjs"
+import { navigateDocument } from "@/lib/ui/navigateDocument"
+import { SkeletonRegion } from "@/components/atoms/skeleton"
+import { AuthLoadError } from "@/components/molecules/AuthLoadError"
+import {
+  MemberProfileSkeleton,
+  ProviderOptionsSkeleton,
+} from "@/components/molecules/MemberProfileSkeleton"
+import { useReverification, useUser } from "@clerk/nextjs"
 import type {
   CreateExternalAccountParams,
   EmailAddressResource,
   ExternalAccountResource,
-  OAuthStrategy,
   UpdateUserParams,
 } from "@clerk/nextjs/types"
-import { format } from "date-fns"
-import {
-  AlertTriangle,
-  CalendarDays,
-  Check,
-  Mail,
-  MoreVertical,
-  Plus,
-  ShieldCheck,
-  Trash2,
-  Upload,
-  UserPen,
-  X,
-} from "lucide-react"
+import { Mail, Plus, Upload } from "lucide-react"
 import { useRouter } from "next/navigation"
-import type { ChangeEvent, SubmitEvent } from "react"
-import { useState } from "react"
+import { useState, type ChangeEvent, type SubmitEvent } from "react"
 import { toast } from "sonner"
 
-import { deleteCurrentMemberAccountAction } from "@/actions/member/account/actions"
+import {
+  deleteCurrentMemberAccountAction,
+  refreshMemberProfileAction,
+} from "@/actions/member/account/actions"
+import { Button } from "@/components/atoms/button"
 import {
   Dialog,
   DialogContent,
@@ -37,962 +33,624 @@ import {
   DialogTitle,
 } from "@/components/atoms/dialog"
 import { Input } from "@/components/atoms/input"
+import { ProviderLogo } from "@/components/atoms/ProviderLogo"
+import { providerLabel, useOAuthProviders } from "@/hooks/useOAuthProviders"
+import { useAccountVerification } from "@/hooks/useAccountVerification"
+import { AccountVerificationDialog } from "@/components/organisms/AccountVerificationDialog"
 import { UserAvatarProfile } from "@/components/molecules/UserAvatarProfile"
+import { getErrorMessage } from "@/lib/auth/form-error"
 import { HOME_PATH, MEMBER_ACCOUNT_PROFILE_PATH } from "@/lib/routes"
-import { cn } from "@/lib/utils"
-
-type ClerkErrorPayload = {
-  errors?: Array<{
-    longMessage?: string
-    message?: string
-  }>
-  message?: string
-}
 
 export type MemberAccountProfileData = {
   email: string
-  firstName: string
-  lastName: string
   role: string
-  status: string
-  createdAt: string | null
+  createdAt: string
 }
 
-type ClerkWithConnectionSettings = ReturnType<typeof useClerk> & {
-  __internal_environment?: {
-    userSettings?: {
-      socialProviderStrategies?: OAuthStrategy[]
-    }
+type Change =
+  | { type: "profile" }
+  | { type: "add" }
+  | { type: "verify"; email: EmailAddressResource }
+  | { type: "remove"; email: EmailAddressResource }
+  | { type: "disconnect"; account: ExternalAccountResource; provider: string }
+  | { type: "delete" }
+
+function changeLabels(change: Change, primary: string) {
+  switch (change.type) {
+    case "profile":
+      return [
+        "Edit profile",
+        "This name is shown on your maker profile.",
+        "Save changes",
+      ]
+    case "add":
+      return [
+        "Add email address",
+        "We’ll send a 6-digit code to verify your email.",
+        "Send code",
+      ]
+    case "verify":
+      return [
+        "Verify email address",
+        `Enter the 6-digit code sent to ${change.email.emailAddress}.`,
+        "Verify email",
+      ]
+    case "remove":
+      return [
+        "Remove email address?",
+        `You’ll no longer be able to sign in with ${change.email.emailAddress}.`,
+        "Remove email",
+      ]
+    case "disconnect":
+      return [
+        `Disconnect ${change.provider}?`,
+        `You’ll need another way to sign in after disconnecting ${change.provider}.`,
+        "Disconnect",
+      ]
+    case "delete":
+      return [
+        "Delete account?",
+        `This permanently removes your products, media and access to Shipyard. Type ${primary} to confirm.`,
+        "Delete permanently",
+      ]
   }
 }
 
-type OAuthOption = {
-  strategy: OAuthStrategy
-  label: string
-}
-
-const dialogLabelClassName =
-  "flex flex-col gap-2 text-sm font-medium text-slate-700"
-
-function getJoinedLabel(createdAt?: Date | string | number | null) {
-  if (!createdAt) return "Joined recently"
-  const date = new Date(createdAt)
-  if (Number.isNaN(date.getTime())) return "Joined recently"
-  return `Joined ${format(date, "MMMM yyyy")}`
-}
-
-function getErrorMessage(error: unknown, fallback: string) {
-  if (typeof error === "object" && error !== null) {
-    const payload = error as ClerkErrorPayload
-    return (
-      payload.errors?.[0]?.longMessage ??
-      payload.errors?.[0]?.message ??
-      payload.message ??
-      fallback
-    )
-  }
-
-  return fallback
-}
-
-function normalizeProvider(provider: string) {
-  return provider.replace(/^oauth_/, "").replace(/^custom_/, "")
-}
-
-function formatProviderName(provider?: string) {
-  if (!provider) return "Connected account"
-  return normalizeProvider(provider)
-    .split(/[_-]/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ")
-}
-
-function buildOAuthOption(strategy: OAuthStrategy): OAuthOption {
-  return {
-    strategy,
-    label: formatProviderName(strategy),
-  }
-}
-
-function formatDbLabel(value?: string | null) {
-  if (!value) return null
-  return value
-    .split(/[_-]/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ")
-}
-
-function GoogleLogo() {
-  return (
-    <svg height="20" viewBox="0 0 24 24" width="20" aria-hidden>
-      <path
-        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-        fill="#4285F4"
-      />
-      <path
-        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-        fill="#34A853"
-      />
-      <path
-        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
-        fill="#FBBC05"
-      />
-      <path
-        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-        fill="#EA4335"
-      />
-    </svg>
-  )
-}
-
-function GitHubLogo() {
-  return (
-    <svg height="20" viewBox="0 0 24 24" width="20" aria-hidden>
-      <path
-        fill="#0f172a"
-        d="M12 .5a12 12 0 0 0-3.8 23.38c.6.1.82-.26.82-.58v-2.05c-3.34.73-4.04-1.41-4.04-1.41-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49.99.1-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.18 0 0 1-.32 3.3 1.23a11.44 11.44 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.25 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.1.82 2.23v3.31c0 .32.21.69.83.58A12 12 0 0 0 12 .5Z"
-      />
-    </svg>
-  )
-}
-
-function SlackLogo() {
-  return (
-    <svg height="20" viewBox="0 0 24 24" width="20" aria-hidden>
-      <path fill="#36C5F0" d="M8.5 2a2 2 0 0 0 0 4h2V4a2 2 0 0 0-2-2Z" />
-      <path
-        fill="#2EB67D"
-        d="M13.5 2a2 2 0 0 0-2 2v5a2 2 0 1 0 4 0V4a2 2 0 0 0-2-2Z"
-      />
-      <path fill="#ECB22E" d="M22 8.5a2 2 0 0 0-4 0v2h2a2 2 0 0 0 2-2Z" />
-      <path
-        fill="#E01E5A"
-        d="M22 13.5a2 2 0 0 0-2-2h-5a2 2 0 1 0 0 4h5a2 2 0 0 0 2-2Z"
-      />
-      <path fill="#36C5F0" d="M15.5 22a2 2 0 0 0 0-4h-2v2a2 2 0 0 0 2 2Z" />
-      <path
-        fill="#2EB67D"
-        d="M10.5 22a2 2 0 0 0 2-2v-5a2 2 0 1 0-4 0v5a2 2 0 0 0 2 2Z"
-      />
-      <path fill="#ECB22E" d="M2 15.5a2 2 0 0 0 4 0v-2H4a2 2 0 0 0-2 2Z" />
-      <path
-        fill="#E01E5A"
-        d="M2 10.5a2 2 0 0 0 2 2h5a2 2 0 1 0 0-4H4a2 2 0 0 0-2 2Z"
-      />
-    </svg>
-  )
-}
-
-function ProviderLogo({ provider }: { provider?: string }) {
-  const normalized = provider?.toLowerCase()
-
-  if (normalized?.includes("google")) return <GoogleLogo />
-  if (normalized?.includes("github")) {
-    return <GitHubLogo />
-  }
-  if (normalized?.includes("slack")) {
-    return <SlackLogo />
-  }
-
-  return <ShieldCheck className="h-5 w-5 text-slate-500" aria-hidden />
-}
-
-function Card({
-  children,
-  className,
-}: {
-  children: React.ReactNode
-  className?: string
-}) {
-  return (
-    <section
-      className={cn(
-        "overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md",
-        className,
-      )}
-    >
-      {children}
-    </section>
-  )
-}
-
-function ActionButton({
-  children,
-  className,
-  variant = "ghost",
-  ...props
-}: React.ComponentProps<"button"> & {
-  variant?: "primary" | "secondary" | "ghost" | "danger"
-}) {
-  return (
-    <button
-      type="button"
-      className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition-all active:scale-95 disabled:pointer-events-none disabled:opacity-50",
-        variant === "primary" && "bg-slate-950 text-white hover:bg-slate-800",
-        variant === "secondary" &&
-          "border border-slate-200 bg-white text-slate-700 hover:bg-[#eff4ff] hover:text-blue-700",
-        variant === "ghost" && "text-blue-700 hover:underline",
-        variant === "danger" &&
-          "border border-red-100 bg-red-50 text-red-700 hover:bg-red-100",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </button>
-  )
-}
+const labelClass = "grid gap-2 text-sm font-medium"
+const rowClass =
+  "flex flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm sm:px-5"
+const danger = "border-red-200 bg-white text-red-800 hover:bg-red-50"
 
 export default function MemberAccountProfile({
   profile,
 }: {
-  profile: MemberAccountProfileData | null
+  profile: MemberAccountProfileData
 }) {
   const router = useRouter()
-  const clerk = useClerk() as ClerkWithConnectionSettings
+  const { loaded: providersLoaded, failed, providers } = useOAuthProviders()
   const { user, isLoaded } = useUser()
-  const [profileDialogOpen, setProfileDialogOpen] = useState(false)
-  const [emailDialogOpen, setEmailDialogOpen] = useState(false)
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [firstName, setFirstName] = useState("")
-  const [lastName, setLastName] = useState("")
-  const [newEmail, setNewEmail] = useState("")
-  const [verificationCode, setVerificationCode] = useState("")
-  const [deleteConfirmation, setDeleteConfirmation] = useState("")
-  const [emailToVerify, setEmailToVerify] =
-    useState<EmailAddressResource | null>(null)
-  const [busyAction, setBusyAction] = useState<string | null>(null)
-
-  const updateProfile = useReverification((params: UpdateUserParams) =>
-    user?.update(params),
+  const [dialog, setDialog] = useState<Change | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState("")
+  const verification = useAccountVerification()
+  const updateProfile = useReverification(
+    (params: UpdateUserParams) => user?.update(params),
+    verification.options,
   )
-  const createEmailAddress = useReverification((email: string) =>
-    user?.createEmailAddress({ email }),
+  const createEmail = useReverification(
+    (email: string) => user?.createEmailAddress({ email }),
+    verification.options,
   )
-  const deleteEmailAddress = useReverification((email: EmailAddressResource) =>
-    email.destroy(),
+  const removeEmail = useReverification(
+    (email: EmailAddressResource) => email.destroy(),
+    verification.options,
   )
-  const createExternalAccount = useReverification(
+  const connect = useReverification(
     (params: CreateExternalAccountParams) =>
       user?.createExternalAccount(params),
+    verification.options,
   )
-  const deleteExternalAccount = useReverification(
+  const disconnect = useReverification(
     (account: ExternalAccountResource) => account.destroy(),
+    verification.options,
+  )
+  const deleteAccount = useReverification(
+    deleteCurrentMemberAccountAction,
+    verification.options,
   )
 
-  const emails = user?.emailAddresses ?? []
-  const externalAccounts = user?.externalAccounts ?? []
-  const primaryEmail =
-    user?.primaryEmailAddress?.emailAddress ?? emails[0]?.emailAddress
-  const dbDisplayName =
-    [profile?.firstName, profile?.lastName].filter(Boolean).join(" ").trim() ||
-    profile?.email ||
-    "Profile"
-  const dbRole = formatDbLabel(profile?.role)
-  const dbStatus = formatDbLabel(profile?.status)
-  const dbProfileLine = [dbRole, profile?.email].filter(Boolean).join(" · ")
-  const accountDeleteEmail = profile?.email ?? primaryEmail ?? ""
-  const deleteConfirmationMatches =
-    accountDeleteEmail.length > 0 &&
-    deleteConfirmation.trim() === accountDeleteEmail
-
-  const connectedProviders = new Set<string>(
-    externalAccounts.map((account) => normalizeProvider(account.provider)),
-  )
-  const enabledOAuthOptions =
-    clerk.__internal_environment?.userSettings?.socialProviderStrategies?.map(
-      buildOAuthOption,
-    ) ?? []
-  const unconnectedOAuthOptions = enabledOAuthOptions.filter((option) => {
-    const provider = normalizeProvider(option.strategy)
-    return !connectedProviders.has(provider)
-  })
-
-  if (!isLoaded) {
-    return null
-  }
-
-  if (!user) {
-    return (
-      <div className="w-full max-w-[1000px] rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
-        Sign in to manage your account.
-      </div>
+  if (!isLoaded)
+    return failed ? (
+      <section className="member-panel p-5">
+        <h1 className="mb-3 text-lg font-semibold">Account settings</h1>
+        <AuthLoadError message="Your account couldn’t load." />
+      </section>
+    ) : (
+      <MemberProfileSkeleton />
     )
+  if (!user) return <p role="alert">Sign in again to manage your account.</p>
+
+  const account = user
+  const primary = account.primaryEmailAddress?.emailAddress ?? profile.email
+  const displayName =
+    [account.firstName, account.lastName].filter(Boolean).join(" ") || primary
+  const providerFor = (value: string) =>
+    providers.find(
+      (p) => p.strategy === value || p.strategy === `oauth_${value}`,
+    )
+  const available = providers.filter(
+    (p) =>
+      !account.externalAccounts.some(
+        (a) => providerFor(a.provider)?.strategy === p.strategy,
+      ),
+  )
+  const [title, description, submitLabel] = dialog
+    ? changeLabels(dialog, primary)
+    : []
+  const destructive =
+    dialog && ["remove", "disconnect", "delete"].includes(dialog.type)
+
+  function show(change: Change | null) {
+    setDialog(change)
+    setError("")
   }
 
-  const accountUser = user
-
-  function openProfileDialog() {
-    setFirstName(accountUser.firstName ?? "")
-    setLastName(accountUser.lastName ?? "")
-    setProfileDialogOpen(true)
-  }
-
-  async function handleProfileSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setBusyAction("profile")
-
+  async function run(key: string, task: () => Promise<void>) {
+    if (busy) return
+    setBusy(key)
+    setError("")
     try {
-      await updateProfile({
-        firstName: firstName.trim() || null,
-        lastName: lastName.trim() || null,
-      })
-      await accountUser.reload()
-      router.refresh()
-      setProfileDialogOpen(false)
-      toast.success("Profile updated")
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to update profile"))
+      await task()
+    } catch (cause) {
+      const message = getErrorMessage(
+        cause,
+        "We couldn’t save this change. Please try again.",
+      )
+      if (dialog) setError(message)
+      else toast.error(message)
     } finally {
-      setBusyAction(null)
+      setBusy(null)
     }
   }
 
-  async function handleProfileImageChange(
-    event: ChangeEvent<HTMLInputElement>,
-  ) {
+  async function saved(message: string, syncProfile = false) {
+    await account.reload()
+    if (syncProfile) {
+      await refreshMemberProfileAction()
+      router.refresh()
+    }
+    show(null)
+    toast.success(message)
+  }
+
+  async function sendCode(email: EmailAddressResource) {
+    await email.prepareVerification({ strategy: "email_code" })
+    show({ type: "verify", email })
+    toast.success("Verification code sent")
+  }
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!dialog) return
+    const data = new FormData(event.currentTarget)
+    const field = (key: string) => String(data.get(key) ?? "").trim()
+    void run(dialog.type, async () => {
+      switch (dialog.type) {
+        case "profile":
+          await updateProfile({
+            firstName: field("firstName") || null,
+            lastName: field("lastName") || null,
+          })
+          return saved("Profile updated", true)
+        case "add": {
+          const address = field("email")
+          const existing = account.emailAddresses.find(
+            (e) => e.emailAddress.toLowerCase() === address.toLowerCase(),
+          )
+          if (existing?.verification?.status === "verified")
+            return setError("That email address is already on your account.")
+          const email = existing ?? (await createEmail(address))
+          if (!email) return setError("We couldn’t add that email address.")
+          return sendCode(email)
+        }
+        case "verify": {
+          const result = await dialog.email.attemptVerification({
+            code: field("code"),
+          })
+          if (result.verification.status !== "verified")
+            return setError("Check the code or request a new one.")
+          return saved("Email address verified")
+        }
+        case "remove":
+          await removeEmail(dialog.email)
+          return saved("Email address removed")
+        case "disconnect":
+          await disconnect(dialog.account)
+          return saved(`${dialog.provider} disconnected`)
+        case "delete": {
+          if (field("email") !== primary)
+            return setError("Enter your primary email exactly as shown.")
+          const result = await deleteAccount(field("email"))
+          if (result && "success" in result && result.success)
+            await navigateDocument(HOME_PATH)
+          else
+            setError(
+              result && "error" in result && typeof result.error === "string"
+                ? result.error
+                : "Your account could not be deleted.",
+            )
+        }
+      }
+    })
+  }
+
+  function upload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
+    event.target.value = ""
     if (!file) return
-
-    setBusyAction("profile-image")
-    try {
-      await accountUser.setProfileImage({ file })
-      await accountUser.reload()
-      router.refresh()
-      toast.success("Profile photo updated")
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to update profile photo"))
-    } finally {
-      event.target.value = ""
-      setBusyAction(null)
-    }
-  }
-
-  async function handleAddEmailSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const email = newEmail.trim()
-    if (!email) return
-
-    setBusyAction("email-add")
-    try {
-      const createdEmail = await createEmailAddress(email)
-      if (!createdEmail) throw new Error("Email address was not created")
-      await createdEmail.prepareVerification({ strategy: "email_code" })
-      setEmailToVerify(createdEmail)
-      setVerificationCode("")
-      toast.success("Verification code sent")
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to add email address"))
-    } finally {
-      setBusyAction(null)
-    }
-  }
-
-  async function handleVerifyEmailSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!emailToVerify || !verificationCode.trim()) return
-
-    setBusyAction("email-verify")
-    try {
-      const result = await emailToVerify.attemptVerification({
-        code: verificationCode.trim(),
-      })
-
-      if (result.verification.status !== "verified") {
-        toast.error("Verification is not complete yet")
-        return
-      }
-
-      await accountUser.reload()
-      router.refresh()
-      setEmailDialogOpen(false)
-      setEmailToVerify(null)
-      setNewEmail("")
-      setVerificationCode("")
-      toast.success("Email address verified")
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to verify email address"))
-    } finally {
-      setBusyAction(null)
-    }
-  }
-
-  async function handleSetPrimaryEmail(email: EmailAddressResource) {
-    setBusyAction(`email-primary-${email.id}`)
-
-    try {
-      await updateProfile({ primaryEmailAddressId: email.id })
-      await accountUser.reload()
-      router.refresh()
-      toast.success("Primary email updated")
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to update primary email"))
-    } finally {
-      setBusyAction(null)
-    }
-  }
-
-  async function handleDeleteEmail(email: EmailAddressResource) {
-    setBusyAction(`email-delete-${email.id}`)
-
-    try {
-      await deleteEmailAddress(email)
-      await accountUser.reload()
-      router.refresh()
-      toast.success("Email address removed")
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to remove email address"))
-    } finally {
-      setBusyAction(null)
-    }
-  }
-
-  async function handleConnectAccount(strategy: OAuthStrategy) {
-    setBusyAction(`oauth-${strategy}`)
-
-    try {
-      const result = await createExternalAccount({
-        strategy,
-        redirectUrl: MEMBER_ACCOUNT_PROFILE_PATH,
-      })
-      const redirectUrl =
-        result?.verification?.externalVerificationRedirectURL?.href
-
-      if (redirectUrl) {
-        router.push(redirectUrl)
-        return
-      }
-
-      await accountUser.reload()
-      router.refresh()
-      toast.success("Connected account added")
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to connect account"))
-    } finally {
-      setBusyAction(null)
-    }
-  }
-
-  async function handleDeleteExternalAccount(account: ExternalAccountResource) {
-    setBusyAction(`oauth-delete-${account.id}`)
-
-    try {
-      await deleteExternalAccount(account)
-      await accountUser.reload()
-      router.refresh()
-      toast.success(`${formatProviderName(account.provider)} disconnected`)
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to disconnect account"))
-    } finally {
-      setBusyAction(null)
-    }
-  }
-
-  function handleReverifyExternalAccount(account: ExternalAccountResource) {
-    const redirectUrl = account.verification?.externalVerificationRedirectURL
-    if (redirectUrl) router.push(redirectUrl.href)
-  }
-
-  async function handleDeleteAccountSubmit(
-    event: SubmitEvent<HTMLFormElement>,
-  ) {
-    event.preventDefault()
-
-    if (!deleteConfirmationMatches) {
-      toast.error("Type your account email to confirm deletion")
+    if (
+      !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(
+        file.type,
+      ) ||
+      !file.size ||
+      file.size > 5 * 1024 * 1024
+    ) {
+      toast.error("Choose a JPG, PNG, GIF or WebP image up to 5 MB.")
       return
     }
-
-    setBusyAction("account-delete")
-
-    try {
-      const result = await deleteCurrentMemberAccountAction()
-
-      if (result?.error) {
-        toast.error(result.error)
-        return
-      }
-
-      window.location.assign(HOME_PATH)
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to delete account"))
-    } finally {
-      setBusyAction(null)
-    }
+    void run("photo", async () => {
+      await account.setProfileImage({ file })
+      await saved("Profile photo updated")
+    })
   }
 
   return (
-    <div className="w-full max-w-[1000px] space-y-8">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-normal text-slate-950">
-          Account Management
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Configure your personal profile, email addresses, and connected
-          accounts.
-        </p>
+    <div>
+      <header className="member-heading">
+        <h1>Account settings</h1>
       </header>
-
-      <div className="grid grid-cols-12 gap-6">
-        <div className="col-span-12 space-y-6">
-          <Card>
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h2 className="text-lg font-semibold text-slate-950">
-                Profile details
-              </h2>
-              <ActionButton onClick={openProfileDialog}>
-                <UserPen className="h-4 w-4" aria-hidden />
-                Update profile
-              </ActionButton>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(17rem,0.7fr)_minmax(0,1.3fr)]">
+        <section className="member-panel xl:row-span-3">
+          <div className="member-panel-heading border-b">
+            <h2>Profile</h2>
+            <Button
+              variant="outline"
+              disabled={!!busy}
+              onClick={() => show({ type: "profile" })}
+            >
+              Edit profile
+            </Button>
+          </div>
+          <div className="space-y-5 p-5">
+            <div className="flex flex-wrap items-center gap-4">
+              <UserAvatarProfile
+                user={account}
+                size={64}
+                className="rounded-full"
+              />
+              <label
+                aria-busy={busy === "photo"}
+                data-shimmer={busy === "photo" ? "" : undefined}
+                className="member-link relative overflow-hidden inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-md focus-within:outline-2 focus-within:outline-offset-2"
+              >
+                <Upload size={16} aria-hidden />
+                {busy === "photo" ? "Uploading…" : "Change photo"}
+                <Input
+                  type="file"
+                  accept="image/jpeg,image/png,image/gif,image/webp"
+                  disabled={!!busy}
+                  className="sr-only"
+                  onChange={upload}
+                />
+              </label>
             </div>
-            <div className="p-6">
-              <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-                <label className="relative h-20 w-20 shrink-0 cursor-pointer rounded-full border-2 border-[#dce9ff] bg-slate-50">
-                  <UserAvatarProfile
-                    user={accountUser}
-                    size={80}
-                    className="h-20 w-20 rounded-full"
-                  />
-                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity hover:opacity-100">
-                    <Upload className="h-5 w-5" aria-hidden />
-                    <span className="sr-only">Upload profile photo</span>
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    disabled={busyAction === "profile-image"}
-                    onChange={handleProfileImageChange}
-                  />
-                </label>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="truncate text-lg font-semibold text-slate-950">
-                      {dbDisplayName}
-                    </h3>
-                    {dbStatus ? (
-                      <span className="inline-flex items-center gap-1 rounded bg-green-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-green-700">
-                        <Check className="h-3 w-3" aria-hidden />
-                        {dbStatus}
+            <div className="space-y-1 wrap-anywhere">
+              <p className="font-semibold">{displayName}</p>
+              {displayName !== primary && (
+                <p className="text-sm text-[#526964]">{primary}</p>
+              )}
+              <p className="pt-2 text-xs text-[#526964]">
+                <span className="capitalize">{profile.role}</span> · Joined{" "}
+                {new Date(profile.createdAt).toLocaleDateString("en-US", {
+                  month: "long",
+                  year: "numeric",
+                  timeZone: "UTC",
+                })}
+              </p>
+            </div>
+          </div>
+        </section>
+        <section className="member-panel">
+          <div className="member-panel-heading border-b">
+            <h2>Email addresses</h2>
+            <Button
+              variant="outline"
+              disabled={!!busy}
+              onClick={() => show({ type: "add" })}
+            >
+              <Plus aria-hidden />
+              Add email
+            </Button>
+          </div>
+          <ul className="divide-y">
+            {account.emailAddresses.map((email) => {
+              const isPrimary = email.emailAddress === primary
+              const verified = email.verification?.status === "verified"
+              return (
+                <li className={rowClass} key={email.id}>
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <Mail size={16} aria-hidden className="text-[#526964]" />
+                    <span className="wrap-anywhere">{email.emailAddress}</span>
+                    {isPrimary && (
+                      <span className="rounded bg-[#e4f0e9] px-2 py-1 text-xs font-medium text-[#245c4c]">
+                        Primary
                       </span>
-                    ) : null}
+                    )}
+                    {!verified && (
+                      <span className="text-xs text-amber-800">Unverified</span>
+                    )}
                   </div>
-                  {dbProfileLine ? (
-                    <p className="mt-1 text-sm text-slate-500">
-                      {dbProfileLine}
-                    </p>
-                  ) : null}
-                  {profile?.createdAt ? (
-                    <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1">
-                        <CalendarDays className="h-3.5 w-3.5" aria-hidden />
-                        {getJoinedLabel(profile.createdAt)}
-                      </span>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          </Card>
-
-          <Card>
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h2 className="text-lg font-semibold text-slate-950">
-                Email addresses
-              </h2>
-              <ActionButton
-                onClick={() => {
-                  setEmailDialogOpen(true)
-                  setEmailToVerify(null)
-                  setVerificationCode("")
-                }}
-              >
-                <Plus className="h-4 w-4" aria-hidden />
-                Add email address
-              </ActionButton>
-            </div>
-            <div className="divide-y divide-slate-200">
-              {emails.length ? (
-                emails.map((email) => {
-                  const isPrimary = email.emailAddress === primaryEmail
-                  const verified = email.verification?.status === "verified"
-
-                  return (
-                    <div
-                      key={email.id}
-                      className="flex flex-col gap-4 p-6 transition-colors hover:bg-slate-50 md:flex-row md:items-center md:justify-between"
-                    >
-                      <div className="flex min-w-0 items-center gap-4">
-                        <Mail className="h-5 w-5 shrink-0 text-slate-500" />
-                        <div className="flex min-w-0 flex-wrap items-center gap-3">
-                          <span className="truncate text-sm text-slate-950">
-                            {email.emailAddress}
-                          </span>
-                          {isPrimary ? (
-                            <span className="rounded bg-slate-950 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white">
-                              Primary
-                            </span>
-                          ) : null}
-                          {!isPrimary && verified ? (
-                            <span className="rounded bg-green-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-green-700">
-                              Verified
-                            </span>
-                          ) : null}
-                          {!verified ? (
-                            <span className="rounded bg-orange-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-orange-700">
-                              Unverified
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 md:justify-end">
-                        {!isPrimary && verified ? (
-                          <ActionButton
-                            variant="secondary"
-                            disabled={
-                              busyAction === `email-primary-${email.id}`
-                            }
-                            onClick={() => handleSetPrimaryEmail(email)}
-                          >
-                            Make primary
-                          </ActionButton>
-                        ) : null}
-                        {!isPrimary ? (
-                          <ActionButton
-                            variant="danger"
-                            disabled={busyAction === `email-delete-${email.id}`}
-                            onClick={() => handleDeleteEmail(email)}
-                            aria-label={`Remove ${email.emailAddress}`}
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden />
-                            Remove
-                          </ActionButton>
-                        ) : (
-                          <button
-                            type="button"
-                            className="rounded-lg p-2 text-slate-400"
-                            aria-label={`${email.emailAddress} is primary`}
-                          >
-                            <MoreVertical className="h-5 w-5" aria-hidden />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })
-              ) : (
-                <div className="p-6 text-sm text-slate-500">
-                  No email addresses are attached to this account.
-                </div>
-              )}
-            </div>
-          </Card>
-
-          <Card>
-            <div className="border-b border-slate-200 px-6 py-4">
-              <h2 className="text-lg font-semibold text-slate-950">
-                Connected accounts
-              </h2>
-            </div>
-            <div className="space-y-4 p-6">
-              {externalAccounts.length ? (
-                externalAccounts.map((account) => {
-                  const provider = formatProviderName(account.provider)
-                  const accountLabel =
-                    account.emailAddress ??
-                    account.username ??
-                    account.providerUserId ??
-                    "Connected"
-                  const isVerified =
-                    account.verification?.status === "verified" ||
-                    account.verification === null
-
-                  return (
-                    <div
-                      key={account.id}
-                      className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4 md:flex-row md:items-center md:justify-between"
-                    >
-                      <div className="flex min-w-0 items-center gap-4">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-slate-200 bg-white shadow-sm">
-                          <ProviderLogo provider={account.provider} />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-slate-950">
-                              {provider}
-                            </span>
-                            <span
-                              className={cn(
-                                "rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]",
-                                isVerified
-                                  ? "bg-blue-50 text-blue-700"
-                                  : "bg-orange-50 text-orange-700",
-                              )}
-                            >
-                              {isVerified ? "Active" : "Needs verification"}
-                            </span>
-                          </div>
-                          <span className="block truncate text-sm text-slate-500">
-                            {accountLabel}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 md:justify-end">
-                        {!isVerified &&
-                        account.verification
-                          ?.externalVerificationRedirectURL ? (
-                          <ActionButton
-                            variant="secondary"
-                            onClick={() =>
-                              handleReverifyExternalAccount(account)
-                            }
-                          >
-                            Reverify
-                          </ActionButton>
-                        ) : null}
-                        <ActionButton
-                          variant="danger"
-                          disabled={busyAction === `oauth-delete-${account.id}`}
-                          onClick={() => handleDeleteExternalAccount(account)}
+                  {(!verified || !isPrimary) && (
+                    <div className="flex flex-wrap gap-2">
+                      {!verified ? (
+                        <Button
+                          variant="outline"
+                          disabled={!!busy}
+                          pending={busy === email.id}
+                          pendingLabel="Sending…"
+                          onClick={() => run(email.id, () => sendCode(email))}
                         >
-                          <X className="h-4 w-4" aria-hidden />
-                          Disconnect
-                        </ActionButton>
-                      </div>
+                          Verify email
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          disabled={!!busy}
+                          pending={busy === email.id}
+                          pendingLabel="Updating…"
+                          onClick={() =>
+                            run(email.id, async () => {
+                              await updateProfile({
+                                primaryEmailAddressId: email.id,
+                              })
+                              await saved("Primary email updated", true)
+                            })
+                          }
+                        >
+                          Make primary
+                        </Button>
+                      )}
+                      {!isPrimary && (
+                        <Button
+                          variant="outline"
+                          className={danger}
+                          disabled={!!busy}
+                          onClick={() => show({ type: "remove", email })}
+                          aria-label={`Remove ${email.emailAddress}`}
+                        >
+                          Remove
+                        </Button>
+                      )}
                     </div>
-                  )
-                })
-              ) : (
-                <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-5 text-sm text-slate-500">
-                  No connected OAuth accounts yet.
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+        <section className="member-panel">
+          <div className="member-panel-heading">
+            <h2>Connected accounts</h2>
+          </div>
+          {account.externalAccounts.map((item) => {
+            const option = providerFor(item.provider)
+            const provider = option?.label ?? providerLabel(item.provider)
+            const verify =
+              item.verification?.status !== "verified" &&
+              item.verification?.externalVerificationRedirectURL
+            return (
+              <div className={rowClass + " border-t"} key={item.id}>
+                <div className="flex min-w-0 items-center gap-3">
+                  <ProviderLogo label={provider} logo={option?.logo} />
+                  <div className="wrap-anywhere">
+                    <p className="font-medium">{provider}</p>
+                    <p className="text-xs text-[#526964]">
+                      {item.emailAddress ?? item.username}
+                    </p>
+                  </div>
                 </div>
-              )}
-
-              {unconnectedOAuthOptions.length ? (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {unconnectedOAuthOptions.map((option) => (
-                    <button
-                      key={option.strategy}
-                      type="button"
-                      disabled={busyAction === `oauth-${option.strategy}`}
-                      onClick={() => handleConnectAccount(option.strategy)}
-                      className="flex items-center gap-3 rounded-lg border border-slate-200 px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500 transition-all hover:border-blue-700 hover:bg-blue-50 hover:text-blue-700 disabled:pointer-events-none disabled:opacity-50"
-                    >
-                      <Plus className="h-4 w-4" aria-hidden />
-                      Connect {option.label}
-                    </button>
-                  ))}
+                <div className="flex flex-wrap items-center gap-3">
+                  {verify && (
+                    <a href={verify.href} className="member-link">
+                      Verify
+                    </a>
+                  )}
+                  <Button
+                    variant="outline"
+                    className={danger}
+                    disabled={!!busy}
+                    onClick={() =>
+                      show({ type: "disconnect", account: item, provider })
+                    }
+                  >
+                    Disconnect
+                  </Button>
                 </div>
-              ) : null}
-            </div>
-          </Card>
-
-          <Card className="border-red-100 hover:shadow-[0_4px_12px_rgba(185,28,28,0.08)]">
-            <div className="border-b border-red-100 px-6 py-4">
-              <h2 className="text-lg font-semibold text-red-700">
-                Delete account
-              </h2>
-            </div>
-            <div className="flex flex-col gap-4 p-6 md:flex-row md:items-center md:justify-between">
-              <div className="max-w-xl">
-                <p className="text-sm font-medium text-slate-950">
-                  Permanently remove your Shipyard account.
-                </p>
-                <p className="mt-1 text-sm text-slate-500">
-                  This deletes all account-related data, including products,
-                  purchases, product media, and login access. This cannot be
-                  reversed.
-                </p>
               </div>
-              <ActionButton
-                variant="danger"
-                onClick={() => {
-                  setDeleteConfirmation("")
-                  setDeleteDialogOpen(true)
-                }}
-              >
-                <Trash2 className="h-4 w-4" aria-hidden />
-                Delete account
-              </ActionButton>
+            )
+          })}
+          {failed ? (
+            <AuthLoadError
+              message="Sign-in providers couldn’t load."
+              className="auto-rows-fr border-t p-5 sm:grid-cols-2"
+            />
+          ) : !providersLoaded ? (
+            <SkeletonRegion label="Loading sign-in providers">
+              <ProviderOptionsSkeleton
+                connected={account.externalAccounts.length}
+              />
+            </SkeletonRegion>
+          ) : available.length ? (
+            <div className="grid gap-3 border-t p-5 sm:grid-cols-2">
+              {available.map((option) => (
+                <Button
+                  key={option.strategy}
+                  pending={busy === option.strategy}
+                  variant="outline"
+                  className="h-auto min-h-10 justify-start whitespace-normal"
+                  disabled={!!busy}
+                  onClick={() =>
+                    run(option.strategy, async () => {
+                      const result = await connect({
+                        strategy: option.strategy,
+                        redirectUrl: new URL(
+                          MEMBER_ACCOUNT_PROFILE_PATH,
+                          window.location.origin,
+                        ).href,
+                      })
+                      const url =
+                        result?.verification?.externalVerificationRedirectURL
+                      if (url) await navigateDocument(url.href)
+                      else await saved("Connected account added")
+                    })
+                  }
+                >
+                  <ProviderLogo label={option.label} logo={option.logo} />
+                  {busy === option.strategy
+                    ? "Connecting…"
+                    : `Connect ${option.label}`}
+                </Button>
+              ))}
             </div>
-          </Card>
-        </div>
+          ) : (
+            !account.externalAccounts.length && (
+              <p className="px-5 pb-5 text-sm text-[#526964]">
+                No sign-in providers available.
+              </p>
+            )
+          )}
+        </section>
+        <section className="member-panel flex flex-wrap items-center justify-between gap-4 p-5">
+          <div className="min-w-48 flex-1">
+            <h2 className="font-semibold">Delete account</h2>
+            <p className="mt-1 text-sm text-[#526964]">
+              Permanently remove your account and products.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            disabled={!!busy}
+            className={danger}
+            onClick={() => show({ type: "delete" })}
+          >
+            Delete account
+          </Button>
+        </section>
       </div>
 
-      <Dialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen}>
-        <DialogContent className="rounded-xl border-slate-200 bg-white">
-          <DialogHeader>
-            <DialogTitle>Update profile</DialogTitle>
-            <DialogDescription>
-              Changes are saved through Clerk and reflected across your account.
-            </DialogDescription>
-          </DialogHeader>
-          <form className="space-y-4" onSubmit={handleProfileSubmit}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className={dialogLabelClassName}>
-                First name
-                <Input
-                  value={firstName}
-                  onChange={(event) => setFirstName(event.target.value)}
-                  className="rounded-lg border-slate-200 bg-white"
-                />
-              </label>
-              <label className={dialogLabelClassName}>
-                Last name
-                <Input
-                  value={lastName}
-                  onChange={(event) => setLastName(event.target.value)}
-                  className="rounded-lg border-slate-200 bg-white"
-                />
-              </label>
-            </div>
-            <DialogFooter className="pt-2">
-              <ActionButton
-                variant="secondary"
-                onClick={() => setProfileDialogOpen(false)}
-              >
-                Cancel
-              </ActionButton>
-              <ActionButton
-                type="submit"
-                variant="primary"
-                disabled={busyAction === "profile"}
-              >
-                Save profile
-              </ActionButton>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
-        <DialogContent className="rounded-xl border-slate-200 bg-white">
-          <DialogHeader>
-            <DialogTitle>
-              {emailToVerify ? "Verify email address" : "Add email address"}
-            </DialogTitle>
-            <DialogDescription>
-              Clerk sends a one-time code before the address is added to the
-              account.
-            </DialogDescription>
-          </DialogHeader>
-          {emailToVerify ? (
-            <form className="space-y-4" onSubmit={handleVerifyEmailSubmit}>
-              <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">
-                Enter the code sent to {emailToVerify.emailAddress}.
-              </div>
-              <label className={dialogLabelClassName}>
-                Verification code
-                <Input
-                  value={verificationCode}
-                  onChange={(event) => setVerificationCode(event.target.value)}
-                  inputMode="numeric"
-                  className="rounded-lg border-slate-200 bg-white"
-                />
-              </label>
-              <DialogFooter className="pt-2">
-                <ActionButton
-                  variant="secondary"
-                  onClick={() => {
-                    setEmailToVerify(null)
-                    setVerificationCode("")
-                  }}
-                >
-                  Back
-                </ActionButton>
-                <ActionButton
-                  type="submit"
-                  variant="primary"
-                  disabled={busyAction === "email-verify"}
-                >
-                  Verify email
-                </ActionButton>
-              </DialogFooter>
-            </form>
-          ) : (
-            <form className="space-y-4" onSubmit={handleAddEmailSubmit}>
-              <label className={dialogLabelClassName}>
-                Email address
-                <Input
-                  type="email"
-                  value={newEmail}
-                  onChange={(event) => setNewEmail(event.target.value)}
-                  className="rounded-lg border-slate-200 bg-white"
-                  placeholder="founder@company.com"
-                />
-              </label>
-              <DialogFooter className="pt-2">
-                <ActionButton
-                  variant="secondary"
-                  onClick={() => setEmailDialogOpen(false)}
+      <Dialog
+        open={!!dialog}
+        onOpenChange={(open) => {
+          if (!open && !busy) show(null)
+        }}
+      >
+        {dialog && (
+          <DialogContent showCloseButton={!busy} className="text-[#182e33]">
+            <DialogHeader>
+              <DialogTitle>{title}</DialogTitle>
+              <DialogDescription className="wrap-anywhere text-[#526964]">
+                {description}
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              key={dialog.type}
+              onSubmit={submit}
+              className="grid gap-4"
+              aria-busy={!!busy}
+            >
+              {dialog.type === "profile" && (
+                <>
+                  <label className={labelClass}>
+                    First name
+                    <Input
+                      name="firstName"
+                      autoComplete="given-name"
+                      maxLength={100}
+                      pattern=".*\S.*"
+                      title="Enter a name or leave this blank"
+                      defaultValue={account.firstName ?? ""}
+                    />
+                  </label>
+                  <label className={labelClass}>
+                    Last name
+                    <Input
+                      name="lastName"
+                      autoComplete="family-name"
+                      maxLength={100}
+                      pattern=".*\S.*"
+                      title="Enter a name or leave this blank"
+                      defaultValue={account.lastName ?? ""}
+                    />
+                  </label>
+                </>
+              )}
+              {(dialog.type === "add" || dialog.type === "delete") && (
+                <label className={labelClass}>
+                  {dialog.type === "delete" ? "Primary email" : "Email address"}
+                  <Input
+                    name="email"
+                    type="email"
+                    required
+                    maxLength={254}
+                    autoCapitalize="none"
+                    autoComplete={dialog.type === "delete" ? "off" : "email"}
+                  />
+                </label>
+              )}
+              {dialog.type === "verify" && (
+                <label className={labelClass}>
+                  Verification code
+                  <Input
+                    name="code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    required
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    title="Enter the 6-digit code"
+                  />
+                </label>
+              )}
+              {error && (
+                <p role="alert" className="text-sm text-red-800">
+                  {error}
+                </p>
+              )}
+              <DialogFooter className="gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={!!busy}
+                  onClick={() => show(null)}
                 >
                   Cancel
-                </ActionButton>
-                <ActionButton
+                </Button>
+                {dialog.type === "verify" && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={!!busy}
+                    pending={busy === "resend"}
+                    pendingLabel="Sending…"
+                    onClick={() => run("resend", () => sendCode(dialog.email))}
+                  >
+                    Resend code
+                  </Button>
+                )}
+                <Button
                   type="submit"
-                  variant="primary"
-                  disabled={busyAction === "email-add"}
+                  disabled={!!busy}
+                  pending={busy === dialog.type}
+                  pendingLabel={destructive ? "Removing…" : "Saving…"}
+                  className={
+                    destructive
+                      ? "bg-red-700 text-white hover:bg-red-800"
+                      : "bg-[#245c4c] text-white hover:bg-[#194737]"
+                  }
                 >
-                  Send code
-                </ActionButton>
+                  {submitLabel}
+                </Button>
               </DialogFooter>
             </form>
-          )}
-        </DialogContent>
+          </DialogContent>
+        )}
       </Dialog>
-
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent className="rounded-xl border-red-100 bg-white">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-red-700">
-              <AlertTriangle className="h-5 w-5" aria-hidden />
-              Delete account
-            </DialogTitle>
-            <DialogDescription>
-              This permanently deletes all account-related Shipyard data and
-              account access. This cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <form className="space-y-4" onSubmit={handleDeleteAccountSubmit}>
-            {accountDeleteEmail ? (
-              <div className="rounded-lg border border-red-100 bg-red-50 p-3 text-sm text-red-800">
-                Type <span className="font-semibold">{accountDeleteEmail}</span>{" "}
-                to confirm.
-              </div>
-            ) : null}
-            <label className={dialogLabelClassName}>
-              Account email
-              <Input
-                type="email"
-                value={deleteConfirmation}
-                onChange={(event) => setDeleteConfirmation(event.target.value)}
-                className="rounded-lg border-slate-200 bg-white"
-                placeholder={accountDeleteEmail}
-              />
-            </label>
-            <DialogFooter className="pt-2">
-              <ActionButton
-                variant="secondary"
-                onClick={() => setDeleteDialogOpen(false)}
-              >
-                Cancel
-              </ActionButton>
-              <ActionButton
-                type="submit"
-                variant="danger"
-                disabled={
-                  busyAction === "account-delete" || !deleteConfirmationMatches
-                }
-              >
-                Delete permanently
-              </ActionButton>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {verification.request && (
+        <AccountVerificationDialog
+          request={verification.request}
+          onClose={verification.close}
+        />
+      )}
     </div>
   )
 }

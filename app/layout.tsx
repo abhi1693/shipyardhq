@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next"
 import Script from "next/script"
 import { Suspense } from "react"
+import { SiteSearchWidgets } from "@/components/molecules/SiteSearch"
 import { AdDocumentBoundary } from "@/components/molecules/AdDocumentBoundary"
 import { OpenAiAdsPixel } from "@/components/analytics/OpenAiAdsPixel"
 import { DeferredGoogleAnalytics } from "@/components/analytics/DeferredGoogleAnalytics"
+import { NavigationProgress } from "@/components/molecules/NavigationProgress"
 import { LazyToaster } from "@/components/atoms/lazy-toaster"
 import "./globals.css"
 import { IS_PROD } from "@/lib/constants"
@@ -82,7 +84,14 @@ export default async function RootLayout({
             <OpenAiAdsPixel />
           )}
         </Suspense>
+        <NavigationProgress />
         <LazyToaster position="top-right" />
+        {/* Modal controls hide body siblings, even while the widgets are hydrating. */}
+        <div className="contents">
+          <Suspense fallback={null}>
+            <SiteSearchWidgets />
+          </Suspense>
+        </div>
         {children}
         {gaId && <DeferredGoogleAnalytics gaId={gaId} />}
       </body>

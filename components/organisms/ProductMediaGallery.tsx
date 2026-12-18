@@ -1,12 +1,9 @@
-import { ResilientImage } from "@/components/atoms/resilient-image"
 import {
-  ProductMediaGalleryClient,
+  ProductGalleryFrame,
   type ProductMediaGalleryItem,
-} from "@/components/organisms/ProductMediaGalleryClient"
-import {
-  PRODUCT_GALLERY_MAIN_IMAGE_SIZES,
-  type DirectProductGalleryImage,
-} from "@/lib/images/product-gallery"
+} from "./ProductGalleryFrame"
+import { ProductMediaGalleryClient } from "./ProductMediaGalleryClient"
+import type { DirectProductGalleryImage } from "@/lib/images/product-gallery"
 
 interface ProductMediaGalleryProps {
   bannerImage?: string | null
@@ -54,60 +51,21 @@ export function ProductMediaGallery({
   if (mediaItems.length > 1) {
     return (
       <ProductMediaGalleryClient
-        bannerImage={bannerImage}
         directInitialImage={directInitialImage}
-        media={media}
+        items={mediaItems}
         productName={productName}
       />
     )
   }
 
-  const shouldUseDirectInitialImage =
-    directInitialImage?.originalSrc === currentItem.imageUrl
-  const mediaFallback = (
-    <div className="absolute inset-0 flex items-center justify-center bg-[#eef2f7] px-6 text-center text-sm font-medium text-[#64748b]">
-      Preview unavailable
-    </div>
-  )
-
   return (
-    <section className="space-y-4">
-      <div className="relative overflow-hidden rounded-xl border border-border bg-muted shadow-sm">
-        <div className="relative aspect-[16/9] w-full">
-          {shouldUseDirectInitialImage ? (
-            <ResilientImage
-              src={directInitialImage.src}
-              sources={[
-                {
-                  srcSet: directInitialImage.srcSet,
-                  sizes: directInitialImage.sizes,
-                },
-              ]}
-              alt={currentItem.altText || productName}
-              fill
-              className="absolute inset-0 h-full w-full object-contain transition-opacity duration-200"
-              eager
-              loading="eager"
-              fetchPriority="high"
-              fallback={mediaFallback}
-            />
-          ) : (
-            <ResilientImage
-              src={currentItem.imageUrl}
-              alt={currentItem.altText || productName}
-              fill
-              sizes={PRODUCT_GALLERY_MAIN_IMAGE_SIZES}
-              quality={85}
-              className="object-contain transition-opacity duration-200"
-              eager
-              loading="eager"
-              preload
-              fetchPriority="high"
-              fallback={mediaFallback}
-            />
-          )}
-        </div>
-      </div>
+    <section aria-label="Product gallery">
+      <ProductGalleryFrame
+        item={currentItem}
+        productName={productName}
+        directInitialImage={directInitialImage}
+        initial
+      />
     </section>
   )
 }

@@ -1,3 +1,4 @@
+import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
 import { directoryPath } from "@/lib/directory-url"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -98,7 +99,7 @@ export default function CategoryProductTypePage(props: {
   searchParams: Promise<PseoSearchParams>
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<TaxonomyDetailSkeleton />}>
       <CategoryProductTypePageContent {...props} />
     </Suspense>
   )
@@ -138,7 +139,6 @@ async function CategoryProductTypePageContent({
     <ProductSlicePage
       title={title}
       description={description}
-      intro={`${productTypeMeta.label} products in ${category.name.toLowerCase()} solve different buyer jobs than broader category lists: this slice focuses on format, delivery model, and category fit so teams can compare ${lowerCategoryNounPhrase(category.name, "tools")} that match the way they plan to adopt software.`}
       pagePath={pagePath}
       scriptKeyPrefix={`category-${slug}-product-type-${productTypeMeta.slug}`}
       breadcrumbs={[
@@ -174,7 +174,6 @@ async function CategoryProductTypePageContent({
         category: slug,
         productType: productTypeMeta.slug,
       }}
-      chips={[category.name, productTypeMeta.label]}
       itemListName={title}
       itemListDescription={description}
       faqQualifier={`${category.name.toLowerCase()} ${productTypeMeta.label.toLowerCase()} products`}

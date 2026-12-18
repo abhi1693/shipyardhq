@@ -52,6 +52,7 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   Product: 'Product',
+  ProductLaunch: 'ProductLaunch',
   ProductKeyword: 'ProductKeyword',
   ProductDraft: 'ProductDraft',
   AlternativeProduct: 'AlternativeProduct',
@@ -68,6 +69,7 @@ export const ModelName = {
   ProductTrafficDeviceDaily: 'ProductTrafficDeviceDaily',
   ProductTrafficCountryDaily: 'ProductTrafficCountryDaily',
   ProductTrafficCityDaily: 'ProductTrafficCityDaily',
+  CategoryPageTrafficDaily: 'CategoryPageTrafficDaily',
   SiteTrafficDaily: 'SiteTrafficDaily',
   SiteTrafficHourly: 'SiteTrafficHourly',
   SiteTrafficCompositionDaily: 'SiteTrafficCompositionDaily',
@@ -87,6 +89,7 @@ export const ModelName = {
   PlanFeature: 'PlanFeature',
   PlanFeatureAssignment: 'PlanFeatureAssignment',
   UserPlanPurchase: 'UserPlanPurchase',
+  PlacementReservation: 'PlacementReservation',
   ProductPlanGrant: 'ProductPlanGrant',
   ProductBadge: 'ProductBadge',
   UseCase: 'UseCase',
@@ -99,7 +102,23 @@ export const ModelName = {
   FeatureEntitlement: 'FeatureEntitlement',
   PlacementSchedule: 'PlacementSchedule',
   EventEnvelope: 'EventEnvelope',
-  EventAttempt: 'EventAttempt'
+  EventAttempt: 'EventAttempt',
+  SubmissionDirectory: 'SubmissionDirectory',
+  SubmissionDirectoryRating: 'SubmissionDirectoryRating',
+  SubmissionCampaign: 'SubmissionCampaign',
+  SubmissionTarget: 'SubmissionTarget',
+  SubmissionAttempt: 'SubmissionAttempt',
+  SubmissionAction: 'SubmissionAction',
+  SubmissionActionVerification: 'SubmissionActionVerification',
+  SubmissionProof: 'SubmissionProof',
+  SubmissionMailbox: 'SubmissionMailbox',
+  SubmissionDirectoryAccount: 'SubmissionDirectoryAccount',
+  SubmissionCredential: 'SubmissionCredential',
+  SubmissionCredentialAccess: 'SubmissionCredentialAccess',
+  SubmissionAcceptance: 'SubmissionAcceptance',
+  SubmissionEvent: 'SubmissionEvent',
+  SubmissionReminder: 'SubmissionReminder',
+  BlogPost: 'BlogPost'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -145,6 +164,23 @@ export const ProductScalarFieldEnum = {
 } as const
 
 export type ProductScalarFieldEnum = (typeof ProductScalarFieldEnum)[keyof typeof ProductScalarFieldEnum]
+
+
+export const ProductLaunchScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  siteKey: 'siteKey',
+  state: 'state',
+  launchDate: 'launchDate',
+  launchedAt: 'launchedAt',
+  checkoutId: 'checkoutId',
+  externalId: 'externalId',
+  price: 'price',
+  paymentId: 'paymentId',
+  createdAt: 'createdAt'
+} as const
+
+export type ProductLaunchScalarFieldEnum = (typeof ProductLaunchScalarFieldEnum)[keyof typeof ProductLaunchScalarFieldEnum]
 
 
 export const ProductKeywordScalarFieldEnum = {
@@ -195,6 +231,7 @@ export const LeaderboardRunScalarFieldEnum = {
   periodStart: 'periodStart',
   periodEnd: 'periodEnd',
   status: 'status',
+  scoringVersion: 'scoringVersion',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -395,6 +432,18 @@ export const ProductTrafficCityDailyScalarFieldEnum = {
 } as const
 
 export type ProductTrafficCityDailyScalarFieldEnum = (typeof ProductTrafficCityDailyScalarFieldEnum)[keyof typeof ProductTrafficCityDailyScalarFieldEnum]
+
+
+export const CategoryPageTrafficDailyScalarFieldEnum = {
+  path: 'path',
+  date: 'date',
+  pageLoads: 'pageLoads',
+  visits: 'visits',
+  weeklyVisitors: 'weeklyVisitors',
+  visitors30d: 'visitors30d'
+} as const
+
+export type CategoryPageTrafficDailyScalarFieldEnum = (typeof CategoryPageTrafficDailyScalarFieldEnum)[keyof typeof CategoryPageTrafficDailyScalarFieldEnum]
 
 
 export const SiteTrafficDailyScalarFieldEnum = {
@@ -683,6 +732,18 @@ export const UserPlanPurchaseScalarFieldEnum = {
 export type UserPlanPurchaseScalarFieldEnum = (typeof UserPlanPurchaseScalarFieldEnum)[keyof typeof UserPlanPurchaseScalarFieldEnum]
 
 
+export const PlacementReservationScalarFieldEnum = {
+  slot: 'slot',
+  bookingId: 'bookingId',
+  productId: 'productId',
+  planId: 'planId',
+  grantId: 'grantId',
+  createdAt: 'createdAt'
+} as const
+
+export type PlacementReservationScalarFieldEnum = (typeof PlacementReservationScalarFieldEnum)[keyof typeof PlacementReservationScalarFieldEnum]
+
+
 export const ProductPlanGrantScalarFieldEnum = {
   id: 'id',
   productId: 'productId',
@@ -927,6 +988,281 @@ export const EventAttemptScalarFieldEnum = {
 } as const
 
 export type EventAttemptScalarFieldEnum = (typeof EventAttemptScalarFieldEnum)[keyof typeof EventAttemptScalarFieldEnum]
+
+
+export const SubmissionDirectoryScalarFieldEnum = {
+  slug: 'slug',
+  status: 'status',
+  name: 'name',
+  domain: 'domain',
+  logo: 'logo',
+  cover: 'cover',
+  category: 'category',
+  productTypes: 'productTypes',
+  summary: 'summary',
+  headline: 'headline',
+  searchDescription: 'searchDescription',
+  article: 'article',
+  eligibility: 'eligibility',
+  submissionUrl: 'submissionUrl',
+  instructionsOnly: 'instructionsOnly',
+  sourceUrl: 'sourceUrl',
+  method: 'method',
+  pricing: 'pricing',
+  priceNote: 'priceNote',
+  linkType: 'linkType',
+  linkEvidence: 'linkEvidence',
+  linkNote: 'linkNote',
+  linkSourceUrl: 'linkSourceUrl',
+  reciprocal: 'reciprocal',
+  requirements: 'requirements',
+  steps: 'steps',
+  review: 'review',
+  verifiedAt: 'verifiedAt',
+  publishedAt: 'publishedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SubmissionDirectoryScalarFieldEnum = (typeof SubmissionDirectoryScalarFieldEnum)[keyof typeof SubmissionDirectoryScalarFieldEnum]
+
+
+export const SubmissionDirectoryRatingScalarFieldEnum = {
+  directorySlug: 'directorySlug',
+  measuredOn: 'measuredOn',
+  rating: 'rating',
+  version: 'version'
+} as const
+
+export type SubmissionDirectoryRatingScalarFieldEnum = (typeof SubmissionDirectoryRatingScalarFieldEnum)[keyof typeof SubmissionDirectoryRatingScalarFieldEnum]
+
+
+export const SubmissionCampaignScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  ownerId: 'ownerId',
+  requestId: 'requestId',
+  mode: 'mode',
+  state: 'state',
+  snapshot: 'snapshot',
+  preferences: 'preferences',
+  snapshotVersion: 'snapshotVersion',
+  consentVersion: 'consentVersion',
+  approvedAt: 'approvedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  closedAt: 'closedAt',
+  mailboxId: 'mailboxId'
+} as const
+
+export type SubmissionCampaignScalarFieldEnum = (typeof SubmissionCampaignScalarFieldEnum)[keyof typeof SubmissionCampaignScalarFieldEnum]
+
+
+export const SubmissionTargetScalarFieldEnum = {
+  id: 'id',
+  campaignId: 'campaignId',
+  productId: 'productId',
+  ownerId: 'ownerId',
+  directorySlug: 'directorySlug',
+  terms: 'terms',
+  execution: 'execution',
+  outcome: 'outcome',
+  review: 'review',
+  revision: 'revision',
+  listingUrl: 'listingUrl',
+  receiptUrl: 'receiptUrl',
+  nextCheckAt: 'nextCheckAt',
+  submittedAt: 'submittedAt',
+  publishedAt: 'publishedAt',
+  reviewDueAt: 'reviewDueAt',
+  updatedAt: 'updatedAt',
+  accountId: 'accountId'
+} as const
+
+export type SubmissionTargetScalarFieldEnum = (typeof SubmissionTargetScalarFieldEnum)[keyof typeof SubmissionTargetScalarFieldEnum]
+
+
+export const SubmissionAttemptScalarFieldEnum = {
+  id: 'id',
+  targetId: 'targetId',
+  number: 'number',
+  requestId: 'requestId',
+  workerId: 'workerId',
+  leaseUntil: 'leaseUntil',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt',
+  resultCode: 'resultCode',
+  receiptRef: 'receiptRef'
+} as const
+
+export type SubmissionAttemptScalarFieldEnum = (typeof SubmissionAttemptScalarFieldEnum)[keyof typeof SubmissionAttemptScalarFieldEnum]
+
+
+export const SubmissionActionScalarFieldEnum = {
+  id: 'id',
+  targetId: 'targetId',
+  kind: 'kind',
+  state: 'state',
+  instructions: 'instructions',
+  snippet: 'snippet',
+  placementUrl: 'placementUrl',
+  createdAt: 'createdAt',
+  dueAt: 'dueAt',
+  resolvedAt: 'resolvedAt'
+} as const
+
+export type SubmissionActionScalarFieldEnum = (typeof SubmissionActionScalarFieldEnum)[keyof typeof SubmissionActionScalarFieldEnum]
+
+
+export const SubmissionActionVerificationScalarFieldEnum = {
+  id: 'id',
+  actionId: 'actionId',
+  number: 'number',
+  passed: 'passed',
+  reasonCode: 'reasonCode',
+  checkedAt: 'checkedAt'
+} as const
+
+export type SubmissionActionVerificationScalarFieldEnum = (typeof SubmissionActionVerificationScalarFieldEnum)[keyof typeof SubmissionActionVerificationScalarFieldEnum]
+
+
+export const SubmissionProofScalarFieldEnum = {
+  id: 'id',
+  targetId: 'targetId',
+  attemptId: 'attemptId',
+  kind: 'kind',
+  objectKey: 'objectKey',
+  digest: 'digest',
+  redactedAt: 'redactedAt',
+  createdAt: 'createdAt',
+  expiresAt: 'expiresAt',
+  removedAt: 'removedAt'
+} as const
+
+export type SubmissionProofScalarFieldEnum = (typeof SubmissionProofScalarFieldEnum)[keyof typeof SubmissionProofScalarFieldEnum]
+
+
+export const SubmissionMailboxScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  provider: 'provider',
+  addressHint: 'addressHint',
+  scopes: 'scopes',
+  createdAt: 'createdAt',
+  expiresAt: 'expiresAt',
+  disconnectedAt: 'disconnectedAt'
+} as const
+
+export type SubmissionMailboxScalarFieldEnum = (typeof SubmissionMailboxScalarFieldEnum)[keyof typeof SubmissionMailboxScalarFieldEnum]
+
+
+export const SubmissionDirectoryAccountScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  directorySlug: 'directorySlug',
+  loginUrl: 'loginUrl',
+  method: 'method',
+  createdAt: 'createdAt',
+  handedOverAt: 'handedOverAt'
+} as const
+
+export type SubmissionDirectoryAccountScalarFieldEnum = (typeof SubmissionDirectoryAccountScalarFieldEnum)[keyof typeof SubmissionDirectoryAccountScalarFieldEnum]
+
+
+export const SubmissionCredentialScalarFieldEnum = {
+  id: 'id',
+  accountId: 'accountId',
+  mailboxId: 'mailboxId',
+  ciphertext: 'ciphertext',
+  keyRef: 'keyRef',
+  keyVersion: 'keyVersion',
+  nonce: 'nonce',
+  authTag: 'authTag',
+  createdAt: 'createdAt',
+  expiresAt: 'expiresAt',
+  revokedAt: 'revokedAt',
+  deletedAt: 'deletedAt'
+} as const
+
+export type SubmissionCredentialScalarFieldEnum = (typeof SubmissionCredentialScalarFieldEnum)[keyof typeof SubmissionCredentialScalarFieldEnum]
+
+
+export const SubmissionCredentialAccessScalarFieldEnum = {
+  id: 'id',
+  credentialId: 'credentialId',
+  actorId: 'actorId',
+  purpose: 'purpose',
+  allowed: 'allowed',
+  createdAt: 'createdAt'
+} as const
+
+export type SubmissionCredentialAccessScalarFieldEnum = (typeof SubmissionCredentialAccessScalarFieldEnum)[keyof typeof SubmissionCredentialAccessScalarFieldEnum]
+
+
+export const SubmissionAcceptanceScalarFieldEnum = {
+  id: 'id',
+  targetId: 'targetId',
+  reviewerId: 'reviewerId',
+  revision: 'revision',
+  decision: 'decision',
+  reason: 'reason',
+  acknowledgement: 'acknowledgement',
+  createdAt: 'createdAt'
+} as const
+
+export type SubmissionAcceptanceScalarFieldEnum = (typeof SubmissionAcceptanceScalarFieldEnum)[keyof typeof SubmissionAcceptanceScalarFieldEnum]
+
+
+export const SubmissionEventScalarFieldEnum = {
+  id: 'id',
+  targetId: 'targetId',
+  sequence: 'sequence',
+  actor: 'actor',
+  kind: 'kind',
+  createdAt: 'createdAt'
+} as const
+
+export type SubmissionEventScalarFieldEnum = (typeof SubmissionEventScalarFieldEnum)[keyof typeof SubmissionEventScalarFieldEnum]
+
+
+export const SubmissionReminderScalarFieldEnum = {
+  id: 'id',
+  targetId: 'targetId',
+  kind: 'kind',
+  scheduledAt: 'scheduledAt',
+  deliveredAt: 'deliveredAt',
+  cancelledAt: 'cancelledAt',
+  attempts: 'attempts'
+} as const
+
+export type SubmissionReminderScalarFieldEnum = (typeof SubmissionReminderScalarFieldEnum)[keyof typeof SubmissionReminderScalarFieldEnum]
+
+
+export const BlogPostScalarFieldEnum = {
+  allowance: 'allowance',
+  byline: 'byline',
+  original: 'original',
+  id: 'id',
+  productId: 'productId',
+  authorId: 'authorId',
+  topic: 'topic',
+  stage: 'stage',
+  version: 'version',
+  brief: 'brief',
+  answers: 'answers',
+  draft: 'draft',
+  published: 'published',
+  publishedAt: 'publishedAt',
+  revisedAt: 'revisedAt',
+  reviewerId: 'reviewerId',
+  feedback: 'feedback',
+  leaseUntil: 'leaseUntil',
+  requestedAt: 'requestedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BlogPostScalarFieldEnum = (typeof BlogPostScalarFieldEnum)[keyof typeof BlogPostScalarFieldEnum]
 
 
 export const SortOrder = {

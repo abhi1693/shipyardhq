@@ -9,6 +9,7 @@ function makeProduct(
 ): ProductForEditWizard {
   return {
     id: "product_1",
+    updatedAt: new Date(0),
     slug: "shipyardhq",
     name: BRAND_NAME,
     tagline: "Launch, grow, and showcase your SaaS.",

@@ -19,6 +19,7 @@ import {
   CopyableCode,
   CopyTextButton,
   ToolField,
+  ToolInputPanel,
   ToolPanel,
   ToolStatusBadge,
   ToolWorkspaceGrid,
@@ -57,7 +58,7 @@ function getUrlParts(value: string) {
       path: url.pathname === "/" ? "" : url.pathname.replace(/\/$/, ""),
     }
   } catch {
-    return { valid: false, canonical: "", host: "yourproduct.com", path: "" }
+    return { valid: false, canonical: "", host: "Your website", path: "" }
   }
 }
 
@@ -89,8 +90,8 @@ function LengthGuide({
   const isOver = length > max
 
   return (
-    <div id={id} className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div id={id} className="@container space-y-2">
+      <div className="flex flex-col gap-2 text-xs @min-[25rem]:flex-row @min-[25rem]:items-center @min-[25rem]:justify-between">
         <span
           className={cn(
             "inline-flex items-center gap-1.5 font-medium",
@@ -107,7 +108,8 @@ function LengthGuide({
           {status.label}
         </span>
         <span className="text-slate-500 tabular-nums">
-          {length} characters · recommended {min}–{max}
+          <span className="inline-block min-w-[3ch] text-right">{length}</span>{" "}
+          characters · recommended {min}–{max}
         </span>
       </div>
       <div
@@ -137,13 +139,9 @@ function LengthGuide({
 }
 
 export function SerpPreviewTool() {
-  const [title, setTitle] = useState(
-    "Shipyard — Discover and launch outstanding products",
-  )
-  const [description, setDescription] = useState(
-    "Discover new SaaS, AI tools, apps, and developer products. Launch your own product, meet early users, and learn what gets their attention.",
-  )
-  const [pageUrl, setPageUrl] = useState("https://shipyardhq.dev/products")
+  const [title, setTitle] = useState("")
+  const [description, setDescription] = useState("")
+  const [pageUrl, setPageUrl] = useState("")
   const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">(
     "desktop",
   )
@@ -215,26 +213,27 @@ export function SerpPreviewTool() {
     .join("\n")
 
   return (
-    <ToolWorkspaceGrid className="lg:grid-cols-[minmax(20rem,0.8fr)_minmax(0,1.2fr)] [&>*]:min-w-0">
-      <ToolPanel
-        id="serp-input"
-        title="Page metadata"
-        description="Write the search title, description, and preferred URL for this page."
+    <ToolWorkspaceGrid className="[&>*]:min-w-0">
+      <ToolInputPanel
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              disabled={!url.valid || fetching}
+              pending={fetching}
+              disabled={!url.valid}
               onClick={() => void fetchMetadata()}
             >
               {fetching ? (
-                <LoaderCircle className="animate-spin" aria-hidden />
+                <LoaderCircle
+                  className="motion-safe:animate-spin"
+                  aria-hidden
+                />
               ) : (
                 <Search aria-hidden />
               )}
-              {fetching ? "Fetching…" : "Fetch from URL"}
+              Fetch from URL
             </Button>
             <ToolStatusBadge tone={completeFields === 3 ? "good" : "warning"}>
               {completeFields}/3 complete
@@ -248,19 +247,20 @@ export function SerpPreviewTool() {
             label="SEO title"
             required
             error={
-              !title.trim()
+              Boolean(title) && !title.trim()
                 ? "Add a title to generate the title tag."
                 : undefined
             }
           >
             <Input
               id="serp-title"
+              readOnly={fetching}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="Your product — A clear benefit"
-              aria-invalid={!title.trim()}
+              aria-invalid={Boolean(title) && !title.trim()}
               aria-describedby={
-                !title.trim()
+                Boolean(title) && !title.trim()
                   ? "serp-title-guidance serp-title-error"
                   : "serp-title-guidance"
               }
@@ -281,19 +281,20 @@ export function SerpPreviewTool() {
             label="Meta description"
             required
             error={
-              !description.trim()
+              Boolean(description) && !description.trim()
                 ? "Add a description to generate the description tag."
                 : undefined
             }
           >
             <Textarea
               id="serp-description"
+              readOnly={fetching}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder="Explain what the page offers and who it helps."
-              aria-invalid={!description.trim()}
+              aria-invalid={Boolean(description) && !description.trim()}
               aria-describedby={
-                !description.trim()
+                Boolean(description) && !description.trim()
                   ? "serp-description-guidance serp-description-error"
                   : "serp-description-guidance"
               }
@@ -316,27 +317,39 @@ export function SerpPreviewTool() {
             error={
               pageUrl.trim() && !url.valid
                 ? "Enter a valid web address, such as https://example.com/product."
-                : !pageUrl.trim()
-                  ? "Add the preferred URL for this page."
-                  : undefined
+                : undefined
             }
           >
             <Input
               id="serp-url"
+              readOnly={fetching}
               type="url"
               inputMode="url"
               value={pageUrl}
-              onChange={(event) => setPageUrl(event.target.value)}
+              onChange={(event) => {
+                setFetchError("")
+                setPageUrl(event.target.value)
+              }}
               placeholder="https://example.com/product"
-              aria-invalid={!pageUrl.trim() || !url.valid}
+              aria-invalid={Boolean(pageUrl.trim()) && !url.valid}
               aria-describedby={
-                !pageUrl.trim() || !url.valid
-                  ? "serp-url-error"
-                  : "serp-url-guidance"
+                !pageUrl.trim()
+                  ? undefined
+                  : !url.valid
+                    ? "serp-url-error"
+                    : "serp-url-guidance"
               }
               className="h-11 rounded-lg border-slate-300 bg-white px-3.5"
             />
-            {url.valid ? (
+            {fetchError ? (
+              <p
+                id="serp-url-guidance"
+                role="alert"
+                className="inline-flex text-xs font-medium text-red-700"
+              >
+                {fetchError}
+              </p>
+            ) : url.valid ? (
               <p
                 id="serp-url-guidance"
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700"
@@ -345,132 +358,130 @@ export function SerpPreviewTool() {
                 Valid canonical URL
               </p>
             ) : null}
-            {fetchError ? (
-              <p className="text-xs leading-5 text-red-700">{fetchError}</p>
-            ) : null}
           </ToolField>
         </div>
-      </ToolPanel>
-
-      <ToolPanel
-        id="serp-output"
-        title="Live search preview"
-        description="A close visual guide; Google may rewrite the result for a specific query."
-        action={
-          <div
-            className="inline-flex rounded-lg border border-slate-200 bg-white p-1"
-            role="group"
-            aria-label="Preview device"
-          >
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              aria-pressed={previewMode === "desktop"}
-              onClick={() => setPreviewMode("desktop")}
-              className={cn(
-                "h-8 rounded-md px-2.5",
-                previewMode === "desktop" &&
-                  "bg-slate-900 text-white hover:bg-slate-900 hover:text-white",
-              )}
-            >
-              <Monitor aria-hidden="true" />
-              Desktop
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              aria-pressed={previewMode === "mobile"}
-              onClick={() => setPreviewMode("mobile")}
-              className={cn(
-                "h-8 rounded-md px-2.5",
-                previewMode === "mobile" &&
-                  "bg-slate-900 text-white hover:bg-slate-900 hover:text-white",
-              )}
-            >
-              <Smartphone aria-hidden="true" />
-              Mobile
-            </Button>
-          </div>
-        }
-      >
-        <div aria-live="polite">
-          <div className="rounded-xl bg-slate-100 p-4 sm:p-6">
+      </ToolInputPanel>
+      {Boolean(title.trim() || description.trim() || pageUrl.trim()) && (
+        <ToolPanel
+          id="serp-output"
+          title="Live search preview"
+          description="A close visual guide; Google may rewrite the result for a specific query."
+          action={
             <div
-              className={cn(
-                "mx-auto border border-slate-200 bg-white p-5 sm:p-6",
-                previewMode === "mobile"
-                  ? "max-w-sm rounded-2xl"
-                  : "w-full rounded-xl",
-              )}
+              className="inline-flex rounded-lg border border-slate-200 bg-white p-1"
+              role="group"
+              aria-label="Preview device"
             >
-              <div className="mb-3 flex items-center gap-2.5 text-slate-700">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100">
-                  <Search className="size-3.5" aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-slate-800">
-                    {url.host}
-                  </p>
-                  <p className="truncate text-xs text-slate-500">
-                    {url.valid
-                      ? `${url.host}${url.path || "/"}`
-                      : "yourproduct.com/launch"}
-                  </p>
-                </div>
-              </div>
-              <p
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                aria-pressed={previewMode === "desktop"}
+                onClick={() => setPreviewMode("desktop")}
                 className={cn(
-                  "text-pretty font-medium leading-7 text-blue-800",
-                  previewMode === "mobile"
-                    ? "line-clamp-2 text-lg"
-                    : "line-clamp-1 text-xl",
+                  "h-8 rounded-md px-2.5",
+                  previewMode === "desktop" &&
+                    "bg-slate-900 text-white hover:bg-slate-900 hover:text-white",
                 )}
               >
-                {title.trim() || "Your SEO title will appear here"}
-              </p>
-              <p
+                <Monitor aria-hidden="true" />
+                Desktop
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                aria-pressed={previewMode === "mobile"}
+                onClick={() => setPreviewMode("mobile")}
                 className={cn(
-                  "mt-1.5 text-pretty text-sm leading-5 text-slate-700",
-                  previewMode === "mobile" ? "line-clamp-3" : "line-clamp-2",
+                  "h-8 rounded-md px-2.5",
+                  previewMode === "mobile" &&
+                    "bg-slate-900 text-white hover:bg-slate-900 hover:text-white",
                 )}
               >
-                {description.trim() ||
-                  "Add a meta description to preview the summary searchers may see."}
-              </p>
+                <Smartphone aria-hidden="true" />
+                Mobile
+              </Button>
             </div>
-          </div>
-
-          <div className="mt-6 border-t border-slate-200 pt-6">
-            <div className="mb-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-                  <Code2 className="size-4" aria-hidden="true" />
-                </span>
-                <div>
-                  <h4 className="text-balance text-sm font-semibold text-slate-950">
-                    Ready-to-paste meta tags
-                  </h4>
-                  <p className="mt-1 text-pretty text-xs leading-5 text-slate-500">
-                    Add these once inside the page&apos;s head element.
-                  </p>
+          }
+        >
+          <div aria-live="polite">
+            <div className="rounded-xl bg-slate-100 p-4 sm:p-6">
+              <div
+                className={cn(
+                  "mx-auto border border-slate-200 bg-white p-5 sm:p-6",
+                  previewMode === "mobile"
+                    ? "max-w-sm rounded-2xl"
+                    : "w-full rounded-xl",
+                )}
+              >
+                <div className="mb-3 flex items-center gap-2.5 text-slate-700">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100">
+                    <Search className="size-3.5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-slate-800">
+                      {url.host}
+                    </p>
+                    <p className="truncate text-xs text-slate-500">
+                      {url.valid
+                        ? `${url.host}${url.path || "/"}`
+                        : "yourproduct.com/launch"}
+                    </p>
+                  </div>
                 </div>
+                <p
+                  className={cn(
+                    "text-pretty font-medium leading-7 text-blue-800",
+                    previewMode === "mobile"
+                      ? "line-clamp-2 text-lg"
+                      : "line-clamp-1 text-xl",
+                  )}
+                >
+                  {title.trim() || "Your SEO title will appear here"}
+                </p>
+                <p
+                  className={cn(
+                    "mt-1.5 text-pretty text-sm leading-5 text-slate-700",
+                    previewMode === "mobile" ? "line-clamp-3" : "line-clamp-2",
+                  )}
+                >
+                  {description.trim() ||
+                    "Add a meta description to preview the summary searchers may see."}
+                </p>
               </div>
-              <CopyTextButton
-                text={metaTags}
-                label="Copy tags"
-                disabled={!metaTags}
+            </div>
+
+            <div className="mt-6 border-t border-slate-200 pt-6">
+              <div className="mb-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                    <Code2 className="size-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h4 className="text-balance text-sm font-semibold text-slate-950">
+                      Ready-to-paste meta tags
+                    </h4>
+                    <p className="mt-1 text-pretty text-xs leading-5 text-slate-500">
+                      Add these once inside the page&apos;s head element.
+                    </p>
+                  </div>
+                </div>
+                <CopyTextButton
+                  text={metaTags}
+                  label="Copy tags"
+                  disabled={!metaTags}
+                />
+              </div>
+              <CopyableCode
+                code={metaTags}
+                label="HTML meta tags"
+                showHeader={false}
               />
             </div>
-            <CopyableCode
-              code={metaTags}
-              label="HTML meta tags"
-              showHeader={false}
-            />
           </div>
-        </div>
-      </ToolPanel>
+        </ToolPanel>
+      )}
     </ToolWorkspaceGrid>
   )
 }

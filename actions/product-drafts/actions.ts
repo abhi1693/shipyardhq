@@ -1,43 +1,38 @@
 "use server"
 
+import { revalidatePath } from "next/cache"
+import { redirect, RedirectType } from "next/navigation"
+import { MEMBER_PRODUCTS_ADD_PATH, MEMBER_PRODUCTS_PATH } from "@/lib/routes"
 import { auth } from "@clerk/nextjs/server"
 
 import { createProductAction } from "@/actions/products/actions"
-import prisma from "@/lib/prisma"
 import {
+  conflictingMemberDraft,
+  duplicateWebsiteError,
+  findMemberDraftForWebsite,
+  parseProductWebsite,
+  withAvailableProductWebsite,
+} from "@/lib/server/productWebsite"
+import prisma from "@/lib/prisma"
+import { deleteBlobPrefix } from "@/lib/blob"
+import { removeUnusedProductImages } from "@/lib/server/productImages"
+import {
+  draftChangedMessage,
   mergeDraftPayload,
-  productDraftStepSchemas,
+  draftTitle,
+  isProductDraftStep,
   type ProductDraftMode,
   type ProductDraftStep,
 } from "@/lib/productWizard/draft"
-import { toCreateFormData } from "@/lib/productWizard/mappers"
-import {
-  addProductSchema,
-  type ProductWizardInputAdd,
-} from "@/lib/productWizard/schema"
+import { fieldErrors, partialProductSchema } from "@/lib/productWizard/schema"
 import {
   getActiveUserByClerkId,
   INACTIVE_ACCOUNT_MESSAGE,
 } from "@/lib/server/userStatus"
 
-function makeDraftProductId() {
-  const rand = () => Math.random().toString(36).slice(2, 10)
-  return `prod_${Date.now().toString(36)}_${rand()}_${rand()}`
-}
-
-function stripUndefined(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(stripUndefined)
-  }
-  if (!value || typeof value !== "object") {
-    return value
-  }
-
-  return Object.fromEntries(
-    Object.entries(value as Record<string, unknown>)
-      .filter(([, entry]) => entry !== undefined)
-      .map(([key, entry]) => [key, stripUndefined(entry)]),
-  )
+function refreshDraftLists() {
+  revalidatePath(MEMBER_PRODUCTS_PATH)
+  revalidatePath(MEMBER_PRODUCTS_ADD_PATH)
 }
 
 async function getCurrentDraftUser() {
@@ -47,25 +42,40 @@ async function getCurrentDraftUser() {
   const user = await getActiveUserByClerkId(clerkId)
   if (!user) return { error: INACTIVE_ACCOUNT_MESSAGE, user: null }
 
-  return { error: null, user }
+  return { error: null, user: { ...user, clerkId } }
 }
 
-export async function createProductDraft(mode: ProductDraftMode) {
+export async function createProductDraft(
+  mode: ProductDraftMode,
+  websiteUrl?: string,
+) {
   const { error, user } = await getCurrentDraftUser()
   if (error || !user) return { error }
 
-  const draft = await prisma.productDraft.create({
-    data: {
-      userId: user.id,
-      mode,
-      productId: makeDraftProductId(),
-      currentStep: "configuration",
-      payload: {},
-    },
-    select: { id: true },
-  })
+  const { website, error: websiteError } = parseProductWebsite(websiteUrl)
+  if (websiteUrl !== undefined && websiteError) return { error: websiteError }
 
-  return { draftId: draft.id }
+  if (mode !== "member") return { error: "Invalid draft type." }
+  const draft = await withAvailableProductWebsite(website, async (tx) => {
+    if (website) {
+      const draftId = await findMemberDraftForWebsite(tx, user.id, website)
+      if (draftId) return { draftId, resumed: true }
+    }
+    const created = await tx.productDraft.create({
+      data: {
+        userId: user.id,
+        mode,
+        productId: `prod_${crypto.randomUUID()}`,
+        currentStep: "configuration",
+        payload: website ? { websiteUrl: website.href } : {},
+      },
+      select: { id: true },
+    })
+    return { draftId: created.id }
+  })
+  if (!draft) return { error: duplicateWebsiteError.error }
+  if (!draft.resumed) refreshDraftLists()
+  return draft
 }
 
 export async function getProductDraftForCurrentUser(
@@ -73,7 +83,8 @@ export async function getProductDraftForCurrentUser(
   mode: ProductDraftMode,
 ) {
   const { error, user } = await getCurrentDraftUser()
-  if (error || !user) return null
+  if (error || !user || mode !== "member" || typeof draftId !== "string")
+    return null
 
   return prisma.productDraft.findFirst({
     where: {
@@ -94,98 +105,162 @@ export async function getProductDraftForCurrentUser(
 
 export async function saveProductDraftAction(input: {
   draftId: string
+  expectedUpdatedAt: string
   step: ProductDraftStep
   values: Record<string, unknown>
-  validate?: boolean
-}) {
-  const { error, user } = await getCurrentDraftUser()
-  if (error || !user) return { error }
-
-  const draft = await prisma.productDraft.findFirst({
-    where: { id: input.draftId, userId: user.id },
-    select: { id: true, mode: true, payload: true },
-  })
-  if (!draft) return { error: "Draft not found" }
-
-  const merged = {
-    ...mergeDraftPayload(draft.payload),
-    ...input.values,
-  }
-  if (input.validate !== false) {
-    const stepSchema = productDraftStepSchemas[input.step]
-    const parsed = stepSchema.safeParse(merged)
-    if (!parsed.success) {
-      return {
-        error: "Fix the highlighted fields to continue.",
-        fieldErrors: Object.fromEntries(
-          parsed.error.issues.map((issue) => [
-            issue.path.join("."),
-            issue.message,
-          ]),
-        ),
-      }
+}): Promise<
+  | { success: true; updatedAt: string; error?: never }
+  | {
+      error: string
+      fieldErrors?: Record<string, string>
+      existingDraftId?: string
     }
+> {
+  const { error, user } = await getCurrentDraftUser()
+  if (!user) return { error: error || "Sign in to save this draft." }
+
+  if (
+    !input ||
+    !isProductDraftStep(input.step) ||
+    typeof input.draftId !== "string" ||
+    !input.values ||
+    typeof input.values !== "object" ||
+    Array.isArray(input.values)
+  ) {
+    return { error: "Invalid draft details." }
   }
-
-  await prisma.productDraft.update({
-    where: { id: input.draftId },
-    data: {
-      currentStep: input.step,
-      payload: stripUndefined(merged) as any,
-    },
+  const where = { id: input.draftId, userId: user.id, mode: "member" }
+  const draft = await prisma.productDraft.findFirst({
+    where,
+    select: { productId: true, payload: true, updatedAt: true },
   })
+  if (!draft) return { error: "This draft is no longer available." }
+  if (input.expectedUpdatedAt !== draft.updatedAt.toISOString())
+    return { error: draftChangedMessage }
+  const previous = mergeDraftPayload(draft.payload)
+  const merged = { ...previous, ...input.values }
+  const partial = partialProductSchema.safeParse(merged)
+  if (!partial.success)
+    return {
+      error: "Check the highlighted fields.",
+      fieldErrors: fieldErrors(partial.error.issues),
+    }
 
-  return { success: true }
+  const { website, error: websiteError } = parseProductWebsite(
+    partial.data.websiteUrl,
+  )
+  if (partial.data.websiteUrl && websiteError)
+    return { error: websiteError, fieldErrors: { websiteUrl: websiteError } }
+  const saved = await withAvailableProductWebsite(website, async (tx) => {
+    const conflict = await conflictingMemberDraft(
+      tx,
+      user.id,
+      website,
+      previous.websiteUrl,
+    )
+    if (conflict) return conflict
+    return tx.productDraft.updateManyAndReturn({
+      where: { ...where, updatedAt: draft.updatedAt },
+      data: {
+        currentStep: input.step,
+        payload: { ...partial.data, websiteUrl: website?.href ?? "" },
+      },
+      select: { updatedAt: true },
+    })
+  })
+  if (!saved) return duplicateWebsiteError
+  if ("error" in saved) return saved
+  if (!saved.length) return { error: draftChangedMessage }
+  refreshDraftLists()
+  await removeUnusedProductImages(
+    user.clerkId,
+    draft.productId,
+    previous,
+    partial.data,
+  )
+  return { success: true, updatedAt: saved[0].updatedAt.toISOString() }
 }
 
 export async function publishProductDraftAction(input: {
   draftId: string
+  expectedUpdatedAt: string
   values: Record<string, unknown>
 }) {
-  const { error, user } = await getCurrentDraftUser()
-  if (error || !user) return { error }
+  const result = await createProductAction(input)
+  if ("success" in result) refreshDraftLists()
+  return result
+}
 
-  const draft = await prisma.productDraft.findFirst({
-    where: { id: input.draftId, userId: user.id },
-    select: {
-      id: true,
-      productId: true,
-      mode: true,
-      payload: true,
-    },
+export async function getRecentMemberDrafts() {
+  const { user } = await getCurrentDraftUser()
+  if (!user) return []
+  const drafts = await prisma.productDraft.findMany({
+    where: { userId: user.id, mode: "member" },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    take: 4,
+    select: { id: true, payload: true, updatedAt: true, currentStep: true },
   })
-  if (!draft) return { error: "Draft not found" }
-
-  const nextStatus = "draft"
-  const merged = {
-    ...mergeDraftPayload(draft.payload),
-    ...input.values,
-    status: nextStatus,
-  }
-
-  const parsed = addProductSchema.safeParse(merged)
-  if (!parsed.success) {
+  return drafts.map(({ id, payload, updatedAt, currentStep }) => {
     return {
-      error: "Fix the highlighted fields before publishing.",
-      fieldErrors: Object.fromEntries(
-        parsed.error.issues.map((issue) => [
-          issue.path.join("."),
-          issue.message,
-        ]),
-      ),
+      id,
+      step: isProductDraftStep(currentStep)
+        ? currentStep
+        : ("configuration" as const),
+      title: draftTitle(payload),
+      updated: updatedAt.toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZoneName: "short",
+        timeZone: "UTC",
+      }),
+    }
+  })
+}
+
+export async function deleteProductDraftAction(
+  draftId: string,
+  exitEditor = false,
+) {
+  const { error, user } = await getCurrentDraftUser()
+  if (!user) return { error }
+  const missing = { error: "This draft is no longer available." }
+  if (typeof draftId !== "string" || !draftId.trim()) return missing
+  let removed
+  try {
+    removed = await prisma.productDraft.delete({
+      where: { id: draftId, userId: user.id, mode: "member" },
+      select: { productId: true },
+    })
+  } catch (error) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "P2025"
+    )
+      return missing
+    return { error: "Couldn’t delete the draft. Please try again." }
+  }
+  const { productId } = removed
+  // Older drafts could remain after conversion. Never delete a live listing’s files.
+  if (/^prod_[a-zA-Z0-9_-]+$/.test(productId)) {
+    try {
+      const listing = await prisma.product.findUnique({
+        where: { id: productId },
+        select: { id: true },
+      })
+      if (!listing)
+        await deleteBlobPrefix(`${user.clerkId}/products/${productId}/`)
+    } catch {
+      console.warn("Couldn’t remove uploaded files for discarded draft", {
+        draftId,
+      })
     }
   }
-
-  const values = parsed.data as ProductWizardInputAdd
-
-  const fd = toCreateFormData(
-    { ...values, status: nextStatus },
-    user.id,
-    draft.productId,
-  )
-  const result = await createProductAction(fd)
-  if ((result as any)?.error) return result as any
-
-  await prisma.productDraft.delete({ where: { id: draft.id } }).catch(() => {})
-  return result as any
+  refreshDraftLists()
+  if (exitEditor) redirect(MEMBER_PRODUCTS_ADD_PATH, RedirectType.replace)
+  return { error: null }
 }

@@ -43,6 +43,7 @@ export type AnalyticsLineDefinition<DataPoint extends object> = {
   dot?: LineProps["dot"]
   activeDot?: LineProps["activeDot"]
   type?: LineProps["type"]
+  isAnimationActive?: boolean
 }
 
 export interface AnalyticsLineChartProps<DataPoint extends object> {
@@ -119,6 +120,7 @@ export function AnalyticsLineChart<DataPoint extends object>({
           {lines.map((line) => (
             <Line
               key={line.dataKey}
+              isAnimationActive={line.isAnimationActive ?? "auto"}
               type={line.type ?? "monotone"}
               dataKey={line.dataKey as LineProps["dataKey"]}
               stroke={line.stroke ?? `var(${chartKeyToCssVar(line.dataKey)})`}

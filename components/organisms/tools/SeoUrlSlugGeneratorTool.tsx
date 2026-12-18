@@ -8,19 +8,13 @@ import { Input } from "@/components/atoms/input"
 import { Label } from "@/components/atoms/label"
 import { extractSeoSlugSource } from "@/lib/tools/generators"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/atoms/select"
-
-import {
   CopyTextButton,
   ToolEmptyState,
   ToolField,
   ToolMetric,
+  ToolInputPanel,
   ToolPanel,
+  ToolSelect,
   ToolStatusBadge,
   ToolWorkspaceGrid,
 } from "./ToolWorkspaceUi"
@@ -148,7 +142,7 @@ function createSlug({
 
 function getBaseUrl(value: string) {
   const trimmed = value.trim().replace(/\/+$/, "")
-  if (!trimmed) return { valid: true, value: "https://example.com" }
+  if (!trimmed) return { valid: true, value: "" }
 
   try {
     const url = new URL(
@@ -159,16 +153,14 @@ function getBaseUrl(value: string) {
     const pathname = url.pathname === "/" ? "" : url.pathname.replace(/\/$/, "")
     return { valid: true, value: `${url.origin}${pathname}` }
   } catch {
-    return { valid: false, value: "https://example.com" }
+    return { valid: false, value: "" }
   }
 }
 
 export function SeoUrlSlugGeneratorTool() {
-  const [source, setSource] = useState(
-    "The Complete Guide to Launching Your SaaS Product in 2026",
-  )
-  const [focusKeyword, setFocusKeyword] = useState("launch saas product")
-  const [baseUrl, setBaseUrl] = useState("https://shipyardhq.dev/guides")
+  const [source, setSource] = useState("")
+  const [focusKeyword, setFocusKeyword] = useState("")
+  const [baseUrl, setBaseUrl] = useState("")
   const [separator, setSeparator] = useState("-")
   const [removeStopWords, setRemoveStopWords] = useState(true)
   const [removeDates, setRemoveDates] = useState(true)
@@ -187,7 +179,8 @@ export function SeoUrlSlugGeneratorTool() {
     maximumLength: safeMaximumLength,
   })
   const resolvedBaseUrl = getBaseUrl(baseUrl)
-  const fullUrl = `${resolvedBaseUrl.value}/${slug}`
+  const fullUrl =
+    resolvedBaseUrl.value && slug ? `${resolvedBaseUrl.value}/${slug}` : ""
   const focusSlug = toWords(focusKeyword).join(separator)
   const includesFocusKeyword = Boolean(focusSlug && slug.includes(focusSlug))
   const slugState = !slug
@@ -200,18 +193,14 @@ export function SeoUrlSlugGeneratorTool() {
 
   return (
     <ToolWorkspaceGrid>
-      <ToolPanel
-        id="slug-input"
-        title="URL details"
-        description="Turn a page title or an existing URL into a clean, readable slug."
-      >
+      <ToolInputPanel>
         <div className="space-y-5">
           <ToolField
             htmlFor="slug-source"
             label="Page title or existing URL"
             required
             error={
-              !source.trim()
+              Boolean(source) && !source.trim()
                 ? "Add a title or URL to create a slug."
                 : undefined
             }
@@ -221,9 +210,11 @@ export function SeoUrlSlugGeneratorTool() {
               value={source}
               onChange={(event) => setSource(event.target.value)}
               placeholder="How to launch your first SaaS product"
-              aria-invalid={!source.trim()}
+              aria-invalid={Boolean(source) && !source.trim()}
               aria-describedby={
-                !source.trim() ? "slug-source-error" : undefined
+                Boolean(source) && !source.trim()
+                  ? "slug-source-error"
+                  : undefined
               }
               maxLength={300}
             />
@@ -269,15 +260,15 @@ export function SeoUrlSlugGeneratorTool() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <ToolField htmlFor="slug-separator" label="Word separator">
-              <Select value={separator} onValueChange={setSeparator}>
-                <SelectTrigger id="slug-separator" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="-">Hyphen (recommended)</SelectItem>
-                  <SelectItem value="_">Underscore</SelectItem>
-                </SelectContent>
-              </Select>
+              <ToolSelect
+                id="slug-separator"
+                value={separator}
+                onValueChange={setSeparator}
+                options={[
+                  ["-", "Hyphen (recommended)"],
+                  ["_", "Underscore"],
+                ]}
+              />
             </ToolField>
 
             <ToolField
@@ -358,84 +349,85 @@ export function SeoUrlSlugGeneratorTool() {
             </div>
           </fieldset>
         </div>
-      </ToolPanel>
-
-      <ToolPanel
-        id="slug-result"
-        title="Generated URL"
-        description="Review the slug before publishing. Changing a live URL later can require redirects."
-        action={
-          <ToolStatusBadge tone={slugState.tone}>
-            {slugState.label}
-          </ToolStatusBadge>
-        }
-      >
-        {!slug ? (
-          <ToolEmptyState
-            title="Add a page title"
-            description="A cleaned slug and full URL preview will appear here as you type."
-          />
-        ) : (
-          <div aria-live="polite" className="space-y-5">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm">
-                  <Link2 className="size-4" aria-hidden="true" />
-                </span>
-                <p className="min-w-0 break-all text-sm leading-6 text-slate-800">
-                  <span className="text-slate-500">
-                    {resolvedBaseUrl.value}/
+      </ToolInputPanel>
+      {Boolean(source.trim()) && (
+        <ToolPanel
+          id="slug-result"
+          title="Generated URL"
+          description="Review the slug before publishing. Changing a live URL later can require redirects."
+          action={
+            <ToolStatusBadge tone={slugState.tone}>
+              {slugState.label}
+            </ToolStatusBadge>
+          }
+        >
+          {!slug ? (
+            <ToolEmptyState
+              title="Add a page title"
+              description="A cleaned slug and full URL preview will appear here as you type."
+            />
+          ) : (
+            <div aria-live="polite" className="space-y-5">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm">
+                    <Link2 className="size-4" aria-hidden="true" />
                   </span>
-                  <strong className="font-semibold text-blue-800">
-                    {slug}
-                  </strong>
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <CopyTextButton text={slug} label="Copy slug" />
-              <CopyTextButton
-                text={fullUrl}
-                label="Copy full URL"
-                disabled={!resolvedBaseUrl.valid}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <ToolMetric
-                label="Slug length"
-                value={slug.length}
-                detail={`Limit set to ${safeMaximumLength}`}
-              />
-              <ToolMetric
-                label="Words"
-                value={slug.split(separator).filter(Boolean).length}
-                detail="Fewer, descriptive words scan well"
-              />
-            </div>
-
-            {focusKeyword.trim() ? (
-              <div className="rounded-lg border border-slate-200 p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-medium text-slate-900">
-                    Focus phrase
+                  <p className="min-w-0 break-all text-sm leading-6 text-slate-800">
+                    <span className="text-slate-500">
+                      {resolvedBaseUrl.value}/
+                    </span>
+                    <strong className="font-semibold text-blue-800">
+                      {slug}
+                    </strong>
                   </p>
-                  <ToolStatusBadge
-                    tone={includesFocusKeyword ? "good" : "warning"}
-                  >
-                    {includesFocusKeyword ? "Included" : "Not an exact match"}
-                  </ToolStatusBadge>
                 </div>
-                <p className="mt-2 text-pretty text-xs leading-5 text-slate-500">
-                  Exact-match wording is optional. Keep the URL accurate, short,
-                  and understandable to people first.
-                </p>
               </div>
-            ) : null}
-          </div>
-        )}
-      </ToolPanel>
+
+              <div className="flex flex-wrap gap-2">
+                <CopyTextButton text={slug} label="Copy slug" />
+                <CopyTextButton
+                  text={fullUrl}
+                  label="Copy full URL"
+                  disabled={!fullUrl}
+                />
+              </div>
+
+              <div className="tool-metrics">
+                <ToolMetric
+                  label="Slug length"
+                  value={slug.length}
+                  detail={`Limit set to ${safeMaximumLength}`}
+                />
+                <ToolMetric
+                  label="Words"
+                  value={slug.split(separator).filter(Boolean).length}
+                  detail="Fewer, descriptive words scan well"
+                />
+              </div>
+
+              {focusKeyword.trim() ? (
+                <div className="rounded-lg border border-slate-200 p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm font-medium text-slate-900">
+                      Focus phrase
+                    </p>
+                    <ToolStatusBadge
+                      tone={includesFocusKeyword ? "good" : "warning"}
+                    >
+                      {includesFocusKeyword ? "Included" : "Not an exact match"}
+                    </ToolStatusBadge>
+                  </div>
+                  <p className="mt-2 text-pretty text-xs leading-5 text-slate-500">
+                    Exact-match wording is optional. Keep the URL accurate,
+                    short, and understandable to people first.
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          )}
+        </ToolPanel>
+      )}
     </ToolWorkspaceGrid>
   )
 }

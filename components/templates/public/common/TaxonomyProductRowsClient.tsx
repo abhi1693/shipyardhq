@@ -13,7 +13,6 @@ import {
 } from "@/components/templates/public/common/TaxonomyProductRows"
 
 type TaxonomyRowsSearchParams = {
-  useCase?: string
   category?: string
   verified?: boolean
   sort?: string
@@ -60,7 +59,6 @@ export function TaxonomyProductRowsClient({
 
   const normalizedSearch = useMemo(
     () => ({
-      useCase: searchParams.useCase,
       category: searchParams.category,
       verified: searchParams.verified,
       sort: searchParams.sort,
@@ -80,7 +78,6 @@ export function TaxonomyProductRowsClient({
       searchParams.alternative,
       searchParams.q,
       searchParams.sort,
-      searchParams.useCase,
       searchParams.verified,
     ],
   )

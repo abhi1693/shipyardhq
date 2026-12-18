@@ -1,6 +1,7 @@
 import { revalidateMonthlyLeaderboard } from "@/lib/cache/revalidate"
 import { ANALYTICS_REPORTING_WINDOW_DAYS } from "@/lib/analytics/reportingWindow"
 import prisma from "@/lib/prisma"
+import { expireCampaignInboxes } from "@/lib/submissions/expiry"
 import { refreshProductInterestCache } from "@/lib/server/analytics/productInterest"
 import { hasAnalyticsIngestionCoverage } from "@/lib/server/analytics/ingestion/coverage"
 import {
@@ -26,6 +27,8 @@ import {
   processLeaderboardWinnersForRun,
   type PeriodCadence,
 } from "@/lib/server/leaderboard/winners"
+import { publishDueLaunches } from "@/lib/server/productLaunches"
+import { refreshProductPlanGrantCachesFromWorker } from "@/lib/server/productPlanGrantCache"
 import { expireBoostedPlans } from "@/lib/server/planExpiration"
 import type { ScheduledJobName } from "@/lib/server/jobs/scheduled"
 
@@ -47,6 +50,8 @@ const TRENDING_TTL_MS = DAY_MS
 const CLOUDFLARE_INGESTION_REFRESH_DAYS = 7
 
 const ANALYTICS_SYNC_JOBS: IngestionJobKey[] = [
+  "category_page_traffic_daily",
+  "tag_page_traffic_daily",
   "product_traffic_daily",
   "product_traffic_breakdowns",
   "site_traffic_daily",
@@ -58,6 +63,8 @@ const SCHEDULED_JOB_HANDLERS = {
   "analytics-sync": runAnalyticsSyncJob,
   "badges-trending": runBadgesTrendingJob,
   "dodo-discounts-cleanup": runDodoDiscountsCleanupJob,
+  "publish-launches": runPublishLaunchesJob,
+  "expire-campaign-inboxes": () => expireCampaignInboxes(prisma),
   "expire-plans": runExpirePlansJob,
   "homepage-feed-refresh": runHomepageFeedRefreshJob,
   "leaderboard-highlights-day": () => runLeaderboardHighlightsJob("day"),
@@ -77,6 +84,17 @@ export async function runScheduledJob(
 
   const result = await handler()
   return { jobName, result }
+}
+
+async function runPublishLaunchesJob() {
+  const ids = await publishDueLaunches()
+  if (ids.length) {
+    await refreshProductPlanGrantCachesFromWorker(
+      ids,
+      "scheduled.publish-launches",
+    )
+  }
+  return { published: ids.length }
 }
 
 async function runExpirePlansJob() {
@@ -159,6 +177,15 @@ async function runMonthlyLeaderboardJob() {
 async function runLeaderboardHighlightsJob(period: PeriodCadence) {
   const limit = 3
   const result = await processLeaderboardPeriodWinners({ period, limit })
+  if (
+    period === "week" &&
+    "reason" in result &&
+    result.reason === "analytics-pending"
+  ) {
+    throw new Error(
+      "Weekly standings are awaiting the completed traffic rollup.",
+    )
+  }
   return {
     success: true,
     limit,

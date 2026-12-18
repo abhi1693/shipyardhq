@@ -308,6 +308,7 @@ export type ProductPlanGrantWhereInput = {
   metadata?: Prisma.JsonNullableFilter<"ProductPlanGrant">
   createdAt?: Prisma.DateTimeFilter<"ProductPlanGrant"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ProductPlanGrant"> | Date | string
+  reservations?: Prisma.PlacementReservationListRelationFilter
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
   plan?: Prisma.XOR<Prisma.PlanScalarRelationFilter, Prisma.PlanWhereInput>
 }
@@ -330,6 +331,7 @@ export type ProductPlanGrantOrderByWithRelationInput = {
   metadata?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  reservations?: Prisma.PlacementReservationOrderByRelationAggregateInput
   product?: Prisma.ProductOrderByWithRelationInput
   plan?: Prisma.PlanOrderByWithRelationInput
 }
@@ -355,6 +357,7 @@ export type ProductPlanGrantWhereUniqueInput = Prisma.AtLeast<{
   metadata?: Prisma.JsonNullableFilter<"ProductPlanGrant">
   createdAt?: Prisma.DateTimeFilter<"ProductPlanGrant"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ProductPlanGrant"> | Date | string
+  reservations?: Prisma.PlacementReservationListRelationFilter
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
   plan?: Prisma.XOR<Prisma.PlanScalarRelationFilter, Prisma.PlanWhereInput>
 }, "id" | "externalPaymentId" | "externalSubscriptionId" | "externalRefundId">
@@ -423,6 +426,7 @@ export type ProductPlanGrantCreateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
+  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutGrantInput
   product: Prisma.ProductCreateNestedOneWithoutPlanGrantsInput
   plan: Prisma.PlanCreateNestedOneWithoutGrantsInput
 }
@@ -445,6 +449,7 @@ export type ProductPlanGrantUncheckedCreateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
+  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutGrantInput
 }
 
 export type ProductPlanGrantUpdateInput = {
@@ -463,6 +468,7 @@ export type ProductPlanGrantUpdateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reservations?: Prisma.PlacementReservationUpdateManyWithoutGrantNestedInput
   product?: Prisma.ProductUpdateOneRequiredWithoutPlanGrantsNestedInput
   plan?: Prisma.PlanUpdateOneRequiredWithoutGrantsNestedInput
 }
@@ -485,6 +491,7 @@ export type ProductPlanGrantUncheckedUpdateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutGrantNestedInput
 }
 
 export type ProductPlanGrantCreateManyInput = {
@@ -553,6 +560,11 @@ export type ProductPlanGrantListRelationFilter = {
 
 export type ProductPlanGrantOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type ProductPlanGrantNullableScalarRelationFilter = {
+  is?: Prisma.ProductPlanGrantWhereInput | null
+  isNot?: Prisma.ProductPlanGrantWhereInput | null
 }
 
 export type ProductPlanGrantCountOrderByAggregateInput = {
@@ -705,6 +717,22 @@ export type ProductPlanGrantUncheckedUpdateManyWithoutPlanNestedInput = {
   deleteMany?: Prisma.ProductPlanGrantScalarWhereInput | Prisma.ProductPlanGrantScalarWhereInput[]
 }
 
+export type ProductPlanGrantCreateNestedOneWithoutReservationsInput = {
+  create?: Prisma.XOR<Prisma.ProductPlanGrantCreateWithoutReservationsInput, Prisma.ProductPlanGrantUncheckedCreateWithoutReservationsInput>
+  connectOrCreate?: Prisma.ProductPlanGrantCreateOrConnectWithoutReservationsInput
+  connect?: Prisma.ProductPlanGrantWhereUniqueInput
+}
+
+export type ProductPlanGrantUpdateOneWithoutReservationsNestedInput = {
+  create?: Prisma.XOR<Prisma.ProductPlanGrantCreateWithoutReservationsInput, Prisma.ProductPlanGrantUncheckedCreateWithoutReservationsInput>
+  connectOrCreate?: Prisma.ProductPlanGrantCreateOrConnectWithoutReservationsInput
+  upsert?: Prisma.ProductPlanGrantUpsertWithoutReservationsInput
+  disconnect?: Prisma.ProductPlanGrantWhereInput | boolean
+  delete?: Prisma.ProductPlanGrantWhereInput | boolean
+  connect?: Prisma.ProductPlanGrantWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProductPlanGrantUpdateToOneWithWhereWithoutReservationsInput, Prisma.ProductPlanGrantUpdateWithoutReservationsInput>, Prisma.ProductPlanGrantUncheckedUpdateWithoutReservationsInput>
+}
+
 export type EnumProductPlanGrantSourceFieldUpdateOperationsInput = {
   set?: $Enums.ProductPlanGrantSource
 }
@@ -729,6 +757,7 @@ export type ProductPlanGrantCreateWithoutProductInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
+  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutGrantInput
   plan: Prisma.PlanCreateNestedOneWithoutGrantsInput
 }
 
@@ -749,6 +778,7 @@ export type ProductPlanGrantUncheckedCreateWithoutProductInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
+  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutGrantInput
 }
 
 export type ProductPlanGrantCreateOrConnectWithoutProductInput = {
@@ -816,6 +846,7 @@ export type ProductPlanGrantCreateWithoutPlanInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
+  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutGrantInput
   product: Prisma.ProductCreateNestedOneWithoutPlanGrantsInput
 }
 
@@ -836,6 +867,7 @@ export type ProductPlanGrantUncheckedCreateWithoutPlanInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
+  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutGrantInput
 }
 
 export type ProductPlanGrantCreateOrConnectWithoutPlanInput = {
@@ -862,6 +894,102 @@ export type ProductPlanGrantUpdateWithWhereUniqueWithoutPlanInput = {
 export type ProductPlanGrantUpdateManyWithWhereWithoutPlanInput = {
   where: Prisma.ProductPlanGrantScalarWhereInput
   data: Prisma.XOR<Prisma.ProductPlanGrantUpdateManyMutationInput, Prisma.ProductPlanGrantUncheckedUpdateManyWithoutPlanInput>
+}
+
+export type ProductPlanGrantCreateWithoutReservationsInput = {
+  id?: string
+  externalPaymentId?: string | null
+  externalSubscriptionId?: string | null
+  externalCustomerId?: string | null
+  externalRefundId?: string | null
+  source: $Enums.ProductPlanGrantSource
+  startsAt: Date | string
+  expiresAt?: Date | string | null
+  status: $Enums.ProductPlanGrantStatus
+  amountCents?: number | null
+  currencyCode?: string | null
+  refundedAt?: Date | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  product: Prisma.ProductCreateNestedOneWithoutPlanGrantsInput
+  plan: Prisma.PlanCreateNestedOneWithoutGrantsInput
+}
+
+export type ProductPlanGrantUncheckedCreateWithoutReservationsInput = {
+  id?: string
+  productId: string
+  planId: string
+  externalPaymentId?: string | null
+  externalSubscriptionId?: string | null
+  externalCustomerId?: string | null
+  externalRefundId?: string | null
+  source: $Enums.ProductPlanGrantSource
+  startsAt: Date | string
+  expiresAt?: Date | string | null
+  status: $Enums.ProductPlanGrantStatus
+  amountCents?: number | null
+  currencyCode?: string | null
+  refundedAt?: Date | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type ProductPlanGrantCreateOrConnectWithoutReservationsInput = {
+  where: Prisma.ProductPlanGrantWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProductPlanGrantCreateWithoutReservationsInput, Prisma.ProductPlanGrantUncheckedCreateWithoutReservationsInput>
+}
+
+export type ProductPlanGrantUpsertWithoutReservationsInput = {
+  update: Prisma.XOR<Prisma.ProductPlanGrantUpdateWithoutReservationsInput, Prisma.ProductPlanGrantUncheckedUpdateWithoutReservationsInput>
+  create: Prisma.XOR<Prisma.ProductPlanGrantCreateWithoutReservationsInput, Prisma.ProductPlanGrantUncheckedCreateWithoutReservationsInput>
+  where?: Prisma.ProductPlanGrantWhereInput
+}
+
+export type ProductPlanGrantUpdateToOneWithWhereWithoutReservationsInput = {
+  where?: Prisma.ProductPlanGrantWhereInput
+  data: Prisma.XOR<Prisma.ProductPlanGrantUpdateWithoutReservationsInput, Prisma.ProductPlanGrantUncheckedUpdateWithoutReservationsInput>
+}
+
+export type ProductPlanGrantUpdateWithoutReservationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  externalPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalCustomerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalRefundId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumProductPlanGrantSourceFieldUpdateOperationsInput | $Enums.ProductPlanGrantSource
+  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.EnumProductPlanGrantStatusFieldUpdateOperationsInput | $Enums.ProductPlanGrantStatus
+  amountCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  product?: Prisma.ProductUpdateOneRequiredWithoutPlanGrantsNestedInput
+  plan?: Prisma.PlanUpdateOneRequiredWithoutGrantsNestedInput
+}
+
+export type ProductPlanGrantUncheckedUpdateWithoutReservationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  productId?: Prisma.StringFieldUpdateOperationsInput | string
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  externalPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalSubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalCustomerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  externalRefundId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumProductPlanGrantSourceFieldUpdateOperationsInput | $Enums.ProductPlanGrantSource
+  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.EnumProductPlanGrantStatusFieldUpdateOperationsInput | $Enums.ProductPlanGrantStatus
+  amountCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type ProductPlanGrantCreateManyProductInput = {
@@ -899,6 +1027,7 @@ export type ProductPlanGrantUpdateWithoutProductInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reservations?: Prisma.PlacementReservationUpdateManyWithoutGrantNestedInput
   plan?: Prisma.PlanUpdateOneRequiredWithoutGrantsNestedInput
 }
 
@@ -919,6 +1048,7 @@ export type ProductPlanGrantUncheckedUpdateWithoutProductInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutGrantNestedInput
 }
 
 export type ProductPlanGrantUncheckedUpdateManyWithoutProductInput = {
@@ -975,6 +1105,7 @@ export type ProductPlanGrantUpdateWithoutPlanInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reservations?: Prisma.PlacementReservationUpdateManyWithoutGrantNestedInput
   product?: Prisma.ProductUpdateOneRequiredWithoutPlanGrantsNestedInput
 }
 
@@ -995,6 +1126,7 @@ export type ProductPlanGrantUncheckedUpdateWithoutPlanInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutGrantNestedInput
 }
 
 export type ProductPlanGrantUncheckedUpdateManyWithoutPlanInput = {
@@ -1017,6 +1149,35 @@ export type ProductPlanGrantUncheckedUpdateManyWithoutPlanInput = {
 }
 
 
+/**
+ * Count Type ProductPlanGrantCountOutputType
+ */
+
+export type ProductPlanGrantCountOutputType = {
+  reservations: number
+}
+
+export type ProductPlanGrantCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  reservations?: boolean | ProductPlanGrantCountOutputTypeCountReservationsArgs
+}
+
+/**
+ * ProductPlanGrantCountOutputType without action
+ */
+export type ProductPlanGrantCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProductPlanGrantCountOutputType
+   */
+  select?: Prisma.ProductPlanGrantCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * ProductPlanGrantCountOutputType without action
+ */
+export type ProductPlanGrantCountOutputTypeCountReservationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PlacementReservationWhereInput
+}
+
 
 export type ProductPlanGrantSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1036,8 +1197,10 @@ export type ProductPlanGrantSelect<ExtArgs extends runtime.Types.Extensions.Inte
   metadata?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  reservations?: boolean | Prisma.ProductPlanGrant$reservationsArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
   plan?: boolean | Prisma.PlanDefaultArgs<ExtArgs>
+  _count?: boolean | Prisma.ProductPlanGrantCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["productPlanGrant"]>
 
 export type ProductPlanGrantSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1106,8 +1269,10 @@ export type ProductPlanGrantSelectScalar = {
 
 export type ProductPlanGrantOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "productId" | "planId" | "externalPaymentId" | "externalSubscriptionId" | "externalCustomerId" | "externalRefundId" | "source" | "startsAt" | "expiresAt" | "status" | "amountCents" | "currencyCode" | "refundedAt" | "metadata" | "createdAt" | "updatedAt", ExtArgs["result"]["productPlanGrant"]>
 export type ProductPlanGrantInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  reservations?: boolean | Prisma.ProductPlanGrant$reservationsArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
   plan?: boolean | Prisma.PlanDefaultArgs<ExtArgs>
+  _count?: boolean | Prisma.ProductPlanGrantCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ProductPlanGrantIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
@@ -1121,6 +1286,7 @@ export type ProductPlanGrantIncludeUpdateManyAndReturn<ExtArgs extends runtime.T
 export type $ProductPlanGrantPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "ProductPlanGrant"
   objects: {
+    reservations: Prisma.$PlacementReservationPayload<ExtArgs>[]
     product: Prisma.$ProductPayload<ExtArgs>
     plan: Prisma.$PlanPayload<ExtArgs>
   }
@@ -1536,6 +1702,7 @@ readonly fields: ProductPlanGrantFieldRefs;
  */
 export interface Prisma__ProductPlanGrantClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  reservations<T extends Prisma.ProductPlanGrant$reservationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProductPlanGrant$reservationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlacementReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   product<T extends Prisma.ProductDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProductDefaultArgs<ExtArgs>>): Prisma.Prisma__ProductClient<runtime.Types.Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   plan<T extends Prisma.PlanDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PlanDefaultArgs<ExtArgs>>): Prisma.Prisma__PlanClient<runtime.Types.Result.GetResult<Prisma.$PlanPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
@@ -1982,6 +2149,30 @@ export type ProductPlanGrantDeleteManyArgs<ExtArgs extends runtime.Types.Extensi
    * Limit how many ProductPlanGrants to delete.
    */
   limit?: number
+}
+
+/**
+ * ProductPlanGrant.reservations
+ */
+export type ProductPlanGrant$reservationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PlacementReservation
+   */
+  select?: Prisma.PlacementReservationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PlacementReservation
+   */
+  omit?: Prisma.PlacementReservationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PlacementReservationInclude<ExtArgs> | null
+  where?: Prisma.PlacementReservationWhereInput
+  orderBy?: Prisma.PlacementReservationOrderByWithRelationInput | Prisma.PlacementReservationOrderByWithRelationInput[]
+  cursor?: Prisma.PlacementReservationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PlacementReservationScalarFieldEnum | Prisma.PlacementReservationScalarFieldEnum[]
 }
 
 /**

@@ -1,15 +1,15 @@
-import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
+import { Disclosure } from "@/components/atoms/disclosure"
 import { directoryPath } from "@/lib/directory-url"
-import { browsePathFromParams } from "@/lib/browse/seo"
+import { PSEO_PRODUCT_SLICE_PAGE_SIZE } from "@/lib/pseo/product-slices"
 import Link from "next/link"
 import { Compass } from "lucide-react"
 
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
-import { DirectoryFilterControls } from "@/components/molecules/DirectoryFilterControls"
-import { TaxonomyDetailPage } from "@/components/templates/public/common/TaxonomyDetailPage"
-import { TaxonomyProductGridFeed } from "@/components/templates/public/common/TaxonomyProductGridFeed"
-import { resolveTaxonomyReferenceDateIso } from "@/components/templates/public/common/TaxonomyProductRows"
+import {
+  TaxonomyListing,
+  type DirectoryScope,
+} from "@/components/templates/public/common/TaxonomyListing"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { formatTagLabel } from "@/app/(public)/tags/_utils"
 import { keywordToSlug } from "@/lib/tags"
@@ -20,14 +20,9 @@ import {
   categoryPlatformPath,
   categoryPricingPath,
   categoryProductTypePath,
-  MEMBER_PRODUCTS_ADD_PATH,
-  PRICING_PATH,
   pricingModelPath,
   productTypePath,
   tagPath,
-  usecaseCategoryPath,
-  usecasePlatformPath,
-  usecasePricingPath,
 } from "@/lib/routes"
 import { getPlatformMetaByValue } from "@/lib/platforms/config"
 import { pricingModelSlugFromValue } from "@/lib/pricing/models"
@@ -35,8 +30,6 @@ import { resolveProductCategories } from "@/lib/products/categories"
 import { productTypeSlugFromValue } from "@/lib/product-types/models"
 import {
   buildDirectoryFaq,
-  PSEO_PRODUCT_SLICE_PAGE_SIZE,
-  pseoSortOptions,
   type ParsedPseoSearchParams,
 } from "@/lib/pseo/product-slices"
 
@@ -59,7 +52,6 @@ type LinkGroup = {
 type ProductSlicePageProps = {
   title: string
   description: string
-  intro?: string
   pagePath: string
   scriptKeyPrefix: string
   breadcrumbs: BreadcrumbItem[]
@@ -68,19 +60,7 @@ type ProductSlicePageProps = {
   total: number
   hasMore: boolean
   parsed: ParsedPseoSearchParams
-  searchParams: {
-    useCase?: string
-    category?: string
-    verified?: boolean
-    sort?: string
-    q?: string
-    platform?: string
-    pricingModel?: string
-    productType?: string
-    badge?: string
-    alternative?: string
-  }
-  chips: string[]
+  searchParams: DirectoryScope
   itemListName: string
   itemListDescription: string
   faqQualifier: string
@@ -223,32 +203,6 @@ function buildAdjacentFilterLinks({
       }
     }
 
-    if (searchParams.useCase) {
-      if (categorySlug && !searchParams.category) {
-        links.push({
-          label: "Use case by category",
-          href: usecaseCategoryPath(searchParams.useCase, categorySlug),
-          description: "Narrow this use case by product category.",
-        })
-      }
-      if (pricingSlug && !searchParams.pricingModel) {
-        links.push({
-          label: "Use case by pricing",
-          href: usecasePricingPath(searchParams.useCase, pricingSlug),
-          description: "Narrow this use case by pricing model.",
-        })
-      }
-      for (const platform of product.platforms ?? []) {
-        const platformMeta = getPlatformMetaByValue(platform)
-        if (!platformMeta || searchParams.platform) continue
-        links.push({
-          label: `Use case for ${platformMeta.label}`,
-          href: usecasePlatformPath(searchParams.useCase, platformMeta.slug),
-          description: "Narrow this use case by supported platform.",
-        })
-      }
-    }
-
     if (searchParams.alternative && categorySlug && !searchParams.category) {
       links.push({
         label: "Alternative by category",
@@ -257,7 +211,7 @@ function buildAdjacentFilterLinks({
       })
     }
 
-    if (pricingSlug && !searchParams.category && !searchParams.useCase) {
+    if (pricingSlug && !searchParams.category) {
       links.push({
         label: `${pricingSlug.replace(/-/g, " ")} pricing`,
         href: pricingModelPath(pricingSlug),
@@ -265,7 +219,7 @@ function buildAdjacentFilterLinks({
       })
     }
 
-    if (productTypeSlug && !searchParams.category && !searchParams.useCase) {
+    if (productTypeSlug && !searchParams.category) {
       links.push({
         label: `${productTypeSlug.replace(/-/g, " ")} products`,
         href: productTypePath(productTypeSlug),
@@ -303,7 +257,6 @@ function buildLinkGroups({
 export function ProductSlicePage({
   title,
   description,
-  intro,
   pagePath,
   scriptKeyPrefix,
   breadcrumbs,
@@ -317,10 +270,10 @@ export function ProductSlicePage({
   itemListDescription,
   faqQualifier,
 }: ProductSlicePageProps) {
+  const canonical = directoryPath(pagePath, parsed)
   const baseUrl = (
     process.env.NEXT_PUBLIC_APP_URL || "https://shipyardhq.dev"
   ).replace(/\/$/, "")
-  const canonical = directoryPath(pagePath, parsed)
   const itemList = {
     "@context": "https://schema.org",
     "@type": "ItemList",
@@ -335,7 +288,7 @@ export function ProductSlicePage({
     itemListElement: products.slice(0, 20).map((product, index) =>
       buildProductListItem({
         product,
-        position: index + 1,
+        position: (parsed.page - 1) * PSEO_PRODUCT_SLICE_PAGE_SIZE + index + 1,
         siteUrl: baseUrl,
       }),
     ),
@@ -356,7 +309,7 @@ export function ProductSlicePage({
     title,
     count: total,
     qualifier: faqQualifier,
-    pageUrl: canonical,
+    pageUrl: pagePath,
   })
   const visibleFaq = faq.mainEntity.map((entry) => ({
     question: entry.name,
@@ -364,73 +317,6 @@ export function ProductSlicePage({
   }))
   const linkGroups = buildLinkGroups({ products, searchParams })
   const directoryLinks = buildRelatedLinks({ breadcrumbs, relatedLinks })
-  const verifiedCount = products.filter((product) => product.isVerified).length
-  const referenceDateIso = resolveTaxonomyReferenceDateIso(products)
-  const browseHref = browsePathFromParams({
-    ...searchParams,
-    verified: searchParams.verified || parsed.verified ? "true" : undefined,
-    q: parsed.query ?? searchParams.q,
-    sort: parsed.sort,
-  })
-  const filterControls = (
-    <DirectoryFilterControls
-      options={pseoSortOptions.map((option) => ({
-        ...option,
-        href: directoryPath(pagePath, {
-          ...parsed,
-          sort: option.value,
-          page: 1,
-        }),
-        active: option.value === parsed.sort,
-      }))}
-      secondary={
-        searchParams.verified
-          ? undefined
-          : parsed.verified
-            ? {
-                href: directoryPath(pagePath, {
-                  ...parsed,
-                  verified: false,
-                  page: 1,
-                }),
-                label: "Show all makers",
-              }
-            : {
-                href: directoryPath(pagePath, {
-                  ...parsed,
-                  verified: true,
-                  page: 1,
-                }),
-                label: "Verified only",
-              }
-      }
-    />
-  )
-  const feed = (
-    <div className="space-y-6">
-      {filterControls}
-      <TaxonomyProductGridFeed
-        key={canonical}
-        products={products}
-        hasMore={hasMore}
-        initialPage={parsed.page + 1}
-        pageSize={PSEO_PRODUCT_SLICE_PAGE_SIZE}
-        referenceDateIso={referenceDateIso}
-        searchParams={{
-          ...searchParams,
-          sort: parsed.sort,
-          verified: searchParams.verified || parsed.verified,
-          q: parsed.query,
-        }}
-        emptyTitle={`No ${title.toLowerCase()} yet`}
-      />
-      <DirectoryPagination
-        path={canonical}
-        page={parsed.page}
-        hasMore={hasMore}
-      />
-    </div>
-  )
   const structuredData = (
     <>
       <CoreStructuredData
@@ -441,128 +327,78 @@ export function ProductSlicePage({
       <script
         type="application/ld+json"
         suppressHydrationWarning
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(itemList).replace(/</g, "\\u003c"),
+        }}
       />
       <script
         type="application/ld+json"
         suppressHydrationWarning
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionPage) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(collectionPage).replace(/</g, "\\u003c"),
+        }}
       />
       <script
         type="application/ld+json"
         suppressHydrationWarning
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faq) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(faq).replace(/</g, "\\u003c"),
+        }}
       />
     </>
   )
   const afterFeed = (
-    <div className="space-y-8">
-      {directoryLinks.length ? (
+    <>
+      {directoryLinks.length > 0 && (
         <section>
-          <h2 className="text-lg font-semibold text-black">
-            Related directories
-          </h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <h2>Related directories</h2>
+          <ul>
             {directoryLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="rounded-lg border border-[#e2e8f0] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md"
-              >
-                <span className="block text-sm font-semibold text-black">
+              <li key={link.href}>
+                <Link href={link.href} title={link.description}>
                   {link.label}
-                </span>
-                {link.description ? (
-                  <span className="mt-1 block text-sm leading-6 text-[#43474c]">
-                    {link.description}
-                  </span>
-                ) : null}
-              </Link>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
-      ) : null}
-
-      {linkGroups.length ? (
-        <section>
-          <h2 className="text-lg font-semibold text-black">
-            More ways to explore
-          </h2>
-          <div className="mt-3 grid gap-4 md:grid-cols-3">
-            {linkGroups.map((group) => (
-              <div
-                key={group.title}
-                className="rounded-lg border border-[#e2e8f0] bg-white p-4"
-              >
-                <h3 className="text-sm font-semibold text-[#0b1c30]">
-                  {group.title}
-                </h3>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {group.links.map((link) => (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      title={link.description}
-                      className="rounded-full border border-[#e2e8f0] bg-[#f8fafc] px-3 py-1 text-xs font-semibold text-[#0b1c30] transition hover:border-[#0051d5]/30 hover:bg-white hover:text-[#0051d5]"
-                    >
-                      {link.label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
+      )}
+      {linkGroups.map((group) => (
+        <section key={group.title}>
+          <h2>{group.title}</h2>
+          <ul>
+            {group.links.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} title={link.description}>
+                  {link.label}
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
-      ) : null}
-
+      ))}
       <section>
-        <h2 className="text-lg font-semibold text-black">
-          Frequently asked questions
-        </h2>
-        <div className="mt-3 grid gap-4 md:grid-cols-2">
-          {visibleFaq.map((entry) => (
-            <article
-              key={entry.question}
-              className="rounded-lg border border-[#e2e8f0] bg-white p-4"
-            >
-              <h3 className="text-sm font-semibold text-[#0b1c30]">
-                {entry.question}
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-[#43474c]">
-                {entry.answer}
-              </p>
-            </article>
-          ))}
-        </div>
+        <h2>Frequently asked questions</h2>
+        {visibleFaq.map((entry) => (
+          <Disclosure key={entry.question} summary={entry.question}>
+            <p>{entry.answer}</p>
+          </Disclosure>
+        ))}
       </section>
-    </div>
+    </>
   )
 
   return (
-    <TaxonomyDetailPage
+    <TaxonomyListing
       carbonPathname={pagePath}
       title={title}
       description={description}
-      intro={intro}
-      icon={<Compass className="h-10 w-10 text-[#c0ff00]" aria-hidden />}
-      primaryCta={{
-        href: MEMBER_PRODUCTS_ADD_PATH,
-        label: "Launch in this directory",
-      }}
-      secondaryCta={{
-        href: PRICING_PATH,
-        label: "Explore promotion tiers",
-      }}
-      tertiaryCta={{
-        href: browseHref,
-        label: "Open in browse",
-      }}
-      stats={[
-        { label: "Results", value: total },
-        { label: "Visible", value: products.length },
-        { label: "Verified", value: verifiedCount },
-      ]}
-      feed={feed}
+      icon={<Compass size={25} />}
+      products={products}
+      hasMore={hasMore}
+      parsed={parsed}
+      scope={searchParams}
+      total={total}
       feedTestId="pseo-slice-feed-section"
       afterFeed={afterFeed}
       structuredData={structuredData}

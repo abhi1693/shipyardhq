@@ -8,6 +8,7 @@ import {
   CopyableCode,
   CopyTextButton,
   ToolField,
+  ToolInputPanel,
   ToolPanel,
   ToolStatusBadge,
   ToolWorkspaceGrid,
@@ -18,10 +19,10 @@ function normalizeCampaignValue(value: string) {
 }
 
 export function UtmBuilderTool() {
-  const [websiteUrl, setWebsiteUrl] = useState("https://example.com/launch")
-  const [source, setSource] = useState("newsletter")
-  const [medium, setMedium] = useState("email")
-  const [campaign, setCampaign] = useState("summer_launch")
+  const [websiteUrl, setWebsiteUrl] = useState("")
+  const [source, setSource] = useState("")
+  const [medium, setMedium] = useState("")
+  const [campaign, setCampaign] = useState("")
   const [term, setTerm] = useState("")
   const [content, setContent] = useState("")
 
@@ -53,10 +54,7 @@ export function UtmBuilderTool() {
 
   return (
     <ToolWorkspaceGrid>
-      <ToolPanel
-        id="utm-inputs"
-        title="Campaign details"
-        description="Values are normalized to lowercase with underscores for consistent analytics rows."
+      <ToolInputPanel
         action={
           <ToolStatusBadge
             tone={result.valid && requiredComplete ? "good" : "warning"}
@@ -73,16 +71,19 @@ export function UtmBuilderTool() {
             label="Destination URL"
             required
             error={
-              !result.valid ? "Enter an absolute HTTP or HTTPS URL." : undefined
+              websiteUrl.trim() && !result.valid
+                ? "Enter an absolute HTTP or HTTPS URL."
+                : undefined
             }
           >
             <Input
               id="utm-url"
+              placeholder="https://example.com/launch"
               type="url"
               value={websiteUrl}
               onChange={(event) => setWebsiteUrl(event.target.value)}
               className="h-11 border-slate-300 bg-white"
-              aria-invalid={!result.valid}
+              aria-invalid={Boolean(websiteUrl.trim()) && !result.valid}
             />
           </ToolField>
           <div className="grid gap-5 sm:grid-cols-2">
@@ -151,49 +152,50 @@ export function UtmBuilderTool() {
             </ToolField>
           </div>
         </div>
-      </ToolPanel>
-
-      <div className="space-y-6" aria-live="polite">
-        <ToolPanel
-          id="utm-result"
-          title="Campaign URL"
-          description="Existing query parameters are preserved."
-          action={
-            <CopyTextButton
-              text={requiredComplete ? result.url : ""}
-              label="Copy URL"
-            />
-          }
-        >
-          <CopyableCode
-            code={
-              requiredComplete && result.url
-                ? result.url
-                : "Complete the required fields to build a URL."
+      </ToolInputPanel>
+      {Boolean(websiteUrl.trim()) && (
+        <div className="space-y-6" aria-live="polite">
+          <ToolPanel
+            id="utm-result"
+            title="Campaign URL"
+            description="Existing query parameters are preserved."
+            action={
+              <CopyTextButton
+                text={requiredComplete ? result.url : ""}
+                label="Copy URL"
+              />
             }
-            label="Campaign URL"
-            showHeader={false}
-          />
-        </ToolPanel>
-        <ToolPanel id="utm-safety" title="Naming and privacy check">
-          <ul className="space-y-3 text-sm leading-6 text-slate-600">
-            <li>
-              <strong className="text-slate-900">Normalized:</strong> spaces
-              become underscores and letters become lowercase.
-            </li>
-            <li>
-              <strong className="text-slate-900">Public:</strong> never include
-              email addresses, customer IDs, tokens, or secrets in campaign
-              parameters.
-            </li>
-            <li>
-              <strong className="text-slate-900">Transparent:</strong> this tool
-              deliberately does not hide the destination behind a third-party
-              shortener.
-            </li>
-          </ul>
-        </ToolPanel>
-      </div>
+          >
+            <CopyableCode
+              code={
+                requiredComplete && result.url
+                  ? result.url
+                  : "Complete the required fields to build a URL."
+              }
+              label="Campaign URL"
+              showHeader={false}
+            />
+          </ToolPanel>
+          <ToolPanel id="utm-safety" title="Naming and privacy check">
+            <ul className="space-y-3 text-sm leading-6 text-slate-600">
+              <li>
+                <strong className="text-slate-900">Normalized:</strong> spaces
+                become underscores and letters become lowercase.
+              </li>
+              <li>
+                <strong className="text-slate-900">Public:</strong> never
+                include email addresses, customer IDs, tokens, or secrets in
+                campaign parameters.
+              </li>
+              <li>
+                <strong className="text-slate-900">Transparent:</strong> this
+                tool deliberately does not hide the destination behind a
+                third-party shortener.
+              </li>
+            </ul>
+          </ToolPanel>
+        </div>
+      )}
     </ToolWorkspaceGrid>
   )
 }

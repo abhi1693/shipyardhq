@@ -3,6 +3,7 @@
 import * as React from "react"
 import * as AvatarPrimitive from "@radix-ui/react-avatar"
 
+import { Skeleton } from "@/components/atoms/skeleton"
 import { cn } from "@/lib/utils"
 
 function Avatar({
@@ -26,8 +27,10 @@ function AvatarImage({
   width = 48,
   height = 48,
   src,
+  onLoadingStatusChange,
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
+  const [loading, setLoading] = React.useState(false)
   const resolvedWidth = React.useMemo(() => {
     if (typeof width === "number" && Number.isFinite(width)) {
       return width
@@ -78,14 +81,27 @@ function AvatarImage({
   }, [src, resolvedWidth, resolvedHeight])
 
   return (
-    <AvatarPrimitive.Image
-      data-slot="avatar-image"
-      className={cn("aspect-square size-full", className)}
-      width={resolvedWidth}
-      height={resolvedHeight}
-      src={optimizedSrc}
-      {...props}
-    />
+    <>
+      <AvatarPrimitive.Image
+        data-slot="avatar-image"
+        className={cn("aspect-square size-full", className)}
+        width={resolvedWidth}
+        height={resolvedHeight}
+        src={optimizedSrc}
+        onLoadingStatusChange={(status) => {
+          setLoading(status === "loading")
+          onLoadingStatusChange?.(status)
+        }}
+        {...props}
+      />
+      {loading && (
+        <Skeleton
+          as="span"
+          radius="none"
+          className="pointer-events-none absolute inset-0 bg-transparent dark:bg-transparent"
+        />
+      )}
+    </>
   )
 }
 

@@ -5,7 +5,8 @@ import { ProductWebsiteLink } from "@/components/molecules/ProductWebsiteLink"
 import { BROWSE_PATH, productPath } from "@/lib/routes"
 
 type Props = Omit<ComponentProps<"a">, "href"> & {
-  product: {
+  fallbackHref?: string
+  product?: {
     slug?: string
     sponsoredWebsiteUrl?: string | null
     sponsored?: boolean | null
@@ -16,10 +17,11 @@ type Props = Omit<ComponentProps<"a">, "href"> & {
 
 export function ProductPlacementLink({
   product,
-  sponsored = product.sponsored ?? product.isSponsored,
+  sponsored = product?.sponsored ?? product?.isSponsored,
+  fallbackHref = BROWSE_PATH,
   ...props
 }: Props) {
-  if (sponsored && product.slug && product.sponsoredWebsiteUrl) {
+  if (sponsored && product?.slug && product.sponsoredWebsiteUrl) {
     return (
       <ProductWebsiteLink
         {...props}
@@ -33,7 +35,7 @@ export function ProductPlacementLink({
   return (
     <Link
       {...props}
-      href={product.slug ? productPath(product.slug) : BROWSE_PATH}
+      href={product?.slug ? productPath(product.slug) : fallbackHref}
     />
   )
 }

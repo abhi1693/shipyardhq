@@ -1,8 +1,5 @@
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
-import {
-  getLeaderboardStats,
-  getTopRankedProducts,
-} from "@/actions/public/leaderboard/actions"
+import { getTopRankedProducts } from "@/actions/public/leaderboard/actions"
 import { getCategoriesWithCounts } from "@/actions/public/categories/actions"
 
 const DEFAULT_LIMIT = 50
@@ -21,7 +18,6 @@ type LeaderboardCategory = Awaited<
 
 export type LeaderboardPagePayload = {
   filters: LeaderboardFilters
-  stats: Awaited<ReturnType<typeof getLeaderboardStats>>
   categories: LeaderboardCategory[]
   products: LeaderboardProduct[]
   rankLabels: string[]
@@ -64,8 +60,7 @@ export async function getLeaderboardPagePayload(
 
   const filters = normalizeFilters(input)
 
-  const [stats, categories, products] = await Promise.all([
-    getLeaderboardStats(),
+  const [categories, products] = await Promise.all([
     getCategoriesWithCounts(),
     getTopRankedProducts({
       limit: filters.limit,
@@ -86,7 +81,6 @@ export async function getLeaderboardPagePayload(
 
   return {
     filters,
-    stats,
     categories,
     products,
     rankLabels: ["Top rank", "Second place", "Third place"],

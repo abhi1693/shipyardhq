@@ -1,4 +1,7 @@
-import { GUIDE_SLUGS } from "@/lib/guides/catalog"
+import { summarizeDirectory } from "@/lib/directories/catalog"
+import { getCollections } from "@/lib/directories/collections"
+import { getSubmissionDirectories } from "@/lib/server/submissionDirectories"
+import { GUIDES } from "@/lib/guides/catalog"
 import {
   ALTERNATIVES_PATH,
   ANALYTICS_PATH,
@@ -6,6 +9,9 @@ import {
   BROWSE_PATH,
   CATEGORIES_PATH,
   EDITORIAL_POLICY_PATH,
+  DIRECTORIES_PATH,
+  directoryPath,
+  directoryCollectionPath,
   GUIDES_PATH,
   LEADERBOARD_GUIDE_PATH,
   LEADERBOARD_PATH,
@@ -13,7 +19,6 @@ import {
   PRICING_PATH,
   PRODUCT_TYPES_PATH,
   TAGS_PATH,
-  USE_CASES_PATH,
   USERS_PATH,
   WHY_SHIPYARD_PATH,
   categoryPath,
@@ -21,7 +26,6 @@ import {
   platformPath,
   pricingModelPath,
   productTypePath,
-  usecasePath,
 } from "@/lib/routes"
 import { PLATFORM_SLUGS, platformValueFromSlug } from "@/lib/platforms/config"
 import {
@@ -47,12 +51,12 @@ const STATIC_ENTRIES = [
   { path: BROWSE_PATH, changefreq: "daily", priority: "0.9" },
   { path: LEADERBOARD_PATH, changefreq: "daily", priority: "0.8" },
   { path: CATEGORIES_PATH, changefreq: "weekly", priority: "0.7" },
-  { path: USE_CASES_PATH, changefreq: "weekly", priority: "0.65" },
   { path: ALTERNATIVES_PATH, changefreq: "weekly", priority: "0.65" },
   { path: PLATFORMS_PATH, changefreq: "weekly", priority: "0.6" },
   { path: PRODUCT_TYPES_PATH, changefreq: "weekly", priority: "0.6" },
   { path: USERS_PATH, changefreq: "weekly", priority: "0.6" },
   { path: TAGS_PATH, changefreq: "weekly", priority: "0.6" },
+  { path: DIRECTORIES_PATH, changefreq: "weekly", priority: "0.7" },
   { path: GUIDES_PATH, changefreq: "monthly", priority: "0.7" },
   { path: PRICING_PATH, changefreq: "monthly", priority: "0.6" },
   { path: ANALYTICS_PATH, changefreq: "weekly", priority: "0.5" },
@@ -76,8 +80,9 @@ export async function GET() {
   const base = resolveSiteUrl()
   const now = new Date()
 
-  const { categories, useCases, platforms, pricingModels, productTypes } =
-    await getMainSitemapData()
+  const [{ categories, platforms, pricingModels, productTypes }, directories] =
+    await Promise.all([getMainSitemapData(), getSubmissionDirectories()])
+  const collections = getCollections(directories.map(summarizeDirectory))
 
   const entries: SitemapUrlEntry[] = [
     ...STATIC_ENTRIES.map(({ path, changefreq, priority }) => ({
@@ -85,7 +90,21 @@ export async function GET() {
       changefreq,
       priority,
     })),
-    ...GUIDE_SLUGS.map((slug) => ({
+    ...collections.map((c) => ({
+      loc: base + directoryCollectionPath(c.slug),
+      changefreq: "weekly" as const,
+      priority: "0.65",
+    })),
+    ...directories.map(({ slug, updatedAt, ratings }) => ({
+      lastmod: new Date(
+        Math.max(updatedAt.getTime(), ratings[0]?.measuredOn.getTime() ?? 0),
+      ).toISOString(),
+      loc: base + directoryPath(slug),
+      changefreq: "monthly" as const,
+      priority: "0.6",
+    })),
+    ...GUIDES.map(({ slug, updatedAt }) => ({
+      lastmod: updatedAt,
       loc: `${base}${guidePath(slug)}`,
       changefreq: "monthly" as const,
       priority: "0.65",
@@ -132,18 +151,6 @@ export async function GET() {
             priority: "0.5",
           },
         ]
-      }),
-    ...useCases
-      .filter((useCase) => useCase.productCount >= MIN_INDEXABLE_PRODUCTS)
-      .map((useCase): SitemapUrlEntry => {
-        const updatedAt = new Date(useCase.updatedAt)
-        const age = daysSince(updatedAt, now)
-        return {
-          loc: `${base}${usecasePath(useCase.slug)}`,
-          lastmod: updatedAt,
-          changefreq: sitemapChangefreqForAge(age),
-          priority: age <= 60 ? "0.6" : "0.5",
-        }
       }),
   ]
 

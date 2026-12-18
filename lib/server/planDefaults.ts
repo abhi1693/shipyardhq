@@ -48,3 +48,14 @@ export async function getDefaultPlanWithFeatures(): Promise<PlanFeatureSummary |
     return null
   }
 }
+
+export async function getDefaultPlanName() {
+  "use cache"
+  applyCache([TAGS.plans], DEFAULT_TTL.slow)
+  const plan = await prisma.plan.findFirst({
+    where: { isDefault: true },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { name: true },
+  })
+  return plan?.name
+}

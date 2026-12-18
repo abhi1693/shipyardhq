@@ -3,6 +3,9 @@
 @import "../tailwind-theme.css";
 @import "../theme.css";
 @import "./_public-common.css";
+@import "../../components/templates/public/browse/product-rows.css";
+
+@import "../../components/templates/public/browse/browse-directory.css";
 
 @source "./browse/**/*.{js,ts,jsx,tsx,mdx}";
 @source "../../components/molecules/CategoryIcons.tsx";
@@ -12,8 +15,50 @@
 @source "../../components/molecules/ProductFeedCard*.tsx";
 @source "../../components/molecules/ProductGrid*.tsx";
 @source "../../components/molecules/ProductList.skeleton.tsx";
-@source "../../components/molecules/ProductScore.tsx";
-@source "../../components/molecules/ProductUpvoteBadge.tsx";
 @source "../../components/molecules/directory/**/*.{js,ts,jsx,tsx}";
 @source "../../components/organisms/directory/**/*.{js,ts,jsx,tsx}";
 @source "../../components/templates/public/browse/**/*.{js,ts,jsx,tsx}";
+
+/* Browse has its own search and sponsorship rail. Scope layout overrides to this route. */
+[data-public-layout]:has([data-browse-directory]) {
+  padding-bottom: 0;
+}
+[data-public-layout]:has([data-browse-directory]) [data-partner-spotlight] {
+  display: none;
+}
+
+[data-public-layout]:has([data-browse-directory]) > footer {
+  padding: 24px clamp(18px, 3vw, 54px);
+}
+[data-public-layout]:has([data-browse-directory]) > footer > div {
+  max-width: 1592px;
+}
+[data-public-layout]:has([data-browse-directory]) [data-footer-links] {
+  margin-bottom: 16px;
+}
+[data-public-layout]:has([data-browse-directory]) [data-footer-links] p,
+[data-public-layout]:has([data-browse-directory]) [data-footer-links] li {
+  margin-bottom: 6px;
+}
+[data-public-layout]:has([data-browse-directory]) [data-footer-links] + div {
+  padding-top: 14px;
+}
+@media (max-width: 767px) {
+  [data-public-layout]:has([data-browse-directory]) [data-footer-links] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  [data-public-layout]:has([data-browse-directory])
+    [data-footer-links]
+    > :is(:first-child, :last-child) {
+    grid-column: 1 / -1;
+  }
+  [data-public-layout]:has([data-browse-directory])
+    [data-footer-links]
+    > nav:last-child
+    ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+}

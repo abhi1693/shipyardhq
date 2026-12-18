@@ -78,25 +78,30 @@ describe("Standard Carbon embed", () => {
     history.replaceState(null, "", "/")
     await render(<CarbonAd pathname="/" variant="banner" />)
     expect(container.querySelector("script")).toBeNull()
+    expect(container.querySelector("[data-shimmer]")).toBeNull()
     act(() => intersect([{ isIntersecting: true }]))
+    expect(container.querySelector("[data-shimmer]")).toBeTruthy()
     expect(container.querySelectorAll("script")).toHaveLength(1)
     act(() => intersect([{ isIntersecting: true }]))
     expect(container.querySelectorAll("script")).toHaveLength(1)
   })
 
-  it.each(["/member/overview", "/member/products/shipyard-hq"])(
-    "loads one responsive ad on %s",
-    async (pathname) => {
-      history.replaceState(null, "", pathname)
-      await render(<CarbonAd pathname={pathname} variant="banner" />)
-      expect(container.querySelectorAll("script")).toHaveLength(1)
-      expect(container.firstElementChild).not.toHaveClass("hidden")
-    },
-  )
+  it.each([
+    "/tools/image-format-converter",
+    "/guides/product-launch-checklist",
+    "/member/products/shipyard-hq",
+  ])("loads one responsive ad on %s", async (pathname) => {
+    history.replaceState(null, "", pathname)
+    await render(<CarbonAd pathname={pathname} variant="banner" />)
+    expect(container.querySelectorAll("script")).toHaveLength(1)
+    expect(container.firstElementChild).not.toHaveClass("hidden")
+  })
 
-  it("does not load an overview ad on another member page", async () => {
+  it("does not load a product detail ad on another member page", async () => {
     history.replaceState(null, "", "/member/products")
-    await render(<CarbonAd pathname="/member/overview" variant="banner" />)
+    await render(
+      <CarbonAd pathname="/member/products/example" variant="banner" />,
+    )
     expect(container.querySelector("script")).toBeNull()
     expect(document.documentElement.dataset.carbonAdRequested).toBeUndefined()
   })
@@ -198,19 +203,43 @@ describe("Standard Carbon embed", () => {
     expect(document.documentElement.dataset.adDocumentPath).toBeUndefined()
   })
 
-  it("rejects guides, tools, and stale discovery paths", async () => {
-    for (const path of [
-      "/guides/product-launch-checklist",
-      "/tools/seo-audit",
-    ]) {
+  it("rejects the tools index, unknown tools and stale discovery paths", async () => {
+    for (const path of ["/tools", "/tools/unknown"]) {
       history.replaceState(null, "", path)
       await render(<CarbonAd pathname={path} />)
       expect(container.innerHTML).toBe("")
     }
-    history.replaceState(null, "", "/guides/product-launch-checklist")
+    history.replaceState(null, "", "/tools")
     await render()
     expect(container.querySelector("script")).toBeNull()
     expect(document.documentElement.dataset.carbonAdRequested).toBeUndefined()
+  })
+
+  it("keeps the reservation until the creative arrives, then clears its shimmer", async () => {
+    await render()
+    const script = container.querySelector("script")!
+    const placement = container.querySelector("[data-carbon-placement]")!
+    act(() => script.dispatchEvent(new Event("load")))
+    expect(placement).toHaveAttribute("aria-busy", "true")
+    expect(placement.querySelector("[data-shimmer]")).toBeTruthy()
+    const creative = document.createElement("div")
+    creative.id = "carbonads"
+    await act(async () => {
+      script.parentElement!.appendChild(creative)
+    })
+    expect(placement).toHaveAttribute("aria-busy", "false")
+    expect(placement.querySelector("[data-shimmer]")).toBeNull()
+    expect(placement.querySelector("#carbonads")).toBe(creative)
+    expect(container.querySelectorAll("script")).toHaveLength(1)
+  })
+
+  it("stops shimmering after a no-fill while keeping the host for a late creative", async () => {
+    await render()
+    const script = container.querySelector("script")
+    await act(async () => vi.advanceTimersByTimeAsync(10000))
+    expect(container.querySelector("[data-shimmer]")).toBeNull()
+    expect(container.firstElementChild).toHaveAttribute("aria-busy", "false")
+    expect(container.querySelector("script")).toBe(script)
   })
 
   it("preserves reserved space on blocked loads and never retries", async () => {
@@ -219,6 +248,8 @@ describe("Standard Carbon embed", () => {
       container.querySelector("script")!.dispatchEvent(new Event("error")),
     )
     expect(container.firstElementChild).toHaveStyle({ minHeight: "155px" })
+    expect(container.querySelector("[data-shimmer]")).toBeNull()
+    expect(container.firstElementChild).toHaveAttribute("aria-busy", "false")
     const script = container.querySelector("script")
     await render()
     expect(container.querySelector("script")).toBe(script)

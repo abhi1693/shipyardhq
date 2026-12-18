@@ -254,6 +254,9 @@ export type UserWhereInput = {
   terminatedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignListRelationFilter
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountListRelationFilter
+  submissionMailboxes?: Prisma.SubmissionMailboxListRelationFilter
   products?: Prisma.ProductListRelationFilter
   productDrafts?: Prisma.ProductDraftListRelationFilter
   ProductUpvote?: Prisma.ProductUpvoteListRelationFilter
@@ -280,6 +283,9 @@ export type UserOrderByWithRelationInput = {
   terminatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  submissionCampaigns?: Prisma.SubmissionCampaignOrderByRelationAggregateInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountOrderByRelationAggregateInput
+  submissionMailboxes?: Prisma.SubmissionMailboxOrderByRelationAggregateInput
   products?: Prisma.ProductOrderByRelationAggregateInput
   productDrafts?: Prisma.ProductDraftOrderByRelationAggregateInput
   ProductUpvote?: Prisma.ProductUpvoteOrderByRelationAggregateInput
@@ -309,6 +315,9 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   terminatedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignListRelationFilter
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountListRelationFilter
+  submissionMailboxes?: Prisma.SubmissionMailboxListRelationFilter
   products?: Prisma.ProductListRelationFilter
   productDrafts?: Prisma.ProductDraftListRelationFilter
   ProductUpvote?: Prisma.ProductUpvoteListRelationFilter
@@ -375,6 +384,9 @@ export type UserCreateInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutUserInput
@@ -401,6 +413,9 @@ export type UserUncheckedCreateInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftUncheckedCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutUserInput
@@ -427,6 +442,9 @@ export type UserUpdateInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutUserNestedInput
@@ -453,6 +471,9 @@ export type UserUncheckedUpdateInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUncheckedUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutUserNestedInput
@@ -708,6 +729,48 @@ export type UserUpdateOneRequiredWithoutFeatureEntitlementsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFeatureEntitlementsInput, Prisma.UserUpdateWithoutFeatureEntitlementsInput>, Prisma.UserUncheckedUpdateWithoutFeatureEntitlementsInput>
 }
 
+export type UserCreateNestedOneWithoutSubmissionCampaignsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSubmissionCampaignsInput, Prisma.UserUncheckedCreateWithoutSubmissionCampaignsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSubmissionCampaignsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutSubmissionCampaignsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSubmissionCampaignsInput, Prisma.UserUncheckedCreateWithoutSubmissionCampaignsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSubmissionCampaignsInput
+  upsert?: Prisma.UserUpsertWithoutSubmissionCampaignsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSubmissionCampaignsInput, Prisma.UserUpdateWithoutSubmissionCampaignsInput>, Prisma.UserUncheckedUpdateWithoutSubmissionCampaignsInput>
+}
+
+export type UserCreateNestedOneWithoutSubmissionMailboxesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSubmissionMailboxesInput, Prisma.UserUncheckedCreateWithoutSubmissionMailboxesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSubmissionMailboxesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutSubmissionMailboxesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSubmissionMailboxesInput, Prisma.UserUncheckedCreateWithoutSubmissionMailboxesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSubmissionMailboxesInput
+  upsert?: Prisma.UserUpsertWithoutSubmissionMailboxesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSubmissionMailboxesInput, Prisma.UserUpdateWithoutSubmissionMailboxesInput>, Prisma.UserUncheckedUpdateWithoutSubmissionMailboxesInput>
+}
+
+export type UserCreateNestedOneWithoutSubmissionAccountsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSubmissionAccountsInput, Prisma.UserUncheckedCreateWithoutSubmissionAccountsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSubmissionAccountsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutSubmissionAccountsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSubmissionAccountsInput, Prisma.UserUncheckedCreateWithoutSubmissionAccountsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSubmissionAccountsInput
+  upsert?: Prisma.UserUpsertWithoutSubmissionAccountsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSubmissionAccountsInput, Prisma.UserUpdateWithoutSubmissionAccountsInput>, Prisma.UserUncheckedUpdateWithoutSubmissionAccountsInput>
+}
+
 export type UserCreateWithoutProductsInput = {
   id?: string
   clerkId: string
@@ -723,6 +786,9 @@ export type UserCreateWithoutProductsInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxCreateNestedManyWithoutOwnerInput
   productDrafts?: Prisma.ProductDraftCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutUserInput
   purchases?: Prisma.UserPlanPurchaseCreateNestedManyWithoutUserInput
@@ -748,6 +814,9 @@ export type UserUncheckedCreateWithoutProductsInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedCreateNestedManyWithoutOwnerInput
   productDrafts?: Prisma.ProductDraftUncheckedCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutUserInput
   purchases?: Prisma.UserPlanPurchaseUncheckedCreateNestedManyWithoutUserInput
@@ -789,6 +858,9 @@ export type UserUpdateWithoutProductsInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUpdateManyWithoutOwnerNestedInput
   productDrafts?: Prisma.ProductDraftUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutUserNestedInput
   purchases?: Prisma.UserPlanPurchaseUpdateManyWithoutUserNestedInput
@@ -814,6 +886,9 @@ export type UserUncheckedUpdateWithoutProductsInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedUpdateManyWithoutOwnerNestedInput
   productDrafts?: Prisma.ProductDraftUncheckedUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutUserNestedInput
   purchases?: Prisma.UserPlanPurchaseUncheckedUpdateManyWithoutUserNestedInput
@@ -839,6 +914,9 @@ export type UserCreateWithoutProductDraftsInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutUserInput
   purchases?: Prisma.UserPlanPurchaseCreateNestedManyWithoutUserInput
@@ -864,6 +942,9 @@ export type UserUncheckedCreateWithoutProductDraftsInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutUserInput
   purchases?: Prisma.UserPlanPurchaseUncheckedCreateNestedManyWithoutUserInput
@@ -905,6 +986,9 @@ export type UserUpdateWithoutProductDraftsInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutUserNestedInput
   purchases?: Prisma.UserPlanPurchaseUpdateManyWithoutUserNestedInput
@@ -930,6 +1014,9 @@ export type UserUncheckedUpdateWithoutProductDraftsInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutUserNestedInput
   purchases?: Prisma.UserPlanPurchaseUncheckedUpdateManyWithoutUserNestedInput
@@ -955,6 +1042,9 @@ export type UserCreateWithoutProductUpvoteInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftCreateNestedManyWithoutUserInput
   purchases?: Prisma.UserPlanPurchaseCreateNestedManyWithoutUserInput
@@ -980,6 +1070,9 @@ export type UserUncheckedCreateWithoutProductUpvoteInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftUncheckedCreateNestedManyWithoutUserInput
   purchases?: Prisma.UserPlanPurchaseUncheckedCreateNestedManyWithoutUserInput
@@ -1021,6 +1114,9 @@ export type UserUpdateWithoutProductUpvoteInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUpdateManyWithoutUserNestedInput
   purchases?: Prisma.UserPlanPurchaseUpdateManyWithoutUserNestedInput
@@ -1046,6 +1142,9 @@ export type UserUncheckedUpdateWithoutProductUpvoteInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUncheckedUpdateManyWithoutUserNestedInput
   purchases?: Prisma.UserPlanPurchaseUncheckedUpdateManyWithoutUserNestedInput
@@ -1071,6 +1170,9 @@ export type UserCreateWithoutPurchasesInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutUserInput
@@ -1096,6 +1198,9 @@ export type UserUncheckedCreateWithoutPurchasesInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftUncheckedCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutUserInput
@@ -1137,6 +1242,9 @@ export type UserUpdateWithoutPurchasesInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutUserNestedInput
@@ -1162,6 +1270,9 @@ export type UserUncheckedUpdateWithoutPurchasesInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUncheckedUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutUserNestedInput
@@ -1187,6 +1298,9 @@ export type UserCreateWithoutRewardBalanceInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutUserInput
@@ -1212,6 +1326,9 @@ export type UserUncheckedCreateWithoutRewardBalanceInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftUncheckedCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutUserInput
@@ -1253,6 +1370,9 @@ export type UserUpdateWithoutRewardBalanceInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutUserNestedInput
@@ -1278,6 +1398,9 @@ export type UserUncheckedUpdateWithoutRewardBalanceInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUncheckedUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutUserNestedInput
@@ -1303,6 +1426,9 @@ export type UserCreateWithoutRewardTransactionsInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutUserInput
@@ -1328,6 +1454,9 @@ export type UserUncheckedCreateWithoutRewardTransactionsInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftUncheckedCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutUserInput
@@ -1358,6 +1487,9 @@ export type UserCreateWithoutRewardTransactionsActedInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutUserInput
@@ -1383,6 +1515,9 @@ export type UserUncheckedCreateWithoutRewardTransactionsActedInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftUncheckedCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutUserInput
@@ -1424,6 +1559,9 @@ export type UserUpdateWithoutRewardTransactionsInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutUserNestedInput
@@ -1449,6 +1587,9 @@ export type UserUncheckedUpdateWithoutRewardTransactionsInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUncheckedUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutUserNestedInput
@@ -1485,6 +1626,9 @@ export type UserUpdateWithoutRewardTransactionsActedInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutUserNestedInput
@@ -1510,6 +1654,9 @@ export type UserUncheckedUpdateWithoutRewardTransactionsActedInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUncheckedUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutUserNestedInput
@@ -1535,6 +1682,9 @@ export type UserCreateWithoutRedemptionsInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutUserInput
@@ -1560,6 +1710,9 @@ export type UserUncheckedCreateWithoutRedemptionsInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftUncheckedCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutUserInput
@@ -1601,6 +1754,9 @@ export type UserUpdateWithoutRedemptionsInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutUserNestedInput
@@ -1626,6 +1782,9 @@ export type UserUncheckedUpdateWithoutRedemptionsInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUncheckedUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutUserNestedInput
@@ -1651,6 +1810,9 @@ export type UserCreateWithoutFeatureEntitlementsInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutUserInput
@@ -1676,6 +1838,9 @@ export type UserUncheckedCreateWithoutFeatureEntitlementsInput = {
   terminatedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedCreateNestedManyWithoutOwnerInput
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutUserInput
   productDrafts?: Prisma.ProductDraftUncheckedCreateNestedManyWithoutUserInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutUserInput
@@ -1717,6 +1882,9 @@ export type UserUpdateWithoutFeatureEntitlementsInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutUserNestedInput
@@ -1742,6 +1910,9 @@ export type UserUncheckedUpdateWithoutFeatureEntitlementsInput = {
   terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedUpdateManyWithoutOwnerNestedInput
   products?: Prisma.ProductUncheckedUpdateManyWithoutUserNestedInput
   productDrafts?: Prisma.ProductDraftUncheckedUpdateManyWithoutUserNestedInput
   ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutUserNestedInput
@@ -1752,12 +1923,399 @@ export type UserUncheckedUpdateWithoutFeatureEntitlementsInput = {
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutUserNestedInput
 }
 
+export type UserCreateWithoutSubmissionCampaignsInput = {
+  id?: string
+  clerkId: string
+  email: string
+  firstName: string
+  lastName: string
+  role?: string
+  roleIntent?: string | null
+  heardFrom?: string | null
+  status?: $Enums.UserStatus
+  onboardedAt?: Date | string | null
+  suspendedAt?: Date | string | null
+  terminatedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxCreateNestedManyWithoutOwnerInput
+  products?: Prisma.ProductCreateNestedManyWithoutUserInput
+  productDrafts?: Prisma.ProductDraftCreateNestedManyWithoutUserInput
+  ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutUserInput
+  purchases?: Prisma.UserPlanPurchaseCreateNestedManyWithoutUserInput
+  rewardBalance?: Prisma.RewardBalanceCreateNestedOneWithoutUserInput
+  rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutUserInput
+  rewardTransactionsActed?: Prisma.RewardTransactionCreateNestedManyWithoutActedByInput
+  redemptions?: Prisma.RedemptionCreateNestedManyWithoutUserInput
+  featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutSubmissionCampaignsInput = {
+  id?: string
+  clerkId: string
+  email: string
+  firstName: string
+  lastName: string
+  role?: string
+  roleIntent?: string | null
+  heardFrom?: string | null
+  status?: $Enums.UserStatus
+  onboardedAt?: Date | string | null
+  suspendedAt?: Date | string | null
+  terminatedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedCreateNestedManyWithoutOwnerInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutUserInput
+  productDrafts?: Prisma.ProductDraftUncheckedCreateNestedManyWithoutUserInput
+  ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutUserInput
+  purchases?: Prisma.UserPlanPurchaseUncheckedCreateNestedManyWithoutUserInput
+  rewardBalance?: Prisma.RewardBalanceUncheckedCreateNestedOneWithoutUserInput
+  rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutUserInput
+  rewardTransactionsActed?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutActedByInput
+  redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutUserInput
+  featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutSubmissionCampaignsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutSubmissionCampaignsInput, Prisma.UserUncheckedCreateWithoutSubmissionCampaignsInput>
+}
+
+export type UserUpsertWithoutSubmissionCampaignsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutSubmissionCampaignsInput, Prisma.UserUncheckedUpdateWithoutSubmissionCampaignsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutSubmissionCampaignsInput, Prisma.UserUncheckedCreateWithoutSubmissionCampaignsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutSubmissionCampaignsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutSubmissionCampaignsInput, Prisma.UserUncheckedUpdateWithoutSubmissionCampaignsInput>
+}
+
+export type UserUpdateWithoutSubmissionCampaignsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkId?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  firstName?: Prisma.StringFieldUpdateOperationsInput | string
+  lastName?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  roleIntent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  heardFrom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUpdateManyWithoutOwnerNestedInput
+  products?: Prisma.ProductUpdateManyWithoutUserNestedInput
+  productDrafts?: Prisma.ProductDraftUpdateManyWithoutUserNestedInput
+  ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutUserNestedInput
+  purchases?: Prisma.UserPlanPurchaseUpdateManyWithoutUserNestedInput
+  rewardBalance?: Prisma.RewardBalanceUpdateOneWithoutUserNestedInput
+  rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutUserNestedInput
+  rewardTransactionsActed?: Prisma.RewardTransactionUpdateManyWithoutActedByNestedInput
+  redemptions?: Prisma.RedemptionUpdateManyWithoutUserNestedInput
+  featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutSubmissionCampaignsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkId?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  firstName?: Prisma.StringFieldUpdateOperationsInput | string
+  lastName?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  roleIntent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  heardFrom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedUpdateManyWithoutOwnerNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutUserNestedInput
+  productDrafts?: Prisma.ProductDraftUncheckedUpdateManyWithoutUserNestedInput
+  ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutUserNestedInput
+  purchases?: Prisma.UserPlanPurchaseUncheckedUpdateManyWithoutUserNestedInput
+  rewardBalance?: Prisma.RewardBalanceUncheckedUpdateOneWithoutUserNestedInput
+  rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutUserNestedInput
+  rewardTransactionsActed?: Prisma.RewardTransactionUncheckedUpdateManyWithoutActedByNestedInput
+  redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutUserNestedInput
+  featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutSubmissionMailboxesInput = {
+  id?: string
+  clerkId: string
+  email: string
+  firstName: string
+  lastName: string
+  role?: string
+  roleIntent?: string | null
+  heardFrom?: string | null
+  status?: $Enums.UserStatus
+  onboardedAt?: Date | string | null
+  suspendedAt?: Date | string | null
+  terminatedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountCreateNestedManyWithoutOwnerInput
+  products?: Prisma.ProductCreateNestedManyWithoutUserInput
+  productDrafts?: Prisma.ProductDraftCreateNestedManyWithoutUserInput
+  ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutUserInput
+  purchases?: Prisma.UserPlanPurchaseCreateNestedManyWithoutUserInput
+  rewardBalance?: Prisma.RewardBalanceCreateNestedOneWithoutUserInput
+  rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutUserInput
+  rewardTransactionsActed?: Prisma.RewardTransactionCreateNestedManyWithoutActedByInput
+  redemptions?: Prisma.RedemptionCreateNestedManyWithoutUserInput
+  featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutSubmissionMailboxesInput = {
+  id?: string
+  clerkId: string
+  email: string
+  firstName: string
+  lastName: string
+  role?: string
+  roleIntent?: string | null
+  heardFrom?: string | null
+  status?: $Enums.UserStatus
+  onboardedAt?: Date | string | null
+  suspendedAt?: Date | string | null
+  terminatedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutOwnerInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedCreateNestedManyWithoutOwnerInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutUserInput
+  productDrafts?: Prisma.ProductDraftUncheckedCreateNestedManyWithoutUserInput
+  ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutUserInput
+  purchases?: Prisma.UserPlanPurchaseUncheckedCreateNestedManyWithoutUserInput
+  rewardBalance?: Prisma.RewardBalanceUncheckedCreateNestedOneWithoutUserInput
+  rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutUserInput
+  rewardTransactionsActed?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutActedByInput
+  redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutUserInput
+  featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutSubmissionMailboxesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutSubmissionMailboxesInput, Prisma.UserUncheckedCreateWithoutSubmissionMailboxesInput>
+}
+
+export type UserUpsertWithoutSubmissionMailboxesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutSubmissionMailboxesInput, Prisma.UserUncheckedUpdateWithoutSubmissionMailboxesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutSubmissionMailboxesInput, Prisma.UserUncheckedCreateWithoutSubmissionMailboxesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutSubmissionMailboxesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutSubmissionMailboxesInput, Prisma.UserUncheckedUpdateWithoutSubmissionMailboxesInput>
+}
+
+export type UserUpdateWithoutSubmissionMailboxesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkId?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  firstName?: Prisma.StringFieldUpdateOperationsInput | string
+  lastName?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  roleIntent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  heardFrom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUpdateManyWithoutOwnerNestedInput
+  products?: Prisma.ProductUpdateManyWithoutUserNestedInput
+  productDrafts?: Prisma.ProductDraftUpdateManyWithoutUserNestedInput
+  ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutUserNestedInput
+  purchases?: Prisma.UserPlanPurchaseUpdateManyWithoutUserNestedInput
+  rewardBalance?: Prisma.RewardBalanceUpdateOneWithoutUserNestedInput
+  rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutUserNestedInput
+  rewardTransactionsActed?: Prisma.RewardTransactionUpdateManyWithoutActedByNestedInput
+  redemptions?: Prisma.RedemptionUpdateManyWithoutUserNestedInput
+  featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutSubmissionMailboxesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkId?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  firstName?: Prisma.StringFieldUpdateOperationsInput | string
+  lastName?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  roleIntent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  heardFrom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionAccounts?: Prisma.SubmissionDirectoryAccountUncheckedUpdateManyWithoutOwnerNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutUserNestedInput
+  productDrafts?: Prisma.ProductDraftUncheckedUpdateManyWithoutUserNestedInput
+  ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutUserNestedInput
+  purchases?: Prisma.UserPlanPurchaseUncheckedUpdateManyWithoutUserNestedInput
+  rewardBalance?: Prisma.RewardBalanceUncheckedUpdateOneWithoutUserNestedInput
+  rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutUserNestedInput
+  rewardTransactionsActed?: Prisma.RewardTransactionUncheckedUpdateManyWithoutActedByNestedInput
+  redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutUserNestedInput
+  featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutSubmissionAccountsInput = {
+  id?: string
+  clerkId: string
+  email: string
+  firstName: string
+  lastName: string
+  role?: string
+  roleIntent?: string | null
+  heardFrom?: string | null
+  status?: $Enums.UserStatus
+  onboardedAt?: Date | string | null
+  suspendedAt?: Date | string | null
+  terminatedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxCreateNestedManyWithoutOwnerInput
+  products?: Prisma.ProductCreateNestedManyWithoutUserInput
+  productDrafts?: Prisma.ProductDraftCreateNestedManyWithoutUserInput
+  ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutUserInput
+  purchases?: Prisma.UserPlanPurchaseCreateNestedManyWithoutUserInput
+  rewardBalance?: Prisma.RewardBalanceCreateNestedOneWithoutUserInput
+  rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutUserInput
+  rewardTransactionsActed?: Prisma.RewardTransactionCreateNestedManyWithoutActedByInput
+  redemptions?: Prisma.RedemptionCreateNestedManyWithoutUserInput
+  featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutSubmissionAccountsInput = {
+  id?: string
+  clerkId: string
+  email: string
+  firstName: string
+  lastName: string
+  role?: string
+  roleIntent?: string | null
+  heardFrom?: string | null
+  status?: $Enums.UserStatus
+  onboardedAt?: Date | string | null
+  suspendedAt?: Date | string | null
+  terminatedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutOwnerInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedCreateNestedManyWithoutOwnerInput
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutUserInput
+  productDrafts?: Prisma.ProductDraftUncheckedCreateNestedManyWithoutUserInput
+  ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutUserInput
+  purchases?: Prisma.UserPlanPurchaseUncheckedCreateNestedManyWithoutUserInput
+  rewardBalance?: Prisma.RewardBalanceUncheckedCreateNestedOneWithoutUserInput
+  rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutUserInput
+  rewardTransactionsActed?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutActedByInput
+  redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutUserInput
+  featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutSubmissionAccountsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutSubmissionAccountsInput, Prisma.UserUncheckedCreateWithoutSubmissionAccountsInput>
+}
+
+export type UserUpsertWithoutSubmissionAccountsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutSubmissionAccountsInput, Prisma.UserUncheckedUpdateWithoutSubmissionAccountsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutSubmissionAccountsInput, Prisma.UserUncheckedCreateWithoutSubmissionAccountsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutSubmissionAccountsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutSubmissionAccountsInput, Prisma.UserUncheckedUpdateWithoutSubmissionAccountsInput>
+}
+
+export type UserUpdateWithoutSubmissionAccountsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkId?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  firstName?: Prisma.StringFieldUpdateOperationsInput | string
+  lastName?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  roleIntent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  heardFrom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUpdateManyWithoutOwnerNestedInput
+  products?: Prisma.ProductUpdateManyWithoutUserNestedInput
+  productDrafts?: Prisma.ProductDraftUpdateManyWithoutUserNestedInput
+  ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutUserNestedInput
+  purchases?: Prisma.UserPlanPurchaseUpdateManyWithoutUserNestedInput
+  rewardBalance?: Prisma.RewardBalanceUpdateOneWithoutUserNestedInput
+  rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutUserNestedInput
+  rewardTransactionsActed?: Prisma.RewardTransactionUpdateManyWithoutActedByNestedInput
+  redemptions?: Prisma.RedemptionUpdateManyWithoutUserNestedInput
+  featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutSubmissionAccountsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkId?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  firstName?: Prisma.StringFieldUpdateOperationsInput | string
+  lastName?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  roleIntent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  heardFrom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  suspendedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  terminatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutOwnerNestedInput
+  submissionMailboxes?: Prisma.SubmissionMailboxUncheckedUpdateManyWithoutOwnerNestedInput
+  products?: Prisma.ProductUncheckedUpdateManyWithoutUserNestedInput
+  productDrafts?: Prisma.ProductDraftUncheckedUpdateManyWithoutUserNestedInput
+  ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutUserNestedInput
+  purchases?: Prisma.UserPlanPurchaseUncheckedUpdateManyWithoutUserNestedInput
+  rewardBalance?: Prisma.RewardBalanceUncheckedUpdateOneWithoutUserNestedInput
+  rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutUserNestedInput
+  rewardTransactionsActed?: Prisma.RewardTransactionUncheckedUpdateManyWithoutActedByNestedInput
+  redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutUserNestedInput
+  featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutUserNestedInput
+}
+
 
 /**
  * Count Type UserCountOutputType
  */
 
 export type UserCountOutputType = {
+  submissionCampaigns: number
+  submissionAccounts: number
+  submissionMailboxes: number
   products: number
   productDrafts: number
   ProductUpvote: number
@@ -1769,6 +2327,9 @@ export type UserCountOutputType = {
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  submissionCampaigns?: boolean | UserCountOutputTypeCountSubmissionCampaignsArgs
+  submissionAccounts?: boolean | UserCountOutputTypeCountSubmissionAccountsArgs
+  submissionMailboxes?: boolean | UserCountOutputTypeCountSubmissionMailboxesArgs
   products?: boolean | UserCountOutputTypeCountProductsArgs
   productDrafts?: boolean | UserCountOutputTypeCountProductDraftsArgs
   ProductUpvote?: boolean | UserCountOutputTypeCountProductUpvoteArgs
@@ -1787,6 +2348,27 @@ export type UserCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensi
    * Select specific fields to fetch from the UserCountOutputType
    */
   select?: Prisma.UserCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountSubmissionCampaignsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SubmissionCampaignWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountSubmissionAccountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SubmissionDirectoryAccountWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountSubmissionMailboxesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SubmissionMailboxWhereInput
 }
 
 /**
@@ -1861,6 +2443,9 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   terminatedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  submissionCampaigns?: boolean | Prisma.User$submissionCampaignsArgs<ExtArgs>
+  submissionAccounts?: boolean | Prisma.User$submissionAccountsArgs<ExtArgs>
+  submissionMailboxes?: boolean | Prisma.User$submissionMailboxesArgs<ExtArgs>
   products?: boolean | Prisma.User$productsArgs<ExtArgs>
   productDrafts?: boolean | Prisma.User$productDraftsArgs<ExtArgs>
   ProductUpvote?: boolean | Prisma.User$ProductUpvoteArgs<ExtArgs>
@@ -1926,6 +2511,9 @@ export type UserSelectScalar = {
 
 export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "clerkId" | "email" | "firstName" | "lastName" | "role" | "roleIntent" | "heardFrom" | "status" | "onboardedAt" | "suspendedAt" | "terminatedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  submissionCampaigns?: boolean | Prisma.User$submissionCampaignsArgs<ExtArgs>
+  submissionAccounts?: boolean | Prisma.User$submissionAccountsArgs<ExtArgs>
+  submissionMailboxes?: boolean | Prisma.User$submissionMailboxesArgs<ExtArgs>
   products?: boolean | Prisma.User$productsArgs<ExtArgs>
   productDrafts?: boolean | Prisma.User$productDraftsArgs<ExtArgs>
   ProductUpvote?: boolean | Prisma.User$ProductUpvoteArgs<ExtArgs>
@@ -1943,6 +2531,9 @@ export type UserIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "User"
   objects: {
+    submissionCampaigns: Prisma.$SubmissionCampaignPayload<ExtArgs>[]
+    submissionAccounts: Prisma.$SubmissionDirectoryAccountPayload<ExtArgs>[]
+    submissionMailboxes: Prisma.$SubmissionMailboxPayload<ExtArgs>[]
     products: Prisma.$ProductPayload<ExtArgs>[]
     productDrafts: Prisma.$ProductDraftPayload<ExtArgs>[]
     ProductUpvote: Prisma.$ProductUpvotePayload<ExtArgs>[]
@@ -2362,6 +2953,9 @@ readonly fields: UserFieldRefs;
  */
 export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  submissionCampaigns<T extends Prisma.User$submissionCampaignsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$submissionCampaignsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubmissionCampaignPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  submissionAccounts<T extends Prisma.User$submissionAccountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$submissionAccountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubmissionDirectoryAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  submissionMailboxes<T extends Prisma.User$submissionMailboxesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$submissionMailboxesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubmissionMailboxPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   products<T extends Prisma.User$productsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$productsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   productDrafts<T extends Prisma.User$productDraftsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$productDraftsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductDraftPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   ProductUpvote<T extends Prisma.User$ProductUpvoteArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$ProductUpvoteArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductUpvotePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -2804,6 +3398,78 @@ export type UserDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Internal
    * Limit how many Users to delete.
    */
   limit?: number
+}
+
+/**
+ * User.submissionCampaigns
+ */
+export type User$submissionCampaignsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SubmissionCampaign
+   */
+  select?: Prisma.SubmissionCampaignSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SubmissionCampaign
+   */
+  omit?: Prisma.SubmissionCampaignOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SubmissionCampaignInclude<ExtArgs> | null
+  where?: Prisma.SubmissionCampaignWhereInput
+  orderBy?: Prisma.SubmissionCampaignOrderByWithRelationInput | Prisma.SubmissionCampaignOrderByWithRelationInput[]
+  cursor?: Prisma.SubmissionCampaignWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SubmissionCampaignScalarFieldEnum | Prisma.SubmissionCampaignScalarFieldEnum[]
+}
+
+/**
+ * User.submissionAccounts
+ */
+export type User$submissionAccountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SubmissionDirectoryAccount
+   */
+  select?: Prisma.SubmissionDirectoryAccountSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SubmissionDirectoryAccount
+   */
+  omit?: Prisma.SubmissionDirectoryAccountOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SubmissionDirectoryAccountInclude<ExtArgs> | null
+  where?: Prisma.SubmissionDirectoryAccountWhereInput
+  orderBy?: Prisma.SubmissionDirectoryAccountOrderByWithRelationInput | Prisma.SubmissionDirectoryAccountOrderByWithRelationInput[]
+  cursor?: Prisma.SubmissionDirectoryAccountWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SubmissionDirectoryAccountScalarFieldEnum | Prisma.SubmissionDirectoryAccountScalarFieldEnum[]
+}
+
+/**
+ * User.submissionMailboxes
+ */
+export type User$submissionMailboxesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SubmissionMailbox
+   */
+  select?: Prisma.SubmissionMailboxSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SubmissionMailbox
+   */
+  omit?: Prisma.SubmissionMailboxOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SubmissionMailboxInclude<ExtArgs> | null
+  where?: Prisma.SubmissionMailboxWhereInput
+  orderBy?: Prisma.SubmissionMailboxOrderByWithRelationInput | Prisma.SubmissionMailboxOrderByWithRelationInput[]
+  cursor?: Prisma.SubmissionMailboxWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SubmissionMailboxScalarFieldEnum | Prisma.SubmissionMailboxScalarFieldEnum[]
 }
 
 /**

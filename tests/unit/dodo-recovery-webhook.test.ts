@@ -3,10 +3,15 @@ import { createHmac } from "node:crypto"
 import { afterAll, beforeAll, expect, it, vi } from "vitest"
 import { dodoClient } from "@/lib/dodo"
 
-const { sync, snapshot } = vi.hoisted(() => ({
-  sync: vi.fn(),
-  snapshot: vi.fn(),
-}))
+const { fulfill, sync, snapshot, snapshotPayment, relaunch } = vi.hoisted(
+  () => ({
+    fulfill: vi.fn(),
+    sync: vi.fn(),
+    snapshot: vi.fn(),
+    snapshotPayment: vi.fn(),
+    relaunch: vi.fn(),
+  }),
+)
 vi.mock("@/lib/dodo", async () => {
   const { default: Dodo } = await import("dodopayments")
   const client = new Dodo({ bearerToken: "fixture", environment: "test_mode" })
@@ -14,9 +19,15 @@ vi.mock("@/lib/dodo", async () => {
     dodoClient: {
       webhooks: client.webhooks,
       subscriptions: { retrieve: snapshot },
+      payments: { retrieve: snapshotPayment },
     },
   }
 })
+vi.mock("@/lib/prisma", () => ({ default: {} }))
+vi.mock("@/lib/server/relaunchPayment", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/relaunchPayment")>()),
+  reconcileRelaunchPayment: relaunch,
+}))
 vi.mock("@/lib/server/productPlanGrantCache", () => ({
   refreshProductPlanGrantCaches: vi.fn(),
 }))
@@ -24,6 +35,7 @@ vi.mock("@/lib/server/dodoSubscriptionPayments", () => ({
   hasVerifiedDodoSubscriptionPlanChangePayment: async () => false,
 }))
 vi.mock("@/lib/server/productPlanGrants", () => ({
+  fulfillDodoOneTimePayment: fulfill,
   syncDodoSubscriptionGrant: sync,
   UNVERIFIED_SUBSCRIPTION_PLAN_CHANGE_REASON:
     "subscription_plan_change_unverified",
@@ -95,4 +107,70 @@ it("lets Dodo retry when a concurrent read supersedes a deadline delivery", asyn
     }),
   )
   expect(response.status).toBe(500)
+})
+
+it.each([
+  "payment.succeeded",
+  "refund.succeeded",
+  "dispute.accepted",
+  "dispute.lost",
+])(
+  "reconciles a signed %s delivery with the actual relaunch payment",
+  async (type) => {
+    const data = {
+      payment_id: "pay_launch",
+      metadata: { purpose: "product_relaunch" },
+    }
+    const latest = {
+      ...data,
+      status: "succeeded",
+      checkout_session_id: "session",
+    }
+    snapshotPayment.mockResolvedValueOnce(latest)
+    relaunch.mockResolvedValueOnce({ outcome: "applied", productId: "pilot" })
+    const response = await post(
+      delivery({ type, timestamp: "2026-12-10T01:00:00Z", data }),
+    )
+    expect(response.status).toBe(200)
+    expect(snapshotPayment).toHaveBeenLastCalledWith("pay_launch")
+    expect(relaunch).toHaveBeenLastCalledWith(latest, {
+      revoke: type !== "payment.succeeded",
+    })
+  },
+)
+it.each([false, true])(
+  "books the relaunch and grants the purchased plan (recurring %s)",
+  async (recurring) => {
+    const data = {
+      payment_id: "pay_plan",
+      metadata: { purpose: "plan_relaunch", planId: "featured" },
+      status: "succeeded",
+      checkout_session_id: "plan_session",
+      ...(recurring ? { charge_type: "new", subscription_id: "sub_plan" } : {}),
+    }
+    const sub = { subscription_id: "sub_plan", status: "active" }
+    if (recurring) snapshot.mockResolvedValueOnce(sub)
+    snapshotPayment.mockResolvedValueOnce(data)
+    relaunch.mockResolvedValueOnce({
+      outcome: "applied",
+      state: "scheduled",
+      productId: "pilot",
+    })
+    const grant = recurring ? sync : fulfill
+    grant.mockResolvedValueOnce({ outcome: "applied", productId: "pilot" })
+    const response = await post(delivery({ type: "payment.succeeded", data }))
+    expect(response.status).toBe(200)
+    expect(relaunch).toHaveBeenLastCalledWith(data, { revoke: false })
+    expect(grant.mock.calls.at(-1)?.[0]).toEqual(recurring ? sub : data)
+  },
+)
+it("rejects an unsigned payment without provisioning a launch", async () => {
+  relaunch.mockClear()
+  const forged = delivery({
+    type: "payment.succeeded",
+    data: { payment_id: "fake", metadata: { purpose: "product_relaunch" } },
+  })
+  forged.headers.delete("webhook-signature")
+  expect((await post(forged)).status).toBe(400)
+  expect(relaunch).not.toHaveBeenCalled()
 })

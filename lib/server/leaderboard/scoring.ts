@@ -1,4 +1,9 @@
-export const LEADERBOARD_SCORING_VERSION = 2
+export const LEADERBOARD_SCORING_VERSION = 3
+
+export const CURRENT_LEADERBOARD_SNAPSHOT = {
+  status: "finalized",
+  scoringVersion: LEADERBOARD_SCORING_VERSION,
+} as const
 
 export const LEADERBOARD_DAILY_TRAFFIC_CAPS = {
   browserRequests: 500,

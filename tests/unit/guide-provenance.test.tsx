@@ -25,10 +25,9 @@ describe("guide provenance", () => {
     const html = renderToStaticMarkup(<GuidePage guide={fixture} />)
     const markdown = guideProvenanceMarkdown(fixture).join("\n")
     const document = new DOMParser().parseFromString(html, "text/html")
-    const dates = Array.from(document.querySelectorAll("time")).map((time) => [
-      time.getAttribute("datetime"),
-      time.textContent,
-    ])
+    const dates = Array.from(
+      document.querySelectorAll(".guide-dates time"),
+    ).map((time) => [time.getAttribute("datetime"), time.textContent])
     expect(dates).toEqual([
       ["2026-01-05", "Published January 5, 2026"],
       ["2026-09-16", "Updated September 16, 2026"],
@@ -70,8 +69,8 @@ describe("guide provenance", () => {
       const html = renderToStaticMarkup(<GuidePage guide={guide} />)
       const markdown = guideProvenanceMarkdown(guide).join("\n")
       const article = buildGuideArticle(guide, "https://example.com/guide")
-      expect(guide.sources.length).toBeGreaterThan(0)
-      for (const source of guide.sources) {
+      expect(guide.sources?.length).toBeGreaterThan(0)
+      for (const source of guide.sources ?? []) {
         expect(html).toContain(`href="${source.url}"`)
         expect(markdown).toContain(`[${source.title}](${source.url})`)
         expect(article.citation).toContainEqual(
@@ -81,7 +80,16 @@ describe("guide provenance", () => {
           }),
         )
       }
-      expect(html).toContain("The short answer")
+      const page = new DOMParser().parseFromString(html, "text/html")
+      expect(page.querySelector(".guide-example h2")?.textContent).toBe(
+        guide.example.title,
+      )
+      expect(page.querySelector(".guide-lede")?.textContent).toBe(guide.lede)
+      for (const section of guide.sections) {
+        expect(
+          page.getElementById(section.id)?.querySelector("p")?.textContent,
+        ).toBe(section.summary)
+      }
       expect(html).toContain("Frequently asked questions")
       expect(html).toContain("Submit your product")
     }
