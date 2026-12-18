@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma"
-import { runEditor } from "./codex"
+import { runEditor } from "./router"
 import { advance, eligible, listing, publish } from "./store"
 import {
   articleSchema,
@@ -43,7 +43,7 @@ export async function processBlog() {
     })
     return
   }
-  // Only send public listing fields. Drop suspect text before research.
+  // Only send public listing fields. Drop suspect text before sending it to the editor.
   const clean = (s: string) => (unsafe(s) ? "" : s.slice(0, 4000))
   const context = {
     product: {
@@ -56,19 +56,22 @@ export async function processBlog() {
     topic: post.topic,
   }
   try {
+    const brief =
+      post.stage === "research"
+        ? await runEditor("research", context)
+        : briefSchema.parse(post.brief)
+    if (
+      new Set(brief.sources.map((s) => new URL(s.url).hostname)).size < 2 ||
+      new Set(brief.questions).size !== brief.questions.length
+    )
+      throw Error("Invalid research brief")
     if (post.stage === "research") {
-      const brief = await runEditor("research", context)
-      if (
-        new Set(brief.sources.map((s) => new URL(s.url).hostname)).size < 2 ||
-        new Set(brief.questions).size !== brief.questions.length
-      )
-        throw Error()
       await advance(post, { stage: "interview", brief })
       return
     }
     const packet = {
       ...context,
-      brief: briefSchema.parse(post.brief),
+      brief,
       answers: post.answers,
     }
     if (post.stage === "drafting") {

@@ -2,9 +2,15 @@
 
 ## Runtime
 
-Apply the additive BlogPost migration with `npm run prisma:deploy` before updating the web app and worker. Run the existing Shipyard worker with `npm run worker`. It polls PostgreSQL every five seconds and processes one editorial step at a time per worker. A five-minute lease permits recovery after a worker exits. A single Codex request times out after four minutes.
+Apply the additive BlogPost migration with `npm run prisma:deploy` before updating the web app and worker. Run the existing Shipyard worker with `npm run worker`. It polls PostgreSQL every five seconds and processes one editorial step at a time per worker. A five-minute lease permits recovery after a worker exits. A single AI router request times out after four minutes.
 
-Set `BLOG_CODEX_URL` to the external Codex app-server WebSocket endpoint and `BLOG_CODEX_TOKEN` to a dedicated project token on the worker. Use WSS outside a trusted private transport. The worker defaults to model `astra`. Operators can override the model identifier with `BLOG_CODEX_MODEL`. The service must support ephemeral threads, isolated permission profiles, structured output and live web search. Use a dedicated configuration without MCP servers. Shipyard does not run or provision Codex.
+Set `AI_ROUTER` to the worker’s bearer token. For local development use `.env.local`. The worker sends system instructions and a separate JSON evidence message to `http://localhost:4501/v1/chat/completions` using `pool/openai/gpt-6.3-astra`. The token needs access to the `openai` pool. The router returns the underlying model ID `gpt-6.3-astra` in the response. For a remote router set `AI_ROUTER_URL` to the full HTTPS chat completions endpoint. Keep the token server-side.
+
+Enable structured output on the router with **Allow** or **Inherit** from an allowed configuration. The worker requests strict JSON Schema for both drafts and reviews and validates the JSON string in `choices[0].message.content` locally. **Block** returns HTTP 403. The worker never retries as free text. Failed drafts return to the interview for retry. Failed reviews go to the human queue.
+
+Enable hosted web search and reasoning effort for the pool. Research sends `web_search_options: {}` with `high` effort and requires 1–12 router-reported `web_search_calls`. The router removes the unsupported URI annotation for Codex. Shipyard validates HTTPS URLs, requires at least two distinct source hosts and checks that the interview questions are unique. A search count confirms activity only. It does not verify each citation.
+
+Drafting uses `high` effort and review uses `xhigh`. Neither sends search options and both require a zero search count. Restart the worker after updating the router integration.
 
 Set `BLOG_REVIEWER_CLERK_IDS` on the web app to a comma-separated list of trusted reviewers. Without a reviewer, escalations remain private until one is configured. Reviewers visit `/member/admin/blog` and cannot approve their own posts.
 
