@@ -96,7 +96,6 @@ const INFO_TRIGGER_CLASS =
   "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
 
 type Props = {
-  categories: { id: string; name: string; icon?: string | null }[]
   platforms: readonly string[]
   lockWebsiteUrl?: boolean
   enableAutofill?: boolean
@@ -106,7 +105,6 @@ type Props = {
 }
 
 export default function Step1({
-  categories,
   platforms,
   lockWebsiteUrl,
   enableAutofill,
@@ -185,11 +183,10 @@ export default function Step1({
     try {
       const response = await fetch("/api/products/autofill", {
         method: "POST",
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(45000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           url: currentUrl,
-          categories: categories.slice(0, 64).map((c) => c.name),
         }),
       })
       const payload = await response.json()
@@ -277,9 +274,28 @@ export default function Step1({
     )
       fill("platforms", suggestion.platforms)
     fill("keywordsText", suggestion.keywords?.join(", "))
-    if (form.getValues("startingPriceCents") == null)
+    const untouched = (
+      key:
+        | "pricingModel"
+        | "currencyCode"
+        | "startingPriceCents"
+        | "categoryIds"
+        | "categoryId",
+    ) => {
+      const state = form.getFieldState(key)
+      return !state.isDirty && !state.isTouched
+    }
+    if (
+      suggestion.pricingModel &&
+      !lockWebsiteUrl &&
+      form.getValues("pricingModel") === "free" &&
+      !form.getValues("currencyCode") &&
+      form.getValues("startingPriceCents") == null &&
+      untouched("pricingModel") &&
+      untouched("currencyCode") &&
+      untouched("startingPriceCents")
+    ) {
       fill("pricingModel", suggestion.pricingModel)
-    if (suggestion.pricingModel === form.getValues("pricingModel")) {
       fill("startingPriceCents", suggestion.startingPriceCents)
       fill("currencyCode", suggestion.currencyCode)
     }
@@ -289,38 +305,16 @@ export default function Step1({
         suggestion.alternativeIds.slice(0, MAX_LISTING_CHOICES),
       )
 
-    const suggestedCategoryNames = [
-      ...(suggestion.categoryNames ?? []),
-      suggestion.categoryName,
-    ].filter((name): name is string => Boolean(name?.trim()))
-
-    if (suggestedCategoryNames.length) {
-      const matchedIds = suggestedCategoryNames
-        .map((name) => {
-          const lower = name.toLowerCase()
-          return (
-            categories.find((c) => c.name.toLowerCase() === lower) ||
-            categories.find((c) => lower.includes(c.name.toLowerCase())) ||
-            categories.find((c) => c.name.toLowerCase().includes(lower))
-          )
-        })
-        .filter(
-          (
-            category,
-          ): category is { id: string; name: string; icon?: string | null } =>
-            Boolean(category),
-        )
-        .map((category) => category.id)
-
-      if (
-        matchedIds.length &&
-        !form.getValues("categoryIds")?.length &&
-        !form.getFieldState("categoryIds").isDirty
-      ) {
-        const ids = [...new Set(matchedIds)].slice(0, MAX_LISTING_CHOICES)
-        fill("categoryId", ids[0])
-        fill("categoryIds", ids)
-      }
+    if (
+      suggestion.categoryIds?.length &&
+      !form.getValues("categoryId") &&
+      !form.getValues("categoryIds")?.length &&
+      untouched("categoryId") &&
+      untouched("categoryIds")
+    ) {
+      const ids = suggestion.categoryIds.slice(0, MAX_LISTING_CHOICES)
+      fill("categoryId", ids[0])
+      fill("categoryIds", ids)
     }
     return count
   }
@@ -556,7 +550,7 @@ export default function Step1({
         >
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4">
-              <ListingChoiceField name="categoryIds" options={categories} />
+              <ListingChoiceField name="categoryIds" />
 
               <FormField
                 name="type"

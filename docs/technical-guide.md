@@ -177,7 +177,17 @@ Media optimization:
 
 AI:
 
-- `OPENAI_API_KEY`
+- `AI_ROUTER` is the server-side bearer token for the web app and worker. Grant access to the configured pool, structured output and reasoning effort. Only blog research needs web search.
+- `AI_ROUTER_POOL` sets the pool name for all tasks. Set it on both the web app and blog worker, for example `AI_ROUTER_POOL=prod-writers`. Omit it for the default `openai` pool used in the examples below. Supply only the name, without `pool/` or a model ID.
+- `AI_ROUTER_URL` optionally overrides `http://localhost:4501/v1/chat/completions`. Use the full HTTPS endpoint for remote routers.
+
+Product imports use one structured call to `pool/openai/gpt-6-luna` with reasoning effort `none`. A maker-requested description rewrite uses `pool/openai/gpt-6.1-terra` at `low` effort and requests only the prose and its evidence. Neither mode enables web search or retries with another model. The server limits website text, removes duplicate summaries and checks the returned evidence against the submitted sources. Sparse pages can yield metadata without a description. The editor then asks for maker details.
+
+Autofill accepts the product URL without catalog arrays. PostgreSQL ranks public category names and alternative descriptions against website text. The model receives up to 40 category names and 10 alternatives with short references. The server accepts only shortlisted choices and resolves up to three per field. A pricing reference binds an amount to its source currency. A bare dollar sign defaults to USD. Makers should confirm the suggested plan and price before publishing.
+
+The authenticated `/api/products/choices` endpoint searches categories and alternatives in pages of 25 and resolves saved selections by ID. Apply `20261218000300_autofill_alternative_search` with `npm run prisma:deploy` for the PostgreSQL full-text index. To roll back the index independently, run `DROP INDEX CONCURRENTLY "AlternativeProduct_autofill_search_idx"` outside a transaction. No catalog rows are changed.
+
+[Founder blog settings](features/founder-blog.md) cover the Astra workflow. Cloudflare continues to serve directory search and Ask Shipyard.
 
 Development seed overrides:
 
@@ -481,7 +491,7 @@ builds the standalone artifact before web/worker readiness is assessed.
 ## Security
 
 - Keep secrets in `.env.local` locally and in your deployment secret manager in production.
-- Do not log Clerk, Dodo, database, Redis, R2, OpenAI, or GA credentials.
+- Do not log Clerk, Dodo, database, Redis, R2, AI Router, or GA credentials.
 - Webhook routes require their configured signing secrets.
 - Cron-style endpoints require `CRON_SECRET`.
 

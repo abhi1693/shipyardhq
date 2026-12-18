@@ -46,3 +46,17 @@ it("discards unrelated redirects and treats an unavailable overview as optional"
       ),
     ).toBe("")
 })
+
+it("keeps retired Shipyard features and comparison boilerplate out of the evidence", async () => {
+  fetchResource.mockResolvedValueOnce({
+    finalUrl: "https://shipyardhq.dev/about",
+    body: "<main><p>Browse use-case pages</p><p>Benefits vary by platform.</p><p>Track listing visits.</p></main>",
+  })
+  expect(
+    await productOverview(
+      '<a href="/about">About</a>',
+      new URL("https://shipyardhq.dev"),
+      new AbortController().signal,
+    ),
+  ).toBe("Track listing visits.")
+})

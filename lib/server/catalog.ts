@@ -60,19 +60,53 @@ export async function getAlternativeProducts(
   }
 }
 
-/** Only public choices are cached. Private draft and owner data stay request scoped. */
-export async function getProductWizardChoices() {
-  "use cache"
-  applyCache([TAGS.categories, TAGS.alternativeProducts], DEFAULT_TTL.slow)
-  const [categories, alternatives] = await Promise.all([
-    prisma.category.findMany({
-      select: { id: true, name: true, icon: true },
-      orderBy: { name: "asc" },
-    }),
-    prisma.alternativeProduct.findMany({
-      select: { id: true, name: true, slug: true, websiteUrl: true },
-      orderBy: { name: "asc" },
-    }),
-  ])
-  return { categories, alternatives }
+// Selected IDs resolve independently of the current search page.
+export async function listingChoices(
+  {
+    kind,
+    ids,
+    q,
+    cursor,
+  }: {
+    kind: "categoryIds" | "alternativeIds"
+    ids: string[]
+    q: string
+    cursor: string
+  },
+  db: Pick<typeof prisma, "category" | "alternativeProduct"> = prisma,
+) {
+  const size = 25
+  const page = ids.length
+    ? { take: ids.length }
+    : {
+        take: size + 1,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      }
+  const contains = {
+    contains: q.replace(/[\\%_]/g, "\\$&"),
+    mode: "insensitive" as const,
+  }
+  const orderBy = [{ name: "asc" as const }, { id: "asc" as const }]
+  const items =
+    kind === "categoryIds"
+      ? await db.category.findMany({
+          ...page,
+          orderBy,
+          where: ids.length ? { id: { in: ids } } : q ? { name: contains } : {},
+          select: { id: true, name: true, icon: true },
+        })
+      : await db.alternativeProduct.findMany({
+          ...page,
+          orderBy,
+          where: ids.length
+            ? { id: { in: ids } }
+            : q
+              ? { OR: [{ name: contains }, { websiteUrl: contains }] }
+              : {},
+          select: { id: true, name: true, websiteUrl: true },
+        })
+  return {
+    items: items.slice(0, size),
+    next: items.length > size ? items[size - 1].id : null,
+  }
 }

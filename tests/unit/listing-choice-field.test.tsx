@@ -14,13 +14,21 @@ function Listing() {
   })
   return (
     <FormProvider {...form}>
-      <ListingChoiceField name="categoryIds" options={choices} />
+      <ListingChoiceField name="categoryIds" />
     </FormProvider>
   )
 }
 
 it("stages category choices, keeps selections available while filtering and applies the primary category", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ items: choices, next: null })),
+  )
+  const settle = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    })
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -41,6 +49,7 @@ it("stages category choices, keeps selections available while filtering and appl
     await act(async () => root.render(<Listing />))
     const trigger = screen.getByLabelText("Categories")
     await click(trigger)
+    await settle()
     const picker = within(screen.getByRole("dialog"))
     await click(picker.getByRole("button", { name: "Analytics" }))
     await click(picker.getByRole("button", { name: "Marketing" }))
@@ -57,6 +66,7 @@ it("stages category choices, keeps selections available while filtering and appl
     expect(trigger).toHaveTextContent("Design")
     expect(trigger).not.toHaveTextContent("Analytics")
     await click(trigger)
+    await settle()
     const reopened = within(screen.getByRole("dialog"))
     expect(reopened.getByRole("searchbox")).toHaveValue("")
     await click(reopened.getByRole("button", { name: "Analytics" }))
@@ -64,6 +74,7 @@ it("stages category choices, keeps selections available while filtering and appl
       reopened.getByRole("button", { name: "Make Analytics primary" }),
     )
     await click(reopened.getByRole("button", { name: "Apply" }))
+    await settle()
     expect(trigger).toHaveTextContent("Analytics, Design")
     expect(
       screen.getByText("Analytics is your primary category."),

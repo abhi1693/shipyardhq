@@ -68,10 +68,11 @@ export async function productOverview(
           )
         )
           return false
-        // The public directory still includes legacy voting copy during the redesign.
+        // Older Shipyard pages describe retired voting and use-case directories.
+        // The flattened comparison table also mixes other platforms' terms with ours.
         if (
           base.hostname === "shipyardhq.dev" &&
-          /\b(?:votes?|upvotes?|crawler|sitemaps?|search-ranking|sponsored for Google|SEO promises)\b/i.test(
+          /\b(?:votes?|upvotes?|use[ -]cases?|vary by platform|crawler|sitemaps?|search-ranking|sponsored for Google|SEO promises)\b/i.test(
             line,
           )
         )

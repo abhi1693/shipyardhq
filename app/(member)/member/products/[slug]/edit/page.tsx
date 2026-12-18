@@ -4,7 +4,6 @@ import { getProductForEditWizard } from "@/actions/products/actions"
 import EditProductWizard from "@/components/pages/products/EditProductWizard"
 import { isProductDraftStep } from "@/lib/productWizard/draft"
 import { memberProductEditPath } from "@/lib/routes"
-import { getProductWizardChoices } from "@/lib/server/catalog"
 
 export default async function EditProductPage({
   params,
@@ -13,21 +12,11 @@ export default async function EditProductPage({
 }) {
   const { slug, step = "configuration" } = await params
   if (!isProductDraftStep(step)) redirect(memberProductEditPath(slug))
-  const [product, choices] = await Promise.all([
-    getProductForEditWizard(slug, "slug"),
-    getProductWizardChoices(),
-  ])
+  const product = await getProductForEditWizard(slug, "slug")
   if (!product) notFound()
   product.verification ??= {
     isVerified: false,
     verificationTxt: generateVerificationTxtFromWebsite(product.websiteUrl),
   }
-  return (
-    <EditProductWizard
-      key={product.id}
-      product={product}
-      step={step}
-      {...choices}
-    />
-  )
+  return <EditProductWizard key={product.id} product={product} step={step} />
 }

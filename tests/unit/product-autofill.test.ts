@@ -51,3 +51,13 @@ ${"It adds more context. ".repeat(300)}`,
     ])
   })
 })
+
+it("drops incompatible platforms and keywords too long for the submission form", () => {
+  const { suggestion } = normalizeProductAutofill({
+    productType: "mobile_app",
+    platforms: ["ios", "linux", "web", "android"],
+    keywords: ["extremely long scheduling application", "booking calendar"],
+  })
+  expect(suggestion.platforms).toEqual(["ios", "android"])
+  expect(suggestion.keywords).toEqual(["booking calendar"])
+})

@@ -16,13 +16,8 @@ import {
 import { Input } from "@/components/atoms/input"
 import { ListingChoiceField } from "@/components/pages/products/_components/ListingChoiceField"
 import { DraftFormSection } from "@/components/pages/products/_components/DraftFormSection"
-import type { ProductWizardAlternativeOption } from "@/types/product-wizard"
 
-export default function ProductLinks({
-  alternatives = [],
-}: {
-  alternatives?: ProductWizardAlternativeOption[]
-}) {
+export default function ProductLinks() {
   const form = useFormContext()
   return (
     <div className="space-y-4">
@@ -120,7 +115,7 @@ export default function ProductLinks({
         </div>
       </DraftFormSection>
       <DraftFormSection title="Similar products" icon={Target}>
-        <ListingChoiceField name="alternativeIds" options={alternatives} />
+        <ListingChoiceField name="alternativeIds" />
       </DraftFormSection>
     </div>
   )

@@ -1,5 +1,7 @@
 import {
   MAX_DESCRIPTION_LENGTH,
+  MAX_KEYWORD_LENGTH,
+  platformsForType,
   PRODUCT_TYPES,
   PRICING_MODELS,
   PLATFORMS,
@@ -34,6 +36,7 @@ export type ProductAutofillModelOutput = {
   currencyCode?: string | null
   keywords?: string[] | null
   platforms?: string[] | null
+  categoryIds?: string[]
   categoryName?: string | null
   categoryNames?: string[] | null
   githubUrl?: string | null
@@ -54,6 +57,7 @@ export type ProductAutofillSuggestion = {
   currencyCode?: string
   keywords?: string[]
   platforms?: (typeof PLATFORMS)[number][]
+  categoryIds?: string[]
   categoryName?: string
   categoryNames?: string[]
   githubUrl?: string
@@ -261,7 +265,7 @@ function normalizeKeywords(values?: string[] | null) {
     if (!normalized) continue
     if (GENERIC_KEYWORDS.has(normalized)) continue
     const wordCount = normalized.split(/\s+/).filter(Boolean).length
-    if (wordCount > 4 || normalized.length > 48) continue
+    if (wordCount > 4 || normalized.length > MAX_KEYWORD_LENGTH) continue
     if (!seen.has(normalized)) {
       seen.add(normalized)
       keywords.push(normalized)
@@ -357,9 +361,13 @@ export function normalizeProductAutofill(
   const keywords = normalizeKeywords(raw.keywords)
   if (keywords) suggestion.keywords = keywords
 
-  const platforms = normalizePlatforms(raw.platforms)
-  if (platforms) suggestion.platforms = platforms
+  const allowed = type && platformsForType(type)
+  const platforms = normalizePlatforms(raw.platforms)?.filter(
+    (platform) => !allowed || allowed.includes(platform),
+  )
+  if (platforms?.length) suggestion.platforms = platforms
 
+  if (raw.categoryIds?.length) suggestion.categoryIds = raw.categoryIds
   const categoryName = normalizeString(raw.categoryName)
   if (categoryName) suggestion.categoryName = categoryName
   const categoryNames = normalizeCategoryNames([

@@ -7,21 +7,17 @@ import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { ListingImagePreview } from "@/components/molecules/ListingImagePreview"
 import type { ProductWizardInputEdit } from "@/lib/productWizard/schema"
 import { parseKeywords } from "@/lib/productWizard/transform"
-import type { ProductWizardCategoryOption } from "@/types/product-wizard"
+import { useSelectedChoices } from "@/hooks/useListingChoices"
 import { ListingDescription } from "./ListingPreview"
 
-export function EditListingPreview({
-  categories,
-}: {
-  categories: ProductWizardCategoryOption[]
-}) {
+export function EditListingPreview() {
   const { control } = useFormContext<ProductWizardInputEdit>()
   const fields = useWatch({ control })
   const cover = fields.bannerImage || fields.galleryMedia?.[0]
   const keywords = parseKeywords(fields.keywordsText)
-  const selected = fields.categoryIds
-    ?.map((id) => categories.find((item) => item.id === id)?.name)
-    .filter(Boolean)
+  const selected = useSelectedChoices("categoryIds", fields.categoryIds).map(
+    (item) => item.name,
+  )
   return (
     <aside className="member-panel min-w-0 self-start p-4 text-sm wrap-anywhere sm:p-5 xl:sticky xl:top-36">
       <h2 className="mb-4 text-base font-semibold">Listing preview</h2>

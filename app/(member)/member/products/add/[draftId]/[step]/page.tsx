@@ -5,7 +5,6 @@ import { auth } from "@clerk/nextjs/server"
 
 import { notFound, redirect } from "next/navigation"
 
-import { getProductWizardChoices } from "@/lib/server/catalog"
 import { getProductDraftForCurrentUser } from "@/actions/product-drafts/actions"
 import ProductDraftStepForm from "@/components/pages/products/ProductDraftStepForm"
 import {
@@ -32,10 +31,7 @@ export default async function MemberProductDraftStepPage({
   const draft = await getProductDraftForCurrentUser(draftId, "member")
   if (!draft) return notFound()
 
-  const [choices, query] = await Promise.all([
-    getProductWizardChoices(),
-    searchParams,
-  ])
+  const query = await searchParams
   const initialValues = mergeDraftPayload(draft.payload)
   const today = launchDay(new Date())
   if (
@@ -67,7 +63,6 @@ export default async function MemberProductDraftStepPage({
       productId={draft.productId}
       step={rawStep}
       initialValues={initialValues}
-      {...choices}
       initialPanel={initialPanel}
     />
   )

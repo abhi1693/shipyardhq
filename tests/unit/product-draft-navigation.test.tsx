@@ -88,8 +88,6 @@ it("keeps manual entry available while importing and after a 503, without retryi
               initialValues={mergeDraftPayload({
                 websiteUrl: "https://example.com",
               })}
-              categories={[]}
-              alternatives={[]}
             />
           </Activity>
         </StrictMode>,
@@ -206,8 +204,6 @@ it("updates the draft preview once the details dialog closes", async () => {
             websiteUrl: "https://example.com",
             description: "Original summary",
           })}
-          categories={[]}
-          alternatives={[]}
         />,
       ),
     )
@@ -293,3 +289,68 @@ it("keeps Resume separate and confirms deletion with retry on failure", async ()
     node.remove()
   }
 })
+
+import { FormProvider, useForm } from "react-hook-form"
+import Step1 from "@/app/(member)/member/products/shared/step1"
+import { PLATFORMS } from "@/lib/productWizard/constants"
+
+it.each([true, false])(
+  "autofill sends only the URL and preserves existing choices (prefilled %s)",
+  async (prefilled) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+    const node = document.createElement("div")
+    document.body.append(node)
+    const root = createRoot(node)
+    const before = prefilled
+      ? {
+          categoryId: "design",
+          categoryIds: ["design"],
+          alternativeIds: ["mine"],
+          pricingModel: "one_time",
+          startingPriceCents: 9900,
+          currencyCode: "CAD",
+        }
+      : {}
+    const after = {
+      categoryId: "writing",
+      categoryIds: ["writing", "testing"],
+      alternativeIds: ["alt"],
+      pricingModel: "subscription",
+      startingPriceCents: 1250,
+      currencyCode: "USD",
+    }
+    let read: () => unknown
+    function FormFields() {
+      const form = useForm({
+        defaultValues: mergeDraftPayload({
+          websiteUrl: "https://example.com",
+          ...before,
+        }),
+      })
+      read = form.getValues
+      return (
+        <FormProvider {...form}>
+          <Step1 part="details" platforms={PLATFORMS} enableAutofill />
+        </FormProvider>
+      )
+    }
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ suggestion: after })),
+    )
+    try {
+      await act(async () => root.render(<FormFields />))
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "AI Autofill" }))
+      })
+      expect(fetch).toHaveBeenCalledOnce()
+      expect(
+        JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body)),
+      ).toEqual({ url: "https://example.com" })
+      expect(read!()).toMatchObject(prefilled ? before : after)
+    } finally {
+      act(() => root.unmount())
+      node.remove()
+    }
+  },
+)

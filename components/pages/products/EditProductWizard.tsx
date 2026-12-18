@@ -29,17 +29,11 @@ import {
   memberProductPath,
   productPath,
 } from "@/lib/routes"
-import type {
-  ProductForEditWizard,
-  ProductWizardCategoryOption,
-  ProductWizardAlternativeOption,
-} from "@/types/product-wizard"
+import type { ProductForEditWizard } from "@/types/product-wizard"
 import { EditListingPreview } from "./_components/EditListingPreview"
 
 type Props = {
   product: ProductForEditWizard
-  categories: ProductWizardCategoryOption[]
-  alternatives: ProductWizardAlternativeOption[]
   step: ProductDraftStep
 }
 
@@ -48,12 +42,7 @@ function sectionForField(key: string) {
   return panel === "category" ? "configuration" : panel
 }
 
-export default function EditProductWizard({
-  product,
-  categories,
-  alternatives,
-  step,
-}: Props) {
+export default function EditProductWizard({ product, step }: Props) {
   const router = useRouter()
   const [section, setSection] = useState(step)
   const [pending, startTransition] = useTransition()
@@ -207,7 +196,6 @@ export default function EditProductWizard({
           <fieldset disabled={pending} className="min-w-0">
             {section === "configuration" && (
               <Step1
-                categories={categories}
                 platforms={PLATFORMS}
                 lockWebsiteUrl
                 enableAutofill
@@ -220,13 +208,13 @@ export default function EditProductWizard({
               </section>
             )}
             {section === "commercial" && <Step3 />}
-            {section === "positioning" && <Step5 alternatives={alternatives} />}
+            {section === "positioning" && <Step5 />}
             {section === "validation" && (
               <Step4 productId={product.id} persistOnVerify />
             )}
           </fieldset>
         </form>
-        <EditListingPreview categories={categories} />
+        <EditListingPreview />
       </div>
     </FormProvider>
   )

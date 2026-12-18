@@ -152,7 +152,6 @@ const nextConfig: NextConfig = {
     "bullmq",
     "dodopayments",
     "ioredis",
-    "openai",
     "@opentelemetry/api",
     "@opentelemetry/auto-instrumentations-node",
     "@opentelemetry/exporter-metrics-otlp-http",

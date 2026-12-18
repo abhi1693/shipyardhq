@@ -1,7 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { useFormContext } from "react-hook-form"
+import {
+  useSelectedChoices,
+  useChoiceSearch,
+  type ChoiceKind,
+  type ListingChoice,
+} from "@/hooks/useListingChoices"
+import { useFormContext, useWatch } from "react-hook-form"
 import { Check, ChevronDown, Search, Tags, Target } from "lucide-react"
 import { Button } from "@/components/atoms/button"
 import {
@@ -28,19 +34,12 @@ import { MAX_LISTING_CHOICES } from "@/lib/productWizard/constants"
 import type { ProductWizardInputEdit } from "@/lib/productWizard/schema"
 import { PRODUCT_WIZARD_DROPDOWN_TRIGGER_CLASS } from "../_shared/dropdownStyles"
 
-type Choice = {
-  id: string
-  name: string
-  icon?: string | null
-  websiteUrl?: string | null
-}
-type Props = {
-  name: "categoryIds" | "alternativeIds"
-  options: Choice[]
-}
-
-export function ListingChoiceField({ name, options }: Props) {
+export function ListingChoiceField({ name }: { name: ChoiceKind }) {
   const form = useFormContext<ProductWizardInputEdit>()
+  const selected = useSelectedChoices(
+    name,
+    useWatch({ control: form.control, name }),
+  )
   const categories = name === "categoryIds"
   const Icon = categories ? Tags : Target
   const label = categories ? "Categories" : "Alternatives"
@@ -51,16 +50,12 @@ export function ListingChoiceField({ name, options }: Props) {
       control={form.control}
       render={({ field }) => {
         const ids = Array.isArray(field.value) ? field.value : []
-        const names = ids.map(
-          (id) =>
-            options.find((option) => option.id === id)?.name ?? "Unavailable",
-        )
+        const names = selected.map((item) => item.name)
         let hint = "Choose similar products to appear on comparison pages."
         if (categories)
           hint = names.length
             ? `${names[0]} is your primary category.`
             : "Choose at least one category before publishing."
-        if (!options.length) hint = `No ${noun} are available.`
         return (
           <FormItem className="min-w-0">
             <div className="flex items-center justify-between gap-3">
@@ -78,7 +73,6 @@ export function ListingChoiceField({ name, options }: Props) {
                     onBlur={field.onBlur}
                     variant="outline"
                     size="auto"
-                    disabled={!options.length && !ids.length}
                     className={`${PRODUCT_WIZARD_DROPDOWN_TRIGGER_CLASS} min-w-0 justify-start gap-2 text-left`}
                   >
                     <Icon aria-hidden />
@@ -98,9 +92,8 @@ export function ListingChoiceField({ name, options }: Props) {
                   </DialogDescription>
                 </DialogHeader>
                 <ChoiceList
-                  options={options}
                   noun={noun}
-                  initial={ids}
+                  initial={selected}
                   categories={categories}
                   apply={(next) => {
                     field.onChange(next)
@@ -125,33 +118,35 @@ export function ListingChoiceField({ name, options }: Props) {
 
 // Mounted inside the dialog so Cancel and Escape both discard pending choices.
 function ChoiceList({
-  options,
   noun,
   categories,
   initial,
   apply,
 }: {
-  options: Choice[]
   noun: string
   categories: boolean
-  initial: string[]
+  initial: ListingChoice[]
   apply: (ids: string[]) => void
 }) {
-  const [ids, setIds] = useState(initial)
+  const [picks, setPicks] = useState(initial)
   const [query, setQuery] = useState("")
-  const filter = query.toLowerCase().trim()
-  const selected = ids.map(
-    (id) => options.find((c) => c.id === id) ?? { id, name: "Unavailable" },
+  const [pages, setPages] = useState([""])
+  const cursor = pages.at(-1) ?? ""
+  const result = useChoiceSearch(
+    categories ? "categoryIds" : "alternativeIds",
+    query,
+    cursor,
   )
-  const remaining = options.filter(
-    (c) =>
-      !ids.includes(c.id) &&
-      (c.name.toLowerCase().includes(filter) ||
-        c.websiteUrl?.toLowerCase().includes(filter)),
+  const ids = picks.map((c) => c.id)
+  const selected = picks.map(
+    (c) => initial.find((item) => item.id === c.id) ?? c,
+  )
+  const remaining = (result?.page?.items ?? []).filter(
+    (c) => !ids.includes(c.id),
   )
   const full = ids.length >= MAX_LISTING_CHOICES
-  const rows: Choice[] = [...selected, ...remaining]
-
+  const rows: ListingChoice[] = [...selected, ...remaining]
+  const next = result?.page?.next
   return (
     <>
       <div className="relative m-4">
@@ -164,12 +159,16 @@ function ChoiceList({
           aria-label={`Search ${noun}`}
           placeholder={`Search ${noun}`}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          maxLength={100}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setPages([""])
+          }}
           className="pl-9"
         />
       </div>
       <ScrollArea
-        key={filter}
+        key={query + cursor}
         className="h-[clamp(7rem,calc(100dvh-16rem),20rem)] border-y"
       >
         <div className="grid gap-1 p-2">
@@ -188,10 +187,10 @@ function ChoiceList({
                   disabled={full && !checked}
                   className="min-h-11 min-w-0 flex-1 justify-start border-0 px-3 py-2 text-left font-medium whitespace-normal hover:bg-[#edf5f0]"
                   onClick={() =>
-                    setIds(
+                    setPicks(
                       checked
-                        ? ids.filter((id) => id !== option.id)
-                        : [...ids, option.id],
+                        ? picks.filter((c) => c.id !== option.id)
+                        : [...picks, option],
                     )
                   }
                 >
@@ -219,9 +218,9 @@ function ChoiceList({
                     aria-label={`Make ${option.name} primary`}
                     className="mr-1 px-2 text-xs text-[#245c4c]"
                     onClick={() =>
-                      setIds([
-                        option.id,
-                        ...ids.filter((id) => id !== option.id),
+                      setPicks([
+                        option,
+                        ...picks.filter((c) => c.id !== option.id),
                       ])
                     }
                   >
@@ -233,11 +232,39 @@ function ChoiceList({
           })}
           {!remaining.length && (
             <p role="status" className="p-3 text-center text-sm text-[#526964]">
-              {filter ? `No other ${noun} match.` : `No more ${noun}.`}
+              {!result
+                ? "Searching…"
+                : !result.page
+                  ? "Unable to load choices. Try again."
+                  : query
+                    ? `No other ${noun} match.`
+                    : `No more ${noun}.`}
             </p>
           )}
         </div>
       </ScrollArea>
+      {(cursor || next) && (
+        <div className="flex justify-between px-3 pt-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={!cursor}
+            onClick={() => setPages(pages.slice(0, -1))}
+          >
+            Previous
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={!next}
+            onClick={() => next && setPages([...pages, next])}
+          >
+            Next
+          </Button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2 p-3">
         <span role="status" className="mr-auto text-xs text-[#526964]">
           {ids.length} of {MAX_LISTING_CHOICES} selected

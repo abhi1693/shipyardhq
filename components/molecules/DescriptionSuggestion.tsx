@@ -67,7 +67,7 @@ function Suggestion({
         method: "POST",
         signal: AbortSignal.any([
           controller.signal,
-          AbortSignal.timeout(20000),
+          AbortSignal.timeout(45000),
         ]),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

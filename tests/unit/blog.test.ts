@@ -89,6 +89,7 @@ describe("AI router editorial requests", () => {
   function mockRouter(data: unknown, status = 200) {
     vi.stubEnv("AI_ROUTER", "fixture-token")
     vi.stubEnv("AI_ROUTER_URL", undefined)
+    vi.stubEnv("AI_ROUTER_POOL", undefined)
     const send = vi.fn().mockResolvedValue(Response.json(data, { status }))
     vi.stubGlobal("fetch", send)
     return send
@@ -118,6 +119,17 @@ describe("AI router editorial requests", () => {
       ],
     }
   }
+  it.each(["", "provider/personal", "../other"])(
+    "rejects invalid pool %s before calling the router",
+    async (pool) => {
+      const send = mockRouter(researchResponse(1))
+      vi.stubEnv("AI_ROUTER_POOL", pool)
+      await expect(runEditor("research", {})).rejects.toThrow(
+        "Invalid AI_ROUTER_POOL",
+      )
+      expect(send).not.toHaveBeenCalled()
+    },
+  )
   it("requests verified live searches and preserves the source URI annotation", async () => {
     const send = mockRouter(researchResponse(6))
     expect(await runEditor("research", {})).toEqual(brief)

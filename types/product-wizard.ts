@@ -1,11 +1,5 @@
 import type { Prisma } from "@/lib/vendor/prisma/client"
 
-export type ProductWizardCategoryOption = {
-  id: string
-  name: string
-  icon?: string | null
-}
-
 export const productForEditWizardSelect = {
   id: true,
   slug: true,
@@ -41,13 +35,6 @@ export const productForEditWizardSelect = {
   },
   verification: { select: { isVerified: true, verificationTxt: true } },
 } satisfies Prisma.ProductSelect
-
-export type ProductWizardAlternativeOption = {
-  id: string
-  slug?: string | null
-  name: string
-  websiteUrl?: string | null
-}
 
 export type ProductForEditWizard = Prisma.ProductGetPayload<{
   select: typeof productForEditWizardSelect

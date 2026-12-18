@@ -47,10 +47,8 @@ import {
 import { MAX_LISTING_CHOICES, PLATFORMS } from "@/lib/productWizard/constants"
 import { MEMBER_PRODUCTS_PATH, memberProductUpgradePath } from "@/lib/routes"
 
-import type {
-  ProductWizardAlternativeOption,
-  ProductWizardCategoryOption,
-} from "@/types/product-wizard"
+import { ProductPrice } from "@/components/atoms/product-price"
+import { useSelectedChoices } from "@/hooks/useListingChoices"
 import type { ProductWizardInputAdd } from "@/lib/productWizard/schema"
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/atoms/dialog"
@@ -81,8 +79,6 @@ export type ProductDraftStepFormProps = {
   productId: string
   step: ProductDraftStep
   initialValues: ProductDraftValues
-  categories: ProductWizardCategoryOption[]
-  alternatives: ProductWizardAlternativeOption[]
 }
 
 function DraftLogo({ src }: { src?: string }) {
@@ -129,9 +125,19 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
   const [error, setError] = useState<ReactNode>(null)
   const content = useRef<HTMLDivElement>(null)
   const { incomplete, done } = listingProgress(values)
-  const categories = values.categoryIds
-    ?.map((id) => props.categories.find((c) => c.id === id)?.name)
-    .filter(Boolean)
+  const categories = useSelectedChoices("categoryIds", values.categoryIds).map(
+    (item) => item.name,
+  )
+  const alternativeNames = useSelectedChoices(
+    "alternativeIds",
+    values.alternativeIds,
+  ).map((item) => item.name)
+  const linkCount = [
+    values.githubUrl,
+    values.twitterUrl,
+    values.contactEmail,
+    values.utmCampaign,
+  ].filter(Boolean).length
   const cover = values.bannerImage || values.galleryMedia?.[0]
   const busy = pending || importing
   const deleteDraft = (
@@ -268,7 +274,7 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
   const details = (
     <Step1
       part="details"
-      categories={props.categories}
+
       platforms={PLATFORMS}
       enableAutofill
       initialImport={intro}
@@ -293,19 +299,20 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
     {
       key: "commercial",
       icon: Coins,
-      value: values.pricingModel?.replace("_", " "),
+      value: <ProductPrice product={values} />,
     },
     {
       key: "positioning",
       icon: Link2,
       value:
         [
-          values.githubUrl,
-          values.twitterUrl,
-          values.contactEmail,
-          values.utmCampaign,
-          ...(values.alternativeIds ?? []),
-        ].filter(Boolean).length + " added",
+          ...alternativeNames,
+          linkCount
+            ? `${linkCount} link or contact field${linkCount === 1 ? "" : "s"}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || "Add links or alternatives",
     },
     {
       key: "validation",
@@ -571,7 +578,7 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
                   {panel === "category" && (
                     <Step1
                       part="category"
-                      categories={props.categories}
+
                       platforms={PLATFORMS}
                     />
                   )}
@@ -580,9 +587,7 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
                   {panel === "validation" && (
                     <Step4 productId={props.productId} />
                   )}
-                  {panel === "positioning" && (
-                    <Step5 alternatives={props.alternatives} />
-                  )}
+                  {panel === "positioning" && <Step5 />}
                 </fieldset>
               </div>
               <footer className="flex flex-wrap items-center justify-end gap-3 border-t p-4">
