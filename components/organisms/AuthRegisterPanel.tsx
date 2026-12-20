@@ -1,12 +1,14 @@
 "use client"
 
+import { useRegistrationStep } from "@/hooks/useRegistrationStep"
+import { RegistrationDelayNotice } from "@/components/molecules/RegistrationDelayNotice"
 import { measureRegistration } from "@/lib/analytics/openaiPixel"
 import Link from "next/link"
 import { useClerk, useSignUp } from "@clerk/nextjs"
 import type { OAuthStrategy } from "@clerk/nextjs/types"
 import { IconBrandGithub, IconBrandX } from "@tabler/icons-react"
 import type { SubmitEvent } from "react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { BrandLogo } from "@/components/atoms/brand-logo"
 import { BRAND_NAME } from "@/lib/brand"
@@ -31,6 +33,14 @@ type AuthErrorPayload = {
     message?: string
   }>
   message?: string
+}
+
+function needsEmailCode(signUp: ReturnType<typeof useSignUp>["signUp"]) {
+  return (
+    signUp.status === "missing_requirements" &&
+    signUp.unverifiedFields.includes("email_address") &&
+    signUp.missingFields.length === 0
+  )
 }
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -149,22 +159,46 @@ export default function AuthRegisterPanel({
 }: AuthRegisterPanelProps) {
   const finalRedirectUrl = redirectUrl ?? MEMBER_BASE_PATH
   const clerk = useClerk() as ClerkWithConnectionSettings
-  const { signUp } = useSignUp()
+  const { signUp, errors, fetchStatus } = useSignUp()
   const [firstName, setFirstName] = useState("")
   const [lastName, setLastName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [verificationCode, setVerificationCode] = useState("")
-  const [isVerifyingEmail, setIsVerifyingEmail] = useState(false)
-  const [pendingStrategy, setPendingStrategy] = useState<string | null>(null)
+  const isVerifyingEmail = needsEmailCode(signUp)
+  const isComplete = signUp.status === "complete"
+  const emailActionInFlight = useRef(false)
+  const measured = useRef(false)
+  const [resent, setResent] = useState(false)
+  const { step, runStep } = useRegistrationStep()
+  const [pendingProvider, setPendingProvider] = useState<OAuthStrategy | null>(
+    null,
+  )
   const [error, setError] = useState<string | null>(null)
 
   const enabledOAuthStrategies =
     clerk.__internal_environment?.userSettings?.socialProviderStrategies ?? []
-  const isBusy = pendingStrategy !== null
+  const isBusy =
+    !clerk.loaded || !!pendingProvider || !!step || fetchStatus === "fetching"
+  const isSending = step === "send" || step === "resend"
+  const fieldError = Object.values(errors.fields).find(Boolean)
+  const message =
+    error ??
+    (isBusy
+      ? null
+      : (fieldError?.longMessage ??
+        fieldError?.message ??
+        getErrorMessage(errors.global?.[0], "")))
+  const showRegistration = !isVerifyingEmail && !isComplete
 
   async function completeSignUp() {
-    if (signUp.status === "complete") measureRegistration()
+    if (signUp.status !== "complete") {
+      throw new Error(getIncompleteSignupMessage(signUp.missingFields))
+    }
+    if (!measured.current) {
+      measured.current = true
+      measureRegistration()
+    }
     let redirected = false
     let fallbackTimer: number | null = null
 
@@ -181,30 +215,31 @@ export default function AuthRegisterPanel({
       }, SIGN_UP_REDIRECT_FALLBACK_MS)
     })
 
-    const finalizeResult = await Promise.race([
-      signUp.finalize({
-        navigate: ({ decorateUrl }) => {
-          redirectTo(decorateUrl(finalRedirectUrl))
-        },
-      }),
-      fallbackRedirect,
-    ])
+    try {
+      const finalizeResult = await Promise.race([
+        signUp.finalize({
+          navigate: ({ decorateUrl }) => {
+            redirectTo(decorateUrl(finalRedirectUrl))
+          },
+        }),
+        fallbackRedirect,
+      ])
 
-    if (fallbackTimer !== null) {
-      window.clearTimeout(fallbackTimer)
-    }
+      if (finalizeResult.error) {
+        throw finalizeResult.error
+      }
 
-    if (finalizeResult.error) {
-      throw finalizeResult.error
-    }
-
-    if (!redirected) {
-      redirectTo(finalRedirectUrl)
+      if (!redirected) {
+        redirectTo(finalRedirectUrl)
+      }
+    } finally {
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer)
     }
   }
 
   async function handleOAuth(strategy: OAuthStrategy) {
-    setPendingStrategy(strategy)
+    if (isBusy || emailActionInFlight.current) return
+    setPendingProvider(strategy)
     setError(null)
 
     try {
@@ -220,96 +255,74 @@ export default function AuthRegisterPanel({
       }
     } catch (authError) {
       setError(getErrorMessage(authError, "Unable to continue with provider"))
-      setPendingStrategy(null)
+      setPendingProvider(null)
     }
   }
 
-  async function handleRegisterSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-
-    setPendingStrategy("register")
+  async function runEmailAction(action: () => Promise<void>) {
+    // Hold one lock across password + send and verify + finalize, including
+    // the gap between Clerk requests when fetchStatus can briefly be idle.
+    if (isBusy || emailActionInFlight.current) return
+    emailActionInFlight.current = true
+    setResent(false)
     setError(null)
-
     try {
-      const { error: passwordError } = await signUp.password({
-        emailAddress: email.trim(),
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        legalAccepted: true,
-        password,
-      })
-
-      if (passwordError) {
-        throw passwordError
-      }
-
-      if (signUp.status === "complete") {
-        await completeSignUp()
-        return
-      }
-
-      if (signUp.unverifiedFields.includes("email_address")) {
-        const { error: verificationError } =
-          await signUp.verifications.sendEmailCode()
-
-        if (verificationError) {
-          throw verificationError
-        }
-
-        setIsVerifyingEmail(true)
-        return
-      }
-
-      setError(getIncompleteSignupMessage(signUp.missingFields))
-    } catch (authError) {
-      setError(getErrorMessage(authError, "Unable to create account"))
+      await action()
+    } catch (cause) {
+      setError(getVerificationErrorMessage(cause, signUp.missingFields))
     } finally {
-      setPendingStrategy(null)
+      emailActionInFlight.current = false
     }
   }
 
-  async function handleVerificationSubmit(event: SubmitEvent<HTMLFormElement>) {
+  function handleRegisterSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-
-    setPendingStrategy("verify")
-    setError(null)
-
-    try {
-      const { error: verificationError } =
-        await signUp.verifications.verifyEmailCode({
-          code: verificationCode.trim(),
-        })
-
-      if (verificationError) {
-        throw verificationError
-      }
-
-      await completeSignUp()
-    } catch (authError) {
-      setError(
-        getVerificationErrorMessage(authError, signUp.missingFields ?? []),
+    return runEmailAction(async () => {
+      await runStep("register", () =>
+        signUp.password({
+          emailAddress: email.trim(),
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          legalAccepted: true,
+          password,
+        }),
       )
-    } finally {
-      setPendingStrategy(null)
-    }
+      setPassword("")
+      if (signUp.status === "complete") {
+        await runStep("finalize", completeSignUp)
+      } else if (needsEmailCode(signUp)) {
+        await runStep("send", () => signUp.verifications.sendEmailCode())
+      } else {
+        setError(getIncompleteSignupMessage(signUp.missingFields))
+      }
+    })
   }
 
-  async function handleResendCode() {
-    setPendingStrategy("resend")
-    setError(null)
+  function handleVerificationSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    return runEmailAction(async () => {
+      await runStep("verify", () =>
+        signUp.verifications.verifyEmailCode({
+          code: verificationCode.trim(),
+        }),
+      )
+      await runStep("finalize", completeSignUp)
+    })
+  }
 
-    try {
-      const { error: verificationError } =
-        await signUp.verifications.sendEmailCode()
+  function handleResendCode() {
+    return runEmailAction(async () => {
+      await runStep("resend", () => signUp.verifications.sendEmailCode())
+      setResent(true)
+      setVerificationCode("")
+    })
+  }
 
-      if (verificationError) {
-        throw verificationError
-      }
-    } catch (authError) {
-      setError(getErrorMessage(authError, "Unable to send a new code"))
-    } finally {
-      setPendingStrategy(null)
-    }
+  function handleChangeEmail() {
+    return runEmailAction(async () => {
+      await runStep("reset", () => signUp.reset())
+      setVerificationCode("")
+    })
   }
 
   return (
@@ -340,16 +353,22 @@ export default function AuthRegisterPanel({
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-[0_4px_12px_rgba(15,23,42,0.08)] md:p-10">
           <div className="mb-6 text-center">
             <h1 className="text-2xl font-semibold tracking-normal text-[#0b1c30]">
-              {isVerifyingEmail ? "Verify your email" : "Create your account"}
+              {isComplete
+                ? "Account created"
+                : isVerifyingEmail
+                  ? "Verify your email"
+                  : "Create your account"}
             </h1>
             <p className="mt-2 text-sm leading-5 text-[#43474c]">
-              {isVerifyingEmail
-                ? `Enter the code sent to ${email.trim()}.`
-                : "Join builders launching today."}
+              {isComplete
+                ? "Continue to your account."
+                : isVerifyingEmail
+                  ? `Enter the verification code for ${signUp.emailAddress ?? email.trim()}.`
+                  : "Join builders launching today."}
             </p>
           </div>
 
-          {!isVerifyingEmail && enabledOAuthStrategies.length ? (
+          {showRegistration && enabledOAuthStrategies.length ? (
             <div className="space-y-3">
               {enabledOAuthStrategies.map((strategy) => (
                 <button
@@ -366,7 +385,7 @@ export default function AuthRegisterPanel({
             </div>
           ) : null}
 
-          {!isVerifyingEmail && enabledOAuthStrategies.length ? (
+          {showRegistration && enabledOAuthStrategies.length ? (
             <div className="relative my-6">
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t border-[#E2E8F0]" />
@@ -379,7 +398,36 @@ export default function AuthRegisterPanel({
             </div>
           ) : null}
 
-          {isVerifyingEmail ? (
+          {message && (
+            <p
+              role="alert"
+              className="mb-4 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700"
+            >
+              {message}
+            </p>
+          )}
+          {resent && isVerifyingEmail && (
+            <p
+              role="status"
+              className="mb-4 text-center text-sm text-[#43474c]"
+            >
+              A new code was sent.
+            </p>
+          )}
+          {step && <RegistrationDelayNotice key={step} />}
+
+          {isComplete ? (
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() =>
+                runEmailAction(() => runStep("finalize", completeSignUp))
+              }
+              className="h-12 w-full rounded-lg bg-[#0b1c30] text-sm font-semibold text-white disabled:opacity-60"
+            >
+              {isBusy ? "Finishing registration..." : "Continue"}
+            </button>
+          ) : isVerifyingEmail ? (
             <form className="space-y-5" onSubmit={handleVerificationSubmit}>
               <label className="block space-y-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#43474c]">
                 <span>Verification code</span>
@@ -387,33 +435,35 @@ export default function AuthRegisterPanel({
                   value={verificationCode}
                   onChange={(event) => setVerificationCode(event.target.value)}
                   inputMode="numeric"
+                  autoComplete="one-time-code"
                   required
                   className="h-11 w-full rounded-lg border border-[#E2E8F0] bg-[#eff4ff] px-3 text-center text-lg font-semibold tracking-[0.4em] text-[#0b1c30] outline-none transition-all placeholder:text-[#74777d]/60 focus:border-[#0051d5] focus:ring-1 focus:ring-[#0051d5]"
                 />
               </label>
-
-              {error ? (
-                <p className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
-                  {error}
-                </p>
-              ) : null}
 
               <button
                 type="submit"
                 disabled={isBusy}
                 className="flex h-12 w-full items-center justify-center rounded-lg bg-[#0b1c30] text-sm font-semibold text-white transition-all hover:bg-[#213145] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
               >
-                {pendingStrategy === "verify"
-                  ? "Verifying..."
-                  : "Complete Registration"}
+                {step === "verify" ? "Verifying..." : "Complete Registration"}
               </button>
               <button
                 type="button"
                 disabled={isBusy}
                 onClick={handleResendCode}
+                aria-live="polite"
                 className="w-full text-center text-sm font-semibold text-[#0051d5] transition-colors hover:text-[#003ea7] disabled:pointer-events-none disabled:opacity-60"
               >
-                {pendingStrategy === "resend" ? "Sending..." : "Resend code"}
+                {isSending ? "Sending code..." : "Resend code"}
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={handleChangeEmail}
+                className="w-full text-center text-sm text-[#43474c] underline disabled:opacity-60"
+              >
+                Change email address
               </button>
             </form>
           ) : (
@@ -468,18 +518,12 @@ export default function AuthRegisterPanel({
 
               <div id="clerk-captcha" />
 
-              {error ? (
-                <p className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">
-                  {error}
-                </p>
-              ) : null}
-
               <button
                 type="submit"
                 disabled={isBusy}
                 className="flex h-12 w-full items-center justify-center rounded-lg bg-[#0b1c30] text-sm font-semibold text-white transition-all hover:bg-[#213145] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
               >
-                {pendingStrategy === "register"
+                {step === "register"
                   ? "Creating account..."
                   : "Complete Registration"}
               </button>
