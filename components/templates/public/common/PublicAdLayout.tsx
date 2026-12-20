@@ -22,7 +22,7 @@ export function PublicAdLayout({
         aria-label="Advertisement"
         data-public-ad-slot
       >
-        <div className="min-[75rem]:bottom-[var(--public-ad-bottom,1.5rem)] min-[75rem]:[@media(min-height:480px)]:sticky">
+        <div className="min-[75rem]:bottom-6 min-[75rem]:[@media(min-height:480px)]:sticky">
           <CarbonAd pathname={pathname} variant="banner" className="mx-auto" />
         </div>
       </aside>

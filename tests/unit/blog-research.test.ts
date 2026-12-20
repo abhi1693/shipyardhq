@@ -6,6 +6,7 @@ import { runEditor } from "@/lib/blog/router"
 
 vi.mock("@/lib/blog/router", () => ({ runEditor: vi.fn() }))
 vi.mock("@/lib/blog/store", () => ({
+  funded: () => ({}),
   advance: vi.fn(),
   eligible: vi.fn(),
   listing: {},

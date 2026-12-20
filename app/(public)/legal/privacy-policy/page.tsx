@@ -99,9 +99,9 @@ export default function PrivacyPolicyPage() {
               <dt>Purchases</dt>
               <dd>
                 Dodo Payments handles payment details. Shipyard receives
-                checkout confirmations, amounts, and plan or subscription status
-                to provide the features you bought. Full card numbers stay with
-                the payment provider.
+                checkout confirmations, amounts, payment status, and refund
+                details to provide the features you bought. Full card numbers
+                stay with the payment provider.
               </dd>
             </div>
           </dl>
@@ -111,8 +111,9 @@ export default function PrivacyPolicyPage() {
           <h2 id="cookies">Cookies, analytics and ads</h2>
           <p>
             Shipyard and Clerk use browser storage and cookies to keep you
-            signed in and remember settings. You can clear or restrict cookies
-            in your browser. Blocking essential cookies can interrupt sign-in.
+            signed in, remember settings, and save your cart. You can clear or
+            restrict cookies in your browser. Blocking essential cookies can
+            interrupt sign-in.
           </p>
           <div className="privacy-preference">
             <h3>ChatGPT Ads measurement</h3>
@@ -132,8 +133,12 @@ export default function PrivacyPolicyPage() {
           </p>
           <p>
             When enabled, Google Analytics receives browser events such as page
-            views and interactions with search results or placements. Google may
-            use cookies and device information to measure this activity.{" "}
+            views and interactions with search results or placements. We also
+            measure cart activity, checkout, purchases and refunds using browser
+            and session identifiers, order references, service names, quantities
+            and amounts. We do not send payment details such as card numbers to
+            Google Analytics. Google may use cookies and device information to
+            measure this activity.{" "}
             <a href="https://policies.google.com/technologies/partner-sites">
               How Google uses data from partner sites
             </a>

@@ -1,3 +1,4 @@
+import { mode } from "@/lib/server/commerce/ledger"
 import { addDays, format, startOfDay, subDays } from "date-fns"
 
 import { HEARD_FROM_LABELS } from "@/lib/onboardingSources"
@@ -326,8 +327,10 @@ export async function getOnboardingAnswersSummary(
         select: { userId: true },
         distinct: ["userId"],
       }) as Promise<DistinctUserSelection[]>,
-      prisma.userPlanPurchase.findMany({
+      prisma.commerceOrder.findMany({
         where: {
+          state: "paid",
+          providerMode: mode(),
           userId: { in: completedUserIds },
         },
         select: { userId: true },

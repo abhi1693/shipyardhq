@@ -16,8 +16,6 @@ export const TAGS = {
   monthlyLeaderboardMonth: (monthKey: string) =>
     `leaderboard:monthly:${monthKey}`,
   analytics: "analytics",
-  plans: "plans",
-  planFeature: (key: string) => `plan-feature:${key}`,
   upvotes: "upvotes",
   subscriptions: "subscriptions",
   placement: (key: string) => `placement:${key}`,

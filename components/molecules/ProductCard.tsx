@@ -12,7 +12,6 @@ import { stableUnitInterval } from "@/lib/stable-random"
 export type { ProductCardVariant } from "@/types/product-card"
 
 export type ProductCardBase = {
-  sponsoredWebsiteUrl?: string | null
   id: string
   slug: string
   name: string
@@ -28,7 +27,6 @@ export type ProductCardBase = {
   keywords?: string[] | null
   alternatives?: { name: string; slug: string }[] | null
   badges?: string[] | null
-  sponsored?: boolean
   isVerified?: boolean
   createdAt?: string | Date | null
   updatedAt?: string | Date | null
@@ -39,7 +37,6 @@ export type ProductCardData = ProductCardBase & {
   updatesCount?: number
   categoryName?: string | null
   categorySlug?: string | null
-  isSponsored?: boolean
   meta?: ReactNode
   variant?: ProductCardVariant
 }

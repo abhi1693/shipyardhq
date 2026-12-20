@@ -2,17 +2,19 @@
 
 People can find a suitable listing, check its terms and submit on the destination site. Shipyard HQ appears in the catalog with the same review fields as other directories. Its action opens the current deployment’s `/member/products/add` form. Other submission actions open the recorded HTTPS destination in a new tab. Instructions, requests and email contacts have distinct labels.
 
-The submission agent and bot belong in a separate future project. The app stores public editorial data, ratings, private campaign selections and an optional encrypted inbox login. It does not connect to email providers, send data to directories, run submission jobs or change billing.
+Members can submit on their own for free or use [purchased submissions](commerce.md) to request help from staff. Staff perform the submission manually on the destination site. Shipyard does not log in to external mailboxes or submit through an automated agent.
 
 ## Member campaigns
 
-An active, onboarded owner opens **Manage submissions** on a published product. The product page links to `/member/products/[slug]/submissions`. Choose **New campaign** to review directories, edit campaign-specific copy and save the selection. Only the current product owner who saved the campaign can access it. Both member routes are private and excluded from indexing.
+An active, onboarded owner opens **Manage submissions** on a published product. The product page links to `/member/products/[slug]/submissions`. Choose **New campaign** to review directories, edit campaign-specific copy and save the selection. Only the current product owner who saved the campaign can manage it. Staff can access approved submission details in their work queue. Both member routes are private and excluded from indexing.
 
 Automatic and manual refer to how members choose destinations. Both offer free routes, exclude Shipyard HQ, and prevent duplicate active or published destinations. Automatic selection preselects relevant matches once using product type, platform, category, keywords and directory requirements. Both modes let members select additional compatible free routes, including specialist directories. Account sign-ups and mandatory links or badges require explicit acknowledgement at review. These directories start unchecked. There is no directory count limit. Manual selection starts empty. Each mode remembers its own choices. Unchecking a directory leaves it out, and widening the filters never adds a directory automatically. An explicit DR minimum requires a score no more than 14 days old. The catalogue cannot prove all eligibility rules, so members see each guide’s eligibility and pricing notes at review.
 
 Each save checks the current product and directory versions in a serializable transaction. The server issues a request ID when the form opens. An identical retry returns the original campaign. A stale selection requires a refresh. Product edits after saving do not change the recorded snapshot.
 
-**Pending** means the member saved a selection. No work is dispatched. An inbox can be attached while execution approval and consent fields remain empty. Cancellation is available only while the campaign and every directory are still pending and work has never started. Queuing even one directory closes cancellation for the entire campaign. Pausing or retrying work does not reopen it. Cancelling an untouched campaign keeps its history and frees the selected directories. The app provides no per-directory progress controls. Future execution must recheck ownership, terms and consent.
+**Pending** means the member saved a selection. An inbox can be attached without granting permission to submit. Members can cancel a pending campaign until any work has started. Cancellation keeps the history and frees the selected directories.
+
+To request assistance the owner approves the saved content and destinations. The server checks ownership, destination versions, eligibility, consent and balance together before it queues the targets. Each destination consumes one submission. Staff can claim a target in `/member/admin/commerce`, record a shareable HTTPS receipt on the directory's domain or skip a destination that cannot be submitted. Skipping returns the unit. A receipt records a submission. The directory decides whether to publish it.
 
 ## Campaign inbox
 

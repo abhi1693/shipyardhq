@@ -35,7 +35,7 @@ async function renderCategoryMarkdown(slug: string) {
     total: productsPage.total,
     facts: [
       `Category: ${category.name}`,
-      `Featured or priority products: ${metrics.totalFeatured + metrics.totalPriority}`,
+      `Featured products: ${metrics.totalFeatured}`,
       `Latest launch: ${metrics.latestLaunchName ?? "None"}`,
       metrics.latestLaunchDate
         ? `Latest launch date: ${metrics.latestLaunchDate}`

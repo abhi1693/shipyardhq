@@ -86,6 +86,7 @@ export const monthlyLeaderboardArchivePath = (monthKey: string) => {
   return monthlyLeaderboardPath(year, month)
 }
 
+export const ADVERTISE_PATH = "/advertise" as const
 export const PRICING_PATH = "/pricing" as const
 export const pricingModelPath = (slug: string) => `${PRICING_PATH}/${slug}`
 export const PRODUCT_TYPES_PATH = "/product-types" as const
@@ -159,6 +160,3 @@ export const memberProductAnalyticsPath = (slug: string) =>
 
 export const memberProductDeletePath = (slug: string) =>
   `${memberProductPath(slug)}?delete=1`
-
-export const memberProductUpgradePath = (slug: string) =>
-  `${memberProductPath(slug)}/upgrade`

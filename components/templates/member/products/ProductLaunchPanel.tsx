@@ -1,6 +1,5 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { ArrowUpRight, CalendarClock } from "lucide-react"
@@ -14,7 +13,7 @@ import {
   DialogTrigger,
 } from "@/components/atoms/dialog"
 import { updateProductLaunch } from "@/actions/member/products/launch"
-import { memberProductUpgradePath, weeklyLeaderboardPath } from "@/lib/routes"
+import { weeklyLeaderboardPath } from "@/lib/routes"
 import { getIsoWeekYearAndNumber } from "@/lib/server/leaderboard/weeks"
 import {
   earliestRelaunchDay,
@@ -31,17 +30,17 @@ type LaunchOptions = {
 
 export function ProductLaunchPanel(props: LaunchOptions) {
   const { launch, published } = props
-  const { today, lastPublicLaunch, scheduled, paid, hasCredit } = launch
-  const upcoming = scheduled || hasCredit
+  const { today, lastPublicLaunch, scheduled } = launch
+  const upcoming = scheduled
   const lastWeek =
     lastPublicLaunch && getIsoWeekYearAndNumber(new Date(lastPublicLaunch))
   const title = scheduled
-    ? paid
+    ? published
       ? "Scheduled relaunch"
       : "Scheduled launch"
-    : hasCredit
-      ? "Paid relaunch"
-      : "Relaunch product"
+    : published
+      ? "Relaunch product"
+      : "Launch product"
 
   return (
     <section
@@ -66,10 +65,6 @@ export function ProductLaunchPanel(props: LaunchOptions) {
             {published ? "Your listing stays public." : "Private until launch."}
           </p>
         </div>
-      ) : hasCredit ? (
-        <p className="text-sm text-[#526964]">
-          Choose a new date at no extra charge.
-        </p>
       ) : (
         <div className="space-y-2 text-sm leading-5 text-[#526964]">
           {lastWeek && published && (
@@ -81,11 +76,10 @@ export function ProductLaunchPanel(props: LaunchOptions) {
               <ArrowUpRight size={14} aria-hidden />
             </Link>
           )}
-          {!published && <p>This website has already used its free launch.</p>}
           <p>
             {lastPublicLaunch === today
-              ? "You launched today. You can relaunch from tomorrow with a paid plan or sponsorship."
-              : "Relaunch today or on a future date with a paid plan or sponsorship."}
+              ? "You launched today. You can relaunch for free from tomorrow."
+              : "Choose today or a future date. Launches are always free."}
           </p>
         </div>
       )}
@@ -93,28 +87,20 @@ export function ProductLaunchPanel(props: LaunchOptions) {
   )
 }
 
-function LaunchDialog({ productId, launch, slug, published }: LaunchOptions) {
-  const router = useRouter()
-  const { today, scheduled, paid, hasCredit } = launch
+function LaunchDialog({ productId, launch, published }: LaunchOptions) {
+  const { today, scheduled } = launch
   const earliestDay = earliestRelaunchDay(today, launch.lastPublicLaunch)
   const [day, setDay] = useState(scheduled ?? earliestDay)
   const [open, setOpen] = useState(false)
   const [error, setError] = useState("")
   const [pending, startTransition] = useTransition()
   const [removing, setRemoving] = useState(false)
-  const buying = !scheduled && !hasCredit
 
   function save(date: string | null) {
     setRemoving(date === null)
     setError("")
     startTransition(async () => {
       try {
-        if (buying && date) {
-          router.push(
-            memberProductUpgradePath(slug) + "?relaunch=1&launchDate=" + date,
-          )
-          return
-        }
         const result = await updateProductLaunch(productId, scheduled, date)
         if (result.error) setError(result.error)
         else setOpen(false)
@@ -124,11 +110,8 @@ function LaunchDialog({ productId, launch, slug, published }: LaunchOptions) {
     })
   }
 
-  const confirmation = buying
-    ? "Choose a paid plan"
-    : day === today
-      ? "Launch today"
-      : "Schedule for " + formatLaunchDay(day)
+  const confirmation =
+    day === today ? "Launch today" : "Schedule for " + formatLaunchDay(day)
   return (
     <Dialog
       open={open}
@@ -143,21 +126,23 @@ function LaunchDialog({ productId, launch, slug, published }: LaunchOptions) {
     >
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
-          {scheduled ? "Change date" : hasCredit ? "Choose date" : "Relaunch"}
+          {scheduled ? "Change date" : published ? "Relaunch" : "Launch free"}
         </Button>
       </DialogTrigger>
       <DialogContent className="date-picker-dialog launch-dialog">
         <DialogTitle>
-          {scheduled ? "Change launch date" : "Schedule your relaunch"}
+          {scheduled
+            ? "Change launch date"
+            : published
+              ? "Schedule your relaunch"
+              : "Schedule your launch"}
         </DialogTitle>
         <DialogDescription>
           {earliestDay > today
             ? "This product already launched today. Choose a date from tomorrow onward (UTC)."
-            : buying
-              ? "Choose today or a future date, then select a paid plan or sponsorship."
-              : paid || hasCredit
-                ? "Your payment covers one relaunch for this product."
-                : "Your listing stays private until the new date."}
+            : published
+              ? "Your listing stays public. Relaunching is free."
+              : "Your listing stays private until the new date."}
         </DialogDescription>
         <LaunchCalendar
           today={today}
@@ -172,7 +157,7 @@ function LaunchDialog({ productId, launch, slug, published }: LaunchOptions) {
           <p className="font-medium text-[#183e35]">
             {day === today ? "Today" : formatLaunchDay(day) + " · 00:00 UTC"}
           </p>
-          {buying && !published && day !== today && (
+          {!scheduled && !published && day !== today && (
             <p>Private until launch.</p>
           )}
         </div>
@@ -185,7 +170,7 @@ function LaunchDialog({ productId, launch, slug, published }: LaunchOptions) {
           type="button"
           className="member-primary"
           pending={pending && !removing}
-          pendingLabel={buying ? "Loading plans…" : "Updating…"}
+          pendingLabel="Updating…"
           disabled={pending || scheduled === day}
           onClick={() => save(day)}
         >
@@ -200,7 +185,7 @@ function LaunchDialog({ productId, launch, slug, published }: LaunchOptions) {
             pendingLabel="Updating…"
             onClick={() => save(null)}
           >
-            {paid ? "Remove date and keep credit" : "Return to draft"}
+            {published ? "Cancel relaunch" : "Return to draft"}
           </Button>
         )}
       </DialogContent>

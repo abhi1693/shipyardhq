@@ -1,4 +1,3 @@
-import prisma from "@/lib/prisma"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import { safelyReadStaticParams } from "@/lib/staticParams"
 import {
@@ -7,11 +6,6 @@ import {
 } from "@/actions/public/categories/actions"
 import { getFeaturedByCategorySlug } from "@/actions/public/products/featured"
 import type { FeaturedProduct } from "@/types"
-import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
-import {
-  buildActivePlacementPlanFilter,
-  getPriorityPlacementPlanIds,
-} from "@/lib/products/priority-plans"
 
 type CategoryPageResult = NonNullable<
   Awaited<ReturnType<typeof getCategoryWithProducts>>
@@ -29,7 +23,6 @@ type CategoryProductsPage = {
 type CategoryMetrics = {
   totalProducts: number
   totalFeatured: number
-  totalPriority: number
   latestLaunchName: string | null
   latestLaunchDate: string | null
 }
@@ -58,45 +51,17 @@ const formatLatestLaunchDate = (value?: string) => {
   })
 }
 
-const buildCategoryMetrics = async (
-  categoryId: string,
+const buildCategoryMetrics = (
   page: CategoryPageResult,
   featuredCount: number,
-): Promise<CategoryMetrics> => {
+): CategoryMetrics => {
   const totalProducts = page.total
   const latestLaunch = page.products.at(0)
   const latestLaunchDate = formatLatestLaunchDate(latestLaunch?.createdAt)
 
-  if (!totalProducts) {
-    return {
-      totalProducts: 0,
-      totalFeatured: featuredCount,
-      totalPriority: 0,
-      latestLaunchName: latestLaunch?.name ?? null,
-      latestLaunchDate,
-    }
-  }
-
-  const productCategoryWhere = buildPublicDiscoveryProductWhere({
-    OR: [{ categoryId }, { categories: { some: { categoryId } } }],
-  })
-
-  const priorityPlanIds = await getPriorityPlacementPlanIds()
-  const now = new Date()
-
-  const priorityCount = await prisma.product.count({
-    where: {
-      AND: [
-        productCategoryWhere,
-        buildActivePlacementPlanFilter(priorityPlanIds, now),
-      ],
-    },
-  })
-
   return {
     totalProducts,
     totalFeatured: featuredCount,
-    totalPriority: priorityCount,
     latestLaunchName: latestLaunch?.name ?? null,
     latestLaunchDate,
   }
@@ -128,11 +93,7 @@ export async function getCategoryDetailPayload(
     return null
   }
 
-  const metrics = await buildCategoryMetrics(
-    categoryData.category.id,
-    categoryData,
-    featured.length,
-  )
+  const metrics = buildCategoryMetrics(categoryData, featured.length)
 
   return {
     category: categoryData.category,

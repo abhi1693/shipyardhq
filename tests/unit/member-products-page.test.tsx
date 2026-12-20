@@ -18,18 +18,16 @@ const listing = {
   category: { name: "Productivity" },
   slug: "calendar",
   updatedAt: new Date("2026-12-12"),
-  plan: "Free",
-  planId: "free",
   analytics: { websiteClicks: 12 },
   websiteUrl: "https://calendar.example.com",
   logo: "",
   status: "published",
 }
 
-async function renderPage(planId?: string) {
+async function renderPage() {
   const node = document.createElement("div")
   node.innerHTML = renderToStaticMarkup(
-    await MemberProductsPageContent({ query: { planId } }),
+    await MemberProductsPageContent({ query: {} }),
   )
   return within(node)
 }
@@ -79,20 +77,6 @@ it("keeps the first listing prompt for an empty workspace", async () => {
   expect((await renderPage()).getByText("List your first product")).toBeTruthy()
 })
 
-it("does not include unfinished drafts in promotion choices", async () => {
-  mocks.products.mockResolvedValue({
-    rows: [listing],
-    total: 1,
-    totals: { all: 1, draft: 0, published: 1, scheduled: 0, archived: 0 },
-  })
-  const page = await renderPage("plan")
-  expect(page.getByText("Choose a product to promote")).toBeTruthy()
-  expect(page.queryByRole("table")).toBeNull()
-  expect(
-    page.getByRole("link", { name: /Calendar/ }).getAttribute("href"),
-  ).toBe("/member/products/calendar/upgrade?planId=plan")
-})
-
 it("exposes reviewable search and keeps the active filters when paging", async () => {
   mocks.products.mockResolvedValue({
     rows: [listing],
@@ -130,14 +114,14 @@ it("keeps a clear reset action for searches without matches", async () => {
   const node = document.createElement("div")
   node.innerHTML = renderToStaticMarkup(
     await MemberProductsPageContent({
-      query: { q: "unknown", planId: "special" },
+      query: { q: "unknown" },
     }),
   )
   const page = within(node)
   expect(page.queryByText("List your first product")).toBeNull()
   expect(page.getByText(/No listings match/)).toBeTruthy()
   expect(page.getByRole("link", { name: "Reset" }).getAttribute("href")).toBe(
-    "/member/products?planId=special",
+    "/member/products",
   )
 })
 

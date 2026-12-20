@@ -18,13 +18,8 @@
 @source "../../components/molecules/directory/**/*.{js,ts,jsx,tsx}";
 @source "../../components/organisms/directory/**/*.{js,ts,jsx,tsx}";
 @source "../../components/templates/public/browse/**/*.{js,ts,jsx,tsx}";
-
-/* Browse has its own search and sponsorship rail. Scope layout overrides to this route. */
 [data-public-layout]:has([data-browse-directory]) {
   padding-bottom: 0;
-}
-[data-public-layout]:has([data-browse-directory]) [data-partner-spotlight] {
-  display: none;
 }
 
 [data-public-layout]:has([data-browse-directory]) > footer {

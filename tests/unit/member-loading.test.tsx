@@ -10,7 +10,6 @@ import ProductsLoading from "@/app/(member)/member/products/loading"
 import ProductLoading from "@/app/(member)/member/products/[slug]/loading"
 import AnalyticsLoading from "@/app/(member)/member/products/[slug]/analytics/loading"
 import EditLoading from "@/app/(member)/member/products/[slug]/edit/loading"
-import UpgradeLoading from "@/app/(member)/member/products/[slug]/upgrade/loading"
 import AddLoading from "@/app/(member)/member/products/add/loading"
 import DraftLoading from "@/app/(member)/member/products/add/[draftId]/[step]/loading"
 import { WorkspaceSkeleton } from "@/components/templates/member/MemberLoading"
@@ -29,7 +28,6 @@ it.each([
   [ProductLoading, ".profile-thumbnails"],
   [AnalyticsLoading, ".member-metrics"],
   [EditLoading, ".aspect-video"],
-  [UpgradeLoading, ".upgrade-plans"],
   [AddLoading, ".member-listing"],
   [DraftLoading, ".listing-body"],
 ] as const)(

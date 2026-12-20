@@ -16,7 +16,6 @@ const productTitles: Record<string, string> = {
   edit: "Edit product",
   analytics: "Analytics",
   delete: "Delete product",
-  upgrade: "Launch & promotion",
 }
 
 export default function PrivateHeader({
@@ -33,6 +32,9 @@ export default function PrivateHeader({
     .split("/")
   const productParent = nested && slug !== "add" && Boolean(action)
   let title = "Products"
+  if (pathname.startsWith("/member/purchases")) title = "My purchases"
+  if (pathname === "/member/campaigns") title = "My campaigns"
+  if (pathname === "/member/admin/commerce") title = "Commerce admin"
   if (pathname === "/member/blog") title = "Blog studio"
   if (pathname === "/member/admin/blog") title = "Blog review"
   if (pathname === MEMBER_ACCOUNT_PROFILE_PATH) title = "Account settings"

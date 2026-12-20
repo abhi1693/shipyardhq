@@ -2,17 +2,10 @@
 
 import { Button } from "@/components/atoms/button"
 import Link from "next/link"
-import {
-  ArrowRight,
-  CreditCard,
-  ExternalLink,
-  Pencil,
-  Trash2,
-} from "lucide-react"
+import { ArrowRight, ExternalLink, Pencil, Trash2 } from "lucide-react"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { ListingBadgeButton } from "@/components/molecules/ListingBadgeButton"
 import { DeleteConfirmation } from "@/components/molecules/DeleteConfirmation"
-import { BillingPortalButton } from "@/components/molecules/SubscriptionRecoveryNotice"
 import { productPath } from "@/lib/routes"
 
 const secondary =
@@ -34,8 +27,6 @@ export default function MemberProductHeaderActions({
     name: string
     logo: string | null
     website: string
-    hasSubscription: boolean
-    hasPaidLaunch?: boolean
     initiallyOpen?: boolean
     action: () => Promise<{ error: string }>
   }
@@ -114,24 +105,7 @@ export default function MemberProductHeaderActions({
               Delete product
             </Button>
           }
-        >
-          {deletion.hasPaidLaunch && (
-            <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-950">
-              Deleting this product also removes its unused paid relaunch.
-            </p>
-          )}
-          {deletion.hasSubscription && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-950">
-              <p className="grow basis-44">
-                Deleting this product won’t cancel recurring charges.
-              </p>
-              <BillingPortalButton className="h-auto min-h-10 max-w-full border-amber-300 bg-white whitespace-normal text-amber-950">
-                <CreditCard aria-hidden />
-                Manage subscription
-              </BillingPortalButton>
-            </div>
-          )}
-        </DeleteConfirmation>
+        />
       )}
     </div>
   )

@@ -8,7 +8,6 @@ export function HomepageDiscoveryLayout({
   categories,
   children,
   sponsors,
-  sponsorOverflow,
   hero,
   highlights,
 }: {
@@ -17,7 +16,6 @@ export function HomepageDiscoveryLayout({
   hero?: React.ReactNode
   highlights?: React.ReactNode
   sponsors: React.ReactNode
-  sponsorOverflow?: React.ReactNode
 }) {
   return (
     <div className="edition-shell" data-homepage-discovery>
@@ -31,7 +29,6 @@ export function HomepageDiscoveryLayout({
           {hero}
           {sponsors}
         </div>
-        {sponsorOverflow}
       </div>
       <div className="edition-feed">{children}</div>
       <aside className="edition-right" aria-label="More to discover">

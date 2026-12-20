@@ -1246,11 +1246,11 @@ If people read the page and rarely click, try a clearer screenshot or a more spe
       "Shipyard HQ is our own launch platform. It suits new releases and existing products that people can discover by category, platform or pricing. Describe what someone can try today and mark an unreleased product as pre-launch.",
     submissionUrl: "https://shipyardhq.dev/member/products/add",
     instructionsOnly: false,
-    sourceUrl: "https://shipyardhq.dev/pricing",
+    sourceUrl: "https://shipyardhq.dev/advertise",
     method: "account",
     pricing: "freemium",
     priceNote:
-      "A free listing includes a public product page, a standard launch card and directory placement. Featured and Pro offer paid visibility. A Shipyard badge on your site is optional.",
+      "A free listing includes a public product page, a standard launch card and directory placement. Launches and relaunches are free. Advertising is optional. A Shipyard badge on your site is optional.",
     linkType: "dofollow",
     linkEvidence: "free_plan",
     linkNote:
@@ -1266,7 +1266,7 @@ If people read the page and rarely click, try a clearer screenshot or a more spe
     steps: [
       "Sign in and open Submit a product. Enter the public website for your app.",
       "Check the listing details, select the relevant categories and add an image that shows the main task.",
-      "Review the listing and choose the free launch option if you want standard placement.",
+      "Review the listing and publish now or schedule a date in UTC.",
       "After publication, check the public page and use product analytics to compare visits with website clicks.",
     ],
     review:

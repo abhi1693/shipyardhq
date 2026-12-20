@@ -1,11 +1,13 @@
 "use server"
 
+import { launchDay } from "@/lib/products/launch"
+import { scheduleFirstLaunch } from "@/lib/server/productLaunches"
+import { productRemovalBlock } from "@/lib/server/commerce/ledger"
 import { auth } from "@clerk/nextjs/server"
 import prisma from "@/lib/prisma"
 import { dispatchEventAsync } from "@/lib/server/events"
 import "@/lib/server/badges" // register badge listeners
 import { deleteBlobPrefix } from "@/lib/blob"
-import "@/lib/server/plans" // register default-plan listeners
 import { Prisma } from "@/lib/vendor/prisma/client"
 import { slugify } from "@/lib/utils"
 import {
@@ -22,7 +24,6 @@ import {
   revalidateAlternativeProduct,
   revalidateAlternativeProducts,
 } from "@/lib/cache/revalidate"
-import { getDefaultPlanWithFeatures } from "@/lib/server/planDefaults"
 import {
   getActiveUserByClerkId,
   INACTIVE_ACCOUNT_MESSAGE,
@@ -34,8 +35,6 @@ import { refreshHomepageFeedCache } from "@/lib/server/homepage/feed"
 import { invalidateSearchSuggestionsCache } from "@/lib/server/search/suggestions-cache"
 import { invalidateProductAnalyticsRecordCache } from "@/lib/server/analytics/productAnalytics"
 import { resolveTxtRecords } from "@/lib/server/dns"
-import { isStandalonePlacementPlan } from "@/lib/constants"
-import { resolveEffectivePlanGrant } from "@/lib/products/effective-plan-grants"
 import {
   cleanWebsiteUrlInput,
   parseKeywords,
@@ -144,7 +143,6 @@ export async function getProductById(id: string, by: "id" | "slug" = "id") {
   if (!currentUser) return null
 
   try {
-    const now = new Date()
     const product = await prisma.product.findUnique({
       where: {
         ...(by === "slug" ? { slug: id } : { id }),
@@ -167,14 +165,6 @@ export async function getProductById(id: string, by: "id" | "slug" = "id") {
         bannerImage: true,
         category: { select: { name: true } },
         analytics: { select: { websiteClicks: true } },
-        subscriptionId: true,
-        _count: {
-          select: {
-            planGrants: {
-              where: { source: "dodo_subscription", status: "active" },
-            },
-          },
-        },
         verification: {
           select: { isVerified: true, verificationTxt: true, verifiedAt: true },
         },
@@ -182,59 +172,9 @@ export async function getProductById(id: string, by: "id" | "slug" = "id") {
           select: { id: true, imageUrl: true, altText: true },
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         },
-        planGrants: {
-          where: {
-            status: "active",
-            startsAt: { lte: now },
-            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-          },
-          select: {
-            id: true,
-            source: true,
-            expiresAt: true,
-            startsAt: true,
-            createdAt: true,
-            plan: {
-              select: {
-                id: true,
-                name: true,
-                slug: true,
-                price: true,
-                type: true,
-                isDefault: true,
-                assignments: {
-                  select: { enabled: true, feature: { select: { key: true } } },
-                },
-              },
-            },
-          },
-        },
       },
     })
-    if (!product) return null
-
-    const { planGrants, subscriptionId, _count, ...productRecord } = product
-    const sponsorships = planGrants.filter(({ plan }) =>
-      isStandalonePlacementPlan(plan.slug),
-    )
-    const effectiveGrant = resolveEffectivePlanGrant(
-      planGrants.filter(({ plan }) => !isStandalonePlacementPlan(plan.slug)),
-    )
-    const defaultPlan = effectiveGrant
-      ? null
-      : await getDefaultPlanWithFeatures()
-    return {
-      ...productRecord,
-      hasSubscription: Boolean(subscriptionId || _count.planGrants),
-      planExpiresAt: effectiveGrant?.expiresAt,
-      sponsorships: sponsorships.map(({ id, plan, expiresAt }) => ({
-        id,
-        name: plan.name,
-        type: plan.type,
-        expiresAt,
-      })),
-      plan: effectiveGrant?.plan ?? defaultPlan ?? null,
-    }
+    return product
   } catch (error) {
     console.error("Error fetching product by ID:", error)
     throw new Error("Failed to fetch product")
@@ -366,6 +306,11 @@ export async function createProductAction(
       ? await hasVerificationRecord(domain, verificationTxt).catch(() => false)
       : false
 
+    const now = new Date()
+    const day = listing.launchDate ?? launchDay(now)
+    if (day < launchDay(now))
+      return { error: "Choose today or a future launch date." }
+    const publishNow = !!draft && day === launchDay(now)
     const createArgs = {
       data: {
         id: draft?.productId,
@@ -379,8 +324,8 @@ export async function createProductAction(
         userId,
         type,
         pricingModel,
-        status: "draft",
-        publishedAt: null,
+        status: publishNow ? "published" : "draft",
+        publishedAt: publishNow ? now : null,
         startingPriceCents,
         currencyCode,
         bannerImage: bannerImage || null,
@@ -443,10 +388,16 @@ export async function createProductAction(
           },
           select: { id: true },
         })
-      return tx.product.create({
+      const created = await tx.product.create({
         ...createArgs,
         select: { id: true, slug: true },
       })
+      // Keep conversion, publication and any future reservation atomic.
+      if (draft && !publishNow) {
+        const slot = await scheduleFirstLaunch(tx, created.id, userId, day, now)
+        if ("error" in slot) throw new Error(slot.error)
+      }
+      return created
     })
     if (!created) return duplicateWebsiteError
     if ("error" in created) return created
@@ -728,11 +679,15 @@ export async function deleteProductAction(id: string) {
     if (!currentUser) return { error: INACTIVE_ACCOUNT_MESSAGE }
 
     if (typeof id !== "string" || !id) return { error: "Product not found" }
-    // Check ownership in the delete itself. Keep uploads intact if the write fails.
-    const result = await prisma.product.delete({
-      where: { id, userId: currentUser.id },
-      select: { id: true },
+    const result = await prisma.$transaction(async (tx) => {
+      const reason = await productRemovalBlock(tx, id, currentUser.id)
+      if (reason) return { error: reason }
+      return tx.product.delete({
+        where: { id, userId: currentUser.id },
+        select: { id: true },
+      })
     })
+    if ("error" in result) return result
     try {
       await deleteBlobPrefix(`${clerkId}/products/${result.id}/`)
     } catch {

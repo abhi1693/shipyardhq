@@ -3,10 +3,6 @@ import { connection } from "next/server"
 import { Prisma } from "@/lib/vendor/prisma/client"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import { safelyReadStaticParams } from "@/lib/staticParams"
-import {
-  buildActivePlacementPlanFilter,
-  getSponsoredPlacementPlanIds,
-} from "@/lib/products/priority-plans"
 import { HOMEPAGE_INITIAL_FEED_PAGE_SIZE } from "@/lib/homepage/feed-constants"
 import {
   buildPublicDiscoveryProductWhere,
@@ -18,30 +14,6 @@ import {
 } from "@/lib/server/leaderboard/windows"
 import { CURRENT_LEADERBOARD_SNAPSHOT } from "@/lib/server/leaderboard/scoring"
 import { getCurrentLeaderboardRun } from "@/lib/server/leaderboard/v2"
-import { resolveEffectivePlanGrant } from "@/lib/products/effective-plan-grants"
-import { getDefaultPlanWithFeatures } from "@/lib/server/planDefaults"
-
-const publicProductPlanGrantSelect = {
-  id: true,
-  source: true,
-  startsAt: true,
-  expiresAt: true,
-  createdAt: true,
-  plan: {
-    select: {
-      id: true,
-      name: true,
-      price: true,
-      assignments: {
-        select: {
-          enabled: true,
-          feature: { select: { key: true } },
-        },
-      },
-    },
-  },
-} satisfies Prisma.ProductPlanGrantSelect
-
 const publicProductSelect = {
   id: true,
   slug: true,
@@ -146,12 +118,6 @@ const publicProductSelect = {
       },
     },
   },
-  planGrants: {
-    where: { status: "active" },
-    select: {
-      ...publicProductPlanGrantSelect,
-    },
-  },
 } satisfies Prisma.ProductSelect
 
 type PublicProduct = Prisma.ProductGetPayload<{
@@ -210,19 +176,6 @@ async function fetchPublicProductRecord(where: Prisma.ProductWhereUniqueInput) {
   return product as PublicProduct
 }
 
-async function resolvePublicProductPlan(
-  planGrants: PublicProduct["planGrants"],
-  now: Date,
-) {
-  const effectiveGrant = resolveEffectivePlanGrant(
-    planGrants.filter(
-      (grant) =>
-        grant.startsAt <= now && (!grant.expiresAt || grant.expiresAt > now),
-    ),
-  )
-  return effectiveGrant?.plan ?? (await getDefaultPlanWithFeatures())
-}
-
 async function getCachedPublicProductBySlug(slug: string) {
   "use cache"
   applyCache([TAGS.products, TAGS.product(String(slug))], DEFAULT_TTL.medium)
@@ -235,7 +188,7 @@ export async function getPublicProductBySlug(slug: string) {
   if (!fullProduct) return null
   await connection()
   const now = new Date()
-  const { planGrants, ...product } = fullProduct
+  const product = fullProduct
 
   const activeBadges = fullProduct.ProductBadge.filter(
     (badge: PublicProduct["ProductBadge"][number]) =>
@@ -244,7 +197,6 @@ export async function getPublicProductBySlug(slug: string) {
 
   return {
     ...product,
-    plan: await resolvePublicProductPlan(planGrants, now),
     badges: activeBadges,
   }
 }
@@ -263,7 +215,6 @@ export async function getPublicProductMetaBySlug(slug: string) {
 
 const MAX_PRODUCT_STATIC_PARAMS_LIMIT = 1000
 const DEFAULT_PRODUCT_STATIC_PARAMS_LIMIT = MAX_PRODUCT_STATIC_PARAMS_LIMIT
-const HOMEPAGE_PRODUCT_STATIC_PARAMS_SPONSORED_LIMIT = 12
 
 function normalizeProductStaticParamsLimit() {
   const raw = process.env.PRODUCT_PRERENDER_LIMIT
@@ -290,35 +241,6 @@ function addUtcDaysDate(date: Date, days: number) {
   return nextDate
 }
 
-function buildHomepageSponsoredWhere(
-  now: Date,
-  sponsoredPlanIds: readonly string[],
-): Prisma.ProductWhereInput {
-  const planWhere: Prisma.ProductWhereInput[] = sponsoredPlanIds.length
-    ? [buildActivePlacementPlanFilter(sponsoredPlanIds, now)]
-    : []
-
-  return {
-    OR: [
-      ...planWhere,
-      {
-        ProductBadge: {
-          some: {
-            badge: "editor-pick",
-            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-          },
-        },
-      },
-    ],
-  }
-}
-
-const homepageProductStaticParamsOrderBy = [
-  { publishedAt: { sort: "desc", nulls: "last" } },
-  { createdAt: "desc" },
-  { analytics: { upvotes: "desc" } },
-] satisfies Prisma.ProductOrderByWithRelationInput[]
-
 const launchProductStaticParamsOrderBy = [
   { analytics: { upvotes: "desc" } },
   { publishedAt: { sort: "desc", nulls: "last" } },
@@ -337,21 +259,13 @@ function appendUniqueSlugs(
   }
 }
 
-async function getHomepageOrganicStaticSlugs({
-  now,
-  sponsoredPlanIds,
-}: {
-  now: Date
-  sponsoredPlanIds: readonly string[]
-}) {
+async function getHomepageOrganicStaticSlugs(now: Date) {
   const { periodStart, periodEnd } = getPeriodWindow("week", now)
   const products = await prisma.productLaunch.findMany({
     where: {
       launchDate: { gte: periodStart, lt: periodEnd },
       state: "launched",
-      product: buildPublicDiscoveryProductWhere({
-        NOT: buildHomepageSponsoredWhere(now, sponsoredPlanIds),
-      }),
+      product: buildPublicDiscoveryProductWhere(),
     },
     orderBy: [{ launchDate: "desc" }, { launchedAt: "desc" }],
     distinct: ["productId"],
@@ -359,28 +273,6 @@ async function getHomepageOrganicStaticSlugs({
     select: { product: { select: { slug: true } } },
   })
   return products.flatMap(({ product }) => (product ? [product.slug] : []))
-}
-
-async function getHomepageSponsoredStaticSlugs({
-  now,
-  sponsoredPlanIds,
-}: {
-  now: Date
-  sponsoredPlanIds: readonly string[]
-}) {
-  const products = await prisma.product.findMany({
-    where: {
-      AND: [
-        buildPublicDiscoveryProductWhere(),
-        buildHomepageSponsoredWhere(now, sponsoredPlanIds),
-      ],
-    },
-    orderBy: homepageProductStaticParamsOrderBy,
-    take: HOMEPAGE_PRODUCT_STATIC_PARAMS_SPONSORED_LIMIT,
-    select: { slug: true },
-  })
-
-  return products.map((product) => product.slug)
 }
 
 async function getHomepageLaunchStaticSlugs(now: Date) {
@@ -465,18 +357,15 @@ async function getHomepageLaunchStaticSlugs(now: Date) {
 
 async function getHomepageProductStaticSlugs() {
   const now = new Date()
-  const sponsoredPlanIds = await getSponsoredPlacementPlanIds()
-  const [launchSlugs, organicSlugs, sponsoredSlugs] = await Promise.all([
+  const [launchSlugs, organicSlugs] = await Promise.all([
     getHomepageLaunchStaticSlugs(now),
-    getHomepageOrganicStaticSlugs({ now, sponsoredPlanIds }),
-    getHomepageSponsoredStaticSlugs({ now, sponsoredPlanIds }),
+    getHomepageOrganicStaticSlugs(now),
   ])
 
   const slugs: string[] = []
   const seen = new Set<string>()
   appendUniqueSlugs(slugs, seen, launchSlugs)
   appendUniqueSlugs(slugs, seen, organicSlugs)
-  appendUniqueSlugs(slugs, seen, sponsoredSlugs)
 
   return slugs
 }

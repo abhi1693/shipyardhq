@@ -15,6 +15,13 @@ import {
 import type { CampaignInput, ChangeInboxInput, StartInput } from "./input"
 import { inboxConfigured, storeInbox } from "./mailbox"
 import { SubmissionError } from "./errors"
+import {
+  audit,
+  balances,
+  consume,
+  lockProduct,
+} from "@/lib/server/commerce/ledger"
+import { queueInput, startInput, type QueueInput } from "./input"
 
 export { SubmissionError }
 export type Db = Prisma.TransactionClient
@@ -108,7 +115,11 @@ export async function ownedProduct(db: Db, { clerkId, slug }: Owner) {
 
 type Scope = Awaited<ReturnType<typeof ownedProduct>>["scope"]
 
-async function destinations(db: Db, scope: Scope): Promise<Destination[]> {
+async function destinations(
+  db: Db,
+  scope: Scope,
+  exceptCampaign?: string,
+): Promise<Destination[]> {
   const rows = await db.submissionDirectory.findMany({
     where: { status: "published", slug: { not: "shipyard-hq" } },
     select: {
@@ -133,6 +144,7 @@ async function destinations(db: Db, scope: Scope): Promise<Destination[]> {
       targets: {
         where: {
           productId: scope.productId,
+          ...(exceptCampaign ? { campaignId: { not: exceptCampaign } } : {}),
           OR: [
             { outcome: { in: ["submitted", "published"] } },
             {
@@ -311,7 +323,14 @@ export async function dashboard(db: Db, owner: Owner, campaignId?: string) {
         },
         targets: {
           orderBy: { directorySlug: "asc" },
-          select: { id: true, terms: true },
+          select: {
+            id: true,
+            terms: true,
+            execution: true,
+            outcome: true,
+            receiptUrl: true,
+            submittedAt: true,
+          },
         },
       },
     }))
@@ -340,20 +359,9 @@ export async function dashboard(db: Db, owner: Owner, campaignId?: string) {
             tagline: snapshot.tagline,
             description: snapshot.description,
           },
-          targets: detail.targets.map(({ id, terms }) => {
-            const {
-              slug,
-              name,
-              domain,
-              logo,
-              method,
-              instructionsOnly,
-              reciprocal,
-              rating,
-            } = terms as Destination
-            return {
-              id,
-              directory: {
+          targets: detail.targets.map(
+            ({ id, terms, execution, outcome, receiptUrl, submittedAt }) => {
+              const {
                 slug,
                 name,
                 domain,
@@ -362,12 +370,32 @@ export async function dashboard(db: Db, owner: Owner, campaignId?: string) {
                 instructionsOnly,
                 reciprocal,
                 rating,
-              },
-            }
-          }),
+              } = terms as Destination
+              return {
+                id,
+                execution,
+                outcome,
+                receiptUrl,
+                submittedAt,
+                directory: {
+                  slug,
+                  name,
+                  domain,
+                  logo,
+                  method,
+                  instructionsOnly,
+                  reciprocal,
+                  rating,
+                },
+              }
+            },
+          ),
         }
       : null
   return {
+    available: campaign?.canCancel
+      ? ((await balances(scope.ownerId, db)).directories ?? 0)
+      : 0,
     product: { slug: profile.slug, name: profile.name },
     canStoreInbox: inboxConfigured(),
     campaigns,
@@ -392,6 +420,122 @@ async function readForUpdate(db: Db, owner: Owner, input: CampaignInput) {
   })
   if (!campaign) throw new SubmissionError(stale)
   return { scope, campaign }
+}
+
+// Saving a selection or an inbox never authorizes fulfillment. The owner
+// consents separately to one use for every target in this exact snapshot.
+export async function queueCampaign(db: Db, owner: Owner, raw: QueueInput) {
+  const input = queueInput.parse(raw)
+  const { scope, profile } = await ownedProduct(db, owner)
+  const { productId, ownerId } = scope
+  await lockProduct(db, productId, ownerId)
+  const campaign = await db.submissionCampaign.findFirst({
+    where: { ...scope, id: input.campaignId },
+    select: {
+      state: true,
+      updatedAt: true,
+      snapshot: true,
+      preferences: true,
+      _count: untouchedCount,
+      targets: {
+        select: { id: true, terms: true, directorySlug: true },
+        orderBy: { id: "asc" },
+      },
+    },
+  })
+  if (
+    !campaign ||
+    !canCancel(campaign) ||
+    campaign.updatedAt.toISOString() !== input.version ||
+    campaign.targets.length !== input.targetIds.length ||
+    !campaign.targets.every((t) => input.targetIds.includes(t.id))
+  )
+    throw new SubmissionError(stale)
+  const saved = campaign.snapshot as {
+    websiteUrl?: string
+    name?: string
+    slug?: string
+  }
+  // The saved preferences also contain the server's idempotency fingerprint.
+  const prefs = startInput.shape.preferences
+    .strip()
+    .safeParse(campaign.preferences)
+  if (
+    !prefs.success ||
+    saved.name !== profile.name ||
+    saved.slug !== profile.slug ||
+    saved.websiteUrl !== profile.websiteUrl
+  )
+    throw new SubmissionError(stale)
+  const live = new Map(
+    (await destinations(db, scope, input.campaignId)).map((item) => [
+      item.slug,
+      item,
+    ]),
+  )
+  const chosen = campaign.targets.map((t) => {
+    const item = live.get(t.directorySlug)
+    if (
+      !item ||
+      item.version !== (t.terms as Destination).version ||
+      exclusion(profile, item, prefs.data)
+    )
+      throw new SubmissionError(stale)
+    return item
+  })
+  if (!confirmedRequirements(requirements(chosen), prefs.data))
+    throw new SubmissionError(stale)
+
+  const reference = (id: string) => "directory/" + id
+  const units = await consume(
+    db,
+    ownerId,
+    productId,
+    "directories",
+    campaign.targets.map((t) => reference(t.id)),
+  )
+  const byReference = new Map(units.map((u) => [u.reference, u.id]))
+  await db.submissionCampaign.update({
+    where: {
+      id: input.campaignId,
+      ...scope,
+      state: "pending",
+      updatedAt: campaign.updatedAt,
+    },
+    data: {
+      state: "running",
+      consentVersion: input.consent,
+      approvedAt: new Date(),
+    },
+  })
+  for (const target of campaign.targets) {
+    const commerceUseId = byReference.get(reference(target.id))
+    if (!commerceUseId) throw new SubmissionError(stale)
+    await db.submissionTarget.update({
+      where: {
+        ...scope,
+        id: target.id,
+        campaignId: input.campaignId,
+        execution: "pending",
+        revision: 0,
+        commerceUse: { is: null },
+      },
+      data: { execution: "queued", commerceUseId, revision: 1 },
+      select: { id: true },
+    })
+  }
+  await db.submissionEvent.createMany({
+    data: campaign.targets.map((t) => ({
+      targetId: t.id,
+      sequence: 1,
+      actor: "member",
+      kind: "assistance_approved",
+    })),
+  })
+  await audit(db, ownerId, input.campaignId, "directory.queued", {
+    count: units.length,
+    consent: input.consent,
+  })
 }
 
 export async function changeCampaignInbox(

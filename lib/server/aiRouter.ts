@@ -16,6 +16,21 @@ const tasks = {
   },
 } as const
 
+function routerTarget() {
+  // A configured target always wins, including when it is invalid. Never
+  // redirect a request to another account on a configuration error.
+  const target = process.env.AI_ROUTER_TARGET?.trim()
+  const route =
+    target ?? `pool/${process.env.AI_ROUTER_POOL?.trim() ?? "openai"}`
+  if (!/^(?:pool|provider)\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(route)) {
+    if (target === undefined) throw Error("Invalid AI_ROUTER_POOL")
+    throw Error(
+      "Invalid AI_ROUTER_TARGET. Expected pool/<name> or provider/<name>.",
+    )
+  }
+  return route
+}
+
 export class RouterError extends Error {
   constructor(readonly status: number) {
     super("AI router returned HTTP " + status)
@@ -52,9 +67,7 @@ export async function requestStructured<T extends z.ZodType>(
   const token = process.env.AI_ROUTER?.trim()
   if (!token) throw Error("AI_ROUTER is missing")
 
-  const pool = process.env.AI_ROUTER_POOL?.trim() ?? "openai"
-  if (!/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(pool))
-    throw Error("Invalid AI_ROUTER_POOL")
+  const target = routerTarget()
 
   // The router accepts a structural schema. Apply all content rules locally too.
   const schema = z.toJSONSchema(validator, {
@@ -76,7 +89,7 @@ export async function requestStructured<T extends z.ZodType>(
       cache: "no-store",
       signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
       body: JSON.stringify({
-        model: `pool/${pool}/${model}`,
+        model: `${target}/${model}`,
         reasoning_effort: effort,
         ...(research ? { web_search_options: {} } : {}),
         messages: [

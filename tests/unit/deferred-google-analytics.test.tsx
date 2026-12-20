@@ -1,3 +1,4 @@
+import { attribution, trackSale } from "@/lib/analytics/commerce"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
@@ -57,6 +58,39 @@ describe("DeferredGoogleAnalytics", () => {
     })
   }
 
+  it("reports only the quantity delta and requests the same GA session", async () => {
+    const tag = vi.fn(
+      (command: string, _id: unknown, key: unknown, cb: unknown) => {
+        if (command === "get" && typeof cb === "function")
+          cb(key === "client_id" ? "123.456" : 987)
+      },
+    )
+    ;(window as AnalyticsTestWindow).gtag = tag
+    renderDeferredGoogleAnalytics()
+    trackSale("remove_from_cart", [
+      { sku: "article", units: 1, days: 0, priceCents: 1950, quantity: 2 },
+    ])
+    expect(tag).toHaveBeenCalledWith(
+      "event",
+      "remove_from_cart",
+      expect.objectContaining({
+        send_to: GA_ID,
+        value: 39,
+        items: [expect.objectContaining({ item_id: "article", quantity: 2 })],
+      }),
+    )
+    expect(await attribution()).toEqual({
+      gaClient: "123.456",
+      gaSession: "987",
+    })
+  })
+  it("does not collect checkout attribution on an excluded host", async () => {
+    ;(window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`] =
+      true
+    renderDeferredGoogleAnalytics()
+    expect(await attribution()).toBeUndefined()
+    expect(queryGaScript()).toBeNull()
+  })
   it("waits for user interaction before injecting gtag", () => {
     vi.spyOn(document, "readyState", "get").mockReturnValue("loading")
 

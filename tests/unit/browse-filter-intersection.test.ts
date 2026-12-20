@@ -4,7 +4,6 @@ const db = vi.hoisted(() => ({
   resolveTag: vi.fn(),
   category: { findUnique: vi.fn() },
   product: { count: vi.fn(), findMany: vi.fn() },
-  getPriorityPlacementPlanIds: vi.fn<() => Promise<string[]>>(),
 }))
 vi.mock("@/actions/public/tags/actions", () => ({
   getKeywordTagBySlug: db.resolveTag,
@@ -16,13 +15,7 @@ vi.mock("@/lib/cache", () => ({
   TAGS: {
     products: "products",
     categories: "categories",
-    planFeature: () => "plans",
   },
-}))
-vi.mock("@/lib/products/priority-plans", () => ({
-  getPriorityPlacementPlanIds: db.getPriorityPlacementPlanIds,
-  buildPriorityPlanFilter: () => ({ planId: "preferred" }),
-  buildRegularPlanFilter: () => ({ NOT: { planId: "preferred" } }),
 }))
 vi.mock("@/lib/products/leaderboard-scores", () => ({
   getCurrentScoreMap: async () => new Map(),
@@ -69,7 +62,6 @@ function matches(product: (typeof fixtures)[number], where: Where): boolean {
 describe("browse category filtering", () => {
   afterEach(() => vi.unstubAllGlobals())
   beforeEach(() => {
-    db.getPriorityPlacementPlanIds.mockResolvedValue([])
     db.category.findUnique.mockImplementation(async ({ where }) =>
       ["a", "b"].includes(where.slug) ? { id: where.slug } : null,
     )
@@ -238,21 +230,18 @@ describe("browse category filtering", () => {
     )
   })
 
-  it("requires the whole keyword query and paginates exact names within their placement group", async () => {
+  it("requires the whole keyword query and paginates exact names before other matches", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")))
-    db.getPriorityPlacementPlanIds.mockResolvedValue(["preferred"])
-    // One exact and two other sponsored hits, then one exact and three other organic hits.
-    for (const size of [1, 2, 1, 3])
-      db.product.count.mockResolvedValueOnce(size)
+    db.product.count.mockResolvedValueOnce(3).mockResolvedValueOnce(4)
     db.product.findMany
-      .mockResolvedValueOnce([{ id: "sponsored-2" }])
       .mockResolvedValueOnce([{ id: "launch-notes" }])
+      .mockResolvedValueOnce([{ id: "second" }])
     const result = await getBrowseProducts({
       query: "Launch   Notes",
       page: 2,
       pageSize: 2,
     })
-    const search = db.product.count.mock.calls.at(-4)![0].where.AND[0].AND[0]
+    const search = db.product.count.mock.calls.at(-2)![0].where.AND[0]
     const clauses = search.AND[1].OR
     expect(clauses).toContainEqual({
       keywords: { hasEvery: ["launch", "notes"] },
@@ -267,27 +256,20 @@ describe("browse category filtering", () => {
         { slug: "launch-notes" },
       ],
     }
-    const sponsored = { AND: [search, { planId: "preferred" }] }
-    const organic = { AND: [search, { NOT: { planId: "preferred" } }] }
     expect(
-      db.product.count.mock.calls.slice(-4).map(([{ where }]) => where),
-    ).toEqual([
-      { AND: [sponsored, exact] },
-      { AND: [sponsored, { NOT: exact }] },
-      { AND: [organic, exact] },
-      { AND: [organic, { NOT: exact }] },
-    ])
+      db.product.count.mock.calls.slice(-2).map(([{ where }]) => where),
+    ).toEqual([{ AND: [search, exact] }, { AND: [search, { NOT: exact }] }])
     expect(
       db.product.findMany.mock.calls
         .slice(-2)
         .map(([{ where, skip, take }]) => ({ where, skip, take })),
     ).toEqual([
-      { where: { AND: [sponsored, { NOT: exact }] }, skip: 1, take: 1 },
-      { where: { AND: [organic, exact] }, skip: 0, take: 1 },
+      { where: { AND: [search, exact] }, skip: 2, take: 1 },
+      { where: { AND: [search, { NOT: exact }] }, skip: 0, take: 1 },
     ])
     expect(result.products.map(({ id }) => id)).toEqual([
-      "sponsored-2",
       "launch-notes",
+      "second",
     ])
     expect(result.total).toBe(7)
     expect(result.hasMore).toBe(true)

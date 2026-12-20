@@ -133,7 +133,7 @@
   border-top: 1px solid var(--member-line);
 }
 
-.plan {
+.promotion {
   position: relative;
   isolation: isolate;
   color: white;
@@ -142,14 +142,14 @@
   overflow: hidden;
 }
 
-.planArtwork {
+.promotionArtwork {
   position: absolute;
   inset: 0 0 0 auto;
   width: min(58%, 182px);
   mask-image: linear-gradient(to right, transparent, #000 70%);
 }
 
-.plan > div {
+.promotion > div {
   max-width: 66%;
 }
 

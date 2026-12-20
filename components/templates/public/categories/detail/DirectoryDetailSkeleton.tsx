@@ -40,15 +40,6 @@ export function DirectoryDetailSkeleton({
           </div>
         </div>
         <div className={styles.rail}>
-          {category && (
-            <div className={styles.sponsor}>
-              <Skeleton
-                className="h-[76px] max-[760px]:h-[68px]"
-                tone="soft"
-                radius="lg"
-              />
-            </div>
-          )}
           <div className={styles.ad} data-public-ad-slot />
         </div>
       </SkeletonRegion>

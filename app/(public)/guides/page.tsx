@@ -81,7 +81,7 @@ export default function GuidesPage() {
             .
           </p>
         </div>
-        <aside className="guide-right-ads" aria-label="Weekly sponsors">
+        <aside className="guide-right-ads" aria-label="Sponsored placement">
           <GuideSponsorships />
         </aside>
       </div>

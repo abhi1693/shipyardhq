@@ -29,11 +29,7 @@ import { Input } from "@/components/atoms/input"
 import { InlineSelect } from "@/components/molecules/InlineSelect"
 import { productDraftStepPath } from "@/lib/productWizard/draft"
 import { requiredListingFields } from "@/lib/productWizard/listing"
-import {
-  MEMBER_PRODUCTS_PATH,
-  memberProductPath,
-  memberProductUpgradePath,
-} from "@/lib/routes"
+import { MEMBER_PRODUCTS_PATH, memberProductPath } from "@/lib/routes"
 
 type Inventory = Awaited<ReturnType<typeof getUserProducts>>
 type Row = Inventory["rows"][number]
@@ -107,10 +103,6 @@ function ProductRow({ row }: { row: Row }) {
       <TableCell className="inventory-category">
         {draft ? "—" : row.category.name}
       </TableCell>
-      <TableCell className="inventory-plan">
-        <span>Plan </span>
-        {draft || (!row.planId && !published) ? "—" : row.plan}
-      </TableCell>
       <TableCell className="inventory-clicks">
         <span>Website clicks </span>
         {published
@@ -131,7 +123,11 @@ function ProductRow({ row }: { row: Row }) {
             className="relative min-h-9 rounded-md border-[#bfd6c9] bg-white text-primary shadow-none hover:bg-accent hover:text-primary"
           >
             <Link
-              href={draft ? href : memberProductUpgradePath(row.slug)}
+              href={
+                published && !draft
+                  ? "/member/campaigns?product=" + encodeURIComponent(row.slug)
+                  : href
+              }
               aria-label={action + " " + (draft ? row.title : row.name)}
             >
               {published && <Megaphone size={15} aria-hidden />}
@@ -154,11 +150,10 @@ const notices = new Map([
 ])
 
 function listingUrl(
-  { q, status, sort, planId }: ReturnType<typeof listingFilters>,
+  { q, status, sort }: ReturnType<typeof listingFilters>,
   page = 1,
 ) {
   const params = new URLSearchParams()
-  if (planId) params.set("planId", planId)
   if (q) params.set("q", q)
   if (sort !== "new") params.set("sort", sort)
   if (status) params.set("status", status)
@@ -173,7 +168,7 @@ function ListingSearch({
 }: {
   filters: ReturnType<typeof listingFilters>
 }) {
-  const { q, sort, status, planId } = filters
+  const { q, sort, status } = filters
   return (
     <FilterForm
       key={listingUrl(filters)}
@@ -186,7 +181,6 @@ function ListingSearch({
       )}
       className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-sm"
     >
-      {planId && <input type="hidden" name="planId" value={planId} />}
       <label className="relative min-w-0 basis-full sm:min-w-44 sm:flex-1">
         <span className="sr-only">Product name or website</span>
         <Search
@@ -222,10 +216,7 @@ function ListingSearch({
         Search
       </Button>
       {(q || status || sort !== "new") && (
-        <FilterLink
-          href={listingUrl(listingFilters({ planId }))}
-          className="member-link p-2"
-        >
+        <FilterLink href={MEMBER_PRODUCTS_PATH} className="member-link p-2">
           Reset
         </FilterLink>
       )}
@@ -276,7 +267,7 @@ export async function MemberProductsPageContent({
   query = {},
 }: { query?: ProductListQuery } = {}) {
   const filters = listingFilters(query)
-  const { q, status, sort, page, planId } = filters
+  const { q, status, sort, page } = filters
   const filtered = Boolean(q || status)
   const { rows, total, totals } = await getUserProducts(query)
   const message = typeof query.status === "string" && notices.get(query.status)
@@ -288,7 +279,7 @@ export async function MemberProductsPageContent({
       {message}
     </p>
   )
-  if (!total && !filtered && !planId) {
+  if (!total && !filtered) {
     return (
       <div>
         {feedback}
@@ -297,32 +288,25 @@ export async function MemberProductsPageContent({
     )
   }
   const last = Math.ceil(total / LISTINGS_PER_PAGE)
-  const showSearch =
-    q || sort !== "new" || (planId ? total > 5 : totals.all > 1)
+  const showSearch = q || sort !== "new" || totals.all > 1
   return (
     <section>
       {feedback}
       <header className="member-heading">
         <div>
-          <h1>{planId ? "Choose a product to promote" : "Your products"}</h1>
-          {(q || planId) && (
+          <h1>Your products</h1>
+          {q && (
             <p>
               {total} {filtered && "matching "}
               {total === 1 ? "product" : "products"}
             </p>
           )}
         </div>
-        {planId ? (
-          <Link href={MEMBER_PRODUCTS_PATH} className="member-link">
-            Cancel
-          </Link>
-        ) : (
-          <NewListing />
-        )}
+        <NewListing />
       </header>
       <div className="space-y-4">
         <div className="flex flex-col gap-3 min-[1410px]:flex-row min-[1410px]:items-center min-[1410px]:justify-between">
-          {!planId && <ListingViews filters={filters} totals={totals} />}
+          <ListingViews filters={filters} totals={totals} />
           {showSearch && (
             <div className="min-w-0 flex-1 min-[1410px]:max-w-xl">
               <ListingSearch filters={filters} />
@@ -338,7 +322,7 @@ export async function MemberProductsPageContent({
                   Go to the first page
                 </Link>
               </>
-            ) : filtered ? (
+            ) : (
               <>
                 {q
                   ? "No listings match this search."
@@ -349,39 +333,12 @@ export async function MemberProductsPageContent({
                       : status === "archived"
                         ? "You have no archived products."
                         : "No published products yet."}{" "}
-                <Link
-                  href={listingUrl(listingFilters({ planId }))}
-                  className="member-link"
-                >
+                <Link href={MEMBER_PRODUCTS_PATH} className="member-link">
                   View all products
                 </Link>
               </>
-            ) : (
-              <>
-                Add a listing before choosing a promotion. <NewListing />
-              </>
             )}
           </div>
-        ) : planId ? (
-          <ul className="member-panel divide-y">
-            {rows.map(
-              (row) =>
-                "slug" in row && (
-                  <li key={row.id}>
-                    <Link
-                      className="flex items-center justify-between gap-4 px-5 py-3 hover:bg-[#f6f9f7]"
-                      href={`${memberProductUpgradePath(row.slug)}?planId=${encodeURIComponent(planId)}`}
-                    >
-                      <ListingIdentity
-                        product={row}
-                        detail={row.category.name}
-                      />
-                      <ChevronRight className="size-4 shrink-0" aria-hidden />
-                    </Link>
-                  </li>
-                ),
-            )}
-          </ul>
         ) : (
           <ProductTable>
             {rows.map((row) => (

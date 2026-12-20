@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { BadgeCheck } from "lucide-react"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
-import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
+import { productPath } from "@/lib/routes"
 import { ProductPrice } from "@/components/atoms/product-price"
 import { categoryPath } from "@/lib/routes"
 import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
@@ -35,7 +35,7 @@ export function LatestMakerLaunch({ latest }: { latest: HomepageFeedItem }) {
           }).format(new Date(latest.publishedAt ?? latest.createdAt))}
         </time>
       </div>
-      <ProductPlacementLink product={latest} className="maker-latest-link">
+      <Link href={productPath(latest.slug)} className="maker-latest-link">
         <span className="maker-launch-logo" aria-hidden>
           <ProductLogoImage
             src={latest.logo}
@@ -51,10 +51,9 @@ export function LatestMakerLaunch({ latest }: { latest: HomepageFeedItem }) {
               <BadgeCheck size={16} role="img" aria-label="Verified" />
             )}
           </strong>
-          {latest.isSponsored && <small>Sponsored</small>}
           {latest.tagline && <span>{latest.tagline}</span>}
         </span>
-      </ProductPlacementLink>
+      </Link>
       <div className="maker-latest-meta">
         {latest.categories.length > 0 && (
           <ul className="maker-tags">

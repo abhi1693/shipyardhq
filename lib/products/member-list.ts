@@ -3,7 +3,7 @@ export const LISTINGS_PER_PAGE = 12
 export const LISTING_SEARCH_LIMIT = 100
 
 export function listingFilters(query: ProductListQuery = {}) {
-  const { q, page, sort, status, planId } = query ?? {}
+  const { q, page, sort, status } = query ?? {}
   return {
     q:
       typeof q === "string"
@@ -20,10 +20,6 @@ export function listingFilters(query: ProductListQuery = {}) {
       status === "published" ||
       status === "archived"
         ? status
-        : undefined,
-    planId:
-      typeof planId === "string" && planId.length <= 128
-        ? planId.trim() || undefined
         : undefined,
   } as const
 }

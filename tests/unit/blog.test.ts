@@ -12,8 +12,8 @@ import { prompts } from "@/lib/blog/prompts"
 vi.mock("@/lib/prisma", () => ({
   default: { blogPost: { updateMany: vi.fn() } },
 }))
-import { remaining, publish } from "@/lib/blog/store"
-import { substantialRewrite } from "@/lib/blog/policy"
+import { nextArticleAt, publish } from "@/lib/blog/store"
+import { sameTopic, substantialRewrite } from "@/lib/blog/policy"
 import type { BlogPost } from "@/lib/vendor/prisma/client"
 
 describe("blog publication", () => {
@@ -89,6 +89,7 @@ describe("AI router editorial requests", () => {
   function mockRouter(data: unknown, status = 200) {
     vi.stubEnv("AI_ROUTER", "fixture-token")
     vi.stubEnv("AI_ROUTER_URL", undefined)
+    vi.stubEnv("AI_ROUTER_TARGET", undefined)
     vi.stubEnv("AI_ROUTER_POOL", undefined)
     const send = vi.fn().mockResolvedValue(Response.json(data, { status }))
     vi.stubGlobal("fetch", send)
@@ -128,6 +129,46 @@ describe("AI router editorial requests", () => {
         "Invalid AI_ROUTER_POOL",
       )
       expect(send).not.toHaveBeenCalled()
+    },
+  )
+  it.each([
+    "",
+    "openai",
+    "pool/",
+    "provider/",
+    "group/writers",
+    "pool/../other",
+    "provider/..",
+    "provider/person al",
+    "provider/personal/gpt-6.3-astra",
+    "pool/workers?model=other",
+  ])(
+    "rejects invalid target %s without falling back to a pool",
+    async (target) => {
+      const send = mockRouter(researchResponse(1))
+      vi.stubEnv("AI_ROUTER_POOL", "prod-writers")
+      vi.stubEnv("AI_ROUTER_TARGET", target)
+      await expect(runEditor("research", {})).rejects.toThrow(
+        "Invalid AI_ROUTER_TARGET",
+      )
+      expect(send).not.toHaveBeenCalled()
+    },
+  )
+  it.each(["pool/prod-writers", "provider/personal"])(
+    "routes research through %s and keeps the server's model and search settings",
+    async (target) => {
+      const send = mockRouter(researchResponse(3))
+      vi.stubEnv("AI_ROUTER_POOL", "old-pool")
+      vi.stubEnv("AI_ROUTER_TARGET", "  " + target + "  ")
+      expect(await runEditor("research", { target: "provider/other" })).toEqual(
+        brief,
+      )
+      expect(JSON.parse(send.mock.calls[0][1].body)).toMatchObject({
+        model: `${target}/gpt-6.3-astra`,
+        reasoning_effort: "high",
+        web_search_options: {},
+        response_format: { type: "json_schema" },
+      })
     },
   )
   it("requests verified live searches and preserves the source URI annotation", async () => {
@@ -320,23 +361,22 @@ describe("AI router editorial requests", () => {
   })
 })
 
-it("consumes a purchase once and replenishes a subscription only when its cycle advances", () => {
-  const startsAt = new Date("2026-06-01")
-  const purchase = { id: "purchase", startsAt, plan: { slug: "pro" } }
-  const recurring = {
-    id: "subscription",
-    startsAt,
-    plan: { slug: "pro-recurring" },
-  }
-  const planGrants = [purchase, recurring]
-  const allowances = remaining({ planGrants, blogPosts: [] })
-  expect(allowances).toHaveLength(2)
-  const blogPosts = allowances.map((allowance) => ({ allowance }))
-  expect(remaining({ planGrants, blogPosts })).toEqual([])
-  purchase.startsAt = recurring.startsAt = new Date("2026-07-01")
-  expect(remaining({ planGrants, blogPosts })).toEqual([
-    "subscription/2026-07-01T00:00:00.000Z",
-  ])
+it("checks a rolling seven days and duplicate founder topics", () => {
+  expect(nextArticleAt(new Date("2026-12-28T14:59:00Z")).toISOString()).toBe(
+    "2027-01-04T14:59:00.000Z",
+  )
+  expect(
+    sameTopic(
+      "How we found 100 paying customers",
+      "How WE found 100 paying customers!",
+    ),
+  ).toBe(true)
+  expect(
+    sameTopic(
+      "Finding paying customers",
+      "What we learned reducing our database costs",
+    ),
+  ).toBe(false)
 })
 it("compares edits to the original and requires independent approval", async () => {
   const original = "Why we moved to a different hosting provider in October"

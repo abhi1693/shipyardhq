@@ -1,10 +1,11 @@
 import { getDiscoveryCollections } from "@/lib/server/search/discovery-collections"
+import { searchDiscoveryIndex } from "@/lib/server/search/discovery-search"
+import { getSearchPlacements } from "@/lib/server/commerce/delivery"
 import {
-  discoveryTextPage,
-  searchDiscoveryIndex,
-} from "@/lib/server/search/discovery-search"
-import { getPreferredDiscoveryProducts } from "@/lib/server/search/preferred-products"
-import { discoveryResults } from "@/lib/server/search/discovery-results"
+  discoveryResults,
+  prioritizeSearch,
+  productSlug,
+} from "@/lib/server/search/discovery-results"
 import { getCatalogSearchMakers } from "@/lib/server/search/catalog-makers"
 import { getCatalogSearchProducts } from "@/lib/server/search/catalog-products"
 import { parseDiscoveryQuery } from "@/lib/site-search"
@@ -45,16 +46,8 @@ export async function POST(request: Request) {
   const data = response?.ok ? await response.json().catch(() => null) : null
   const available = data?.success === true && Array.isArray(data.result?.chunks)
   const indexed = available ? data.result.chunks : []
-  const urls = [
-    ...indexed.map(discoveryTextPage).filter((url: URL | null) => url !== null),
-    ...(catalog ?? []).map((product) => new URL(product.url)),
-  ]
-  const preferred = await getPreferredDiscoveryProducts(urls, query).catch(
-    () => [],
-  )
   const chunks = discoveryResults(query, indexed, {
     makers,
-    preferredProducts: preferred,
     collections,
     catalogProducts: catalog ?? [],
     tagsOnly,
@@ -66,5 +59,13 @@ export async function POST(request: Request) {
       { status: response?.status === 429 ? 429 : 503 },
     )
   }
-  return Response.json({ success: true, result: { chunks } })
+  const slugs = chunks.flatMap((chunk) => productSlug(chunk) ?? [])
+  const candidates = slugs.length
+    ? await getSearchPlacements(slugs).catch(() => [])
+    : []
+  const results = prioritizeSearch(query, chunks, candidates, tagsOnly)
+  return Response.json(
+    { success: true, result: { chunks: results } },
+    { headers: { "Cache-Control": "private, no-store" } },
+  )
 }

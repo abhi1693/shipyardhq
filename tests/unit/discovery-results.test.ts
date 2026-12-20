@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { getDiscoveryCollections } from "@/lib/server/search/discovery-collections"
 import { POST } from "@/app/api/discovery/search/route"
-import { discoveryResults } from "@/lib/server/search/discovery-results"
-import { getPreferredDiscoveryProducts } from "@/lib/server/search/preferred-products"
+import {
+  discoveryResults,
+  prioritizeSearch,
+} from "@/lib/server/search/discovery-results"
+import { getSearchPlacements } from "@/lib/server/commerce/delivery"
 import { SEARCH_PREVIEW_LIMIT } from "@/lib/site-search"
 import { getCatalogSearchMakers } from "@/lib/server/search/catalog-makers"
 import { getCatalogSearchProducts } from "@/lib/server/search/catalog-products"
@@ -19,8 +22,8 @@ vi.mock("@/lib/server/search/discovery-collections", () => ({
   getDiscoveryCollections: vi.fn(async () => []),
 }))
 
-vi.mock("@/lib/server/search/preferred-products", () => ({
-  getPreferredDiscoveryProducts: vi.fn(async () => []),
+vi.mock("@/lib/server/commerce/delivery", () => ({
+  getSearchPlacements: vi.fn(async () => []),
 }))
 
 const chunk = (path: string, title = path, description = "") => ({
@@ -130,6 +133,8 @@ describe("discovery search endpoint", () => {
   it("uses indexed keywords and deduplicates sponsored matches across sources", async () => {
     const product = {
       id: "agentcenter",
+      slug: "agentcenter",
+      token: "token",
       url: "https://shipyardhq.dev/products/agentcenter",
       name: "AgentCenter",
       tagline: "Monitor coding agents.",
@@ -141,7 +146,7 @@ describe("discovery search endpoint", () => {
       currencyCode: null,
     }
     vi.mocked(getCatalogSearchProducts).mockResolvedValueOnce([product])
-    vi.mocked(getPreferredDiscoveryProducts).mockResolvedValueOnce([product])
+    vi.mocked(getSearchPlacements).mockResolvedValueOnce([product])
     const items = ["recorder", "agentcenter"].map((slug) => {
       const page = chunk("/products/" + slug, slug)
       return {
@@ -206,9 +211,11 @@ describe("discovery search endpoint", () => {
     })
   })
 
-  it("puts relevant entitled products ahead of ordinary hits, including a match missing from the index", async () => {
+  it("promotes only one organic match and never inserts an absent or unrelated product", async () => {
     const eligible = (slug: string, name: string, tagline: string) => ({
       id: slug,
+      slug,
+      token: "token",
       url: `https://shipyardhq.dev/products/${slug}`,
       name,
       tagline,
@@ -222,7 +229,7 @@ describe("discovery search endpoint", () => {
     const paid = eligible("ink", "Ink", "SVG editor")
     const fresh = eligible("vectors", "Vectors", "SVG tools")
     const unrelated = eligible("piano", "Piano", "Compose music")
-    vi.mocked(getPreferredDiscoveryProducts).mockResolvedValueOnce([
+    vi.mocked(getSearchPlacements).mockResolvedValueOnce([
       paid,
       fresh,
       unrelated,
@@ -244,17 +251,81 @@ describe("discovery search endpoint", () => {
     const result = await (await search("SVG")).json()
     expect(
       result.result.chunks.map((c: ReturnType<typeof chunk>) => c.item.key),
-    ).toEqual([paid.url, fresh.url, "https://shipyardhq.dev/products/organic"])
+    ).toEqual([paid.url, "https://shipyardhq.dev/products/organic"])
     expect(
       result.result.chunks.map(
         (c: { item: { metadata: { result_group: string } } }) =>
           c.item.metadata.result_group,
       ),
-    ).toEqual(["Sponsored", "Sponsored", "Products"])
+    ).toEqual(["Sponsored", "Products"])
   })
 })
 
 describe("site search", () => {
+  const listing = {
+    slug: "beacon",
+    id: "campaign-1",
+    name: "Beacon",
+    tagline: "Uptime monitoring for APIs",
+    keywords: ["website uptime", "API monitoring"],
+    token: "signed",
+  }
+  const matched = chunk("/products/beacon", "Beacon", listing.tagline)
+  const indexed = chunk(
+    "/products/signal",
+    "Signal",
+    "Uptime monitoring platform",
+  )
+  const searchHits = discoveryResults("uptime monitoring", [
+    indexed,
+    matched,
+    matched,
+  ])
+  it("requires all words to match approved listing facts and retains the rest of the order", () => {
+    const hits = prioritizeSearch("uptime monitoring", searchHits, [listing])
+    expect(hits.map((hit) => hit.item.key)).toEqual([
+      matched.item.key,
+      indexed.item.key,
+    ])
+    expect(hits[0].item.metadata).toMatchObject({
+      placementId: listing.id,
+      placementToken: listing.token,
+      result_group: "Sponsored",
+      page_type: "Products",
+    })
+    expect(hits[1]).toEqual(searchHits[0])
+    for (const query of [
+      "",
+      "the",
+      "monitor",
+      "uptime logs",
+      "composer",
+      "site",
+      "a",
+    ]) {
+      expect(prioritizeSearch(query, searchHits, [listing])).toBe(searchHits)
+    }
+    expect(
+      prioritizeSearch("uptime monitoring", searchHits, [listing], true),
+    ).toBe(searchHits)
+    expect(
+      prioritizeSearch("website uptime", searchHits, [listing], true)[0].item
+        .key,
+    ).toEqual(matched.item.key)
+  })
+  it("protects exact product names, only labels one match, and keeps organic search independent of ad delivery", () => {
+    const exact = chunk("/products/uptime", "Uptime", "Monitor a site")
+    const hits = discoveryResults("uptime", [matched, indexed, exact])
+    expect(prioritizeSearch("uptime", hits, [listing])).toBe(hits)
+    const other = { ...listing, slug: "signal", name: "Signal" }
+    const ranked = prioritizeSearch("uptime", searchHits, [listing, other])
+    expect(ranked.map((hit) => hit.item.metadata?.result_group)).toEqual([
+      "Sponsored",
+      "Products",
+    ])
+    expect(prioritizeSearch("uptime", searchHits, [])).toBe(searchHits)
+  })
+
   it("shows a category matching a short word ahead of product descriptions", () => {
     const products = Array.from({ length: 8 }, (_, index) =>
       chunk(`/products/tool-${index}`, `Tool ${index}`, "AI for developers"),
@@ -289,8 +360,8 @@ describe("site search", () => {
     expect(results).toHaveLength(products.length + 1)
   })
 
-  it("shows name matches alongside named categories in a crowded sponsored preview", () => {
-    const preferredProducts = Array.from(
+  it("shows name matches alongside named categories in a crowded preview", () => {
+    const catalogProducts = Array.from(
       { length: SEARCH_PREVIEW_LIMIT },
       (_, i) => ({
         id: String(i),
@@ -313,14 +384,14 @@ describe("site search", () => {
     const hits = discoveryResults(
       "Atlas",
       [chunk("/categories/atlas", "Atlas")],
-      { makers: [maker], preferredProducts },
+      { makers: [maker], catalogProducts },
     )
     const groups = hits
       .slice(0, SEARCH_PREVIEW_LIMIT)
       .map((hit) => hit.item.metadata?.result_group)
     expect(groups).toContain("Categories")
     expect(groups).toContain("Makers")
-    expect(groups[0]).toBe("Sponsored")
+    expect(groups).not.toContain("Sponsored")
   })
 
   it("keeps directory and guide pages out even when they quote a listing", () => {

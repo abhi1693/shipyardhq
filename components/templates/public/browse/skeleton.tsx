@@ -54,13 +54,6 @@ export function BrowsePageSkeleton({
           </div>
         </div>
         <div className="browse-sidebar">
-          {!taxonomy && (
-            <div className="browse-weekly">
-              <SkeletonLine className="mb-2 w-24 text-sm" />
-              <SkeletonLine className="w-40 max-w-full text-xl" />
-              <SkeletonLine className="mt-1 w-24 text-sm" />
-            </div>
-          )}
           <FiltersSkeleton />
         </div>
         <div className="browse-results">

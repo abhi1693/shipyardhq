@@ -32,7 +32,6 @@ async function refreshHomepageFeedCacheDirectlyFromWorker(
   })
   return refreshHomepageFeedCache({
     revalidateNextCache: false,
-    useNextLaunchCache: false,
   })
 }
 

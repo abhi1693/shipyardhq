@@ -17,7 +17,6 @@ import { onboardingDestination } from "@/lib/auth/onboarding"
 import { MEMBER_ONBOARDING_PATH, MEMBER_PRODUCTS_PATH } from "@/lib/routes"
 import { redirect } from "next/navigation"
 import { connection } from "next/server"
-import PurchasePlanToast from "@/components/molecules/PurchasePlanToast"
 import "./member.css"
 
 export const metadata = buildSectionMetadata({ section: "Member" })
@@ -58,7 +57,6 @@ async function MemberGate({ children }: { children: React.ReactNode }) {
     (await cookies()).get(SIDEBAR_COOKIE_NAME)?.value !== "false"
   return (
     <AppClerkProvider>
-      <PurchasePlanToast />
       <SidebarProvider defaultOpen={sidebarOpen} className="member-shell">
         <a
           href="#member-content"
@@ -67,6 +65,7 @@ async function MemberGate({ children }: { children: React.ReactNode }) {
           Skip to content
         </a>
         <AppSidebar
+          admin={activeUser.role === "admin"}
           billing={
             <Suspense
               fallback={

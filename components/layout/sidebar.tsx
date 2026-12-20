@@ -6,6 +6,9 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   CreditCard,
+  ShoppingBag,
+  Megaphone,
+  SlidersHorizontal,
   Globe2,
   Settings,
   Package,
@@ -73,7 +76,13 @@ export function BillingButton() {
   )
 }
 
-export default function AppSidebar({ billing }: { billing: ReactNode }) {
+export default function AppSidebar({
+  billing,
+  admin,
+}: {
+  billing: ReactNode
+  admin?: boolean
+}) {
   const { isMobile, setOpenMobile } = useSidebar()
   return (
     <Sidebar collapsible="icon">
@@ -118,6 +127,16 @@ export default function AppSidebar({ billing }: { billing: ReactNode }) {
               icon={Package}
             />
             <NavigationLink
+              href="/member/campaigns"
+              label="My campaigns"
+              icon={Megaphone}
+            />
+            <NavigationLink
+              href="/member/purchases"
+              label="My purchases"
+              icon={ShoppingBag}
+            />
+            <NavigationLink
               href="/member/blog"
               label="Blog studio"
               icon={Newspaper}
@@ -128,6 +147,13 @@ export default function AppSidebar({ billing }: { billing: ReactNode }) {
               icon={Settings}
             />
             {billing}
+            {admin && (
+              <NavigationLink
+                href="/member/admin/commerce"
+                label="Commerce admin"
+                icon={SlidersHorizontal}
+              />
+            )}
           </nav>
         </SidebarContent>
         <svg

@@ -6,11 +6,9 @@ import sys
 import time
 from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote
 from urllib.request import ProxyHandler, Request, build_opener
 
 base = sys.argv[1]
-token = "ci-runtime-only"
 opener = build_opener(ProxyHandler({}))
 
 
@@ -86,7 +84,7 @@ status, _, body = request("/api/homepage/feed")
 assert status == 200 and "items" in json.loads(body) and b"smoke-product-draft" not in body
 
 # Worker and payment callbacks must reach their own authentication handlers.
-refresh_path = "/api/billing/plan-grants/refresh"
+refresh_path = "/api/products/refresh"
 refresh_payload = {"productIds": ["smoke-product-two"]}
 for path in (refresh_path, "/api/homepage/refresh"):
     status, _, _ = request(path, "Bearer invalid", payload=refresh_payload)
@@ -96,35 +94,10 @@ assert status == 200 and json.loads(body) == {"success": True, "productCount": 1
 status, _, body = request("/api/webhooks/dodo", payload={"type": "payment.succeeded"})
 assert status == 400 and json.loads(body) == {"error": "invalid webhook"}
 
-status, headers, body = request("/api/products")
-assert status == 401 and json.loads(body) == {"error": "unauthorized"}
-assert headers.get("WWW-Authenticate") == "Bearer"
-assert "private" in headers.get("Cache-Control", "")
-# Next appends separate Vary field lines. HTTPMessage.get() returns only the
-# first one, so combine every field before checking the case-insensitive tokens.
-vary_lines = headers.get_all("Vary", [])
-vary = {value.strip().lower() for line in vary_lines for value in line.split(",")}
-assert "authorization" in vary, f"Missing Authorization variation: {vary_lines}"
-status, _, body = request("/api/products", "Bearer incorrect-fixture-token")
-assert status == 401 and json.loads(body) == {"error": "unauthorized"}
-status, _, body = request("/api/products?limit=0", "Bearer " + token)
-assert status == 400 and json.loads(body) == {"error": "invalid_pagination"}
-status, _, body = request("/api/products?limit=1&planId=smoke-other-plan", "Bearer " + token)
-first = json.loads(body)
-assert status == 200 and first["hasMore"] is True and first["nextCursor"]
-assert [item["id"] for item in first["items"]] == ["smoke-product-two"]
-item = first["items"][0]
-assert item["plan"]["id"] == "smoke-plan"
-# Production deliberately rejects an insecure localhost public base URL and
-# returns the canonical HTTPS origin rather than leaking the fixture address.
-assert item["url"] == "https://shipyardhq.dev/products/smoke-product-two"
-assert not ({"userId", "subscriptionId", "planGrants"} & item.keys())
-status, _, body = request(
-    "/api/products?limit=1&cursor=" + quote(first["nextCursor"]), "Bearer " + token
-)
-second = json.loads(body)
-assert status == 200 and second["hasMore"] is False and second["nextCursor"] is None
-assert [item["id"] for item in second["items"]] == ["smoke-product-one"]
+status, _, _ = request("/api/products")
+assert status == 404
+status, _, body = request("/advertise", accept="text/html")
+assert status == 200 and b"Premium billboard" in body
 
 # The configured custom image loader serves local files unchanged and uses the
 # external media service for remote transformations. Next's /_next/image is
@@ -157,4 +130,4 @@ while time.monotonic() < deadline:
 else:
     raise AssertionError(f"/categories never went from STALE to HIT (last state: {cache_state})")
 
-print(json.dumps({"checks": ["homepage", "compiled-js-css", "products-auth", "products-db-pagination", "plan-isolation", "launch-privacy", "private-field-boundary", "local-image-http", "discovery-links-after-revalidation"], "assetCount": len(assets.paths), "authorizationVary": "authorization" in vary, "database": "isolated synthetic PostgreSQL"}))
+print(json.dumps({"checks": ["homepage", "compiled-js-css", "products-feed-retired", "advertise", "webhook-signature", "launch-privacy", "private-field-boundary", "local-image-http", "discovery-links-after-revalidation"], "assetCount": len(assets.paths), "database": "isolated synthetic PostgreSQL"}))

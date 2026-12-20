@@ -1,25 +1,13 @@
 import {
-  productReferralSelect,
-  productReferralUrl,
-} from "@/lib/products/referral-url"
-import prisma from "@/lib/prisma"
-import { Prisma } from "@/lib/vendor/prisma/client"
-import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
-import { stableUnitInterval } from "@/lib/stable-random"
-import type { FeaturedProduct } from "@/types"
-import { featuredProductSelect } from "@/types"
-import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
-import {
   buildCatalogQueryCacheKey,
   cacheCatalogQuery,
 } from "@/lib/server/catalog-query-cache"
-import {
-  buildActivePlacementPlanFilter,
-  getPartnerSpotlightPlanIds,
-  PARTNER_SPOTLIGHT_FEATURE_KEY,
-  type PartnerSpotlightFeature,
-} from "@/lib/products/priority-plans"
-
+import prisma from "@/lib/prisma"
+import { Prisma } from "@/lib/vendor/prisma/client"
+import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
+import type { FeaturedProduct } from "@/types"
+import { featuredProductSelect } from "@/types"
+import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
 export async function getProducts(
   badge: string,
   limit = 24,
@@ -156,119 +144,3 @@ export async function getFeaturedByCategorySlug(
 }
 
 // Get published products whose assigned plan includes Partner Spotlight.
-type PartnerSpotlightProduct = {
-  sponsoredWebsiteUrl?: string | null
-  id: string
-  slug: string
-  name: string
-  logo: string
-  tagline: string | null
-}
-
-export async function getPartnerSpotlightProducts(
-  limit = 100,
-  feature: PartnerSpotlightFeature = PARTNER_SPOTLIGHT_FEATURE_KEY,
-): Promise<PartnerSpotlightProduct[]> {
-  "use cache"
-  applyCache(
-    [
-      TAGS.products,
-      TAGS.placement(feature),
-      TAGS.planFeature(feature),
-      TAGS.plans,
-    ],
-    600,
-  )
-
-  const effectiveLimit = Math.max(1, limit)
-  const now = new Date()
-  const partnerPlanIds = await getPartnerSpotlightPlanIds(feature)
-  if (!partnerPlanIds.length) {
-    return []
-  }
-
-  const products = await prisma.product.findMany({
-    where: {
-      AND: [
-        buildPublicDiscoveryProductWhere(),
-        buildActivePlacementPlanFilter(partnerPlanIds, now),
-      ],
-    },
-    orderBy: [
-      { planAssignedAt: { sort: "desc", nulls: "last" } },
-      { createdAt: "desc" },
-      { id: "asc" },
-    ],
-    take: effectiveLimit,
-    select: {
-      ...productReferralSelect,
-      id: true,
-      slug: true,
-      name: true,
-      logo: true,
-      tagline: true,
-    },
-  })
-
-  return products.map((product) => ({
-    id: product.id,
-    slug: product.slug,
-    sponsoredWebsiteUrl: productReferralUrl(product, "sponsored-card"),
-    name: product.name,
-    logo: product.logo,
-    tagline: product.tagline ?? null,
-  }))
-}
-
-export async function getPartnerSpotlightProduct(
-  rotationKey: string,
-  limit = 100,
-  feature: PartnerSpotlightFeature = PARTNER_SPOTLIGHT_FEATURE_KEY,
-): Promise<PartnerSpotlightProduct | null> {
-  const [partner] = await getRotatingPartnerSpotlights(rotationKey, {
-    slots: 1,
-    limit,
-    feature,
-  })
-  return partner ?? null
-}
-
-export async function getRotatingPartnerSpotlights(
-  rotationKey: string,
-  {
-    slots,
-    limit = 100,
-    feature,
-  }: {
-    slots: number
-    limit?: number
-    feature: PartnerSpotlightFeature
-  },
-): Promise<PartnerSpotlightProduct[]> {
-  "use cache"
-  applyCache(
-    [
-      TAGS.products,
-      TAGS.placement(feature),
-      TAGS.planFeature(feature),
-      TAGS.plans,
-    ],
-    DEFAULT_TTL.fast,
-  )
-
-  const products = await getPartnerSpotlightProducts(limit, feature)
-
-  return [...products]
-    .sort((a, b) => {
-      const aRank = stableUnitInterval(
-        `partner-spotlight:${rotationKey}:${a.id}`,
-      )
-      const bRank = stableUnitInterval(
-        `partner-spotlight:${rotationKey}:${b.id}`,
-      )
-
-      if (aRank !== bRank) return aRank - bRank
-      return a.name.localeCompare(b.name)
-    })
-    .slice(0, slots)
-}

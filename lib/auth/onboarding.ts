@@ -22,6 +22,7 @@ export function onboardingDestination(
       local !== MEMBER_PRODUCTS_PATH
     if (
       memberPage ||
+      local === "/advertise?cart=open" ||
       (fromNavbar &&
         intent === "explore" &&
         !pathname.startsWith(MEMBER_BASE_PATH))

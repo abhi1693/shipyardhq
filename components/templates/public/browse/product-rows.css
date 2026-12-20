@@ -16,9 +16,6 @@
 .browse-row:hover {
   background: #f6faf8;
 }
-.browse-row[data-sponsored] {
-  background: var(--sponsored-row-background);
-}
 .browse-product {
   min-width: 0;
   display: flex;
@@ -61,15 +58,6 @@
 .browse-product-title svg {
   flex: none;
   color: #387591;
-}
-.browse-sponsored {
-  flex: none;
-  border-radius: 4px;
-  padding: 1px 5px;
-  color: #69456f;
-  background: #fffbff;
-  font-size: 0.68rem;
-  font-weight: 650;
 }
 .browse-product p {
   display: -webkit-box;

@@ -50,7 +50,7 @@ docker run --rm --platform "$platform" --network none --entrypoint /bin/sh \
       })().catch(error => { console.error(error); process.exitCode = 1; });
     '\''
     npm run prisma:generate
-    NODE_ENV=test node node_modules/vitest/vitest.mjs run tests/unit/historical-leaderboard-cache.test.ts tests/unit/products-api-route.test.ts
+    NODE_ENV=test node node_modules/vitest/vitest.mjs run tests/unit/historical-leaderboard-cache.test.ts tests/unit/proxy-routing.test.ts
     scratch=$(mktemp -d)
     trap '\''rm -rf "$scratch"'\'' EXIT
     mkdir -p "$scratch/source/nested" "$scratch/restored"
@@ -102,8 +102,6 @@ fixture_env=(
   -e DODO_WEBHOOK_SECRET="$(printf '%s' 'ci-runtime-webhook' | base64 | tr -d '\n')"
   -e CRON_SECRET=ci-runtime-worker
   -e DODO_API_KEY=ci_fixture_only
-  -e PRODUCTS_API_TOKEN=ci-runtime-only
-  -e PRODUCTS_API_PLAN_ID=smoke-plan
   -e PRODUCT_PRERENDER_LIMIT=2
   -e NEXT_STATIC_GENERATION_MAX_CONCURRENCY=2
   -e HOSTNAME=0.0.0.0 -e PORT=3000

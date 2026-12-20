@@ -13,12 +13,6 @@ import { invalidateHistoricalPeriodicLeaderboardCache } from "@/actions/public/l
 import { CURRENT_LEADERBOARD_SNAPSHOT } from "@/lib/server/leaderboard/scoring"
 import { normalizeMonth, toMonthKey } from "@/lib/server/leaderboard/months"
 import { getIsoWeekYearAndNumber } from "@/lib/server/leaderboard/weeks"
-import {
-  ProductPlanGrantSource,
-  ProductPlanGrantStatus,
-} from "@/lib/vendor/prisma/client"
-import { projectEffectiveProductPlanGrant } from "@/lib/server/productPlanGrants"
-import { enqueueProductPlanGrantBoundaryJobs } from "@/lib/server/productPlanGrantBoundarySchedule"
 import { hasAnalyticsIngestionCoverage } from "@/lib/server/analytics/ingestion/coverage"
 
 const monthLabelFormatter = new Intl.DateTimeFormat("en-US", {
@@ -41,8 +35,7 @@ const shortDayLabelFormatter = new Intl.DateTimeFormat("en-US", {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const WINNER_BADGE = "editor-pick"
-const WINNER_PLAN_SLUG = process.env.MONTHLY_WINNER_PLAN_SLUG ?? "featured"
-const WINNER_BOOST_DAYS = 3
+const WINNER_BADGE_DAYS = 3
 
 export type PeriodCadence = "day" | "week" | "month"
 
@@ -211,20 +204,6 @@ function buildPeriodicLeaderboardUrl(
   return `${base}${monthlyLeaderboardArchivePath(monthKey)}`
 }
 
-type WinnerProduct = {
-  id: string
-  name: string
-  slug: string
-  planId: string | null
-  planAssignedAt: Date | null
-  plan: {
-    id: string
-    slug: string
-    boostForDays: number | null
-    isDefault: boolean
-  } | null
-}
-
 type WinnerEvent = {
   productId: string
   rank: number
@@ -232,26 +211,8 @@ type WinnerEvent = {
   slug: string
 }
 
-async function resolveWinnerBadgeExpiry(now: Date): Promise<Date | null> {
-  const defaultPlan = await prisma.plan.findFirst({
-    where: { isDefault: true },
-    orderBy: { createdAt: "desc" },
-    select: { boostForDays: true },
-  })
-
-  const boostDays = defaultPlan?.boostForDays
-  if (boostDays == null) {
-    return new Date(now.getTime() + WINNER_BOOST_DAYS * DAY_MS)
-  }
-  if (boostDays <= 0) {
-    return null
-  }
-
-  return new Date(now.getTime() + boostDays * DAY_MS)
-}
-
 async function upsertEditorPickBadge(productId: string, now: Date) {
-  const desiredExpiresAt = await resolveWinnerBadgeExpiry(now)
+  const desiredExpiresAt = new Date(now.getTime() + WINNER_BADGE_DAYS * DAY_MS)
   const existing = await prisma.productBadge.findFirst({
     where: { productId, badge: WINNER_BADGE },
     select: { id: true, expiresAt: true },
@@ -292,78 +253,6 @@ async function upsertEditorPickBadge(productId: string, now: Date) {
   }
 }
 
-async function assignWinnerBoostPlan(product: WinnerProduct, now: Date) {
-  const minimumExpiry = new Date(now.getTime() + WINNER_BOOST_DAYS * DAY_MS)
-  const activeGrant = await prisma.productPlanGrant.findFirst({
-    where: {
-      productId: product.id,
-      status: ProductPlanGrantStatus.active,
-      startsAt: { lte: now },
-      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-    },
-    orderBy: [{ startsAt: "desc" }, { createdAt: "desc" }],
-    select: { planId: true, expiresAt: true },
-  })
-  if (!activeGrant?.expiresAt || activeGrant.expiresAt >= minimumExpiry) {
-    if (activeGrant) return
-  }
-
-  let planId = activeGrant?.planId ?? null
-  if (!planId) {
-    const fallbackPlan = await prisma.plan.findUnique({
-      where: { slug: WINNER_PLAN_SLUG },
-      select: { id: true },
-    })
-    if (!fallbackPlan) return
-    planId = fallbackPlan.id
-  }
-
-  const projection = await prisma.$transaction(async (tx) => {
-    const existingWinnerGrant = await tx.productPlanGrant.findFirst({
-      where: {
-        productId: product.id,
-        source: ProductPlanGrantSource.leaderboard,
-        status: ProductPlanGrantStatus.active,
-        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-      },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, expiresAt: true },
-    })
-
-    if (existingWinnerGrant) {
-      if (
-        existingWinnerGrant.expiresAt &&
-        existingWinnerGrant.expiresAt < minimumExpiry
-      ) {
-        await tx.productPlanGrant.update({
-          where: { id: existingWinnerGrant.id },
-          data: { planId, expiresAt: minimumExpiry },
-        })
-      }
-    } else {
-      await tx.productPlanGrant.create({
-        data: {
-          productId: product.id,
-          planId,
-          source: ProductPlanGrantSource.leaderboard,
-          status: ProductPlanGrantStatus.active,
-          startsAt: now,
-          expiresAt: minimumExpiry,
-          metadata: { reason: "monthly-leaderboard-winner" },
-        },
-      })
-    }
-
-    return projectEffectiveProductPlanGrant(tx, product.id, now)
-  })
-  enqueueProductPlanGrantBoundaryJobs(projection.boundaryJobs)
-}
-
-async function grantWinnerPerks(product: WinnerProduct, now: Date) {
-  await upsertEditorPickBadge(product.id, now)
-  await assignWinnerBoostPlan(product, now)
-}
-
 export async function processLeaderboardWinnersForRun(runId: string) {
   const run = await prisma.leaderboardRun.findUnique({
     where: { id: runId, ...CURRENT_LEADERBOARD_SNAPSHOT },
@@ -402,16 +291,6 @@ export async function processLeaderboardWinnersForRun(runId: string) {
           id: true,
           name: true,
           slug: true,
-          planId: true,
-          planAssignedAt: true,
-          plan: {
-            select: {
-              id: true,
-              slug: true,
-              boostForDays: true,
-              isDefault: true,
-            },
-          },
         },
       },
     },
@@ -431,15 +310,12 @@ export async function processLeaderboardWinnersForRun(runId: string) {
     resolvedRank: entry.rank ?? index + 1,
   }))
 
-  const winnerProduct = topThreeWithRank[0]?.product as
-    WinnerProduct | undefined
-  if (winnerProduct) {
-    await grantWinnerPerks(winnerProduct, now)
-  }
+  const winnerProduct = topThreeWithRank[0]?.product
+  if (winnerProduct) await upsertEditorPickBadge(winnerProduct.id, now)
 
   const winnersForEvent = topThreeWithRank
     .map((entry: (typeof topThreeWithRank)[number]): WinnerEvent | null => {
-      const product = entry.product as WinnerProduct | undefined
+      const product = entry.product
       if (!product) return null
       return {
         productId: product.id,

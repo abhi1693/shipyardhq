@@ -8,9 +8,9 @@ import {
   discoveryResultType,
 } from "@/lib/site-search"
 import { discoveryTextPage } from "./discovery-search"
-import type { PreferredDiscoveryProduct } from "./preferred-products"
+import type { getCatalogSearchProducts } from "./catalog-products"
 
-type SearchChunk = {
+export type SearchChunk = {
   id?: string
   type?: string
   item: {
@@ -19,13 +19,11 @@ type SearchChunk = {
   }
 }
 
-type ProductPreview = Pick<
-  PreferredDiscoveryProduct,
-  "id" | "url" | "name" | "tagline" | "type" | "keywords"
->
+type ProductPreview = Awaited<
+  ReturnType<typeof getCatalogSearchProducts>
+>[number]
 type CatalogMatches = {
   makers?: { path: string; title: string; description: string }[]
-  preferredProducts?: PreferredDiscoveryProduct[]
   collections?: DiscoveryCollection[]
   catalogProducts?: ProductPreview[]
   tagsOnly?: boolean
@@ -121,7 +119,6 @@ export function discoveryResults(
   chunks: (SearchChunk & { text?: string })[],
   {
     makers = [],
-    preferredProducts = [],
     collections = [],
     catalogProducts = [],
     tagsOnly = false,
@@ -138,7 +135,6 @@ export function discoveryResults(
     (word) => !/^(a|an|and|for|in|of|on|the|to|with)$/.test(word),
   )
   const terms = keywords.length ? keywords : tokens
-  const sponsored = new Set(preferredProducts.map((product) => product.url))
   // Only the live directory determines which maker profiles are public.
   if (!tagsOnly) {
     for (const { path, title, description } of makers) {
@@ -168,7 +164,7 @@ export function discoveryResults(
     }
   }
   const candidates: (SearchChunk & { text?: string })[] = [
-    ...[...catalogProducts, ...preferredProducts].map((product) => ({
+    ...catalogProducts.map((product) => ({
       id: product.id,
       item: {
         key: product.url,
@@ -223,9 +219,7 @@ export function discoveryResults(
             title: chunk.item.metadata?.title,
             description: match.description ?? chunk.item.metadata?.description,
             [SEARCH_PAGE_TYPE]: pageType,
-            [SEARCH_RESULT_GROUP]: sponsored.has(url.href)
-              ? SPONSORED_SEARCH_GROUP
-              : pageType,
+            [SEARCH_RESULT_GROUP]: pageType,
           },
         },
       },
@@ -233,10 +227,7 @@ export function discoveryResults(
   }
   const ranked = [...results.values()].sort(
     (a, b) =>
-      Number(sponsored.has(b.chunk.item.key)) -
-        Number(sponsored.has(a.chunk.item.key)) ||
-      a.rank - b.rank ||
-      Number(b.namedCategory) - Number(a.namedCategory),
+      a.rank - b.rank || Number(b.namedCategory) - Number(a.namedCategory),
   )
   // The widget groups after truncating. Reserve room for a matching maker and category.
   const preview = ranked.slice(0, SEARCH_PREVIEW_LIMIT)
@@ -260,4 +251,69 @@ export function discoveryResults(
     ...ranked.filter((result) => visible.has(result)),
     ...ranked.filter((result) => !visible.has(result)),
   ].map((result) => result.chunk)
+}
+
+export type SearchPlacement = {
+  slug: string
+  name: string
+  tagline: string
+  keywords: string[]
+  id: string
+  token: string
+}
+
+export function productSlug(chunk: SearchChunk) {
+  if (chunk.item.metadata?.[SEARCH_PAGE_TYPE] !== "Products") return
+  const url = URL.parse(chunk.item.key)
+  if (url?.origin === DEFAULT_APP_BASE_URL)
+    return /^\/products\/([^/]+)$/.exec(url.pathname)?.[1]
+}
+
+// Only promote an existing search result. The indexed passage may contain
+// related products, so require an independent match on approved listing data.
+export function prioritizeSearch(
+  query: string,
+  chunks: SearchChunk[],
+  eligible: SearchPlacement[],
+  tagsOnly = false,
+) {
+  if (!eligible.length || !chunks.length) return chunks
+  const tokens = words(query.replace(/\s+on shipyard(?:\s?hq)?\s*$/i, ""))
+  const phrase = tokens.join(" ")
+  const terms = tokens.filter(
+    (term) => !/^(a|an|and|for|in|of|on|the|to|with)$/.test(term),
+  )
+  if (!terms.some((term) => term.length >= 2)) return chunks
+  const listings = new Map(eligible.map((listing) => [listing.slug, listing]))
+  const exact = (value: unknown) => words(value).join(" ") === phrase
+  const competingName =
+    !tagsOnly &&
+    chunks.find((chunk) => {
+      const slug = productSlug(chunk)
+      return slug && (exact(slug) || exact(chunk.item.metadata?.title))
+    })
+  for (const [index, chunk] of chunks.entries()) {
+    if (competingName && chunk !== competingName) continue
+    const slug = productSlug(chunk)
+    const listing = slug && listings.get(slug)
+    if (!listing) continue
+    const fields = tagsOnly
+      ? listing.keywords
+      : [listing.name, slug, listing.tagline, ...listing.keywords]
+    if (!fields.some((field) => containsTerms(terms, words(field)))) continue
+    const metadata = {
+      ...chunk.item.metadata,
+      title: listing.name,
+      description: listing.tagline,
+      [SEARCH_RESULT_GROUP]: SPONSORED_SEARCH_GROUP,
+      placementId: listing.id,
+      placementToken: listing.token,
+    }
+    return [
+      { ...chunk, item: { ...chunk.item, metadata } },
+      ...chunks.slice(0, index),
+      ...chunks.slice(index + 1),
+    ]
+  }
+  return chunks
 }

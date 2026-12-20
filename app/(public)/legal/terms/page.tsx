@@ -22,7 +22,7 @@ export const metadata = buildPageMetadata({
 
 const topics = [
   ["accounts", "Accounts and eligibility"],
-  ["payments", "Payments and perks"],
+  ["payments", "Payments and services"],
   ["content", "Content and acceptable use"],
   ["automation", "AI and intellectual property"],
   ["termination", "Termination and liability"],
@@ -46,7 +46,7 @@ export default function TermsOfServicePage() {
       />
       <PolicyDocument
         title="Terms of service"
-        summary="The rules for using Shipyard, publishing a product, and buying a plan or placement."
+        summary="The rules for using Shipyard, publishing a product, and buying advertising or other services."
         contents={{ label: "In these terms", links: topics }}
         byline={
           <>
@@ -119,8 +119,7 @@ export default function TermsOfServicePage() {
             </li>
             <li>
               We may update or discontinue any feature, and we reserve the right
-              to impose limits or require eligibility (for example, paid plans
-              for advanced analytics or placements).
+              to impose limits or require eligibility for placements.
             </li>
             <li>
               Analytics and insight features rely on aggregated data and may be
@@ -131,12 +130,12 @@ export default function TermsOfServicePage() {
           </ul>
         </section>
         <section aria-labelledby="payments">
-          <h2 id="payments">3. Plans, Payments, and Taxes</h2>
+          <h2 id="payments">3. Payments and Taxes</h2>
           <ul>
             <li>
-              Certain features (including featured placements, advanced
-              analytics) require payment. Prices, currency, and billing cadence
-              are shown at checkout and may change from time to time.
+              Launches and relaunches are free. Optional advertising, founder
+              articles, and directory submissions are one-time purchases.
+              Checkout shows the price and currency for each order.
             </li>
             <li>
               Payments are processed by Dodo Payments on our behalf. By
@@ -160,21 +159,17 @@ export default function TermsOfServicePage() {
           </ul>
         </section>
         <section aria-labelledby="perks">
-          <h2 id="perks">4. Plans and Perks</h2>
+          <h2 id="perks">4. Advertising and Services</h2>
           <ul>
             <li>
-              {BRAND_NAME} may offer paid plans, promotional placements, feature
-              unlocks, or limited-time benefits for eligible products.
+              You can use purchases across your eligible products. Unused
+              purchases have no cash value and do not expire. We may revoke
+              access for misuse, non-payment, or ineligibility.
             </li>
             <li>
-              Perks have no cash value, are not transferable, and may expire or
-              be revoked at our discretion if we detect misuse, non-payment, or
-              ineligibility.
-            </li>
-            <li>
-              We may change plan rules, costs, or availability without notice.
-              Some perks require an associated product or schedule; failure to
-              meet prerequisites can forfeit the benefit.
+              You choose an available date when you redeem a placement. Ads and
+              articles require review. We do not guarantee traffic, search
+              rankings, or acceptance by a third-party directory.
             </li>
           </ul>
         </section>

@@ -20,111 +20,75 @@ export type ProductLaunchModel = runtime.Types.Result.DefaultSelection<Prisma.$P
 
 export type AggregateProductLaunch = {
   _count: ProductLaunchCountAggregateOutputType | null
-  _avg: ProductLaunchAvgAggregateOutputType | null
-  _sum: ProductLaunchSumAggregateOutputType | null
   _min: ProductLaunchMinAggregateOutputType | null
   _max: ProductLaunchMaxAggregateOutputType | null
 }
 
-export type ProductLaunchAvgAggregateOutputType = {
-  price: number | null
-}
-
-export type ProductLaunchSumAggregateOutputType = {
-  price: number | null
-}
-
 export type ProductLaunchMinAggregateOutputType = {
+  isRepeat: boolean | null
   id: string | null
   productId: string | null
   siteKey: string | null
   state: $Enums.ProductLaunchState | null
   launchDate: Date | null
   launchedAt: Date | null
-  checkoutId: string | null
-  externalId: string | null
-  price: number | null
-  paymentId: string | null
   createdAt: Date | null
 }
 
 export type ProductLaunchMaxAggregateOutputType = {
+  isRepeat: boolean | null
   id: string | null
   productId: string | null
   siteKey: string | null
   state: $Enums.ProductLaunchState | null
   launchDate: Date | null
   launchedAt: Date | null
-  checkoutId: string | null
-  externalId: string | null
-  price: number | null
-  paymentId: string | null
   createdAt: Date | null
 }
 
 export type ProductLaunchCountAggregateOutputType = {
+  isRepeat: number
   id: number
   productId: number
   siteKey: number
   state: number
   launchDate: number
   launchedAt: number
-  checkoutId: number
-  externalId: number
-  price: number
-  paymentId: number
   createdAt: number
   _all: number
 }
 
 
-export type ProductLaunchAvgAggregateInputType = {
-  price?: true
-}
-
-export type ProductLaunchSumAggregateInputType = {
-  price?: true
-}
-
 export type ProductLaunchMinAggregateInputType = {
+  isRepeat?: true
   id?: true
   productId?: true
   siteKey?: true
   state?: true
   launchDate?: true
   launchedAt?: true
-  checkoutId?: true
-  externalId?: true
-  price?: true
-  paymentId?: true
   createdAt?: true
 }
 
 export type ProductLaunchMaxAggregateInputType = {
+  isRepeat?: true
   id?: true
   productId?: true
   siteKey?: true
   state?: true
   launchDate?: true
   launchedAt?: true
-  checkoutId?: true
-  externalId?: true
-  price?: true
-  paymentId?: true
   createdAt?: true
 }
 
 export type ProductLaunchCountAggregateInputType = {
+  isRepeat?: true
   id?: true
   productId?: true
   siteKey?: true
   state?: true
   launchDate?: true
   launchedAt?: true
-  checkoutId?: true
-  externalId?: true
-  price?: true
-  paymentId?: true
   createdAt?: true
   _all?: true
 }
@@ -167,18 +131,6 @@ export type ProductLaunchAggregateArgs<ExtArgs extends runtime.Types.Extensions.
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
-   * Select which fields to average
-  **/
-  _avg?: ProductLaunchAvgAggregateInputType
-  /**
-   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-   * 
-   * Select which fields to sum
-  **/
-  _sum?: ProductLaunchSumAggregateInputType
-  /**
-   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-   * 
    * Select which fields to find the minimum value
   **/
   _min?: ProductLaunchMinAggregateInputType
@@ -209,27 +161,20 @@ export type ProductLaunchGroupByArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   _count?: ProductLaunchCountAggregateInputType | true
-  _avg?: ProductLaunchAvgAggregateInputType
-  _sum?: ProductLaunchSumAggregateInputType
   _min?: ProductLaunchMinAggregateInputType
   _max?: ProductLaunchMaxAggregateInputType
 }
 
 export type ProductLaunchGroupByOutputType = {
+  isRepeat: boolean
   id: string
   productId: string | null
   siteKey: string
   state: $Enums.ProductLaunchState
   launchDate: Date
   launchedAt: Date | null
-  checkoutId: string | null
-  externalId: string | null
-  price: number | null
-  paymentId: string | null
   createdAt: Date
   _count: ProductLaunchCountAggregateOutputType | null
-  _avg: ProductLaunchAvgAggregateOutputType | null
-  _sum: ProductLaunchSumAggregateOutputType | null
   _min: ProductLaunchMinAggregateOutputType | null
   _max: ProductLaunchMaxAggregateOutputType | null
 }
@@ -253,183 +198,146 @@ export type ProductLaunchWhereInput = {
   AND?: Prisma.ProductLaunchWhereInput | Prisma.ProductLaunchWhereInput[]
   OR?: Prisma.ProductLaunchWhereInput[]
   NOT?: Prisma.ProductLaunchWhereInput | Prisma.ProductLaunchWhereInput[]
+  isRepeat?: Prisma.BoolFilter<"ProductLaunch"> | boolean
   id?: Prisma.StringFilter<"ProductLaunch"> | string
   productId?: Prisma.StringNullableFilter<"ProductLaunch"> | string | null
   siteKey?: Prisma.StringFilter<"ProductLaunch"> | string
   state?: Prisma.EnumProductLaunchStateFilter<"ProductLaunch"> | $Enums.ProductLaunchState
   launchDate?: Prisma.DateTimeFilter<"ProductLaunch"> | Date | string
   launchedAt?: Prisma.DateTimeNullableFilter<"ProductLaunch"> | Date | string | null
-  checkoutId?: Prisma.StringNullableFilter<"ProductLaunch"> | string | null
-  externalId?: Prisma.StringNullableFilter<"ProductLaunch"> | string | null
-  price?: Prisma.IntNullableFilter<"ProductLaunch"> | number | null
-  paymentId?: Prisma.StringNullableFilter<"ProductLaunch"> | string | null
   createdAt?: Prisma.DateTimeFilter<"ProductLaunch"> | Date | string
   product?: Prisma.XOR<Prisma.ProductNullableScalarRelationFilter, Prisma.ProductWhereInput> | null
 }
 
 export type ProductLaunchOrderByWithRelationInput = {
+  isRepeat?: Prisma.SortOrder
   id?: Prisma.SortOrder
   productId?: Prisma.SortOrderInput | Prisma.SortOrder
   siteKey?: Prisma.SortOrder
   state?: Prisma.SortOrder
   launchDate?: Prisma.SortOrder
   launchedAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  checkoutId?: Prisma.SortOrderInput | Prisma.SortOrder
-  externalId?: Prisma.SortOrderInput | Prisma.SortOrder
-  price?: Prisma.SortOrderInput | Prisma.SortOrder
-  paymentId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   product?: Prisma.ProductOrderByWithRelationInput
 }
 
 export type ProductLaunchWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  checkoutId?: string
-  paymentId?: string
+  productId_launchDate?: Prisma.ProductLaunchProductIdLaunchDateCompoundUniqueInput
   AND?: Prisma.ProductLaunchWhereInput | Prisma.ProductLaunchWhereInput[]
   OR?: Prisma.ProductLaunchWhereInput[]
   NOT?: Prisma.ProductLaunchWhereInput | Prisma.ProductLaunchWhereInput[]
+  isRepeat?: Prisma.BoolFilter<"ProductLaunch"> | boolean
   productId?: Prisma.StringNullableFilter<"ProductLaunch"> | string | null
   siteKey?: Prisma.StringFilter<"ProductLaunch"> | string
   state?: Prisma.EnumProductLaunchStateFilter<"ProductLaunch"> | $Enums.ProductLaunchState
   launchDate?: Prisma.DateTimeFilter<"ProductLaunch"> | Date | string
   launchedAt?: Prisma.DateTimeNullableFilter<"ProductLaunch"> | Date | string | null
-  externalId?: Prisma.StringNullableFilter<"ProductLaunch"> | string | null
-  price?: Prisma.IntNullableFilter<"ProductLaunch"> | number | null
   createdAt?: Prisma.DateTimeFilter<"ProductLaunch"> | Date | string
   product?: Prisma.XOR<Prisma.ProductNullableScalarRelationFilter, Prisma.ProductWhereInput> | null
-}, "id" | "checkoutId" | "paymentId">
+}, "id" | "productId_launchDate">
 
 export type ProductLaunchOrderByWithAggregationInput = {
+  isRepeat?: Prisma.SortOrder
   id?: Prisma.SortOrder
   productId?: Prisma.SortOrderInput | Prisma.SortOrder
   siteKey?: Prisma.SortOrder
   state?: Prisma.SortOrder
   launchDate?: Prisma.SortOrder
   launchedAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  checkoutId?: Prisma.SortOrderInput | Prisma.SortOrder
-  externalId?: Prisma.SortOrderInput | Prisma.SortOrder
-  price?: Prisma.SortOrderInput | Prisma.SortOrder
-  paymentId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.ProductLaunchCountOrderByAggregateInput
-  _avg?: Prisma.ProductLaunchAvgOrderByAggregateInput
   _max?: Prisma.ProductLaunchMaxOrderByAggregateInput
   _min?: Prisma.ProductLaunchMinOrderByAggregateInput
-  _sum?: Prisma.ProductLaunchSumOrderByAggregateInput
 }
 
 export type ProductLaunchScalarWhereWithAggregatesInput = {
   AND?: Prisma.ProductLaunchScalarWhereWithAggregatesInput | Prisma.ProductLaunchScalarWhereWithAggregatesInput[]
   OR?: Prisma.ProductLaunchScalarWhereWithAggregatesInput[]
   NOT?: Prisma.ProductLaunchScalarWhereWithAggregatesInput | Prisma.ProductLaunchScalarWhereWithAggregatesInput[]
+  isRepeat?: Prisma.BoolWithAggregatesFilter<"ProductLaunch"> | boolean
   id?: Prisma.StringWithAggregatesFilter<"ProductLaunch"> | string
   productId?: Prisma.StringNullableWithAggregatesFilter<"ProductLaunch"> | string | null
   siteKey?: Prisma.StringWithAggregatesFilter<"ProductLaunch"> | string
   state?: Prisma.EnumProductLaunchStateWithAggregatesFilter<"ProductLaunch"> | $Enums.ProductLaunchState
   launchDate?: Prisma.DateTimeWithAggregatesFilter<"ProductLaunch"> | Date | string
   launchedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ProductLaunch"> | Date | string | null
-  checkoutId?: Prisma.StringNullableWithAggregatesFilter<"ProductLaunch"> | string | null
-  externalId?: Prisma.StringNullableWithAggregatesFilter<"ProductLaunch"> | string | null
-  price?: Prisma.IntNullableWithAggregatesFilter<"ProductLaunch"> | number | null
-  paymentId?: Prisma.StringNullableWithAggregatesFilter<"ProductLaunch"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ProductLaunch"> | Date | string
 }
 
 export type ProductLaunchCreateInput = {
+  isRepeat?: boolean
   id?: string
   siteKey: string
   state: $Enums.ProductLaunchState
   launchDate: Date | string
   launchedAt?: Date | string | null
-  checkoutId?: string | null
-  externalId?: string | null
-  price?: number | null
-  paymentId?: string | null
   createdAt?: Date | string
   product?: Prisma.ProductCreateNestedOneWithoutLaunchesInput
 }
 
 export type ProductLaunchUncheckedCreateInput = {
+  isRepeat?: boolean
   id?: string
   productId?: string | null
   siteKey: string
   state: $Enums.ProductLaunchState
   launchDate: Date | string
   launchedAt?: Date | string | null
-  checkoutId?: string | null
-  externalId?: string | null
-  price?: number | null
-  paymentId?: string | null
   createdAt?: Date | string
 }
 
 export type ProductLaunchUpdateInput = {
+  isRepeat?: Prisma.BoolFieldUpdateOperationsInput | boolean
   id?: Prisma.StringFieldUpdateOperationsInput | string
   siteKey?: Prisma.StringFieldUpdateOperationsInput | string
   state?: Prisma.EnumProductLaunchStateFieldUpdateOperationsInput | $Enums.ProductLaunchState
   launchDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   launchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  checkoutId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  price?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  paymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   product?: Prisma.ProductUpdateOneWithoutLaunchesNestedInput
 }
 
 export type ProductLaunchUncheckedUpdateInput = {
+  isRepeat?: Prisma.BoolFieldUpdateOperationsInput | boolean
   id?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   siteKey?: Prisma.StringFieldUpdateOperationsInput | string
   state?: Prisma.EnumProductLaunchStateFieldUpdateOperationsInput | $Enums.ProductLaunchState
   launchDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   launchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  checkoutId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  price?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  paymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type ProductLaunchCreateManyInput = {
+  isRepeat?: boolean
   id?: string
   productId?: string | null
   siteKey: string
   state: $Enums.ProductLaunchState
   launchDate: Date | string
   launchedAt?: Date | string | null
-  checkoutId?: string | null
-  externalId?: string | null
-  price?: number | null
-  paymentId?: string | null
   createdAt?: Date | string
 }
 
 export type ProductLaunchUpdateManyMutationInput = {
+  isRepeat?: Prisma.BoolFieldUpdateOperationsInput | boolean
   id?: Prisma.StringFieldUpdateOperationsInput | string
   siteKey?: Prisma.StringFieldUpdateOperationsInput | string
   state?: Prisma.EnumProductLaunchStateFieldUpdateOperationsInput | $Enums.ProductLaunchState
   launchDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   launchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  checkoutId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  price?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  paymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type ProductLaunchUncheckedUpdateManyInput = {
+  isRepeat?: Prisma.BoolFieldUpdateOperationsInput | boolean
   id?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   siteKey?: Prisma.StringFieldUpdateOperationsInput | string
   state?: Prisma.EnumProductLaunchStateFieldUpdateOperationsInput | $Enums.ProductLaunchState
   launchDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   launchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  checkoutId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  price?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  paymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -443,54 +351,42 @@ export type ProductLaunchOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type ProductLaunchProductIdLaunchDateCompoundUniqueInput = {
+  productId: string
+  launchDate: Date | string
+}
+
 export type ProductLaunchCountOrderByAggregateInput = {
+  isRepeat?: Prisma.SortOrder
   id?: Prisma.SortOrder
   productId?: Prisma.SortOrder
   siteKey?: Prisma.SortOrder
   state?: Prisma.SortOrder
   launchDate?: Prisma.SortOrder
   launchedAt?: Prisma.SortOrder
-  checkoutId?: Prisma.SortOrder
-  externalId?: Prisma.SortOrder
-  price?: Prisma.SortOrder
-  paymentId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
-export type ProductLaunchAvgOrderByAggregateInput = {
-  price?: Prisma.SortOrder
-}
-
 export type ProductLaunchMaxOrderByAggregateInput = {
+  isRepeat?: Prisma.SortOrder
   id?: Prisma.SortOrder
   productId?: Prisma.SortOrder
   siteKey?: Prisma.SortOrder
   state?: Prisma.SortOrder
   launchDate?: Prisma.SortOrder
   launchedAt?: Prisma.SortOrder
-  checkoutId?: Prisma.SortOrder
-  externalId?: Prisma.SortOrder
-  price?: Prisma.SortOrder
-  paymentId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
 export type ProductLaunchMinOrderByAggregateInput = {
+  isRepeat?: Prisma.SortOrder
   id?: Prisma.SortOrder
   productId?: Prisma.SortOrder
   siteKey?: Prisma.SortOrder
   state?: Prisma.SortOrder
   launchDate?: Prisma.SortOrder
   launchedAt?: Prisma.SortOrder
-  checkoutId?: Prisma.SortOrder
-  externalId?: Prisma.SortOrder
-  price?: Prisma.SortOrder
-  paymentId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
-}
-
-export type ProductLaunchSumOrderByAggregateInput = {
-  price?: Prisma.SortOrder
 }
 
 export type ProductLaunchCreateNestedManyWithoutProductInput = {
@@ -535,33 +431,31 @@ export type ProductLaunchUncheckedUpdateManyWithoutProductNestedInput = {
   deleteMany?: Prisma.ProductLaunchScalarWhereInput | Prisma.ProductLaunchScalarWhereInput[]
 }
 
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean
+}
+
 export type EnumProductLaunchStateFieldUpdateOperationsInput = {
   set?: $Enums.ProductLaunchState
 }
 
 export type ProductLaunchCreateWithoutProductInput = {
+  isRepeat?: boolean
   id?: string
   siteKey: string
   state: $Enums.ProductLaunchState
   launchDate: Date | string
   launchedAt?: Date | string | null
-  checkoutId?: string | null
-  externalId?: string | null
-  price?: number | null
-  paymentId?: string | null
   createdAt?: Date | string
 }
 
 export type ProductLaunchUncheckedCreateWithoutProductInput = {
+  isRepeat?: boolean
   id?: string
   siteKey: string
   state: $Enums.ProductLaunchState
   launchDate: Date | string
   launchedAt?: Date | string | null
-  checkoutId?: string | null
-  externalId?: string | null
-  price?: number | null
-  paymentId?: string | null
   createdAt?: Date | string
 }
 
@@ -595,133 +489,106 @@ export type ProductLaunchScalarWhereInput = {
   AND?: Prisma.ProductLaunchScalarWhereInput | Prisma.ProductLaunchScalarWhereInput[]
   OR?: Prisma.ProductLaunchScalarWhereInput[]
   NOT?: Prisma.ProductLaunchScalarWhereInput | Prisma.ProductLaunchScalarWhereInput[]
+  isRepeat?: Prisma.BoolFilter<"ProductLaunch"> | boolean
   id?: Prisma.StringFilter<"ProductLaunch"> | string
   productId?: Prisma.StringNullableFilter<"ProductLaunch"> | string | null
   siteKey?: Prisma.StringFilter<"ProductLaunch"> | string
   state?: Prisma.EnumProductLaunchStateFilter<"ProductLaunch"> | $Enums.ProductLaunchState
   launchDate?: Prisma.DateTimeFilter<"ProductLaunch"> | Date | string
   launchedAt?: Prisma.DateTimeNullableFilter<"ProductLaunch"> | Date | string | null
-  checkoutId?: Prisma.StringNullableFilter<"ProductLaunch"> | string | null
-  externalId?: Prisma.StringNullableFilter<"ProductLaunch"> | string | null
-  price?: Prisma.IntNullableFilter<"ProductLaunch"> | number | null
-  paymentId?: Prisma.StringNullableFilter<"ProductLaunch"> | string | null
   createdAt?: Prisma.DateTimeFilter<"ProductLaunch"> | Date | string
 }
 
 export type ProductLaunchCreateManyProductInput = {
+  isRepeat?: boolean
   id?: string
   siteKey: string
   state: $Enums.ProductLaunchState
   launchDate: Date | string
   launchedAt?: Date | string | null
-  checkoutId?: string | null
-  externalId?: string | null
-  price?: number | null
-  paymentId?: string | null
   createdAt?: Date | string
 }
 
 export type ProductLaunchUpdateWithoutProductInput = {
+  isRepeat?: Prisma.BoolFieldUpdateOperationsInput | boolean
   id?: Prisma.StringFieldUpdateOperationsInput | string
   siteKey?: Prisma.StringFieldUpdateOperationsInput | string
   state?: Prisma.EnumProductLaunchStateFieldUpdateOperationsInput | $Enums.ProductLaunchState
   launchDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   launchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  checkoutId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  price?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  paymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type ProductLaunchUncheckedUpdateWithoutProductInput = {
+  isRepeat?: Prisma.BoolFieldUpdateOperationsInput | boolean
   id?: Prisma.StringFieldUpdateOperationsInput | string
   siteKey?: Prisma.StringFieldUpdateOperationsInput | string
   state?: Prisma.EnumProductLaunchStateFieldUpdateOperationsInput | $Enums.ProductLaunchState
   launchDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   launchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  checkoutId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  price?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  paymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type ProductLaunchUncheckedUpdateManyWithoutProductInput = {
+  isRepeat?: Prisma.BoolFieldUpdateOperationsInput | boolean
   id?: Prisma.StringFieldUpdateOperationsInput | string
   siteKey?: Prisma.StringFieldUpdateOperationsInput | string
   state?: Prisma.EnumProductLaunchStateFieldUpdateOperationsInput | $Enums.ProductLaunchState
   launchDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   launchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  checkoutId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  price?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  paymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 
 
 export type ProductLaunchSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  isRepeat?: boolean
   id?: boolean
   productId?: boolean
   siteKey?: boolean
   state?: boolean
   launchDate?: boolean
   launchedAt?: boolean
-  checkoutId?: boolean
-  externalId?: boolean
-  price?: boolean
-  paymentId?: boolean
   createdAt?: boolean
   product?: boolean | Prisma.ProductLaunch$productArgs<ExtArgs>
 }, ExtArgs["result"]["productLaunch"]>
 
 export type ProductLaunchSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  isRepeat?: boolean
   id?: boolean
   productId?: boolean
   siteKey?: boolean
   state?: boolean
   launchDate?: boolean
   launchedAt?: boolean
-  checkoutId?: boolean
-  externalId?: boolean
-  price?: boolean
-  paymentId?: boolean
   createdAt?: boolean
   product?: boolean | Prisma.ProductLaunch$productArgs<ExtArgs>
 }, ExtArgs["result"]["productLaunch"]>
 
 export type ProductLaunchSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  isRepeat?: boolean
   id?: boolean
   productId?: boolean
   siteKey?: boolean
   state?: boolean
   launchDate?: boolean
   launchedAt?: boolean
-  checkoutId?: boolean
-  externalId?: boolean
-  price?: boolean
-  paymentId?: boolean
   createdAt?: boolean
   product?: boolean | Prisma.ProductLaunch$productArgs<ExtArgs>
 }, ExtArgs["result"]["productLaunch"]>
 
 export type ProductLaunchSelectScalar = {
+  isRepeat?: boolean
   id?: boolean
   productId?: boolean
   siteKey?: boolean
   state?: boolean
   launchDate?: boolean
   launchedAt?: boolean
-  checkoutId?: boolean
-  externalId?: boolean
-  price?: boolean
-  paymentId?: boolean
   createdAt?: boolean
 }
 
-export type ProductLaunchOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "productId" | "siteKey" | "state" | "launchDate" | "launchedAt" | "checkoutId" | "externalId" | "price" | "paymentId" | "createdAt", ExtArgs["result"]["productLaunch"]>
+export type ProductLaunchOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"isRepeat" | "id" | "productId" | "siteKey" | "state" | "launchDate" | "launchedAt" | "createdAt", ExtArgs["result"]["productLaunch"]>
 export type ProductLaunchInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   product?: boolean | Prisma.ProductLaunch$productArgs<ExtArgs>
 }
@@ -738,16 +605,13 @@ export type $ProductLaunchPayload<ExtArgs extends runtime.Types.Extensions.Inter
     product: Prisma.$ProductPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
+    isRepeat: boolean
     id: string
     productId: string | null
     siteKey: string
     state: $Enums.ProductLaunchState
     launchDate: Date
     launchedAt: Date | null
-    checkoutId: string | null
-    externalId: string | null
-    price: number | null
-    paymentId: string | null
     createdAt: Date
   }, ExtArgs["result"]["productLaunch"]>
   composites: {}
@@ -832,8 +696,8 @@ export interface ProductLaunchDelegate<ExtArgs extends runtime.Types.Extensions.
    * // Get first 10 ProductLaunches
    * const productLaunches = await prisma.productLaunch.findMany({ take: 10 })
    * 
-   * // Only select the `id`
-   * const productLaunchWithIdOnly = await prisma.productLaunch.findMany({ select: { id: true } })
+   * // Only select the `isRepeat`
+   * const productLaunchWithIsRepeatOnly = await prisma.productLaunch.findMany({ select: { isRepeat: true } })
    * 
    */
   findMany<T extends ProductLaunchFindManyArgs>(args?: Prisma.SelectSubset<T, ProductLaunchFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductLaunchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
@@ -877,9 +741,9 @@ export interface ProductLaunchDelegate<ExtArgs extends runtime.Types.Extensions.
    *   ]
    * })
    * 
-   * // Create many ProductLaunches and only return the `id`
-   * const productLaunchWithIdOnly = await prisma.productLaunch.createManyAndReturn({
-   *   select: { id: true },
+   * // Create many ProductLaunches and only return the `isRepeat`
+   * const productLaunchWithIsRepeatOnly = await prisma.productLaunch.createManyAndReturn({
+   *   select: { isRepeat: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -968,9 +832,9 @@ export interface ProductLaunchDelegate<ExtArgs extends runtime.Types.Extensions.
    *   ]
    * })
    * 
-   * // Update zero or more ProductLaunches and only return the `id`
-   * const productLaunchWithIdOnly = await prisma.productLaunch.updateManyAndReturn({
-   *   select: { id: true },
+   * // Update zero or more ProductLaunches and only return the `isRepeat`
+   * const productLaunchWithIsRepeatOnly = await prisma.productLaunch.updateManyAndReturn({
+   *   select: { isRepeat: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -1173,16 +1037,13 @@ export interface Prisma__ProductLaunchClient<T, Null = never, ExtArgs extends ru
  * Fields of the ProductLaunch model
  */
 export interface ProductLaunchFieldRefs {
+  readonly isRepeat: Prisma.FieldRef<"ProductLaunch", 'Boolean'>
   readonly id: Prisma.FieldRef<"ProductLaunch", 'String'>
   readonly productId: Prisma.FieldRef<"ProductLaunch", 'String'>
   readonly siteKey: Prisma.FieldRef<"ProductLaunch", 'String'>
   readonly state: Prisma.FieldRef<"ProductLaunch", 'ProductLaunchState'>
   readonly launchDate: Prisma.FieldRef<"ProductLaunch", 'DateTime'>
   readonly launchedAt: Prisma.FieldRef<"ProductLaunch", 'DateTime'>
-  readonly checkoutId: Prisma.FieldRef<"ProductLaunch", 'String'>
-  readonly externalId: Prisma.FieldRef<"ProductLaunch", 'String'>
-  readonly price: Prisma.FieldRef<"ProductLaunch", 'Int'>
-  readonly paymentId: Prisma.FieldRef<"ProductLaunch", 'String'>
   readonly createdAt: Prisma.FieldRef<"ProductLaunch", 'DateTime'>
 }
     

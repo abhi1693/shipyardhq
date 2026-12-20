@@ -6,8 +6,6 @@ import {
 } from "@/lib/routes"
 import { siteConfig } from "@/lib/siteConfig"
 import { ensureUrlHasSchema } from "@/lib/utils"
-import { AI_SEARCH_READY_PLAN_FEATURE_KEY } from "@/lib/constants"
-import { hasPlanFeature } from "@/lib/features"
 import { resolveProductCategories } from "@/lib/products/categories"
 
 const PRODUCT_TYPE_BY_VALUE: Record<string, { slug: string; label: string }> = {
@@ -98,14 +96,6 @@ export type ProductMarkdownDetail = {
       status?: string | null
     } | null
   }> | null
-  plan?: {
-    assignments?: Array<{
-      enabled: boolean
-      feature?: {
-        key?: string | null
-      } | null
-    }> | null
-  } | null
 }
 
 export type ProductMarkdownMeta = {
@@ -354,11 +344,6 @@ export function buildProductMarkdownDocument(
   const alternatives = alternativeItems(product)
   const activeBadges = uniqueValues(product.badges ?? [])
   const rankRows = rankHistoryRows(product)
-  const hasAiSearchReadyProfile = hasPlanFeature(
-    product.plan ?? null,
-    AI_SEARCH_READY_PLAN_FEATURE_KEY,
-  )
-
   sections.push(`# ${title}`)
 
   const tagline = cleanText(product.tagline ?? meta.tagline)
@@ -385,17 +370,15 @@ export function buildProductMarkdownDocument(
     )
   }
 
-  if (hasAiSearchReadyProfile) {
-    sections.push(
-      `## AI Search Profile\n\n${markdownList([
-        "Structured product facts: enabled",
-        "Markdown retrieval: enabled",
-        "Product schema: enabled",
-        "Sitemap inclusion: enabled",
-        "Internal discovery links: category, pricing model, product type, and tags when available",
-      ])}`,
-    )
-  }
+  sections.push(
+    `## AI Search Profile\n\n${markdownList([
+      "Structured product facts: enabled",
+      "Markdown retrieval: enabled",
+      "Product schema: enabled",
+      "Sitemap inclusion: enabled",
+      "Internal discovery links: category, pricing model, product type, and tags when available",
+    ])}`,
+  )
 
   if (tags.length) {
     sections.push(`## Tags\n\n${markdownList(tags)}`)

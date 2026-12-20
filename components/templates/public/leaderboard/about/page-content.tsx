@@ -4,16 +4,16 @@ import { ArrowLeft, ArrowRight, BookOpen } from "lucide-react"
 import {
   LEADERBOARD_PATH,
   MEMBER_PRODUCTS_ADD_PATH,
-  PRICING_PATH,
+  ADVERTISE_PATH,
 } from "@/lib/routes"
 export const LEADERBOARD_FAQ = [
   {
     q: "How do I enter?",
-    a: "Add a product and choose today or a future date. Your first launch is free. A scheduled listing stays private until its launch day.",
+    a: "Add a product and choose today or a future date. Launches are free. A scheduled listing stays private until its launch day.",
   },
   {
     q: "Can I launch the same product again?",
-    a: "Yes. Choose today or a future date on your product page, then select a paid plan or sponsorship. Each purchase made through Relaunch covers one date.",
+    a: "Yes. Choose today or a future date on your product page, at no charge. You can schedule one future date at a time.",
   },
   {
     q: "Do paid placements improve my rank?",
@@ -76,7 +76,7 @@ export function LeaderboardGuidePageContent() {
           >
             Submit a product <ArrowRight size={16} />
           </Link>
-          <Link className="ranking-guide-link" href={PRICING_PATH}>
+          <Link className="ranking-guide-link" href={ADVERTISE_PATH}>
             Explore paid placements <ArrowRight size={16} />
           </Link>
         </aside>

@@ -1,3 +1,4 @@
+import { Placement } from "@/components/molecules/Placement"
 import { Disclosure } from "@/components/atoms/disclosure"
 import {
   directoryPageNumber,
@@ -13,9 +14,6 @@ import { CalendarDays, BadgeCheck, Award } from "lucide-react"
 import { MakersLayout } from "../MakersLayout"
 import { MakerAvatar } from "../MakerAvatar"
 import { getMakerAvatarUrl } from "@/actions/public/users/actions"
-import { getPartnerSpotlightProducts } from "@/actions/public/products/featured"
-import { TaxonomySponsorsSidebar } from "../../common/TaxonomySponsorsSidebar"
-import { SponsorPromo } from "@/components/molecules/SponsorPromo"
 
 import { UserFeedClient } from "@/components/templates/public/users/detail/UserFeedClient"
 import {
@@ -50,11 +48,7 @@ export async function UserProfilePageContent({
     verifiedCount,
   } = payload
   await connection()
-  const [avatarUrl, partners] = await Promise.all([
-    getMakerAvatarUrl(profile.clerkId),
-    getPartnerSpotlightProducts(1),
-  ])
-
+  const avatarUrl = await getMakerAvatarUrl(profile.clerkId)
   const fullName =
     `${profile.firstName ?? ""} ${profile.lastName ?? ""}`.trim() ||
     "Shipyard maker"
@@ -98,12 +92,7 @@ export async function UserProfilePageContent({
               )}
             </section>
           )}
-          {partners.length > 0 && (
-            <div>
-              <TaxonomySponsorsSidebar products={partners} />
-              <SponsorPromo className="mt-2" />
-            </div>
-          )}
+          <Placement sku="promoted" />
         </>
       }
     >

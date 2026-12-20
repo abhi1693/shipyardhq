@@ -5,10 +5,6 @@ import { expect, it, vi } from "vitest"
 import MemberProductHeaderActions from "@/components/molecules/MemberProductHeaderActions"
 import { siteConfig } from "@/lib/siteConfig"
 
-vi.mock("@/actions/member/billing/portal", () => ({
-  createBillingPortalAction: vi.fn(),
-}))
-
 it("keeps badge and deletion accessible and only offers deletion with an owner action", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
   const node = document.createElement("div")
@@ -27,7 +23,6 @@ it("keeps badge and deletion accessible and only offers deletion with an owner a
             name: "Example",
             logo: "/brand.png",
             website: "studio.example.com",
-            hasSubscription: false,
             action,
           }}
         />,
@@ -96,7 +91,7 @@ it("keeps badge and deletion accessible and only offers deletion with an owner a
       root.render(
         <MemberProductHeaderActions
           editPath={editPath}
-          publishPath="/member/products/example/upgrade"
+          publishPath="/member/products/example/edit?step=publish"
         />,
       ),
     )
@@ -109,7 +104,7 @@ it("keeps badge and deletion accessible and only offers deletion with an owner a
       actions
         .getByRole("link", { name: "Finish publishing" })
         .getAttribute("href"),
-    ).toBe("/member/products/example/upgrade")
+    ).toBe("/member/products/example/edit?step=publish")
     expect(actions.getByRole("link", { name: "Edit listing" })).toBeTruthy()
   } finally {
     act(() => root.unmount())
@@ -159,7 +154,7 @@ it("celebrates once and preserves other URL state when returning to the listing"
   }
 })
 
-it("warns about billing on an old deletion link and blocks repeat submissions while pending", async () => {
+it("opens deletion from a deep link and blocks repeat submissions while pending", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
   const before = location.href
   const node = document.createElement("div")
@@ -181,7 +176,6 @@ it("warns about billing on an old deletion link and blocks repeat submissions wh
             name: "Example",
             logo: null,
             website: "example.com/legacy",
-            hasSubscription: true,
             initiallyOpen: true,
             action,
           }}
@@ -191,14 +185,8 @@ it("warns about billing on an old deletion link and blocks repeat submissions wh
     const confirmation = screen.getByRole("dialog", {
       name: "Delete Example? example.com/legacy",
     })
-    expect(confirmation).toHaveAccessibleDescription(
-      /won’t cancel recurring charges/,
-    )
     const dialog = within(confirmation)
     expect(dialog.getByText("E")).toBeTruthy()
-    expect(
-      dialog.getByRole("button", { name: "Manage subscription" }),
-    ).toBeTruthy()
     const cancel = dialog.getByRole("button", { name: "Cancel" })
     expect(cancel).toHaveFocus()
     expect(action).not.toHaveBeenCalled()

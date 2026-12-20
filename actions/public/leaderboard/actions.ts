@@ -128,7 +128,7 @@ type PeriodicLeaderboardArgs = {
 
 type CachedProductCardRecord = Omit<
   ProductCardRecord,
-  "createdAt" | "updatedAt" | "ProductBadge" | "planGrants"
+  "createdAt" | "updatedAt" | "ProductBadge"
 > & {
   createdAt: Date | string
   updatedAt: Date | string
@@ -136,12 +136,6 @@ type CachedProductCardRecord = Omit<
     badge: string
     expiresAt: Date | string | null
   }> | null
-  planGrants?: Array<
-    Omit<ProductCardRecord["planGrants"][number], "startsAt" | "expiresAt"> & {
-      startsAt: Date | string
-      expiresAt: Date | string | null
-    }
-  > | null
 }
 
 function formatPeriodLabel(
@@ -620,12 +614,6 @@ function hydrateProductCardRecord(product: CachedProductCardRecord) {
       product.ProductBadge?.map((badge) => ({
         ...badge,
         expiresAt: badge.expiresAt ? new Date(badge.expiresAt) : null,
-      })) ?? [],
-    planGrants:
-      product.planGrants?.map((grant) => ({
-        ...grant,
-        startsAt: new Date(grant.startsAt),
-        expiresAt: grant.expiresAt ? new Date(grant.expiresAt) : null,
       })) ?? [],
   } as ProductCardRecord
 }

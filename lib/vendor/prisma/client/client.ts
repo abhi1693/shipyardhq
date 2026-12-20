@@ -212,36 +212,6 @@ export type Category = Prisma.CategoryModel
  */
 export type ProductCategory = Prisma.ProductCategoryModel
 /**
- * Model Plan
- * 
- */
-export type Plan = Prisma.PlanModel
-/**
- * Model PlanFeature
- * 
- */
-export type PlanFeature = Prisma.PlanFeatureModel
-/**
- * Model PlanFeatureAssignment
- * 
- */
-export type PlanFeatureAssignment = Prisma.PlanFeatureAssignmentModel
-/**
- * Model UserPlanPurchase
- * 
- */
-export type UserPlanPurchase = Prisma.UserPlanPurchaseModel
-/**
- * Model PlacementReservation
- * 
- */
-export type PlacementReservation = Prisma.PlacementReservationModel
-/**
- * Model ProductPlanGrant
- * 
- */
-export type ProductPlanGrant = Prisma.ProductPlanGrantModel
-/**
  * Model ProductBadge
  * 
  */
@@ -381,3 +351,43 @@ export type SubmissionReminder = Prisma.SubmissionReminderModel
  * 
  */
 export type BlogPost = Prisma.BlogPostModel
+/**
+ * Model CommerceOffer
+ * 
+ */
+export type CommerceOffer = Prisma.CommerceOfferModel
+/**
+ * Model CommerceOrder
+ * 
+ */
+export type CommerceOrder = Prisma.CommerceOrderModel
+/**
+ * Model CommerceLine
+ * 
+ */
+export type CommerceLine = Prisma.CommerceLineModel
+/**
+ * Model CommerceUse
+ * 
+ */
+export type CommerceUse = Prisma.CommerceUseModel
+/**
+ * Model AdCampaign
+ * 
+ */
+export type AdCampaign = Prisma.AdCampaignModel
+/**
+ * Model AdMetric
+ * 
+ */
+export type AdMetric = Prisma.AdMetricModel
+/**
+ * Model CommerceAudit
+ * 
+ */
+export type CommerceAudit = Prisma.CommerceAuditModel
+/**
+ * Model CommerceAnalytics
+ * 
+ */
+export type CommerceAnalytics = Prisma.CommerceAnalyticsModel

@@ -3,7 +3,7 @@ export function launchDay(date: Date) {
 }
 
 // Only this product’s public appearance occupies the day. A site may have
-// used its free launch on another listing without booking this product.
+// launched on another listing without booking this product.
 export function earliestRelaunchDay(
   today: string,
   lastPublicLaunch: string | null,
@@ -44,6 +44,4 @@ export type LaunchSummary = {
   lastLaunch: string | null
   lastPublicLaunch: string | null
   scheduled: string | null
-  paid: boolean
-  hasCredit: boolean
 }

@@ -1,12 +1,13 @@
 import { PolicyDocument } from "@/components/templates/public/common/PolicyDocument"
 import Link from "next/link"
-import { BadgeCheck, Bookmark, ChartNoAxesColumn, Mail } from "lucide-react"
+import { BadgeCheck, Bookmark, ChartNoAxesColumn } from "lucide-react"
 
 import { GuideCover } from "@/components/atoms/guide-cover"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { buildPageMetadata } from "@/lib/metadata"
 import {
   ABOUT_PATH,
+  ADVERTISE_PATH,
   EDITORIAL_POLICY_PATH,
   GUIDES_PATH,
   HOME_PATH,
@@ -153,10 +154,11 @@ export default function EditorialPolicyPage() {
             What can sponsors buy?
           </h2>
           <p>
-            Paid plans can include priority placement, sponsor cards, and
-            partner panels. We label paid visibility and place Carbon Ads in
-            dedicated ad spaces. The team makes listing, verification,
-            leaderboard, and editorial decisions independently of advertising.
+            Makers can buy ad placements and founder articles. We label both as
+            sponsored. Search priority applies only when a listing already
+            matches the search. We display Carbon Ads in dedicated ad spaces.
+            The team makes listing, verification, leaderboard, and editorial
+            decisions independently of advertising.
           </p>
           <h3>Website links and search</h3>
           <p>
@@ -174,17 +176,12 @@ export default function EditorialPolicyPage() {
             <div>
               <h3>Sponsorship pricing</h3>
               <p>
-                Email us with your product URL and the placement you’re
-                interested in.
+                Compare fixed prices and preview each placement before you buy.
               </p>
             </div>
-            <a
-              className="policy-button"
-              href={emailLink("Shipyard sponsorship pricing inquiry")}
-            >
-              <Mail size={16} aria-hidden />
-              Request sponsorship pricing
-            </a>
+            <Link className="policy-button" href={ADVERTISE_PATH}>
+              Explore placements
+            </Link>
           </div>
         </section>
 

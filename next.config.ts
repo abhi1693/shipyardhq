@@ -66,6 +66,13 @@ const clerkFrameHosts = [
 ] as string[]
 
 function buildContentSecurityPolicy() {
+  const testDodo = process.env.DODO_ENV?.trim() === "test_mode"
+  const sdk = testDodo
+    ? "https://sdk-v2.custom.hs.dodopayments.com"
+    : "https://sdk-v2.hs.dodopayments.com"
+  const checkout = testDodo
+    ? "https://test.checkout.dodopayments.com"
+    : "https://checkout.dodopayments.com"
   const devConnectSources = isDev
     ? ["ws:", "http://localhost:*", "http://127.0.0.1:*"]
     : []
@@ -78,6 +85,7 @@ function buildContentSecurityPolicy() {
       ...(isDev ? ["'unsafe-eval'"] : []),
       ...googleAnalyticsHosts,
       "https://bzrcdn.openai.com",
+      sdk,
       ...carbonScriptHosts,
       ...cloudflareInsightsHosts,
       ...clerkScriptHosts,
@@ -90,6 +98,11 @@ function buildContentSecurityPolicy() {
       ...googleAnalyticsHosts,
       "https://bzr.openai.com",
       "https://bzrcdn.openai.com",
+      sdk,
+      checkout,
+      testDodo
+        ? "https://api.custom.hs.dodopayments.com"
+        : "https://api.hs.dodopayments.com",
       ...carbonConnectHosts,
       ...cloudflareInsightsHosts,
       ...clerkConnectHosts,
@@ -98,7 +111,7 @@ function buildContentSecurityPolicy() {
     ["img-src", "'self'", "blob:", "data:", "https:"],
     ["font-src", "'self'", "data:"],
     ["media-src", "'self'", "blob:", "data:", "https:"],
-    ["frame-src", "'self'", ...clerkFrameHosts],
+    ["frame-src", "'self'", ...clerkFrameHosts, checkout, sdk],
     ["worker-src", "'self'", "blob:"],
     ["manifest-src", "'self'"],
     ["object-src", "'none'"],

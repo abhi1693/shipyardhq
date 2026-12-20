@@ -38,13 +38,14 @@ describe("proxy routing", () => {
     expect(shouldRunClerkMiddleware("/register")).toBe(true)
     expect(shouldRunClerkMiddleware("/verify-link")).toBe(true)
     expect(shouldRunClerkMiddleware("/auth/suspended")).toBe(true)
-    expect(shouldRunClerkMiddleware("/api/billing/dodo/return")).toBe(true)
+    expect(shouldRunClerkMiddleware("/api/advertising/cart")).toBe(true)
     expect(shouldRunClerkMiddleware("/api/products/savefbs/upvote")).toBe(true)
   })
 
   it("keeps public launch data and service callbacks independent of sessions", () => {
     for (const path of [
-      "/api/billing/plan-grants/refresh",
+      "/api/products/refresh",
+      "/api/advertising/placements",
       "/api/embed/products/shipyard-hq",
       "/api/homepage/feed",
       "/api/homepage/refresh",
@@ -59,9 +60,7 @@ describe("proxy routing", () => {
     expect(shouldRunClerkMiddleware("/api/search/suggestions-other")).toBe(true)
   })
 
-  it("leaves the product listing endpoint to its own bearer authentication", () => {
-    expect(shouldRunClerkMiddleware("/api/products")).toBe(false)
-    expect(shouldRunClerkMiddleware("/api/products/")).toBe(false)
+  it("protects nested product endpoints", () => {
     expect(shouldRunClerkMiddleware("/api/products/autofill")).toBe(true)
     expect(shouldRunClerkMiddleware("/api/products/example/media")).toBe(true)
     expect(shouldRunClerkMiddleware("/api/products-other")).toBe(true)

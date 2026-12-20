@@ -15,6 +15,7 @@ import {
   SPONSORED_SEARCH_GROUP,
 } from "@/lib/site-search"
 import { DEFAULT_APP_BASE_URL } from "@/lib/app-url"
+import { measurePlacement } from "@/lib/commerce/impressions"
 import { trackDiscovery } from "@/lib/analytics/discoveryEvents"
 
 const searchId = "shipyard-search"
@@ -105,7 +106,7 @@ function DiscoveryWidgets() {
       a.modal-result-item:hover { background: var(--search-snippet-hover-background); border-color: var(--search-snippet-border-color); }
       a.modal-result-item.active:not(:hover) .modal-result-title { text-decoration: underline; text-underline-offset: .18em; }
       [data-sponsored] .result-group-header { color: #69456f; }
-      [data-sponsored] a.modal-result-item { background: var(--sponsored-row-background); border-color: #e4d5e7; }
+      [data-sponsored] a.modal-result-item { background: #f8f3fa; border-color: #e4d5e7; }
       [data-sponsored] a.modal-result-item:hover { border-color: #b798bf; }
       [aria-labelledby="modal-favorite-results-title"] .modal-favorite-button {
         display: flex; position: static; transform: none; align-self: center;
@@ -215,6 +216,19 @@ function DiscoveryWidgets() {
         },
       })
     }
+    let measuredRow: HTMLAnchorElement | null = null
+    let stopMeasuring: (() => void) | undefined
+    function observeResult(row: HTMLAnchorElement | null) {
+      if (row === measuredRow) return
+      stopMeasuring?.()
+      measuredRow = row
+      if (!row) return
+      const metadata = modal.getResults?.()[0]?.metadata
+      const id = metadata?.placementId,
+        token = metadata?.placementToken
+      if (typeof id === "string" && typeof token === "string")
+        stopMeasuring = measurePlacement(row, { id, token })
+    }
     const resultsObserver = new MutationObserver(() => {
       clearResultSelection()
       const list = modal.shadowRoot?.getElementById("modal-results-list")
@@ -230,11 +244,16 @@ function DiscoveryWidgets() {
         setPhase((current) => (current === "results" ? "idle" : current))
       }
       const group = list?.querySelector(".result-group")
-      if (
+      const sponsored =
         group?.querySelector(".result-group-header")?.textContent ===
         SPONSORED_SEARCH_GROUP
+      group?.toggleAttribute("data-sponsored", sponsored)
+      observeResult(
+        sponsored && dialog.open
+          ? (group?.querySelector<HTMLAnchorElement>("a.modal-result-item") ??
+              null)
+          : null,
       )
-        group.setAttribute("data-sponsored", "")
       if (
         dialog.open &&
         list &&
@@ -252,6 +271,7 @@ function DiscoveryWidgets() {
     async function syncDialog() {
       const request = ++generation
       if (!dialog.open) {
+        observeResult(null)
         setPhase("idle")
         modal.close?.()
         return
@@ -311,6 +331,7 @@ function DiscoveryWidgets() {
       modal.removeEventListener("click", trackResultClick, true)
       modal.removeEventListener("auxclick", trackResultClick, true)
       window.removeEventListener("storage", onStorage)
+      observeResult(null)
       resultsObserver.disconnect()
       modal.shadowRoot
         ?.getElementById("modal-results-list")

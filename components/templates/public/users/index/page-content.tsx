@@ -1,3 +1,4 @@
+import { Placement } from "@/components/molecules/Placement"
 import { FilterForm, FilterLink } from "@/components/molecules/FilterNavigation"
 import { Input } from "@/components/atoms/input"
 import { Button } from "@/components/atoms/button"
@@ -19,8 +20,6 @@ import {
   MAKERS_DIRECTORY_PAGE_SIZE,
   getPublicUsersPage,
 } from "@/actions/public/users/actions"
-import { TaxonomySponsorsSidebar } from "@/components/templates/public/common/TaxonomySponsorsSidebar"
-import { getTaxonomySponsorProducts } from "@/components/templates/public/common/taxonomy-sponsors"
 import MakersFeedClient from "@/components/templates/public/users/index/MakersFeedClient"
 import { USERS_PATH } from "@/lib/routes"
 
@@ -30,14 +29,13 @@ export async function UsersIndexPageContent({
   searchParams: MakerDirectorySearch
 }) {
   const { page, query, category } = makerDirectoryParams(await searchParams)
-  const [usersPage, taxonomySponsors, categories] = await Promise.all([
+  const [usersPage, categories] = await Promise.all([
     getPublicUsersPage({
       page,
       query,
       category,
       pageSize: MAKERS_DIRECTORY_PAGE_SIZE,
     }),
-    getTaxonomySponsorProducts(),
     getCategoryDirectoryEntries(),
   ])
   if (page > 1 && !usersPage.items.length) notFound()
@@ -128,7 +126,7 @@ export async function UsersIndexPageContent({
               />
             </div>
           </BrowseFilterPanel>
-          <TaxonomySponsorsSidebar products={taxonomySponsors} />
+          <Placement sku="promoted" />
         </>
       }
     >

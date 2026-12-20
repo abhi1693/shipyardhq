@@ -12,8 +12,6 @@ export type DirectoryMarkdownProduct = {
   analytics?: { upvotes?: number | null } | null
   upvoteCount?: number | null
   isVerified?: boolean | null
-  isSponsored?: boolean | null
-  sponsored?: boolean | null
 }
 
 export type DirectoryMarkdownOptions = {
@@ -56,7 +54,6 @@ function productLine(product: DirectoryMarkdownProduct) {
     cleanText(product.tagline),
     categories.length ? `Categories: ${categories.join(", ")}` : null,
     product.isVerified ? "Verified" : null,
-    product.isSponsored || product.sponsored ? "Promoted" : null,
   ].filter((item): item is string => Boolean(item))
 
   const suffix = details.length ? ` - ${details.join("; ")}` : ""

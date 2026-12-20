@@ -15,7 +15,7 @@ import { wordCount } from "@/lib/blog/policy"
 import { listArticles } from "@/lib/blog/public"
 import { GUIDES } from "@/lib/guides/catalog"
 import { buildPageMetadata } from "@/lib/metadata"
-import { GUIDES_PATH, PRICING_PATH } from "@/lib/routes"
+import { GUIDES_PATH, ADVERTISE_PATH } from "@/lib/routes"
 import "../guides/guides.css"
 import "./blog.css"
 
@@ -105,13 +105,13 @@ export default function Blog() {
             ))}
           </ol>
           <div className="blog-plan">
-            <h3>Article allowance</h3>
+            <h3>Individual articles</h3>
             <p>
-              Write one article per Pro purchase or one per billing cycle with
-              Pro recurring.
+              Buy one article at a time. Publish up to one per product every
+              seven days, subject to editorial review.
             </p>
-            <Link href={PRICING_PATH}>
-              View plans <ArrowRight size={15} aria-hidden />
+            <Link href={ADVERTISE_PATH + "#article"}>
+              View article service <ArrowRight size={15} aria-hidden />
             </Link>
           </div>
         </aside>
@@ -156,7 +156,7 @@ async function Articles() {
           <div className="flex flex-wrap items-center gap-3">
             <WriteLink />
             <span className="text-[13px] text-[#465e65]">
-              Included with Pro
+              One-time purchase
             </span>
           </div>
         </div>
@@ -186,7 +186,7 @@ async function Articles() {
               className="group block py-5 wrap-anywhere"
             >
               <div className="guide-card-meta">
-                <span>{p.byline}</span>
+                <span>{p.byline} · Sponsored</span>
                 <span>
                   {p.publishedAt && (
                     <time dateTime={p.publishedAt.toISOString()}>

@@ -27,7 +27,7 @@ export function StartArticle({ products }: { products: Product[] }) {
           data-status="published"
           aria-live="polite"
         >
-          {product.count} available
+          {product.count} in your account
         </span>
       </header>
       <EditorForm>
@@ -85,8 +85,10 @@ export function StartArticle({ products }: { products: Product[] }) {
           </div>
           <p className="flex items-start gap-2 text-[13px] leading-5 text-[#526964]">
             <Info aria-hidden size={16} className="mt-0.5 shrink-0" />
-            The AI editor uses your public listing and answers. Leave out
-            personal details, secrets and links.
+            Starting research uses one article. You can publish one per product
+            every seven days. Publication requires editorial approval. The AI
+            editor uses your public listing and answers. Leave out personal
+            details, secrets and links.
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#dbe5df] bg-[#f9fbfa] p-4 sm:px-6">

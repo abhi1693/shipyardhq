@@ -10,11 +10,8 @@
 */
 
 export const ProductLaunchState = {
-  awaiting_payment: 'awaiting_payment',
-  credit: 'credit',
   scheduled: 'scheduled',
-  launched: 'launched',
-  revoked: 'revoked'
+  launched: 'launched'
 } as const
 
 export type ProductLaunchState = (typeof ProductLaunchState)[keyof typeof ProductLaunchState]
@@ -190,46 +187,6 @@ export const FeatureEntitlementStatus = {
 } as const
 
 export type FeatureEntitlementStatus = (typeof FeatureEntitlementStatus)[keyof typeof FeatureEntitlementStatus]
-
-
-export const PlanType = {
-  one_time_price: 'one_time_price',
-  recurring_price: 'recurring_price'
-} as const
-
-export type PlanType = (typeof PlanType)[keyof typeof PlanType]
-
-
-export const TimeInterval = {
-  day: 'day',
-  week: 'week',
-  month: 'month',
-  year: 'year'
-} as const
-
-export type TimeInterval = (typeof TimeInterval)[keyof typeof TimeInterval]
-
-
-export const ProductPlanGrantSource = {
-  dodo_payment: 'dodo_payment',
-  dodo_subscription: 'dodo_subscription',
-  leaderboard: 'leaderboard',
-  migration: 'migration',
-  admin: 'admin'
-} as const
-
-export type ProductPlanGrantSource = (typeof ProductPlanGrantSource)[keyof typeof ProductPlanGrantSource]
-
-
-export const ProductPlanGrantStatus = {
-  active: 'active',
-  expired: 'expired',
-  canceled: 'canceled',
-  refunded: 'refunded',
-  revoked: 'revoked'
-} as const
-
-export type ProductPlanGrantStatus = (typeof ProductPlanGrantStatus)[keyof typeof ProductPlanGrantStatus]
 
 
 export const EventEnvelopeStatus = {
@@ -425,3 +382,23 @@ export const BlogStage = {
 } as const
 
 export type BlogStage = (typeof BlogStage)[keyof typeof BlogStage]
+
+
+export const CommerceOrderState = {
+  pending: 'pending',
+  paid: 'paid',
+  held: 'held',
+  reversed: 'reversed'
+} as const
+
+export type CommerceOrderState = (typeof CommerceOrderState)[keyof typeof CommerceOrderState]
+
+
+export const AdReview = {
+  pending: 'pending',
+  approved: 'approved',
+  declined: 'declined',
+  cancelled: 'cancelled'
+} as const
+
+export type AdReview = (typeof AdReview)[keyof typeof AdReview]

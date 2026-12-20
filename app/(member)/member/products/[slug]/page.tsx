@@ -8,7 +8,6 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   Copy,
-  CreditCard,
   Globe2,
   ImagePlus,
   LayoutGrid,
@@ -21,7 +20,6 @@ import {
 
 import { generateVerificationTxtFromWebsite } from "@/lib/products/verification"
 import { deleteProductAction, getProductById } from "@/actions/products/actions"
-import { getListingStartingPrice } from "@/actions/public/plans/actions"
 import { Button } from "@/components/atoms/button"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { Image } from "@/components/atoms/image"
@@ -29,16 +27,11 @@ import { CarbonAd } from "@/components/molecules/CarbonAd"
 import CopyButton from "@/components/molecules/CopyButton"
 import { DomainVerificationPanel } from "@/components/molecules/DomainVerificationPanel"
 import MemberProductHeaderActions from "@/components/molecules/MemberProductHeaderActions"
-import {
-  BillingPortalButton,
-  SubscriptionRecoveryNotice,
-} from "@/components/molecules/SubscriptionRecoveryNotice"
 import { ProductMediaGallery } from "@/components/organisms/ProductMediaGallery"
 import { ListingDescription } from "@/components/pages/products/_components/ListingPreview"
 import { ProductLaunchPanel } from "@/components/templates/member/products/ProductLaunchPanel"
 import { getLaunchSummary } from "@/lib/server/productLaunches"
 import { MemberAnalyticsCharts } from "@/components/templates/member/products/analytics-charts"
-import { formatPricingOfferPrice } from "@/lib/pricing/offer"
 import { getProductTypeMeta } from "@/lib/product-types/models"
 import { platformSchemaLabel } from "@/lib/products/page-cache"
 import {
@@ -49,12 +42,9 @@ import {
   memberProductsStatusPath,
   memberProductEditPath,
   memberProductPath,
-  memberProductUpgradePath,
   productPath,
 } from "@/lib/routes"
-import { resolveProductAnalyticsAccess } from "@/lib/server/analytics/productAnalytics"
 import { getProductTrafficSummary } from "@/lib/server/analytics/productTrafficSummary"
-import { getSubscriptionRecoveryNotice } from "@/lib/server/subscriptionRecoveryNotice"
 import { siteConfig } from "@/lib/siteConfig"
 import styles from "./details.module.css"
 
@@ -120,7 +110,7 @@ export default async function ViewUserProductPage({
     if ("error" in result) {
       if (result.error === "Product not found")
         redirect(memberProductsStatusPath("not-found"), RedirectType.replace)
-      return { error: "We couldn’t delete this product. Please try again." }
+      return { error: result.error }
     }
     revalidatePath(MEMBER_PRODUCTS_PATH)
     redirect(memberProductsStatusPath("deleted"), RedirectType.replace)
@@ -133,40 +123,25 @@ export default async function ViewUserProductPage({
       : undefined
   const analyticsPath = memberProductAnalyticsPath(productSlug)
   const editPath = memberProductEditPath(productSlug)
-  const { hasBasicAnalytics } = resolveProductAnalyticsAccess({
-    plan: product.plan,
-  })
-  const canViewAnalytics = hasBasicAnalytics
-  const isFreePlan = product.plan?.isDefault ?? true
-  const [fromPrice, recoveryNotice, trafficSummary, launch] = await Promise.all(
-    [
-      published && isFreePlan
-        ? getListingStartingPrice().catch(() => null)
-        : null,
-      getSubscriptionRecoveryNotice(productId),
-      published
-        ? getProductTrafficSummary({
+  const [trafficSummary, launch] = await Promise.all([
+    published
+      ? getProductTrafficSummary({
+          productId,
+          publishedAt: product.publishedAt,
+        }).catch((error) => {
+          console.error("Failed to load product traffic summary", {
             productId,
-            publishedAt: product.publishedAt,
-          }).catch((error) => {
-            console.error("Failed to load product traffic summary", {
-              productId,
-              error,
-            })
-            return null
+            error,
           })
-        : null,
-      product.status === "archived" ? null : getLaunchSummary(productId),
-    ],
-  )
+          return null
+        })
+      : null,
+    product.status === "archived" ? null : getLaunchSummary(productId),
+  ])
 
   const status = !published && launch?.scheduled ? "scheduled" : product.status
-  const upgradePath = memberProductUpgradePath(productSlug)
-  const recurring = product.plan?.type === "recurring_price" && !isFreePlan
-  const hasSubscription =
-    product.hasSubscription ||
-    recurring ||
-    product.sponsorships.some((s) => s.type === "recurring_price")
+  const promotionPath =
+    "/member/campaigns?product=" + encodeURIComponent(productSlug)
   const change = trafficSummary?.change ?? 0
   const hasMedia = Boolean(product.bannerImage || product.ProductMedia.length)
   const website = URL.parse(product.websiteUrl)
@@ -179,10 +154,10 @@ export default async function ViewUserProductPage({
       <h2 className={styles.title}>Listing traffic</h2>
       <Link
         className="member-link inline-flex items-center gap-1.5"
-        href={canViewAnalytics ? analyticsPath : upgradePath}
+        href={analyticsPath}
       >
         <ChartNoAxesCombined size={16} />
-        {canViewAnalytics ? "View analytics" : "Unlock analytics"}
+        View analytics
         <ArrowUpRight size={15} />
       </Link>
       {trafficSummary && change !== 0 && (
@@ -226,32 +201,17 @@ export default async function ViewUserProductPage({
         <MemberProductHeaderActions
           publishedSlug={published ? productSlug : undefined}
           celebrate={celebrate}
-          publishPath={
-            status === "draft" && !launch?.lastLaunch ? upgradePath : undefined
-          }
           editPath={editPath}
           deletion={{
             name: product.name,
             logo: product.logo,
             website: websiteLabel,
-            hasSubscription,
-            hasPaidLaunch: launch?.paid || launch?.hasCredit,
             initiallyOpen: sp.delete === "1" && !celebrate,
             action: removeProduct,
           }}
           className={styles.actions}
         />
       </header>
-      {(sp.relaunch === "pending" || sp.relaunch === "failed") && (
-        <p className="member-panel px-5 py-3 text-sm" role="status">
-          {sp.relaunch === "pending"
-            ? "We’re checking your payment. Refresh this page before trying again."
-            : "Your relaunch payment didn’t go through. No new date was booked."}
-        </p>
-      )}
-      {recoveryNotice && (
-        <SubscriptionRecoveryNotice message={recoveryNotice} />
-      )}
       <div className={styles.layout}>
         <div className="grid min-w-0 content-start gap-5">
           <section className={`member-panel p-5 sm:p-6 ${styles.listing}`}>
@@ -390,15 +350,14 @@ export default async function ViewUserProductPage({
               </Button>
             </section>
           )}
-          {launch &&
-            (launch.lastLaunch || launch.scheduled || launch.hasCredit) && (
-              <ProductLaunchPanel
-                productId={productId}
-                slug={productSlug}
-                launch={launch}
-                published={published}
-              />
-            )}
+          {launch && (
+            <ProductLaunchPanel
+              productId={productId}
+              slug={productSlug}
+              launch={launch}
+              published={published}
+            />
+          )}
           {published && (
             <section className="member-panel p-5 sm:px-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -435,10 +394,10 @@ export default async function ViewUserProductPage({
               </Link>
             </section>
           )}
-          {(published || hasSubscription) && (
+          {published && (
             <section className={`member-panel ${styles.offer}`}>
-              <div className={styles.plan}>
-                <span className={styles.planArtwork}>
+              <div className={styles.promotion}>
+                <span className={styles.promotionArtwork}>
                   <Image
                     src="/images/shipyard-sailboat.avif"
                     alt=""
@@ -449,80 +408,36 @@ export default async function ViewUserProductPage({
                 </span>
                 <div className="relative z-10">
                   <h2 className="text-sm font-medium text-white/85">
-                    Listing plan
+                    Promote your product
                   </h2>
                   <p className="mt-1 text-[26px] leading-tight font-semibold tracking-tight wrap-anywhere">
-                    {product.plan?.name ?? "No plan assigned"}
+                    Reach more people
                   </p>
-                  {!isFreePlan && (
-                    <p className="mt-2 text-sm">
-                      {recurring ? "Subscription" : "One-time placement"}
-                      {product.planExpiresAt && (
-                        <span className="block">
-                          Active through{" "}
-                          {listingDate.format(product.planExpiresAt)}
-                        </span>
-                      )}
-                    </p>
-                  )}
                 </div>
               </div>
               <div className="space-y-4 p-5 text-sm leading-6 text-[#526964] sm:px-6">
-                {isFreePlan && (
-                  <p>
-                    Promote your product in the launch feed or a relevant
-                    category
-                    {fromPrice !== null && (
-                      <>
-                        {" "}
-                        from{" "}
-                        <strong className="text-[#182e33]">
-                          {formatPricingOfferPrice(fromPrice)}
-                        </strong>
-                      </>
-                    )}
-                    .
-                  </p>
-                )}
-                {product.sponsorships.length > 0 && (
-                  <div>
-                    <h3 className="font-semibold text-[#182e33]">
-                      Active sponsorships
-                    </h3>
-                    <ul className="divide-y">
-                      {product.sponsorships.map((s) => (
-                        <li key={s.id} className="py-2">
-                          {s.name}
-                          {s.expiresAt && (
-                            <span className="block text-xs">
-                              Active through {listingDate.format(s.expiresAt)}
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {published && (
-                  <Button
-                    asChild
-                    size="auto"
-                    className="member-primary w-full py-2 text-center leading-5 whitespace-normal"
-                  >
-                    <Link href={upgradePath}>
-                      {isFreePlan
-                        ? "Compare plans & sponsorships"
-                        : "Add sponsorships"}
-                      <ArrowRight size={16} />
-                    </Link>
-                  </Button>
-                )}
-                {hasSubscription && (
-                  <BillingPortalButton className="h-10 w-full rounded-md border-[#d4e3da] text-primary shadow-none">
-                    <CreditCard aria-hidden />
-                    Manage subscription
-                  </BillingPortalButton>
-                )}
+                <p>
+                  Choose a placement or use a purchase you already have.
+                  Launches and analytics stay free.
+                </p>
+                <Button
+                  asChild
+                  size="auto"
+                  className="member-primary w-full py-2 text-center leading-5 whitespace-normal"
+                >
+                  <Link href={promotionPath}>
+                    Promote product
+                    <ArrowRight size={16} />
+                  </Link>
+                </Button>
+                <Link
+                  className="member-link block text-center"
+                  href={
+                    "/member/blog?product=" + encodeURIComponent(productSlug)
+                  }
+                >
+                  Write a founder article
+                </Link>
               </div>
             </section>
           )}

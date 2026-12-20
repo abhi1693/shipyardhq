@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
   draft: vi.fn(),
   transaction: vi.fn(),
-  defaultPlan: vi.fn(),
 }))
 
 vi.mock("server-only", () => ({}))
@@ -40,12 +39,8 @@ vi.mock("@/lib/server/userStatus", () => ({
   getActiveUserByClerkId: mocks.activeUser,
   INACTIVE_ACCOUNT_MESSAGE: "Inactive account",
 }))
-vi.mock("@/lib/server/planDefaults", () => ({
-  getDefaultPlanWithFeatures: mocks.defaultPlan,
-}))
 vi.mock("@/lib/server/events", () => ({ dispatchEventAsync: vi.fn() }))
 vi.mock("@/lib/server/badges", () => ({}))
-vi.mock("@/lib/server/plans", () => ({}))
 vi.mock("@/lib/blob", () => ({
   deleteBlob: vi.fn(),
   deleteBlobPrefix: vi.fn(),
@@ -91,13 +86,10 @@ import {
 const ownerProduct = {
   id: "owned-product",
   userId: "owner",
-  planGrants: [],
-  _count: { planGrants: 0 },
 }
 const otherProduct = {
   id: "other-product",
   userId: "someone-else",
-  planGrants: [],
 }
 
 function productForm(websiteUrl: string) {
@@ -191,7 +183,6 @@ describe.each([getProductById, getProductForEditWizard])(
       vi.resetAllMocks()
       mocks.protect.mockResolvedValue({ userId: "clerk-owner" })
       mocks.activeUser.mockResolvedValue({ id: "owner" })
-      mocks.defaultPlan.mockResolvedValue({ id: "free" })
       mocks.findUnique.mockImplementation(
         async ({ where }) =>
           [ownerProduct, otherProduct].find(
@@ -279,46 +270,6 @@ describe("member referral campaign edits", () => {
   )
 })
 
-it("keeps a standalone sponsorship separate from the free listing plan", async () => {
-  mocks.protect.mockResolvedValue({ userId: "clerk-owner" })
-  mocks.activeUser.mockResolvedValue({ id: "owner" })
-  mocks.defaultPlan.mockResolvedValue({ id: "free" })
-  mocks.findUnique.mockResolvedValueOnce({
-    ...ownerProduct,
-    planGrants: [
-      {
-        id: "spot",
-        plan: { slug: "weekly-sponsor", name: "Weekly sponsor", price: 4900 },
-      },
-    ],
-  })
-  expect(await getProductById(ownerProduct.id)).toMatchObject({
-    plan: { id: "free" },
-    sponsorships: [{ id: "spot", name: "Weekly sponsor" }],
-  })
-})
-
-it.each([
-  [null, 0, false],
-  ["legacy-subscription", 0, true],
-  [null, 1, true],
-] as const)(
-  "preserves the deletion warning for active subscriptions without returning billing IDs (%s, %i)",
-  async (subscriptionId, active, expected) => {
-    mocks.protect.mockResolvedValue({ userId: "clerk-owner" })
-    mocks.activeUser.mockResolvedValue({ id: "owner" })
-    mocks.findUnique.mockResolvedValueOnce({
-      ...ownerProduct,
-      subscriptionId,
-      _count: { planGrants: active },
-    })
-    const result = await getProductById(ownerProduct.id)
-    expect(result).toHaveProperty("hasSubscription", expected)
-    expect(result).not.toHaveProperty("subscriptionId")
-    expect(result).not.toHaveProperty("_count")
-  },
-)
-
 it.each([
   [{ slug: "example", userId: "owner" }, "/member/products/example?delete=1"],
   [
@@ -341,11 +292,27 @@ it.each([
   },
 )
 
+function prepareRemoval(id: string) {
+  mocks.transaction.mockImplementationOnce((run) =>
+    run({
+      $queryRaw: async () => [{ id }],
+      product: {
+        findUniqueOrThrow: async () => ({
+          adCampaigns: [],
+          submissionCampaigns: [],
+        }),
+        delete: mocks.remove,
+      },
+    }),
+  )
+}
+
 it("scopes deletion to the current owner and leaves uploads alone on a failed delete", async () => {
   const { deleteProductAction } = await import("@/actions/products/actions")
   const { deleteBlobPrefix } = await import("@/lib/blob")
   mocks.auth.mockResolvedValue({ userId: "clerk-owner" })
   mocks.activeUser.mockResolvedValue({ id: "owner" })
+  prepareRemoval("other")
   mocks.remove.mockRejectedValueOnce(new Error("write failed"))
   const log = vi.spyOn(console, "error").mockImplementation(() => {})
   try {
@@ -365,6 +332,7 @@ it("only purges the deleted listing folder after a successful owner delete", asy
   const { deleteBlobPrefix } = await import("@/lib/blob")
   mocks.auth.mockResolvedValue({ userId: "clerk-owner" })
   mocks.activeUser.mockResolvedValue({ id: "owner" })
+  prepareRemoval("owned-product")
   mocks.remove.mockResolvedValueOnce({ id: "owned-product" })
   expect(await deleteProductAction("owned-product")).toEqual({
     id: "owned-product",

@@ -101,3 +101,17 @@ export function substantialRewrite(original: string | null, body: string) {
   for (const phrase of after) if (before.has(phrase)) shared++
   return shared < Math.max(before.size, after.size) * 0.5
 }
+
+export function sameTopic(a: string, b: string) {
+  const words = (s: string) =>
+    new Set(
+      s
+        .normalize("NFKC")
+        .toLowerCase()
+        .match(/[\p{L}\p{N}]+/gu) ?? [],
+    )
+  const left = words(a),
+    right = words(b)
+  const shared = [...left].filter((word) => right.has(word)).length
+  return shared >= Math.max(left.size, right.size) * 0.85
+}

@@ -10,11 +10,8 @@
 @source "../../components/molecules/BlogBody.tsx";
 @source "./about/**/*.{js,ts,jsx,tsx,mdx}";
 @source "./editorial-policy/**/*.{js,ts,jsx,tsx,mdx}";
-@source "../../components/templates/public/homepage/SponsorShelfSkeleton.tsx";
 @source "./guides/**/*.{js,ts,jsx,tsx,mdx}";
 @source "./legal/**/*.{js,ts,jsx,tsx,mdx}";
 @source "./why-shipyard";
 @source "../../components/templates/public/guides/**/*.{js,ts,jsx,tsx,mdx}";
 @source "../../components/molecules/Analytics*.tsx";
-@source "../../components/molecules/PricingFeature.tsx";
-@source "../../components/organisms/PricingTable.tsx";

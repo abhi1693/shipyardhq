@@ -10,11 +10,7 @@ import {
   discoveryResultType,
   SHIPYARD_SEARCH_ORIGIN,
 } from "@/lib/site-search"
-import {
-  chatPlacementInstructions,
-  relevantChatPlacements,
-} from "@/lib/server/search/chat-sponsors"
-import { getActivePreferredProducts } from "@/lib/server/search/preferred-products"
+import { chatInstructions } from "@/lib/server/search/chat-instructions"
 import {
   collectionLink,
   formatChatRecommendations,
@@ -155,9 +151,6 @@ export async function POST(request: Request) {
     )
   )
     return sendChatReply(collectionLink(named[0]), stream)
-  const placements = await getActivePreferredProducts().catch(() => null)
-  const eligible = placements ?? []
-  const sponsors = relevantChatPlacements(eligible, urls, query)
   if (
     messages.length > 1 &&
     typeof standalone === "string" &&
@@ -170,9 +163,8 @@ export async function POST(request: Request) {
     }
   }
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(90000)])
-  const structured = eligible.length > 0 || collections.length > 0
+  const structured = collections.length > 0
   const cacheAnswer =
-    placements !== null &&
     !structured &&
     messages.length === 1 &&
     chatStarters.includes(latest.content)
@@ -202,11 +194,7 @@ export async function POST(request: Request) {
     }).catch(() => null)
   }
 
-  const instructions = chatPlacementInstructions(
-    sponsors,
-    structured,
-    collections,
-  )
+  const instructions = chatInstructions(collections)
   let response = await complete(instructions, stream && !structured)
   for (let attempt = 0; structured && response?.ok; attempt++) {
     const completion = await response.json().catch(() => null)
@@ -217,7 +205,7 @@ export async function POST(request: Request) {
     const content = completion.choices?.[0]?.message?.content
     const answer =
       typeof content === "string"
-        ? formatChatRecommendations(content, eligible, collections)
+        ? formatChatRecommendations(content, collections)
         : null
     if (answer) {
       if (stream) return sendChatReply(answer, true)

@@ -13,11 +13,12 @@ import {
   LoaderCircle,
 } from "lucide-react"
 import { StartArticle } from "./start"
-import { PRICING_PATH } from "@/lib/routes"
+import { ADVERTISE_PATH } from "@/lib/routes"
 import Link from "next/link"
 import { connection } from "next/server"
 import { blogMember } from "@/lib/blog/access"
-import { eligible, remaining, allowanceSelection } from "@/lib/blog/store"
+import { eligible, nextArticleAt, funded } from "@/lib/blog/store"
+import { balances } from "@/lib/server/commerce/ledger"
 import { articleSchema, briefSchema } from "@/lib/blog/policy"
 import prisma from "@/lib/prisma"
 import { EditorForm, Refresh } from "./editor"
@@ -36,33 +37,50 @@ const stages = {
   approved: "Published",
 }
 
-export default function BlogStudio() {
+type Props = { searchParams: Promise<{ product?: string }> }
+export default function BlogStudio(props: Props) {
   return (
     <Suspense fallback={<Loading />}>
-      <BlogStudioContent />
+      <BlogStudioContent {...props} />
     </Suspense>
   )
 }
 
-async function BlogStudioContent() {
+async function BlogStudioContent({ searchParams }: Props) {
   await connection()
   const member = await blogMember()
   const now = new Date()
-  const products = await prisma.product.findMany({
-    where: eligible(member.id, now),
-    select: {
-      id: true,
-      name: true,
-      planGrants: allowanceSelection(now),
-      blogPosts: {
-        where: { authorId: member.id },
-        orderBy: { createdAt: "desc" },
+  const [params, balance, products] = await Promise.all([
+    searchParams,
+    balances(member.id),
+    prisma.product.findMany({
+      where: eligible(member.id),
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        blogPosts: {
+          where: { ...funded(), authorId: member.id },
+          orderBy: { createdAt: "desc" },
+        },
       },
-    },
-  })
-  const available = products
-    .map((p) => ({ id: p.id, name: p.name, count: remaining(p).length }))
-    .filter((p) => p.count)
+    }),
+  ])
+  const count = balance.article ?? 0
+  const available = count
+    ? products
+        .filter(
+          (p) =>
+            !p.blogPosts.length ||
+            nextArticleAt(p.blogPosts[0].createdAt) <= now,
+        )
+        .sort(
+          (a, b) =>
+            Number(b.slug === params.product) -
+            Number(a.slug === params.product),
+        )
+        .map((p) => ({ id: p.id, name: p.name, count }))
+    : []
   const posts = products.flatMap((p) =>
     p.blogPosts.map((post) => ({ ...post, product: p.name })),
   )
@@ -137,18 +155,45 @@ async function BlogStudioContent() {
             </ol>
           </aside>
         </div>
-      ) : !products.length ? (
-        <section className="member-panel space-y-3 p-6">
-          <h2 className="font-semibold">Blog studio is included with Pro</h2>
+      ) : (
+        <section className="member-panel mb-6 space-y-3 p-6">
+          <h2 className="font-semibold">
+            {!products.length
+              ? "Publish a product to get started"
+              : !count
+                ? "Write your next founder article"
+                : "Your next article"}
+          </h2>
           <p className="text-sm text-[#526964]">
-            Choose Pro for a published product to write or edit articles. Each
-            purchase or recurring billing cycle includes one new article.
+            {!products.length
+              ? "Use your article purchase on any published product you own."
+              : !count
+                ? "One purchase covers research, an interview, a draft and editorial review. Edits and retries are included."
+                : "You can start a new article for each product every seven days. Next opening " +
+                  new Date(
+                    Math.min(
+                      ...products.map((p) =>
+                        nextArticleAt(p.blogPosts[0].createdAt).getTime(),
+                      ),
+                    ),
+                  ).toUTCString() +
+                  "."}
           </p>
-          <Button asChild className="member-primary bg-primary">
-            <Link href={PRICING_PATH}>Explore plans</Link>
-          </Button>
+          {(!products.length || !count) && (
+            <Button asChild className="member-primary bg-primary">
+              <Link
+                href={
+                  !products.length
+                    ? "/member/products/add"
+                    : ADVERTISE_PATH + "#article"
+                }
+              >
+                {!products.length ? "Launch free" : "View article service"}
+              </Link>
+            </Button>
+          )}
         </section>
-      ) : null}
+      )}
       {posts.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">Your articles ({posts.length})</h2>

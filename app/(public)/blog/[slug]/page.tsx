@@ -67,12 +67,13 @@ async function Article({ params }: Props) {
           By{" "}
           <Link
             className="font-semibold underline"
+            rel="sponsored"
             href={productPath(p.product.slug)}
           >
             {p.byline}
           </Link>{" "}
-          · Updated {p.revisedAt?.toISOString().slice(0, 10)} · AI-assisted,
-          editorially reviewed
+          · Updated {p.revisedAt?.toISOString().slice(0, 10)} · Sponsored ·
+          AI-assisted, editorially reviewed
         </p>
       </header>
       <BlogBody body={p.body} />

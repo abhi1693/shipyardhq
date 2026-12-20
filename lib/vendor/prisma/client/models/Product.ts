@@ -44,9 +44,6 @@ export type ProductMinAggregateOutputType = {
   logo: string | null
   userId: string | null
   categoryId: string | null
-  planId: string | null
-  subscriptionId: string | null
-  planAssignedAt: Date | null
   type: $Enums.ProductType | null
   pricingModel: $Enums.PricingModel | null
   status: $Enums.ProductStatus | null
@@ -68,9 +65,6 @@ export type ProductMaxAggregateOutputType = {
   logo: string | null
   userId: string | null
   categoryId: string | null
-  planId: string | null
-  subscriptionId: string | null
-  planAssignedAt: Date | null
   type: $Enums.ProductType | null
   pricingModel: $Enums.PricingModel | null
   status: $Enums.ProductStatus | null
@@ -92,9 +86,6 @@ export type ProductCountAggregateOutputType = {
   logo: number
   userId: number
   categoryId: number
-  planId: number
-  subscriptionId: number
-  planAssignedAt: number
   type: number
   pricingModel: number
   status: number
@@ -128,9 +119,6 @@ export type ProductMinAggregateInputType = {
   logo?: true
   userId?: true
   categoryId?: true
-  planId?: true
-  subscriptionId?: true
-  planAssignedAt?: true
   type?: true
   pricingModel?: true
   status?: true
@@ -152,9 +140,6 @@ export type ProductMaxAggregateInputType = {
   logo?: true
   userId?: true
   categoryId?: true
-  planId?: true
-  subscriptionId?: true
-  planAssignedAt?: true
   type?: true
   pricingModel?: true
   status?: true
@@ -176,9 +161,6 @@ export type ProductCountAggregateInputType = {
   logo?: true
   userId?: true
   categoryId?: true
-  planId?: true
-  subscriptionId?: true
-  planAssignedAt?: true
   type?: true
   pricingModel?: true
   status?: true
@@ -289,9 +271,6 @@ export type ProductGroupByOutputType = {
   logo: string
   userId: string
   categoryId: string
-  planId: string | null
-  subscriptionId: string | null
-  planAssignedAt: Date | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status: $Enums.ProductStatus
@@ -338,9 +317,6 @@ export type ProductWhereInput = {
   logo?: Prisma.StringFilter<"Product"> | string
   userId?: Prisma.StringFilter<"Product"> | string
   categoryId?: Prisma.StringFilter<"Product"> | string
-  planId?: Prisma.StringNullableFilter<"Product"> | string | null
-  subscriptionId?: Prisma.StringNullableFilter<"Product"> | string | null
-  planAssignedAt?: Prisma.DateTimeNullableFilter<"Product"> | Date | string | null
   type?: Prisma.EnumProductTypeFilter<"Product"> | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFilter<"Product"> | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFilter<"Product"> | $Enums.ProductStatus
@@ -352,11 +328,11 @@ export type ProductWhereInput = {
   platforms?: Prisma.EnumPlatformNullableListFilter<"Product">
   createdAt?: Prisma.DateTimeFilter<"Product"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Product"> | Date | string
+  adCampaigns?: Prisma.AdCampaignListRelationFilter
   blogPosts?: Prisma.BlogPostListRelationFilter
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   category?: Prisma.XOR<Prisma.CategoryScalarRelationFilter, Prisma.CategoryWhereInput>
   categories?: Prisma.ProductCategoryListRelationFilter
-  plan?: Prisma.XOR<Prisma.PlanNullableScalarRelationFilter, Prisma.PlanWhereInput> | null
   metadata?: Prisma.XOR<Prisma.ProductMetadataNullableScalarRelationFilter, Prisma.ProductMetadataWhereInput> | null
   analytics?: Prisma.XOR<Prisma.ProductAnalyticsNullableScalarRelationFilter, Prisma.ProductAnalyticsWhereInput> | null
   trafficDaily?: Prisma.ProductTrafficDailyListRelationFilter
@@ -376,8 +352,6 @@ export type ProductWhereInput = {
   rewardTransactions?: Prisma.RewardTransactionListRelationFilter
   redemptions?: Prisma.RedemptionListRelationFilter
   featureEntitlements?: Prisma.FeatureEntitlementListRelationFilter
-  planGrants?: Prisma.ProductPlanGrantListRelationFilter
-  reservations?: Prisma.PlacementReservationListRelationFilter
   submissionCampaigns?: Prisma.SubmissionCampaignListRelationFilter
   alternatives?: Prisma.AlternativeProductListRelationFilter
 }
@@ -392,9 +366,6 @@ export type ProductOrderByWithRelationInput = {
   logo?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   categoryId?: Prisma.SortOrder
-  planId?: Prisma.SortOrderInput | Prisma.SortOrder
-  subscriptionId?: Prisma.SortOrderInput | Prisma.SortOrder
-  planAssignedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   pricingModel?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -406,11 +377,11 @@ export type ProductOrderByWithRelationInput = {
   platforms?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  adCampaigns?: Prisma.AdCampaignOrderByRelationAggregateInput
   blogPosts?: Prisma.BlogPostOrderByRelationAggregateInput
   user?: Prisma.UserOrderByWithRelationInput
   category?: Prisma.CategoryOrderByWithRelationInput
   categories?: Prisma.ProductCategoryOrderByRelationAggregateInput
-  plan?: Prisma.PlanOrderByWithRelationInput
   metadata?: Prisma.ProductMetadataOrderByWithRelationInput
   analytics?: Prisma.ProductAnalyticsOrderByWithRelationInput
   trafficDaily?: Prisma.ProductTrafficDailyOrderByRelationAggregateInput
@@ -430,8 +401,6 @@ export type ProductOrderByWithRelationInput = {
   rewardTransactions?: Prisma.RewardTransactionOrderByRelationAggregateInput
   redemptions?: Prisma.RedemptionOrderByRelationAggregateInput
   featureEntitlements?: Prisma.FeatureEntitlementOrderByRelationAggregateInput
-  planGrants?: Prisma.ProductPlanGrantOrderByRelationAggregateInput
-  reservations?: Prisma.PlacementReservationOrderByRelationAggregateInput
   submissionCampaigns?: Prisma.SubmissionCampaignOrderByRelationAggregateInput
   alternatives?: Prisma.AlternativeProductOrderByRelationAggregateInput
 }
@@ -439,7 +408,6 @@ export type ProductOrderByWithRelationInput = {
 export type ProductWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   slug?: string
-  subscriptionId?: string
   AND?: Prisma.ProductWhereInput | Prisma.ProductWhereInput[]
   OR?: Prisma.ProductWhereInput[]
   NOT?: Prisma.ProductWhereInput | Prisma.ProductWhereInput[]
@@ -450,8 +418,6 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   logo?: Prisma.StringFilter<"Product"> | string
   userId?: Prisma.StringFilter<"Product"> | string
   categoryId?: Prisma.StringFilter<"Product"> | string
-  planId?: Prisma.StringNullableFilter<"Product"> | string | null
-  planAssignedAt?: Prisma.DateTimeNullableFilter<"Product"> | Date | string | null
   type?: Prisma.EnumProductTypeFilter<"Product"> | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFilter<"Product"> | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFilter<"Product"> | $Enums.ProductStatus
@@ -463,11 +429,11 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   platforms?: Prisma.EnumPlatformNullableListFilter<"Product">
   createdAt?: Prisma.DateTimeFilter<"Product"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Product"> | Date | string
+  adCampaigns?: Prisma.AdCampaignListRelationFilter
   blogPosts?: Prisma.BlogPostListRelationFilter
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   category?: Prisma.XOR<Prisma.CategoryScalarRelationFilter, Prisma.CategoryWhereInput>
   categories?: Prisma.ProductCategoryListRelationFilter
-  plan?: Prisma.XOR<Prisma.PlanNullableScalarRelationFilter, Prisma.PlanWhereInput> | null
   metadata?: Prisma.XOR<Prisma.ProductMetadataNullableScalarRelationFilter, Prisma.ProductMetadataWhereInput> | null
   analytics?: Prisma.XOR<Prisma.ProductAnalyticsNullableScalarRelationFilter, Prisma.ProductAnalyticsWhereInput> | null
   trafficDaily?: Prisma.ProductTrafficDailyListRelationFilter
@@ -487,11 +453,9 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   rewardTransactions?: Prisma.RewardTransactionListRelationFilter
   redemptions?: Prisma.RedemptionListRelationFilter
   featureEntitlements?: Prisma.FeatureEntitlementListRelationFilter
-  planGrants?: Prisma.ProductPlanGrantListRelationFilter
-  reservations?: Prisma.PlacementReservationListRelationFilter
   submissionCampaigns?: Prisma.SubmissionCampaignListRelationFilter
   alternatives?: Prisma.AlternativeProductListRelationFilter
-}, "id" | "slug" | "subscriptionId">
+}, "id" | "slug">
 
 export type ProductOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -503,9 +467,6 @@ export type ProductOrderByWithAggregationInput = {
   logo?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   categoryId?: Prisma.SortOrder
-  planId?: Prisma.SortOrderInput | Prisma.SortOrder
-  subscriptionId?: Prisma.SortOrderInput | Prisma.SortOrder
-  planAssignedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   pricingModel?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -537,9 +498,6 @@ export type ProductScalarWhereWithAggregatesInput = {
   logo?: Prisma.StringWithAggregatesFilter<"Product"> | string
   userId?: Prisma.StringWithAggregatesFilter<"Product"> | string
   categoryId?: Prisma.StringWithAggregatesFilter<"Product"> | string
-  planId?: Prisma.StringNullableWithAggregatesFilter<"Product"> | string | null
-  subscriptionId?: Prisma.StringNullableWithAggregatesFilter<"Product"> | string | null
-  planAssignedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Product"> | Date | string | null
   type?: Prisma.EnumProductTypeWithAggregatesFilter<"Product"> | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelWithAggregatesFilter<"Product"> | $Enums.PricingModel
   status?: Prisma.EnumProductStatusWithAggregatesFilter<"Product"> | $Enums.ProductStatus
@@ -561,8 +519,6 @@ export type ProductCreateInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -574,11 +530,11 @@ export type ProductCreateInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -598,8 +554,6 @@ export type ProductCreateInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -614,9 +568,6 @@ export type ProductUncheckedCreateInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -628,6 +579,7 @@ export type ProductUncheckedCreateInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -649,8 +601,6 @@ export type ProductUncheckedCreateInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -663,8 +613,6 @@ export type ProductUpdateInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -676,11 +624,11 @@ export type ProductUpdateInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -700,8 +648,6 @@ export type ProductUpdateInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -716,9 +662,6 @@ export type ProductUncheckedUpdateInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -730,6 +673,7 @@ export type ProductUncheckedUpdateInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -751,8 +695,6 @@ export type ProductUncheckedUpdateInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -767,9 +709,6 @@ export type ProductCreateManyInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -791,8 +730,6 @@ export type ProductUpdateManyMutationInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -816,9 +753,6 @@ export type ProductUncheckedUpdateManyInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -858,9 +792,6 @@ export type ProductCountOrderByAggregateInput = {
   logo?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   categoryId?: Prisma.SortOrder
-  planId?: Prisma.SortOrder
-  subscriptionId?: Prisma.SortOrder
-  planAssignedAt?: Prisma.SortOrder
   type?: Prisma.SortOrder
   pricingModel?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -888,9 +819,6 @@ export type ProductMaxOrderByAggregateInput = {
   logo?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   categoryId?: Prisma.SortOrder
-  planId?: Prisma.SortOrder
-  subscriptionId?: Prisma.SortOrder
-  planAssignedAt?: Prisma.SortOrder
   type?: Prisma.SortOrder
   pricingModel?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -912,9 +840,6 @@ export type ProductMinOrderByAggregateInput = {
   logo?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   categoryId?: Prisma.SortOrder
-  planId?: Prisma.SortOrder
-  subscriptionId?: Prisma.SortOrder
-  planAssignedAt?: Prisma.SortOrder
   type?: Prisma.SortOrder
   pricingModel?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -962,14 +887,6 @@ export type StringFieldUpdateOperationsInput = {
   set?: string
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type EnumProductTypeFieldUpdateOperationsInput = {
   set?: $Enums.ProductType
 }
@@ -982,12 +899,20 @@ export type EnumProductStatusFieldUpdateOperationsInput = {
   set?: $Enums.ProductStatus
 }
 
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
+}
+
 export type NullableIntFieldUpdateOperationsInput = {
   set?: number | null
   increment?: number
   decrement?: number
   multiply?: number
   divide?: number
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
 }
 
 export type ProductUpdatekeywordsInput = {
@@ -1338,76 +1263,6 @@ export type ProductUpdateOneRequiredWithoutCategoriesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutCategoriesInput, Prisma.ProductUpdateWithoutCategoriesInput>, Prisma.ProductUncheckedUpdateWithoutCategoriesInput>
 }
 
-export type ProductCreateNestedManyWithoutPlanInput = {
-  create?: Prisma.XOR<Prisma.ProductCreateWithoutPlanInput, Prisma.ProductUncheckedCreateWithoutPlanInput> | Prisma.ProductCreateWithoutPlanInput[] | Prisma.ProductUncheckedCreateWithoutPlanInput[]
-  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutPlanInput | Prisma.ProductCreateOrConnectWithoutPlanInput[]
-  createMany?: Prisma.ProductCreateManyPlanInputEnvelope
-  connect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
-}
-
-export type ProductUncheckedCreateNestedManyWithoutPlanInput = {
-  create?: Prisma.XOR<Prisma.ProductCreateWithoutPlanInput, Prisma.ProductUncheckedCreateWithoutPlanInput> | Prisma.ProductCreateWithoutPlanInput[] | Prisma.ProductUncheckedCreateWithoutPlanInput[]
-  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutPlanInput | Prisma.ProductCreateOrConnectWithoutPlanInput[]
-  createMany?: Prisma.ProductCreateManyPlanInputEnvelope
-  connect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
-}
-
-export type ProductUpdateManyWithoutPlanNestedInput = {
-  create?: Prisma.XOR<Prisma.ProductCreateWithoutPlanInput, Prisma.ProductUncheckedCreateWithoutPlanInput> | Prisma.ProductCreateWithoutPlanInput[] | Prisma.ProductUncheckedCreateWithoutPlanInput[]
-  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutPlanInput | Prisma.ProductCreateOrConnectWithoutPlanInput[]
-  upsert?: Prisma.ProductUpsertWithWhereUniqueWithoutPlanInput | Prisma.ProductUpsertWithWhereUniqueWithoutPlanInput[]
-  createMany?: Prisma.ProductCreateManyPlanInputEnvelope
-  set?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
-  disconnect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
-  delete?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
-  connect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
-  update?: Prisma.ProductUpdateWithWhereUniqueWithoutPlanInput | Prisma.ProductUpdateWithWhereUniqueWithoutPlanInput[]
-  updateMany?: Prisma.ProductUpdateManyWithWhereWithoutPlanInput | Prisma.ProductUpdateManyWithWhereWithoutPlanInput[]
-  deleteMany?: Prisma.ProductScalarWhereInput | Prisma.ProductScalarWhereInput[]
-}
-
-export type ProductUncheckedUpdateManyWithoutPlanNestedInput = {
-  create?: Prisma.XOR<Prisma.ProductCreateWithoutPlanInput, Prisma.ProductUncheckedCreateWithoutPlanInput> | Prisma.ProductCreateWithoutPlanInput[] | Prisma.ProductUncheckedCreateWithoutPlanInput[]
-  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutPlanInput | Prisma.ProductCreateOrConnectWithoutPlanInput[]
-  upsert?: Prisma.ProductUpsertWithWhereUniqueWithoutPlanInput | Prisma.ProductUpsertWithWhereUniqueWithoutPlanInput[]
-  createMany?: Prisma.ProductCreateManyPlanInputEnvelope
-  set?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
-  disconnect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
-  delete?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
-  connect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
-  update?: Prisma.ProductUpdateWithWhereUniqueWithoutPlanInput | Prisma.ProductUpdateWithWhereUniqueWithoutPlanInput[]
-  updateMany?: Prisma.ProductUpdateManyWithWhereWithoutPlanInput | Prisma.ProductUpdateManyWithWhereWithoutPlanInput[]
-  deleteMany?: Prisma.ProductScalarWhereInput | Prisma.ProductScalarWhereInput[]
-}
-
-export type ProductCreateNestedOneWithoutReservationsInput = {
-  create?: Prisma.XOR<Prisma.ProductCreateWithoutReservationsInput, Prisma.ProductUncheckedCreateWithoutReservationsInput>
-  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutReservationsInput
-  connect?: Prisma.ProductWhereUniqueInput
-}
-
-export type ProductUpdateOneRequiredWithoutReservationsNestedInput = {
-  create?: Prisma.XOR<Prisma.ProductCreateWithoutReservationsInput, Prisma.ProductUncheckedCreateWithoutReservationsInput>
-  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutReservationsInput
-  upsert?: Prisma.ProductUpsertWithoutReservationsInput
-  connect?: Prisma.ProductWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutReservationsInput, Prisma.ProductUpdateWithoutReservationsInput>, Prisma.ProductUncheckedUpdateWithoutReservationsInput>
-}
-
-export type ProductCreateNestedOneWithoutPlanGrantsInput = {
-  create?: Prisma.XOR<Prisma.ProductCreateWithoutPlanGrantsInput, Prisma.ProductUncheckedCreateWithoutPlanGrantsInput>
-  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutPlanGrantsInput
-  connect?: Prisma.ProductWhereUniqueInput
-}
-
-export type ProductUpdateOneRequiredWithoutPlanGrantsNestedInput = {
-  create?: Prisma.XOR<Prisma.ProductCreateWithoutPlanGrantsInput, Prisma.ProductUncheckedCreateWithoutPlanGrantsInput>
-  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutPlanGrantsInput
-  upsert?: Prisma.ProductUpsertWithoutPlanGrantsInput
-  connect?: Prisma.ProductWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutPlanGrantsInput, Prisma.ProductUpdateWithoutPlanGrantsInput>, Prisma.ProductUncheckedUpdateWithoutPlanGrantsInput>
-}
-
 export type ProductCreateNestedOneWithoutProductBadgeInput = {
   create?: Prisma.XOR<Prisma.ProductCreateWithoutProductBadgeInput, Prisma.ProductUncheckedCreateWithoutProductBadgeInput>
   connectOrCreate?: Prisma.ProductCreateOrConnectWithoutProductBadgeInput
@@ -1512,6 +1367,22 @@ export type ProductUpdateOneRequiredWithoutBlogPostsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutBlogPostsInput, Prisma.ProductUpdateWithoutBlogPostsInput>, Prisma.ProductUncheckedUpdateWithoutBlogPostsInput>
 }
 
+export type ProductCreateNestedOneWithoutAdCampaignsInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutAdCampaignsInput, Prisma.ProductUncheckedCreateWithoutAdCampaignsInput>
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutAdCampaignsInput
+  connect?: Prisma.ProductWhereUniqueInput
+}
+
+export type ProductUpdateOneWithoutAdCampaignsNestedInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutAdCampaignsInput, Prisma.ProductUncheckedCreateWithoutAdCampaignsInput>
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutAdCampaignsInput
+  upsert?: Prisma.ProductUpsertWithoutAdCampaignsInput
+  disconnect?: Prisma.ProductWhereInput | boolean
+  delete?: Prisma.ProductWhereInput | boolean
+  connect?: Prisma.ProductWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutAdCampaignsInput, Prisma.ProductUpdateWithoutAdCampaignsInput>, Prisma.ProductUncheckedUpdateWithoutAdCampaignsInput>
+}
+
 export type ProductCreateWithoutLaunchesInput = {
   id?: string
   name: string
@@ -1520,8 +1391,6 @@ export type ProductCreateWithoutLaunchesInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -1533,11 +1402,11 @@ export type ProductCreateWithoutLaunchesInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -1556,8 +1425,6 @@ export type ProductCreateWithoutLaunchesInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -1572,9 +1439,6 @@ export type ProductUncheckedCreateWithoutLaunchesInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -1586,6 +1450,7 @@ export type ProductUncheckedCreateWithoutLaunchesInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -1606,8 +1471,6 @@ export type ProductUncheckedCreateWithoutLaunchesInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -1636,8 +1499,6 @@ export type ProductUpdateWithoutLaunchesInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -1649,11 +1510,11 @@ export type ProductUpdateWithoutLaunchesInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -1672,8 +1533,6 @@ export type ProductUpdateWithoutLaunchesInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -1688,9 +1547,6 @@ export type ProductUncheckedUpdateWithoutLaunchesInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -1702,6 +1558,7 @@ export type ProductUncheckedUpdateWithoutLaunchesInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -1722,8 +1579,6 @@ export type ProductUncheckedUpdateWithoutLaunchesInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -1736,8 +1591,6 @@ export type ProductCreateWithoutKeywordIndexInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -1749,11 +1602,11 @@ export type ProductCreateWithoutKeywordIndexInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -1772,8 +1625,6 @@ export type ProductCreateWithoutKeywordIndexInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -1788,9 +1639,6 @@ export type ProductUncheckedCreateWithoutKeywordIndexInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -1802,6 +1650,7 @@ export type ProductUncheckedCreateWithoutKeywordIndexInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -1822,8 +1671,6 @@ export type ProductUncheckedCreateWithoutKeywordIndexInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -1852,8 +1699,6 @@ export type ProductUpdateWithoutKeywordIndexInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -1865,11 +1710,11 @@ export type ProductUpdateWithoutKeywordIndexInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -1888,8 +1733,6 @@ export type ProductUpdateWithoutKeywordIndexInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -1904,9 +1747,6 @@ export type ProductUncheckedUpdateWithoutKeywordIndexInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -1918,6 +1758,7 @@ export type ProductUncheckedUpdateWithoutKeywordIndexInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -1938,8 +1779,6 @@ export type ProductUncheckedUpdateWithoutKeywordIndexInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -1952,8 +1791,6 @@ export type ProductCreateWithoutAlternativesInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -1965,11 +1802,11 @@ export type ProductCreateWithoutAlternativesInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -1989,8 +1826,6 @@ export type ProductCreateWithoutAlternativesInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
 }
 
@@ -2004,9 +1839,6 @@ export type ProductUncheckedCreateWithoutAlternativesInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -2018,6 +1850,7 @@ export type ProductUncheckedCreateWithoutAlternativesInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -2039,8 +1872,6 @@ export type ProductUncheckedCreateWithoutAlternativesInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
 }
 
@@ -2078,9 +1909,6 @@ export type ProductScalarWhereInput = {
   logo?: Prisma.StringFilter<"Product"> | string
   userId?: Prisma.StringFilter<"Product"> | string
   categoryId?: Prisma.StringFilter<"Product"> | string
-  planId?: Prisma.StringNullableFilter<"Product"> | string | null
-  subscriptionId?: Prisma.StringNullableFilter<"Product"> | string | null
-  planAssignedAt?: Prisma.DateTimeNullableFilter<"Product"> | Date | string | null
   type?: Prisma.EnumProductTypeFilter<"Product"> | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFilter<"Product"> | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFilter<"Product"> | $Enums.ProductStatus
@@ -2102,8 +1930,6 @@ export type ProductCreateWithoutLeaderboardScoresInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -2115,11 +1941,11 @@ export type ProductCreateWithoutLeaderboardScoresInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -2138,8 +1964,6 @@ export type ProductCreateWithoutLeaderboardScoresInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -2154,9 +1978,6 @@ export type ProductUncheckedCreateWithoutLeaderboardScoresInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -2168,6 +1989,7 @@ export type ProductUncheckedCreateWithoutLeaderboardScoresInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -2188,8 +2010,6 @@ export type ProductUncheckedCreateWithoutLeaderboardScoresInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -2218,8 +2038,6 @@ export type ProductUpdateWithoutLeaderboardScoresInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -2231,11 +2049,11 @@ export type ProductUpdateWithoutLeaderboardScoresInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -2254,8 +2072,6 @@ export type ProductUpdateWithoutLeaderboardScoresInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -2270,9 +2086,6 @@ export type ProductUncheckedUpdateWithoutLeaderboardScoresInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -2284,6 +2097,7 @@ export type ProductUncheckedUpdateWithoutLeaderboardScoresInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -2304,8 +2118,6 @@ export type ProductUncheckedUpdateWithoutLeaderboardScoresInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -2318,8 +2130,6 @@ export type ProductCreateWithoutProductMediaInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -2331,11 +2141,11 @@ export type ProductCreateWithoutProductMediaInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -2354,8 +2164,6 @@ export type ProductCreateWithoutProductMediaInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -2370,9 +2178,6 @@ export type ProductUncheckedCreateWithoutProductMediaInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -2384,6 +2189,7 @@ export type ProductUncheckedCreateWithoutProductMediaInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -2404,8 +2210,6 @@ export type ProductUncheckedCreateWithoutProductMediaInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -2434,8 +2238,6 @@ export type ProductUpdateWithoutProductMediaInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -2447,11 +2249,11 @@ export type ProductUpdateWithoutProductMediaInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -2470,8 +2272,6 @@ export type ProductUpdateWithoutProductMediaInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -2486,9 +2286,6 @@ export type ProductUncheckedUpdateWithoutProductMediaInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -2500,6 +2297,7 @@ export type ProductUncheckedUpdateWithoutProductMediaInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -2520,8 +2318,6 @@ export type ProductUncheckedUpdateWithoutProductMediaInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -2534,8 +2330,6 @@ export type ProductCreateWithoutVerificationInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -2547,11 +2341,11 @@ export type ProductCreateWithoutVerificationInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -2570,8 +2364,6 @@ export type ProductCreateWithoutVerificationInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -2586,9 +2378,6 @@ export type ProductUncheckedCreateWithoutVerificationInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -2600,6 +2389,7 @@ export type ProductUncheckedCreateWithoutVerificationInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -2620,8 +2410,6 @@ export type ProductUncheckedCreateWithoutVerificationInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -2650,8 +2438,6 @@ export type ProductUpdateWithoutVerificationInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -2663,11 +2449,11 @@ export type ProductUpdateWithoutVerificationInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -2686,8 +2472,6 @@ export type ProductUpdateWithoutVerificationInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -2702,9 +2486,6 @@ export type ProductUncheckedUpdateWithoutVerificationInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -2716,6 +2497,7 @@ export type ProductUncheckedUpdateWithoutVerificationInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -2736,8 +2518,6 @@ export type ProductUncheckedUpdateWithoutVerificationInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -2750,8 +2530,6 @@ export type ProductCreateWithoutMetadataInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -2763,11 +2541,11 @@ export type ProductCreateWithoutMetadataInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
   trafficBrowsers?: Prisma.ProductTrafficBrowserDailyCreateNestedManyWithoutProductInput
@@ -2786,8 +2564,6 @@ export type ProductCreateWithoutMetadataInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -2802,9 +2578,6 @@ export type ProductUncheckedCreateWithoutMetadataInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -2816,6 +2589,7 @@ export type ProductUncheckedCreateWithoutMetadataInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   analytics?: Prisma.ProductAnalyticsUncheckedCreateNestedOneWithoutProductInput
@@ -2836,8 +2610,6 @@ export type ProductUncheckedCreateWithoutMetadataInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -2866,8 +2638,6 @@ export type ProductUpdateWithoutMetadataInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -2879,11 +2649,11 @@ export type ProductUpdateWithoutMetadataInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
   trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUpdateManyWithoutProductNestedInput
@@ -2902,8 +2672,6 @@ export type ProductUpdateWithoutMetadataInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -2918,9 +2686,6 @@ export type ProductUncheckedUpdateWithoutMetadataInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -2932,6 +2697,7 @@ export type ProductUncheckedUpdateWithoutMetadataInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUncheckedUpdateOneWithoutProductNestedInput
@@ -2952,8 +2718,6 @@ export type ProductUncheckedUpdateWithoutMetadataInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -2966,8 +2730,6 @@ export type ProductCreateWithoutAnalyticsInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -2979,11 +2741,11 @@ export type ProductCreateWithoutAnalyticsInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
   trafficBrowsers?: Prisma.ProductTrafficBrowserDailyCreateNestedManyWithoutProductInput
@@ -3002,8 +2764,6 @@ export type ProductCreateWithoutAnalyticsInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -3018,9 +2778,6 @@ export type ProductUncheckedCreateWithoutAnalyticsInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -3032,6 +2789,7 @@ export type ProductUncheckedCreateWithoutAnalyticsInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -3052,8 +2810,6 @@ export type ProductUncheckedCreateWithoutAnalyticsInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -3082,8 +2838,6 @@ export type ProductUpdateWithoutAnalyticsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -3095,11 +2849,11 @@ export type ProductUpdateWithoutAnalyticsInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
   trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUpdateManyWithoutProductNestedInput
@@ -3118,8 +2872,6 @@ export type ProductUpdateWithoutAnalyticsInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -3134,9 +2886,6 @@ export type ProductUncheckedUpdateWithoutAnalyticsInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -3148,6 +2897,7 @@ export type ProductUncheckedUpdateWithoutAnalyticsInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -3168,8 +2918,6 @@ export type ProductUncheckedUpdateWithoutAnalyticsInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -3182,8 +2930,6 @@ export type ProductCreateWithoutTrafficDailyInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -3195,11 +2941,11 @@ export type ProductCreateWithoutTrafficDailyInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficBrowsers?: Prisma.ProductTrafficBrowserDailyCreateNestedManyWithoutProductInput
@@ -3218,8 +2964,6 @@ export type ProductCreateWithoutTrafficDailyInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -3234,9 +2978,6 @@ export type ProductUncheckedCreateWithoutTrafficDailyInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -3248,6 +2989,7 @@ export type ProductUncheckedCreateWithoutTrafficDailyInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -3268,8 +3010,6 @@ export type ProductUncheckedCreateWithoutTrafficDailyInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -3298,8 +3038,6 @@ export type ProductUpdateWithoutTrafficDailyInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -3311,11 +3049,11 @@ export type ProductUpdateWithoutTrafficDailyInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUpdateManyWithoutProductNestedInput
@@ -3334,8 +3072,6 @@ export type ProductUpdateWithoutTrafficDailyInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -3350,9 +3086,6 @@ export type ProductUncheckedUpdateWithoutTrafficDailyInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -3364,6 +3097,7 @@ export type ProductUncheckedUpdateWithoutTrafficDailyInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -3384,8 +3118,6 @@ export type ProductUncheckedUpdateWithoutTrafficDailyInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -3398,8 +3130,6 @@ export type ProductCreateWithoutTrafficBrowsersInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -3411,11 +3141,11 @@ export type ProductCreateWithoutTrafficBrowsersInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -3434,8 +3164,6 @@ export type ProductCreateWithoutTrafficBrowsersInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -3450,9 +3178,6 @@ export type ProductUncheckedCreateWithoutTrafficBrowsersInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -3464,6 +3189,7 @@ export type ProductUncheckedCreateWithoutTrafficBrowsersInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -3484,8 +3210,6 @@ export type ProductUncheckedCreateWithoutTrafficBrowsersInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -3514,8 +3238,6 @@ export type ProductUpdateWithoutTrafficBrowsersInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -3527,11 +3249,11 @@ export type ProductUpdateWithoutTrafficBrowsersInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -3550,8 +3272,6 @@ export type ProductUpdateWithoutTrafficBrowsersInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -3566,9 +3286,6 @@ export type ProductUncheckedUpdateWithoutTrafficBrowsersInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -3580,6 +3297,7 @@ export type ProductUncheckedUpdateWithoutTrafficBrowsersInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -3600,8 +3318,6 @@ export type ProductUncheckedUpdateWithoutTrafficBrowsersInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -3614,8 +3330,6 @@ export type ProductCreateWithoutTrafficOperatingSystemsInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -3627,11 +3341,11 @@ export type ProductCreateWithoutTrafficOperatingSystemsInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -3650,8 +3364,6 @@ export type ProductCreateWithoutTrafficOperatingSystemsInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -3666,9 +3378,6 @@ export type ProductUncheckedCreateWithoutTrafficOperatingSystemsInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -3680,6 +3389,7 @@ export type ProductUncheckedCreateWithoutTrafficOperatingSystemsInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -3700,8 +3410,6 @@ export type ProductUncheckedCreateWithoutTrafficOperatingSystemsInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -3730,8 +3438,6 @@ export type ProductUpdateWithoutTrafficOperatingSystemsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -3743,11 +3449,11 @@ export type ProductUpdateWithoutTrafficOperatingSystemsInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -3766,8 +3472,6 @@ export type ProductUpdateWithoutTrafficOperatingSystemsInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -3782,9 +3486,6 @@ export type ProductUncheckedUpdateWithoutTrafficOperatingSystemsInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -3796,6 +3497,7 @@ export type ProductUncheckedUpdateWithoutTrafficOperatingSystemsInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -3816,8 +3518,6 @@ export type ProductUncheckedUpdateWithoutTrafficOperatingSystemsInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -3830,8 +3530,6 @@ export type ProductCreateWithoutTrafficDevicesInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -3843,11 +3541,11 @@ export type ProductCreateWithoutTrafficDevicesInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -3866,8 +3564,6 @@ export type ProductCreateWithoutTrafficDevicesInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -3882,9 +3578,6 @@ export type ProductUncheckedCreateWithoutTrafficDevicesInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -3896,6 +3589,7 @@ export type ProductUncheckedCreateWithoutTrafficDevicesInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -3916,8 +3610,6 @@ export type ProductUncheckedCreateWithoutTrafficDevicesInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -3946,8 +3638,6 @@ export type ProductUpdateWithoutTrafficDevicesInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -3959,11 +3649,11 @@ export type ProductUpdateWithoutTrafficDevicesInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -3982,8 +3672,6 @@ export type ProductUpdateWithoutTrafficDevicesInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -3998,9 +3686,6 @@ export type ProductUncheckedUpdateWithoutTrafficDevicesInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -4012,6 +3697,7 @@ export type ProductUncheckedUpdateWithoutTrafficDevicesInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -4032,8 +3718,6 @@ export type ProductUncheckedUpdateWithoutTrafficDevicesInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -4046,8 +3730,6 @@ export type ProductCreateWithoutTrafficCountriesInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -4059,11 +3741,11 @@ export type ProductCreateWithoutTrafficCountriesInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -4082,8 +3764,6 @@ export type ProductCreateWithoutTrafficCountriesInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -4098,9 +3778,6 @@ export type ProductUncheckedCreateWithoutTrafficCountriesInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -4112,6 +3789,7 @@ export type ProductUncheckedCreateWithoutTrafficCountriesInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -4132,8 +3810,6 @@ export type ProductUncheckedCreateWithoutTrafficCountriesInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -4162,8 +3838,6 @@ export type ProductUpdateWithoutTrafficCountriesInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -4175,11 +3849,11 @@ export type ProductUpdateWithoutTrafficCountriesInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -4198,8 +3872,6 @@ export type ProductUpdateWithoutTrafficCountriesInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -4214,9 +3886,6 @@ export type ProductUncheckedUpdateWithoutTrafficCountriesInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -4228,6 +3897,7 @@ export type ProductUncheckedUpdateWithoutTrafficCountriesInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -4248,8 +3918,6 @@ export type ProductUncheckedUpdateWithoutTrafficCountriesInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -4262,8 +3930,6 @@ export type ProductCreateWithoutTrafficCitiesInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -4275,11 +3941,11 @@ export type ProductCreateWithoutTrafficCitiesInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -4298,8 +3964,6 @@ export type ProductCreateWithoutTrafficCitiesInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -4314,9 +3978,6 @@ export type ProductUncheckedCreateWithoutTrafficCitiesInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -4328,6 +3989,7 @@ export type ProductUncheckedCreateWithoutTrafficCitiesInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -4348,8 +4010,6 @@ export type ProductUncheckedCreateWithoutTrafficCitiesInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -4378,8 +4038,6 @@ export type ProductUpdateWithoutTrafficCitiesInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -4391,11 +4049,11 @@ export type ProductUpdateWithoutTrafficCitiesInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -4414,8 +4072,6 @@ export type ProductUpdateWithoutTrafficCitiesInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -4430,9 +4086,6 @@ export type ProductUncheckedUpdateWithoutTrafficCitiesInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -4444,6 +4097,7 @@ export type ProductUncheckedUpdateWithoutTrafficCitiesInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -4464,8 +4118,6 @@ export type ProductUncheckedUpdateWithoutTrafficCitiesInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -4478,8 +4130,6 @@ export type ProductCreateWithoutProductUpvoteInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -4491,11 +4141,11 @@ export type ProductCreateWithoutProductUpvoteInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -4514,8 +4164,6 @@ export type ProductCreateWithoutProductUpvoteInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -4530,9 +4178,6 @@ export type ProductUncheckedCreateWithoutProductUpvoteInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -4544,6 +4189,7 @@ export type ProductUncheckedCreateWithoutProductUpvoteInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -4564,8 +4210,6 @@ export type ProductUncheckedCreateWithoutProductUpvoteInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -4594,8 +4238,6 @@ export type ProductUpdateWithoutProductUpvoteInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -4607,11 +4249,11 @@ export type ProductUpdateWithoutProductUpvoteInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -4630,8 +4272,6 @@ export type ProductUpdateWithoutProductUpvoteInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -4646,9 +4286,6 @@ export type ProductUncheckedUpdateWithoutProductUpvoteInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -4660,6 +4297,7 @@ export type ProductUncheckedUpdateWithoutProductUpvoteInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -4680,8 +4318,6 @@ export type ProductUncheckedUpdateWithoutProductUpvoteInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -4694,8 +4330,6 @@ export type ProductCreateWithoutUserInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -4707,10 +4341,10 @@ export type ProductCreateWithoutUserInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -4730,8 +4364,6 @@ export type ProductCreateWithoutUserInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -4745,9 +4377,6 @@ export type ProductUncheckedCreateWithoutUserInput = {
   websiteUrl: string
   logo: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -4759,6 +4388,7 @@ export type ProductUncheckedCreateWithoutUserInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -4780,8 +4410,6 @@ export type ProductUncheckedCreateWithoutUserInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -4820,8 +4448,6 @@ export type ProductCreateWithoutCategoryInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -4833,10 +4459,10 @@ export type ProductCreateWithoutCategoryInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -4856,8 +4482,6 @@ export type ProductCreateWithoutCategoryInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -4871,9 +4495,6 @@ export type ProductUncheckedCreateWithoutCategoryInput = {
   websiteUrl: string
   logo: string
   userId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -4885,6 +4506,7 @@ export type ProductUncheckedCreateWithoutCategoryInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -4906,8 +4528,6 @@ export type ProductUncheckedCreateWithoutCategoryInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -4946,8 +4566,6 @@ export type ProductCreateWithoutCategoriesInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -4959,10 +4577,10 @@ export type ProductCreateWithoutCategoriesInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -4982,8 +4600,6 @@ export type ProductCreateWithoutCategoriesInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -4998,9 +4614,6 @@ export type ProductUncheckedCreateWithoutCategoriesInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -5012,6 +4625,7 @@ export type ProductUncheckedCreateWithoutCategoriesInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsUncheckedCreateNestedOneWithoutProductInput
@@ -5032,8 +4646,6 @@ export type ProductUncheckedCreateWithoutCategoriesInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -5062,8 +4674,6 @@ export type ProductUpdateWithoutCategoriesInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -5075,10 +4685,10 @@ export type ProductUpdateWithoutCategoriesInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -5098,8 +4708,6 @@ export type ProductUpdateWithoutCategoriesInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -5114,9 +4722,6 @@ export type ProductUncheckedUpdateWithoutCategoriesInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -5128,6 +4733,7 @@ export type ProductUncheckedUpdateWithoutCategoriesInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUncheckedUpdateOneWithoutProductNestedInput
@@ -5148,566 +4754,6 @@ export type ProductUncheckedUpdateWithoutCategoriesInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
-  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
-  alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
-}
-
-export type ProductCreateWithoutPlanInput = {
-  id?: string
-  name: string
-  slug: string
-  tagline: string
-  description: string
-  websiteUrl: string
-  logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
-  type: $Enums.ProductType
-  pricingModel: $Enums.PricingModel
-  status?: $Enums.ProductStatus
-  publishedAt?: Date | string | null
-  startingPriceCents?: number | null
-  currencyCode?: string | null
-  bannerImage?: string | null
-  keywords?: Prisma.ProductCreatekeywordsInput | string[]
-  platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
-  user: Prisma.UserCreateNestedOneWithoutProductsInput
-  category: Prisma.CategoryCreateNestedOneWithoutProductsInput
-  categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
-  analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
-  trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyCreateNestedManyWithoutProductInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyCreateNestedManyWithoutProductInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyCreateNestedManyWithoutProductInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyCreateNestedManyWithoutProductInput
-  trafficCities?: Prisma.ProductTrafficCityDailyCreateNestedManyWithoutProductInput
-  verification?: Prisma.ProductVerificationCreateNestedOneWithoutProductInput
-  ProductBadge?: Prisma.ProductBadgeCreateNestedManyWithoutProductInput
-  ProductMedia?: Prisma.ProductMediaCreateNestedManyWithoutProductInput
-  ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutProductInput
-  placementSchedules?: Prisma.PlacementScheduleCreateNestedManyWithoutProductInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreCreateNestedManyWithoutProductInput
-  launches?: Prisma.ProductLaunchCreateNestedManyWithoutProductInput
-  keywordIndex?: Prisma.ProductKeywordCreateNestedManyWithoutProductInput
-  rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
-  redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
-  featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
-  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
-  alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
-}
-
-export type ProductUncheckedCreateWithoutPlanInput = {
-  id?: string
-  name: string
-  slug: string
-  tagline: string
-  description: string
-  websiteUrl: string
-  logo: string
-  userId: string
-  categoryId: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
-  type: $Enums.ProductType
-  pricingModel: $Enums.PricingModel
-  status?: $Enums.ProductStatus
-  publishedAt?: Date | string | null
-  startingPriceCents?: number | null
-  currencyCode?: string | null
-  bannerImage?: string | null
-  keywords?: Prisma.ProductCreatekeywordsInput | string[]
-  platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
-  categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
-  metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
-  analytics?: Prisma.ProductAnalyticsUncheckedCreateNestedOneWithoutProductInput
-  trafficDaily?: Prisma.ProductTrafficDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficCities?: Prisma.ProductTrafficCityDailyUncheckedCreateNestedManyWithoutProductInput
-  verification?: Prisma.ProductVerificationUncheckedCreateNestedOneWithoutProductInput
-  ProductBadge?: Prisma.ProductBadgeUncheckedCreateNestedManyWithoutProductInput
-  ProductMedia?: Prisma.ProductMediaUncheckedCreateNestedManyWithoutProductInput
-  ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutProductInput
-  placementSchedules?: Prisma.PlacementScheduleUncheckedCreateNestedManyWithoutProductInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreUncheckedCreateNestedManyWithoutProductInput
-  launches?: Prisma.ProductLaunchUncheckedCreateNestedManyWithoutProductInput
-  keywordIndex?: Prisma.ProductKeywordUncheckedCreateNestedManyWithoutProductInput
-  rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
-  redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
-  featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
-  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
-  alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
-}
-
-export type ProductCreateOrConnectWithoutPlanInput = {
-  where: Prisma.ProductWhereUniqueInput
-  create: Prisma.XOR<Prisma.ProductCreateWithoutPlanInput, Prisma.ProductUncheckedCreateWithoutPlanInput>
-}
-
-export type ProductCreateManyPlanInputEnvelope = {
-  data: Prisma.ProductCreateManyPlanInput | Prisma.ProductCreateManyPlanInput[]
-  skipDuplicates?: boolean
-}
-
-export type ProductUpsertWithWhereUniqueWithoutPlanInput = {
-  where: Prisma.ProductWhereUniqueInput
-  update: Prisma.XOR<Prisma.ProductUpdateWithoutPlanInput, Prisma.ProductUncheckedUpdateWithoutPlanInput>
-  create: Prisma.XOR<Prisma.ProductCreateWithoutPlanInput, Prisma.ProductUncheckedCreateWithoutPlanInput>
-}
-
-export type ProductUpdateWithWhereUniqueWithoutPlanInput = {
-  where: Prisma.ProductWhereUniqueInput
-  data: Prisma.XOR<Prisma.ProductUpdateWithoutPlanInput, Prisma.ProductUncheckedUpdateWithoutPlanInput>
-}
-
-export type ProductUpdateManyWithWhereWithoutPlanInput = {
-  where: Prisma.ProductScalarWhereInput
-  data: Prisma.XOR<Prisma.ProductUpdateManyMutationInput, Prisma.ProductUncheckedUpdateManyWithoutPlanInput>
-}
-
-export type ProductCreateWithoutReservationsInput = {
-  id?: string
-  name: string
-  slug: string
-  tagline: string
-  description: string
-  websiteUrl: string
-  logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
-  type: $Enums.ProductType
-  pricingModel: $Enums.PricingModel
-  status?: $Enums.ProductStatus
-  publishedAt?: Date | string | null
-  startingPriceCents?: number | null
-  currencyCode?: string | null
-  bannerImage?: string | null
-  keywords?: Prisma.ProductCreatekeywordsInput | string[]
-  platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
-  user: Prisma.UserCreateNestedOneWithoutProductsInput
-  category: Prisma.CategoryCreateNestedOneWithoutProductsInput
-  categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
-  metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
-  analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
-  trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyCreateNestedManyWithoutProductInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyCreateNestedManyWithoutProductInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyCreateNestedManyWithoutProductInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyCreateNestedManyWithoutProductInput
-  trafficCities?: Prisma.ProductTrafficCityDailyCreateNestedManyWithoutProductInput
-  verification?: Prisma.ProductVerificationCreateNestedOneWithoutProductInput
-  ProductBadge?: Prisma.ProductBadgeCreateNestedManyWithoutProductInput
-  ProductMedia?: Prisma.ProductMediaCreateNestedManyWithoutProductInput
-  ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutProductInput
-  placementSchedules?: Prisma.PlacementScheduleCreateNestedManyWithoutProductInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreCreateNestedManyWithoutProductInput
-  launches?: Prisma.ProductLaunchCreateNestedManyWithoutProductInput
-  keywordIndex?: Prisma.ProductKeywordCreateNestedManyWithoutProductInput
-  rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
-  redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
-  featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
-  alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
-}
-
-export type ProductUncheckedCreateWithoutReservationsInput = {
-  id?: string
-  name: string
-  slug: string
-  tagline: string
-  description: string
-  websiteUrl: string
-  logo: string
-  userId: string
-  categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
-  type: $Enums.ProductType
-  pricingModel: $Enums.PricingModel
-  status?: $Enums.ProductStatus
-  publishedAt?: Date | string | null
-  startingPriceCents?: number | null
-  currencyCode?: string | null
-  bannerImage?: string | null
-  keywords?: Prisma.ProductCreatekeywordsInput | string[]
-  platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
-  categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
-  metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
-  analytics?: Prisma.ProductAnalyticsUncheckedCreateNestedOneWithoutProductInput
-  trafficDaily?: Prisma.ProductTrafficDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficCities?: Prisma.ProductTrafficCityDailyUncheckedCreateNestedManyWithoutProductInput
-  verification?: Prisma.ProductVerificationUncheckedCreateNestedOneWithoutProductInput
-  ProductBadge?: Prisma.ProductBadgeUncheckedCreateNestedManyWithoutProductInput
-  ProductMedia?: Prisma.ProductMediaUncheckedCreateNestedManyWithoutProductInput
-  ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutProductInput
-  placementSchedules?: Prisma.PlacementScheduleUncheckedCreateNestedManyWithoutProductInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreUncheckedCreateNestedManyWithoutProductInput
-  launches?: Prisma.ProductLaunchUncheckedCreateNestedManyWithoutProductInput
-  keywordIndex?: Prisma.ProductKeywordUncheckedCreateNestedManyWithoutProductInput
-  rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
-  redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
-  featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
-  alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
-}
-
-export type ProductCreateOrConnectWithoutReservationsInput = {
-  where: Prisma.ProductWhereUniqueInput
-  create: Prisma.XOR<Prisma.ProductCreateWithoutReservationsInput, Prisma.ProductUncheckedCreateWithoutReservationsInput>
-}
-
-export type ProductUpsertWithoutReservationsInput = {
-  update: Prisma.XOR<Prisma.ProductUpdateWithoutReservationsInput, Prisma.ProductUncheckedUpdateWithoutReservationsInput>
-  create: Prisma.XOR<Prisma.ProductCreateWithoutReservationsInput, Prisma.ProductUncheckedCreateWithoutReservationsInput>
-  where?: Prisma.ProductWhereInput
-}
-
-export type ProductUpdateToOneWithWhereWithoutReservationsInput = {
-  where?: Prisma.ProductWhereInput
-  data: Prisma.XOR<Prisma.ProductUpdateWithoutReservationsInput, Prisma.ProductUncheckedUpdateWithoutReservationsInput>
-}
-
-export type ProductUpdateWithoutReservationsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  slug?: Prisma.StringFieldUpdateOperationsInput | string
-  tagline?: Prisma.StringFieldUpdateOperationsInput | string
-  description?: Prisma.StringFieldUpdateOperationsInput | string
-  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
-  pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
-  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
-  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  startingPriceCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bannerImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  keywords?: Prisma.ProductUpdatekeywordsInput | string[]
-  platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
-  user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
-  category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
-  categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
-  metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
-  analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
-  trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUpdateManyWithoutProductNestedInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUpdateManyWithoutProductNestedInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyUpdateManyWithoutProductNestedInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyUpdateManyWithoutProductNestedInput
-  trafficCities?: Prisma.ProductTrafficCityDailyUpdateManyWithoutProductNestedInput
-  verification?: Prisma.ProductVerificationUpdateOneWithoutProductNestedInput
-  ProductBadge?: Prisma.ProductBadgeUpdateManyWithoutProductNestedInput
-  ProductMedia?: Prisma.ProductMediaUpdateManyWithoutProductNestedInput
-  ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutProductNestedInput
-  placementSchedules?: Prisma.PlacementScheduleUpdateManyWithoutProductNestedInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreUpdateManyWithoutProductNestedInput
-  launches?: Prisma.ProductLaunchUpdateManyWithoutProductNestedInput
-  keywordIndex?: Prisma.ProductKeywordUpdateManyWithoutProductNestedInput
-  rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
-  redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
-  featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
-  alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
-}
-
-export type ProductUncheckedUpdateWithoutReservationsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  slug?: Prisma.StringFieldUpdateOperationsInput | string
-  tagline?: Prisma.StringFieldUpdateOperationsInput | string
-  description?: Prisma.StringFieldUpdateOperationsInput | string
-  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  logo?: Prisma.StringFieldUpdateOperationsInput | string
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
-  categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
-  pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
-  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
-  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  startingPriceCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bannerImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  keywords?: Prisma.ProductUpdatekeywordsInput | string[]
-  platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
-  categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
-  metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
-  analytics?: Prisma.ProductAnalyticsUncheckedUpdateOneWithoutProductNestedInput
-  trafficDaily?: Prisma.ProductTrafficDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficCities?: Prisma.ProductTrafficCityDailyUncheckedUpdateManyWithoutProductNestedInput
-  verification?: Prisma.ProductVerificationUncheckedUpdateOneWithoutProductNestedInput
-  ProductBadge?: Prisma.ProductBadgeUncheckedUpdateManyWithoutProductNestedInput
-  ProductMedia?: Prisma.ProductMediaUncheckedUpdateManyWithoutProductNestedInput
-  ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutProductNestedInput
-  placementSchedules?: Prisma.PlacementScheduleUncheckedUpdateManyWithoutProductNestedInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreUncheckedUpdateManyWithoutProductNestedInput
-  launches?: Prisma.ProductLaunchUncheckedUpdateManyWithoutProductNestedInput
-  keywordIndex?: Prisma.ProductKeywordUncheckedUpdateManyWithoutProductNestedInput
-  rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
-  redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
-  featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
-  alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
-}
-
-export type ProductCreateWithoutPlanGrantsInput = {
-  id?: string
-  name: string
-  slug: string
-  tagline: string
-  description: string
-  websiteUrl: string
-  logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
-  type: $Enums.ProductType
-  pricingModel: $Enums.PricingModel
-  status?: $Enums.ProductStatus
-  publishedAt?: Date | string | null
-  startingPriceCents?: number | null
-  currencyCode?: string | null
-  bannerImage?: string | null
-  keywords?: Prisma.ProductCreatekeywordsInput | string[]
-  platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
-  user: Prisma.UserCreateNestedOneWithoutProductsInput
-  category: Prisma.CategoryCreateNestedOneWithoutProductsInput
-  categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
-  metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
-  analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
-  trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyCreateNestedManyWithoutProductInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyCreateNestedManyWithoutProductInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyCreateNestedManyWithoutProductInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyCreateNestedManyWithoutProductInput
-  trafficCities?: Prisma.ProductTrafficCityDailyCreateNestedManyWithoutProductInput
-  verification?: Prisma.ProductVerificationCreateNestedOneWithoutProductInput
-  ProductBadge?: Prisma.ProductBadgeCreateNestedManyWithoutProductInput
-  ProductMedia?: Prisma.ProductMediaCreateNestedManyWithoutProductInput
-  ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutProductInput
-  placementSchedules?: Prisma.PlacementScheduleCreateNestedManyWithoutProductInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreCreateNestedManyWithoutProductInput
-  launches?: Prisma.ProductLaunchCreateNestedManyWithoutProductInput
-  keywordIndex?: Prisma.ProductKeywordCreateNestedManyWithoutProductInput
-  rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
-  redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
-  featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
-  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
-  alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
-}
-
-export type ProductUncheckedCreateWithoutPlanGrantsInput = {
-  id?: string
-  name: string
-  slug: string
-  tagline: string
-  description: string
-  websiteUrl: string
-  logo: string
-  userId: string
-  categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
-  type: $Enums.ProductType
-  pricingModel: $Enums.PricingModel
-  status?: $Enums.ProductStatus
-  publishedAt?: Date | string | null
-  startingPriceCents?: number | null
-  currencyCode?: string | null
-  bannerImage?: string | null
-  keywords?: Prisma.ProductCreatekeywordsInput | string[]
-  platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
-  categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
-  metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
-  analytics?: Prisma.ProductAnalyticsUncheckedCreateNestedOneWithoutProductInput
-  trafficDaily?: Prisma.ProductTrafficDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficCities?: Prisma.ProductTrafficCityDailyUncheckedCreateNestedManyWithoutProductInput
-  verification?: Prisma.ProductVerificationUncheckedCreateNestedOneWithoutProductInput
-  ProductBadge?: Prisma.ProductBadgeUncheckedCreateNestedManyWithoutProductInput
-  ProductMedia?: Prisma.ProductMediaUncheckedCreateNestedManyWithoutProductInput
-  ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutProductInput
-  placementSchedules?: Prisma.PlacementScheduleUncheckedCreateNestedManyWithoutProductInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreUncheckedCreateNestedManyWithoutProductInput
-  launches?: Prisma.ProductLaunchUncheckedCreateNestedManyWithoutProductInput
-  keywordIndex?: Prisma.ProductKeywordUncheckedCreateNestedManyWithoutProductInput
-  rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
-  redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
-  featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
-  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
-  alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
-}
-
-export type ProductCreateOrConnectWithoutPlanGrantsInput = {
-  where: Prisma.ProductWhereUniqueInput
-  create: Prisma.XOR<Prisma.ProductCreateWithoutPlanGrantsInput, Prisma.ProductUncheckedCreateWithoutPlanGrantsInput>
-}
-
-export type ProductUpsertWithoutPlanGrantsInput = {
-  update: Prisma.XOR<Prisma.ProductUpdateWithoutPlanGrantsInput, Prisma.ProductUncheckedUpdateWithoutPlanGrantsInput>
-  create: Prisma.XOR<Prisma.ProductCreateWithoutPlanGrantsInput, Prisma.ProductUncheckedCreateWithoutPlanGrantsInput>
-  where?: Prisma.ProductWhereInput
-}
-
-export type ProductUpdateToOneWithWhereWithoutPlanGrantsInput = {
-  where?: Prisma.ProductWhereInput
-  data: Prisma.XOR<Prisma.ProductUpdateWithoutPlanGrantsInput, Prisma.ProductUncheckedUpdateWithoutPlanGrantsInput>
-}
-
-export type ProductUpdateWithoutPlanGrantsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  slug?: Prisma.StringFieldUpdateOperationsInput | string
-  tagline?: Prisma.StringFieldUpdateOperationsInput | string
-  description?: Prisma.StringFieldUpdateOperationsInput | string
-  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
-  pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
-  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
-  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  startingPriceCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bannerImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  keywords?: Prisma.ProductUpdatekeywordsInput | string[]
-  platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
-  user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
-  category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
-  categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
-  metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
-  analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
-  trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUpdateManyWithoutProductNestedInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUpdateManyWithoutProductNestedInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyUpdateManyWithoutProductNestedInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyUpdateManyWithoutProductNestedInput
-  trafficCities?: Prisma.ProductTrafficCityDailyUpdateManyWithoutProductNestedInput
-  verification?: Prisma.ProductVerificationUpdateOneWithoutProductNestedInput
-  ProductBadge?: Prisma.ProductBadgeUpdateManyWithoutProductNestedInput
-  ProductMedia?: Prisma.ProductMediaUpdateManyWithoutProductNestedInput
-  ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutProductNestedInput
-  placementSchedules?: Prisma.PlacementScheduleUpdateManyWithoutProductNestedInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreUpdateManyWithoutProductNestedInput
-  launches?: Prisma.ProductLaunchUpdateManyWithoutProductNestedInput
-  keywordIndex?: Prisma.ProductKeywordUpdateManyWithoutProductNestedInput
-  rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
-  redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
-  featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
-  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
-  alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
-}
-
-export type ProductUncheckedUpdateWithoutPlanGrantsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  slug?: Prisma.StringFieldUpdateOperationsInput | string
-  tagline?: Prisma.StringFieldUpdateOperationsInput | string
-  description?: Prisma.StringFieldUpdateOperationsInput | string
-  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  logo?: Prisma.StringFieldUpdateOperationsInput | string
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
-  categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
-  pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
-  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
-  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  startingPriceCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bannerImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  keywords?: Prisma.ProductUpdatekeywordsInput | string[]
-  platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
-  categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
-  metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
-  analytics?: Prisma.ProductAnalyticsUncheckedUpdateOneWithoutProductNestedInput
-  trafficDaily?: Prisma.ProductTrafficDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficCities?: Prisma.ProductTrafficCityDailyUncheckedUpdateManyWithoutProductNestedInput
-  verification?: Prisma.ProductVerificationUncheckedUpdateOneWithoutProductNestedInput
-  ProductBadge?: Prisma.ProductBadgeUncheckedUpdateManyWithoutProductNestedInput
-  ProductMedia?: Prisma.ProductMediaUncheckedUpdateManyWithoutProductNestedInput
-  ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutProductNestedInput
-  placementSchedules?: Prisma.PlacementScheduleUncheckedUpdateManyWithoutProductNestedInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreUncheckedUpdateManyWithoutProductNestedInput
-  launches?: Prisma.ProductLaunchUncheckedUpdateManyWithoutProductNestedInput
-  keywordIndex?: Prisma.ProductKeywordUncheckedUpdateManyWithoutProductNestedInput
-  rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
-  redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
-  featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -5720,8 +4766,6 @@ export type ProductCreateWithoutProductBadgeInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -5733,11 +4777,11 @@ export type ProductCreateWithoutProductBadgeInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -5756,8 +4800,6 @@ export type ProductCreateWithoutProductBadgeInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -5772,9 +4814,6 @@ export type ProductUncheckedCreateWithoutProductBadgeInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -5786,6 +4825,7 @@ export type ProductUncheckedCreateWithoutProductBadgeInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -5806,8 +4846,6 @@ export type ProductUncheckedCreateWithoutProductBadgeInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -5836,8 +4874,6 @@ export type ProductUpdateWithoutProductBadgeInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -5849,11 +4885,11 @@ export type ProductUpdateWithoutProductBadgeInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -5872,8 +4908,6 @@ export type ProductUpdateWithoutProductBadgeInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -5888,9 +4922,6 @@ export type ProductUncheckedUpdateWithoutProductBadgeInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -5902,6 +4933,7 @@ export type ProductUncheckedUpdateWithoutProductBadgeInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -5922,8 +4954,6 @@ export type ProductUncheckedUpdateWithoutProductBadgeInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -5936,8 +4966,6 @@ export type ProductCreateWithoutRewardTransactionsInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -5949,11 +4977,11 @@ export type ProductCreateWithoutRewardTransactionsInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -5972,8 +5000,6 @@ export type ProductCreateWithoutRewardTransactionsInput = {
   keywordIndex?: Prisma.ProductKeywordCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -5988,9 +5014,6 @@ export type ProductUncheckedCreateWithoutRewardTransactionsInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -6002,6 +5025,7 @@ export type ProductUncheckedCreateWithoutRewardTransactionsInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -6022,8 +5046,6 @@ export type ProductUncheckedCreateWithoutRewardTransactionsInput = {
   keywordIndex?: Prisma.ProductKeywordUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -6052,8 +5074,6 @@ export type ProductUpdateWithoutRewardTransactionsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -6065,11 +5085,11 @@ export type ProductUpdateWithoutRewardTransactionsInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -6088,8 +5108,6 @@ export type ProductUpdateWithoutRewardTransactionsInput = {
   keywordIndex?: Prisma.ProductKeywordUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -6104,9 +5122,6 @@ export type ProductUncheckedUpdateWithoutRewardTransactionsInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -6118,6 +5133,7 @@ export type ProductUncheckedUpdateWithoutRewardTransactionsInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -6138,8 +5154,6 @@ export type ProductUncheckedUpdateWithoutRewardTransactionsInput = {
   keywordIndex?: Prisma.ProductKeywordUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -6152,8 +5166,6 @@ export type ProductCreateWithoutRedemptionsInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -6165,11 +5177,11 @@ export type ProductCreateWithoutRedemptionsInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -6188,8 +5200,6 @@ export type ProductCreateWithoutRedemptionsInput = {
   keywordIndex?: Prisma.ProductKeywordCreateNestedManyWithoutProductInput
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -6204,9 +5214,6 @@ export type ProductUncheckedCreateWithoutRedemptionsInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -6218,6 +5225,7 @@ export type ProductUncheckedCreateWithoutRedemptionsInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -6238,8 +5246,6 @@ export type ProductUncheckedCreateWithoutRedemptionsInput = {
   keywordIndex?: Prisma.ProductKeywordUncheckedCreateNestedManyWithoutProductInput
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -6268,8 +5274,6 @@ export type ProductUpdateWithoutRedemptionsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -6281,11 +5285,11 @@ export type ProductUpdateWithoutRedemptionsInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -6304,8 +5308,6 @@ export type ProductUpdateWithoutRedemptionsInput = {
   keywordIndex?: Prisma.ProductKeywordUpdateManyWithoutProductNestedInput
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -6320,9 +5322,6 @@ export type ProductUncheckedUpdateWithoutRedemptionsInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -6334,6 +5333,7 @@ export type ProductUncheckedUpdateWithoutRedemptionsInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -6354,8 +5354,6 @@ export type ProductUncheckedUpdateWithoutRedemptionsInput = {
   keywordIndex?: Prisma.ProductKeywordUncheckedUpdateManyWithoutProductNestedInput
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -6368,8 +5366,6 @@ export type ProductCreateWithoutFeatureEntitlementsInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -6381,11 +5377,11 @@ export type ProductCreateWithoutFeatureEntitlementsInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -6404,8 +5400,6 @@ export type ProductCreateWithoutFeatureEntitlementsInput = {
   keywordIndex?: Prisma.ProductKeywordCreateNestedManyWithoutProductInput
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -6420,9 +5414,6 @@ export type ProductUncheckedCreateWithoutFeatureEntitlementsInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -6434,6 +5425,7 @@ export type ProductUncheckedCreateWithoutFeatureEntitlementsInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -6454,8 +5446,6 @@ export type ProductUncheckedCreateWithoutFeatureEntitlementsInput = {
   keywordIndex?: Prisma.ProductKeywordUncheckedCreateNestedManyWithoutProductInput
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -6484,8 +5474,6 @@ export type ProductUpdateWithoutFeatureEntitlementsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -6497,11 +5485,11 @@ export type ProductUpdateWithoutFeatureEntitlementsInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -6520,8 +5508,6 @@ export type ProductUpdateWithoutFeatureEntitlementsInput = {
   keywordIndex?: Prisma.ProductKeywordUpdateManyWithoutProductNestedInput
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -6536,9 +5522,6 @@ export type ProductUncheckedUpdateWithoutFeatureEntitlementsInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -6550,6 +5533,7 @@ export type ProductUncheckedUpdateWithoutFeatureEntitlementsInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -6570,8 +5554,6 @@ export type ProductUncheckedUpdateWithoutFeatureEntitlementsInput = {
   keywordIndex?: Prisma.ProductKeywordUncheckedUpdateManyWithoutProductNestedInput
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -6584,8 +5566,6 @@ export type ProductCreateWithoutPlacementSchedulesInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -6597,11 +5577,11 @@ export type ProductCreateWithoutPlacementSchedulesInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -6620,8 +5600,6 @@ export type ProductCreateWithoutPlacementSchedulesInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
@@ -6636,9 +5614,6 @@ export type ProductUncheckedCreateWithoutPlacementSchedulesInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -6650,6 +5625,7 @@ export type ProductUncheckedCreateWithoutPlacementSchedulesInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
   categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
   metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
@@ -6670,8 +5646,6 @@ export type ProductUncheckedCreateWithoutPlacementSchedulesInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
@@ -6700,8 +5674,6 @@ export type ProductUpdateWithoutPlacementSchedulesInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -6713,11 +5685,11 @@ export type ProductUpdateWithoutPlacementSchedulesInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -6736,8 +5708,6 @@ export type ProductUpdateWithoutPlacementSchedulesInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -6752,9 +5722,6 @@ export type ProductUncheckedUpdateWithoutPlacementSchedulesInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -6766,6 +5733,7 @@ export type ProductUncheckedUpdateWithoutPlacementSchedulesInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -6786,8 +5754,6 @@ export type ProductUncheckedUpdateWithoutPlacementSchedulesInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -6800,8 +5766,6 @@ export type ProductCreateWithoutSubmissionCampaignsInput = {
   description: string
   websiteUrl: string
   logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -6813,11 +5777,11 @@ export type ProductCreateWithoutSubmissionCampaignsInput = {
   platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
   createdAt?: Date | string
   updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
   blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
   user: Prisma.UserCreateNestedOneWithoutProductsInput
   category: Prisma.CategoryCreateNestedOneWithoutProductsInput
   categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
   metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
   analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
   trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
@@ -6837,8 +5801,6 @@ export type ProductCreateWithoutSubmissionCampaignsInput = {
   rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
 }
 
@@ -6852,9 +5814,406 @@ export type ProductUncheckedCreateWithoutSubmissionCampaignsInput = {
   logo: string
   userId: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
+  type: $Enums.ProductType
+  pricingModel: $Enums.PricingModel
+  status?: $Enums.ProductStatus
+  publishedAt?: Date | string | null
+  startingPriceCents?: number | null
+  currencyCode?: string | null
+  bannerImage?: string | null
+  keywords?: Prisma.ProductCreatekeywordsInput | string[]
+  platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
+  blogPosts?: Prisma.BlogPostUncheckedCreateNestedManyWithoutProductInput
+  categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
+  metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
+  analytics?: Prisma.ProductAnalyticsUncheckedCreateNestedOneWithoutProductInput
+  trafficDaily?: Prisma.ProductTrafficDailyUncheckedCreateNestedManyWithoutProductInput
+  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUncheckedCreateNestedManyWithoutProductInput
+  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUncheckedCreateNestedManyWithoutProductInput
+  trafficDevices?: Prisma.ProductTrafficDeviceDailyUncheckedCreateNestedManyWithoutProductInput
+  trafficCountries?: Prisma.ProductTrafficCountryDailyUncheckedCreateNestedManyWithoutProductInput
+  trafficCities?: Prisma.ProductTrafficCityDailyUncheckedCreateNestedManyWithoutProductInput
+  verification?: Prisma.ProductVerificationUncheckedCreateNestedOneWithoutProductInput
+  ProductBadge?: Prisma.ProductBadgeUncheckedCreateNestedManyWithoutProductInput
+  ProductMedia?: Prisma.ProductMediaUncheckedCreateNestedManyWithoutProductInput
+  ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutProductInput
+  placementSchedules?: Prisma.PlacementScheduleUncheckedCreateNestedManyWithoutProductInput
+  leaderboardScores?: Prisma.ProductLeaderboardScoreUncheckedCreateNestedManyWithoutProductInput
+  launches?: Prisma.ProductLaunchUncheckedCreateNestedManyWithoutProductInput
+  keywordIndex?: Prisma.ProductKeywordUncheckedCreateNestedManyWithoutProductInput
+  rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
+  redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
+  featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
+  alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
+}
+
+export type ProductCreateOrConnectWithoutSubmissionCampaignsInput = {
+  where: Prisma.ProductWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProductCreateWithoutSubmissionCampaignsInput, Prisma.ProductUncheckedCreateWithoutSubmissionCampaignsInput>
+}
+
+export type ProductUpsertWithoutSubmissionCampaignsInput = {
+  update: Prisma.XOR<Prisma.ProductUpdateWithoutSubmissionCampaignsInput, Prisma.ProductUncheckedUpdateWithoutSubmissionCampaignsInput>
+  create: Prisma.XOR<Prisma.ProductCreateWithoutSubmissionCampaignsInput, Prisma.ProductUncheckedCreateWithoutSubmissionCampaignsInput>
+  where?: Prisma.ProductWhereInput
+}
+
+export type ProductUpdateToOneWithWhereWithoutSubmissionCampaignsInput = {
+  where?: Prisma.ProductWhereInput
+  data: Prisma.XOR<Prisma.ProductUpdateWithoutSubmissionCampaignsInput, Prisma.ProductUncheckedUpdateWithoutSubmissionCampaignsInput>
+}
+
+export type ProductUpdateWithoutSubmissionCampaignsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logo?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
+  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  startingPriceCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  keywords?: Prisma.ProductUpdatekeywordsInput | string[]
+  platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
+  blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
+  category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
+  categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
+  metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
+  analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
+  trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
+  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUpdateManyWithoutProductNestedInput
+  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUpdateManyWithoutProductNestedInput
+  trafficDevices?: Prisma.ProductTrafficDeviceDailyUpdateManyWithoutProductNestedInput
+  trafficCountries?: Prisma.ProductTrafficCountryDailyUpdateManyWithoutProductNestedInput
+  trafficCities?: Prisma.ProductTrafficCityDailyUpdateManyWithoutProductNestedInput
+  verification?: Prisma.ProductVerificationUpdateOneWithoutProductNestedInput
+  ProductBadge?: Prisma.ProductBadgeUpdateManyWithoutProductNestedInput
+  ProductMedia?: Prisma.ProductMediaUpdateManyWithoutProductNestedInput
+  ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutProductNestedInput
+  placementSchedules?: Prisma.PlacementScheduleUpdateManyWithoutProductNestedInput
+  leaderboardScores?: Prisma.ProductLeaderboardScoreUpdateManyWithoutProductNestedInput
+  launches?: Prisma.ProductLaunchUpdateManyWithoutProductNestedInput
+  keywordIndex?: Prisma.ProductKeywordUpdateManyWithoutProductNestedInput
+  rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
+  redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
+  featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
+  alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
+}
+
+export type ProductUncheckedUpdateWithoutSubmissionCampaignsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logo?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  categoryId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
+  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  startingPriceCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  keywords?: Prisma.ProductUpdatekeywordsInput | string[]
+  platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
+  blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
+  categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
+  metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
+  analytics?: Prisma.ProductAnalyticsUncheckedUpdateOneWithoutProductNestedInput
+  trafficDaily?: Prisma.ProductTrafficDailyUncheckedUpdateManyWithoutProductNestedInput
+  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUncheckedUpdateManyWithoutProductNestedInput
+  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUncheckedUpdateManyWithoutProductNestedInput
+  trafficDevices?: Prisma.ProductTrafficDeviceDailyUncheckedUpdateManyWithoutProductNestedInput
+  trafficCountries?: Prisma.ProductTrafficCountryDailyUncheckedUpdateManyWithoutProductNestedInput
+  trafficCities?: Prisma.ProductTrafficCityDailyUncheckedUpdateManyWithoutProductNestedInput
+  verification?: Prisma.ProductVerificationUncheckedUpdateOneWithoutProductNestedInput
+  ProductBadge?: Prisma.ProductBadgeUncheckedUpdateManyWithoutProductNestedInput
+  ProductMedia?: Prisma.ProductMediaUncheckedUpdateManyWithoutProductNestedInput
+  ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutProductNestedInput
+  placementSchedules?: Prisma.PlacementScheduleUncheckedUpdateManyWithoutProductNestedInput
+  leaderboardScores?: Prisma.ProductLeaderboardScoreUncheckedUpdateManyWithoutProductNestedInput
+  launches?: Prisma.ProductLaunchUncheckedUpdateManyWithoutProductNestedInput
+  keywordIndex?: Prisma.ProductKeywordUncheckedUpdateManyWithoutProductNestedInput
+  rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
+  redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
+  featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
+  alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
+}
+
+export type ProductCreateWithoutBlogPostsInput = {
+  id?: string
+  name: string
+  slug: string
+  tagline: string
+  description: string
+  websiteUrl: string
+  logo: string
+  type: $Enums.ProductType
+  pricingModel: $Enums.PricingModel
+  status?: $Enums.ProductStatus
+  publishedAt?: Date | string | null
+  startingPriceCents?: number | null
+  currencyCode?: string | null
+  bannerImage?: string | null
+  keywords?: Prisma.ProductCreatekeywordsInput | string[]
+  platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignCreateNestedManyWithoutProductInput
+  user: Prisma.UserCreateNestedOneWithoutProductsInput
+  category: Prisma.CategoryCreateNestedOneWithoutProductsInput
+  categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
+  metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
+  analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
+  trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
+  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyCreateNestedManyWithoutProductInput
+  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyCreateNestedManyWithoutProductInput
+  trafficDevices?: Prisma.ProductTrafficDeviceDailyCreateNestedManyWithoutProductInput
+  trafficCountries?: Prisma.ProductTrafficCountryDailyCreateNestedManyWithoutProductInput
+  trafficCities?: Prisma.ProductTrafficCityDailyCreateNestedManyWithoutProductInput
+  verification?: Prisma.ProductVerificationCreateNestedOneWithoutProductInput
+  ProductBadge?: Prisma.ProductBadgeCreateNestedManyWithoutProductInput
+  ProductMedia?: Prisma.ProductMediaCreateNestedManyWithoutProductInput
+  ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutProductInput
+  placementSchedules?: Prisma.PlacementScheduleCreateNestedManyWithoutProductInput
+  leaderboardScores?: Prisma.ProductLeaderboardScoreCreateNestedManyWithoutProductInput
+  launches?: Prisma.ProductLaunchCreateNestedManyWithoutProductInput
+  keywordIndex?: Prisma.ProductKeywordCreateNestedManyWithoutProductInput
+  rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
+  redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
+  featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
+  alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
+}
+
+export type ProductUncheckedCreateWithoutBlogPostsInput = {
+  id?: string
+  name: string
+  slug: string
+  tagline: string
+  description: string
+  websiteUrl: string
+  logo: string
+  userId: string
+  categoryId: string
+  type: $Enums.ProductType
+  pricingModel: $Enums.PricingModel
+  status?: $Enums.ProductStatus
+  publishedAt?: Date | string | null
+  startingPriceCents?: number | null
+  currencyCode?: string | null
+  bannerImage?: string | null
+  keywords?: Prisma.ProductCreatekeywordsInput | string[]
+  platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedCreateNestedManyWithoutProductInput
+  categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
+  metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
+  analytics?: Prisma.ProductAnalyticsUncheckedCreateNestedOneWithoutProductInput
+  trafficDaily?: Prisma.ProductTrafficDailyUncheckedCreateNestedManyWithoutProductInput
+  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUncheckedCreateNestedManyWithoutProductInput
+  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUncheckedCreateNestedManyWithoutProductInput
+  trafficDevices?: Prisma.ProductTrafficDeviceDailyUncheckedCreateNestedManyWithoutProductInput
+  trafficCountries?: Prisma.ProductTrafficCountryDailyUncheckedCreateNestedManyWithoutProductInput
+  trafficCities?: Prisma.ProductTrafficCityDailyUncheckedCreateNestedManyWithoutProductInput
+  verification?: Prisma.ProductVerificationUncheckedCreateNestedOneWithoutProductInput
+  ProductBadge?: Prisma.ProductBadgeUncheckedCreateNestedManyWithoutProductInput
+  ProductMedia?: Prisma.ProductMediaUncheckedCreateNestedManyWithoutProductInput
+  ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutProductInput
+  placementSchedules?: Prisma.PlacementScheduleUncheckedCreateNestedManyWithoutProductInput
+  leaderboardScores?: Prisma.ProductLeaderboardScoreUncheckedCreateNestedManyWithoutProductInput
+  launches?: Prisma.ProductLaunchUncheckedCreateNestedManyWithoutProductInput
+  keywordIndex?: Prisma.ProductKeywordUncheckedCreateNestedManyWithoutProductInput
+  rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
+  redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
+  featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
+  alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
+}
+
+export type ProductCreateOrConnectWithoutBlogPostsInput = {
+  where: Prisma.ProductWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProductCreateWithoutBlogPostsInput, Prisma.ProductUncheckedCreateWithoutBlogPostsInput>
+}
+
+export type ProductUpsertWithoutBlogPostsInput = {
+  update: Prisma.XOR<Prisma.ProductUpdateWithoutBlogPostsInput, Prisma.ProductUncheckedUpdateWithoutBlogPostsInput>
+  create: Prisma.XOR<Prisma.ProductCreateWithoutBlogPostsInput, Prisma.ProductUncheckedCreateWithoutBlogPostsInput>
+  where?: Prisma.ProductWhereInput
+}
+
+export type ProductUpdateToOneWithWhereWithoutBlogPostsInput = {
+  where?: Prisma.ProductWhereInput
+  data: Prisma.XOR<Prisma.ProductUpdateWithoutBlogPostsInput, Prisma.ProductUncheckedUpdateWithoutBlogPostsInput>
+}
+
+export type ProductUpdateWithoutBlogPostsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logo?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
+  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  startingPriceCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  keywords?: Prisma.ProductUpdatekeywordsInput | string[]
+  platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
+  category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
+  categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
+  metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
+  analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
+  trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
+  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUpdateManyWithoutProductNestedInput
+  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUpdateManyWithoutProductNestedInput
+  trafficDevices?: Prisma.ProductTrafficDeviceDailyUpdateManyWithoutProductNestedInput
+  trafficCountries?: Prisma.ProductTrafficCountryDailyUpdateManyWithoutProductNestedInput
+  trafficCities?: Prisma.ProductTrafficCityDailyUpdateManyWithoutProductNestedInput
+  verification?: Prisma.ProductVerificationUpdateOneWithoutProductNestedInput
+  ProductBadge?: Prisma.ProductBadgeUpdateManyWithoutProductNestedInput
+  ProductMedia?: Prisma.ProductMediaUpdateManyWithoutProductNestedInput
+  ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutProductNestedInput
+  placementSchedules?: Prisma.PlacementScheduleUpdateManyWithoutProductNestedInput
+  leaderboardScores?: Prisma.ProductLeaderboardScoreUpdateManyWithoutProductNestedInput
+  launches?: Prisma.ProductLaunchUpdateManyWithoutProductNestedInput
+  keywordIndex?: Prisma.ProductKeywordUpdateManyWithoutProductNestedInput
+  rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
+  redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
+  featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
+  alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
+}
+
+export type ProductUncheckedUpdateWithoutBlogPostsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logo?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  categoryId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
+  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  startingPriceCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  keywords?: Prisma.ProductUpdatekeywordsInput | string[]
+  platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
+  categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
+  metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
+  analytics?: Prisma.ProductAnalyticsUncheckedUpdateOneWithoutProductNestedInput
+  trafficDaily?: Prisma.ProductTrafficDailyUncheckedUpdateManyWithoutProductNestedInput
+  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUncheckedUpdateManyWithoutProductNestedInput
+  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUncheckedUpdateManyWithoutProductNestedInput
+  trafficDevices?: Prisma.ProductTrafficDeviceDailyUncheckedUpdateManyWithoutProductNestedInput
+  trafficCountries?: Prisma.ProductTrafficCountryDailyUncheckedUpdateManyWithoutProductNestedInput
+  trafficCities?: Prisma.ProductTrafficCityDailyUncheckedUpdateManyWithoutProductNestedInput
+  verification?: Prisma.ProductVerificationUncheckedUpdateOneWithoutProductNestedInput
+  ProductBadge?: Prisma.ProductBadgeUncheckedUpdateManyWithoutProductNestedInput
+  ProductMedia?: Prisma.ProductMediaUncheckedUpdateManyWithoutProductNestedInput
+  ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutProductNestedInput
+  placementSchedules?: Prisma.PlacementScheduleUncheckedUpdateManyWithoutProductNestedInput
+  leaderboardScores?: Prisma.ProductLeaderboardScoreUncheckedUpdateManyWithoutProductNestedInput
+  launches?: Prisma.ProductLaunchUncheckedUpdateManyWithoutProductNestedInput
+  keywordIndex?: Prisma.ProductKeywordUncheckedUpdateManyWithoutProductNestedInput
+  rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
+  redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
+  featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
+  alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
+}
+
+export type ProductCreateWithoutAdCampaignsInput = {
+  id?: string
+  name: string
+  slug: string
+  tagline: string
+  description: string
+  websiteUrl: string
+  logo: string
+  type: $Enums.ProductType
+  pricingModel: $Enums.PricingModel
+  status?: $Enums.ProductStatus
+  publishedAt?: Date | string | null
+  startingPriceCents?: number | null
+  currencyCode?: string | null
+  bannerImage?: string | null
+  keywords?: Prisma.ProductCreatekeywordsInput | string[]
+  platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  blogPosts?: Prisma.BlogPostCreateNestedManyWithoutProductInput
+  user: Prisma.UserCreateNestedOneWithoutProductsInput
+  category: Prisma.CategoryCreateNestedOneWithoutProductsInput
+  categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
+  metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
+  analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
+  trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
+  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyCreateNestedManyWithoutProductInput
+  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyCreateNestedManyWithoutProductInput
+  trafficDevices?: Prisma.ProductTrafficDeviceDailyCreateNestedManyWithoutProductInput
+  trafficCountries?: Prisma.ProductTrafficCountryDailyCreateNestedManyWithoutProductInput
+  trafficCities?: Prisma.ProductTrafficCityDailyCreateNestedManyWithoutProductInput
+  verification?: Prisma.ProductVerificationCreateNestedOneWithoutProductInput
+  ProductBadge?: Prisma.ProductBadgeCreateNestedManyWithoutProductInput
+  ProductMedia?: Prisma.ProductMediaCreateNestedManyWithoutProductInput
+  ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutProductInput
+  placementSchedules?: Prisma.PlacementScheduleCreateNestedManyWithoutProductInput
+  leaderboardScores?: Prisma.ProductLeaderboardScoreCreateNestedManyWithoutProductInput
+  launches?: Prisma.ProductLaunchCreateNestedManyWithoutProductInput
+  keywordIndex?: Prisma.ProductKeywordCreateNestedManyWithoutProductInput
+  rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
+  redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
+  featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
+  alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
+}
+
+export type ProductUncheckedCreateWithoutAdCampaignsInput = {
+  id?: string
+  name: string
+  slug: string
+  tagline: string
+  description: string
+  websiteUrl: string
+  logo: string
+  userId: string
+  categoryId: string
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -6887,28 +6246,27 @@ export type ProductUncheckedCreateWithoutSubmissionCampaignsInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
   redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
   alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
 }
 
-export type ProductCreateOrConnectWithoutSubmissionCampaignsInput = {
+export type ProductCreateOrConnectWithoutAdCampaignsInput = {
   where: Prisma.ProductWhereUniqueInput
-  create: Prisma.XOR<Prisma.ProductCreateWithoutSubmissionCampaignsInput, Prisma.ProductUncheckedCreateWithoutSubmissionCampaignsInput>
+  create: Prisma.XOR<Prisma.ProductCreateWithoutAdCampaignsInput, Prisma.ProductUncheckedCreateWithoutAdCampaignsInput>
 }
 
-export type ProductUpsertWithoutSubmissionCampaignsInput = {
-  update: Prisma.XOR<Prisma.ProductUpdateWithoutSubmissionCampaignsInput, Prisma.ProductUncheckedUpdateWithoutSubmissionCampaignsInput>
-  create: Prisma.XOR<Prisma.ProductCreateWithoutSubmissionCampaignsInput, Prisma.ProductUncheckedCreateWithoutSubmissionCampaignsInput>
+export type ProductUpsertWithoutAdCampaignsInput = {
+  update: Prisma.XOR<Prisma.ProductUpdateWithoutAdCampaignsInput, Prisma.ProductUncheckedUpdateWithoutAdCampaignsInput>
+  create: Prisma.XOR<Prisma.ProductCreateWithoutAdCampaignsInput, Prisma.ProductUncheckedCreateWithoutAdCampaignsInput>
   where?: Prisma.ProductWhereInput
 }
 
-export type ProductUpdateToOneWithWhereWithoutSubmissionCampaignsInput = {
+export type ProductUpdateToOneWithWhereWithoutAdCampaignsInput = {
   where?: Prisma.ProductWhereInput
-  data: Prisma.XOR<Prisma.ProductUpdateWithoutSubmissionCampaignsInput, Prisma.ProductUncheckedUpdateWithoutSubmissionCampaignsInput>
+  data: Prisma.XOR<Prisma.ProductUpdateWithoutAdCampaignsInput, Prisma.ProductUncheckedUpdateWithoutAdCampaignsInput>
 }
 
-export type ProductUpdateWithoutSubmissionCampaignsInput = {
+export type ProductUpdateWithoutAdCampaignsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
@@ -6916,8 +6274,6 @@ export type ProductUpdateWithoutSubmissionCampaignsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -6933,7 +6289,6 @@ export type ProductUpdateWithoutSubmissionCampaignsInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -6953,12 +6308,11 @@ export type ProductUpdateWithoutSubmissionCampaignsInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
+  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
 
-export type ProductUncheckedUpdateWithoutSubmissionCampaignsInput = {
+export type ProductUncheckedUpdateWithoutAdCampaignsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
@@ -6968,9 +6322,6 @@ export type ProductUncheckedUpdateWithoutSubmissionCampaignsInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -7003,223 +6354,6 @@ export type ProductUncheckedUpdateWithoutSubmissionCampaignsInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
-  alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
-}
-
-export type ProductCreateWithoutBlogPostsInput = {
-  id?: string
-  name: string
-  slug: string
-  tagline: string
-  description: string
-  websiteUrl: string
-  logo: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
-  type: $Enums.ProductType
-  pricingModel: $Enums.PricingModel
-  status?: $Enums.ProductStatus
-  publishedAt?: Date | string | null
-  startingPriceCents?: number | null
-  currencyCode?: string | null
-  bannerImage?: string | null
-  keywords?: Prisma.ProductCreatekeywordsInput | string[]
-  platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  user: Prisma.UserCreateNestedOneWithoutProductsInput
-  category: Prisma.CategoryCreateNestedOneWithoutProductsInput
-  categories?: Prisma.ProductCategoryCreateNestedManyWithoutProductInput
-  plan?: Prisma.PlanCreateNestedOneWithoutProductsInput
-  metadata?: Prisma.ProductMetadataCreateNestedOneWithoutProductInput
-  analytics?: Prisma.ProductAnalyticsCreateNestedOneWithoutProductInput
-  trafficDaily?: Prisma.ProductTrafficDailyCreateNestedManyWithoutProductInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyCreateNestedManyWithoutProductInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyCreateNestedManyWithoutProductInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyCreateNestedManyWithoutProductInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyCreateNestedManyWithoutProductInput
-  trafficCities?: Prisma.ProductTrafficCityDailyCreateNestedManyWithoutProductInput
-  verification?: Prisma.ProductVerificationCreateNestedOneWithoutProductInput
-  ProductBadge?: Prisma.ProductBadgeCreateNestedManyWithoutProductInput
-  ProductMedia?: Prisma.ProductMediaCreateNestedManyWithoutProductInput
-  ProductUpvote?: Prisma.ProductUpvoteCreateNestedManyWithoutProductInput
-  placementSchedules?: Prisma.PlacementScheduleCreateNestedManyWithoutProductInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreCreateNestedManyWithoutProductInput
-  launches?: Prisma.ProductLaunchCreateNestedManyWithoutProductInput
-  keywordIndex?: Prisma.ProductKeywordCreateNestedManyWithoutProductInput
-  rewardTransactions?: Prisma.RewardTransactionCreateNestedManyWithoutProductInput
-  redemptions?: Prisma.RedemptionCreateNestedManyWithoutProductInput
-  featureEntitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationCreateNestedManyWithoutProductInput
-  submissionCampaigns?: Prisma.SubmissionCampaignCreateNestedManyWithoutProductInput
-  alternatives?: Prisma.AlternativeProductCreateNestedManyWithoutProductsInput
-}
-
-export type ProductUncheckedCreateWithoutBlogPostsInput = {
-  id?: string
-  name: string
-  slug: string
-  tagline: string
-  description: string
-  websiteUrl: string
-  logo: string
-  userId: string
-  categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
-  type: $Enums.ProductType
-  pricingModel: $Enums.PricingModel
-  status?: $Enums.ProductStatus
-  publishedAt?: Date | string | null
-  startingPriceCents?: number | null
-  currencyCode?: string | null
-  bannerImage?: string | null
-  keywords?: Prisma.ProductCreatekeywordsInput | string[]
-  platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  categories?: Prisma.ProductCategoryUncheckedCreateNestedManyWithoutProductInput
-  metadata?: Prisma.ProductMetadataUncheckedCreateNestedOneWithoutProductInput
-  analytics?: Prisma.ProductAnalyticsUncheckedCreateNestedOneWithoutProductInput
-  trafficDaily?: Prisma.ProductTrafficDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyUncheckedCreateNestedManyWithoutProductInput
-  trafficCities?: Prisma.ProductTrafficCityDailyUncheckedCreateNestedManyWithoutProductInput
-  verification?: Prisma.ProductVerificationUncheckedCreateNestedOneWithoutProductInput
-  ProductBadge?: Prisma.ProductBadgeUncheckedCreateNestedManyWithoutProductInput
-  ProductMedia?: Prisma.ProductMediaUncheckedCreateNestedManyWithoutProductInput
-  ProductUpvote?: Prisma.ProductUpvoteUncheckedCreateNestedManyWithoutProductInput
-  placementSchedules?: Prisma.PlacementScheduleUncheckedCreateNestedManyWithoutProductInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreUncheckedCreateNestedManyWithoutProductInput
-  launches?: Prisma.ProductLaunchUncheckedCreateNestedManyWithoutProductInput
-  keywordIndex?: Prisma.ProductKeywordUncheckedCreateNestedManyWithoutProductInput
-  rewardTransactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutProductInput
-  redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutProductInput
-  featureEntitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutProductInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedCreateNestedManyWithoutProductInput
-  reservations?: Prisma.PlacementReservationUncheckedCreateNestedManyWithoutProductInput
-  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedCreateNestedManyWithoutProductInput
-  alternatives?: Prisma.AlternativeProductUncheckedCreateNestedManyWithoutProductsInput
-}
-
-export type ProductCreateOrConnectWithoutBlogPostsInput = {
-  where: Prisma.ProductWhereUniqueInput
-  create: Prisma.XOR<Prisma.ProductCreateWithoutBlogPostsInput, Prisma.ProductUncheckedCreateWithoutBlogPostsInput>
-}
-
-export type ProductUpsertWithoutBlogPostsInput = {
-  update: Prisma.XOR<Prisma.ProductUpdateWithoutBlogPostsInput, Prisma.ProductUncheckedUpdateWithoutBlogPostsInput>
-  create: Prisma.XOR<Prisma.ProductCreateWithoutBlogPostsInput, Prisma.ProductUncheckedCreateWithoutBlogPostsInput>
-  where?: Prisma.ProductWhereInput
-}
-
-export type ProductUpdateToOneWithWhereWithoutBlogPostsInput = {
-  where?: Prisma.ProductWhereInput
-  data: Prisma.XOR<Prisma.ProductUpdateWithoutBlogPostsInput, Prisma.ProductUncheckedUpdateWithoutBlogPostsInput>
-}
-
-export type ProductUpdateWithoutBlogPostsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  slug?: Prisma.StringFieldUpdateOperationsInput | string
-  tagline?: Prisma.StringFieldUpdateOperationsInput | string
-  description?: Prisma.StringFieldUpdateOperationsInput | string
-  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
-  pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
-  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
-  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  startingPriceCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bannerImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  keywords?: Prisma.ProductUpdatekeywordsInput | string[]
-  platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
-  category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
-  categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
-  metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
-  analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
-  trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUpdateManyWithoutProductNestedInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUpdateManyWithoutProductNestedInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyUpdateManyWithoutProductNestedInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyUpdateManyWithoutProductNestedInput
-  trafficCities?: Prisma.ProductTrafficCityDailyUpdateManyWithoutProductNestedInput
-  verification?: Prisma.ProductVerificationUpdateOneWithoutProductNestedInput
-  ProductBadge?: Prisma.ProductBadgeUpdateManyWithoutProductNestedInput
-  ProductMedia?: Prisma.ProductMediaUpdateManyWithoutProductNestedInput
-  ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutProductNestedInput
-  placementSchedules?: Prisma.PlacementScheduleUpdateManyWithoutProductNestedInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreUpdateManyWithoutProductNestedInput
-  launches?: Prisma.ProductLaunchUpdateManyWithoutProductNestedInput
-  keywordIndex?: Prisma.ProductKeywordUpdateManyWithoutProductNestedInput
-  rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
-  redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
-  featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
-  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
-  alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
-}
-
-export type ProductUncheckedUpdateWithoutBlogPostsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  slug?: Prisma.StringFieldUpdateOperationsInput | string
-  tagline?: Prisma.StringFieldUpdateOperationsInput | string
-  description?: Prisma.StringFieldUpdateOperationsInput | string
-  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  logo?: Prisma.StringFieldUpdateOperationsInput | string
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
-  categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
-  pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
-  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
-  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  startingPriceCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bannerImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  keywords?: Prisma.ProductUpdatekeywordsInput | string[]
-  platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
-  metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
-  analytics?: Prisma.ProductAnalyticsUncheckedUpdateOneWithoutProductNestedInput
-  trafficDaily?: Prisma.ProductTrafficDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficCities?: Prisma.ProductTrafficCityDailyUncheckedUpdateManyWithoutProductNestedInput
-  verification?: Prisma.ProductVerificationUncheckedUpdateOneWithoutProductNestedInput
-  ProductBadge?: Prisma.ProductBadgeUncheckedUpdateManyWithoutProductNestedInput
-  ProductMedia?: Prisma.ProductMediaUncheckedUpdateManyWithoutProductNestedInput
-  ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutProductNestedInput
-  placementSchedules?: Prisma.PlacementScheduleUncheckedUpdateManyWithoutProductNestedInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreUncheckedUpdateManyWithoutProductNestedInput
-  launches?: Prisma.ProductLaunchUncheckedUpdateManyWithoutProductNestedInput
-  keywordIndex?: Prisma.ProductKeywordUncheckedUpdateManyWithoutProductNestedInput
-  rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
-  redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
-  featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -7232,8 +6366,6 @@ export type ProductUpdateWithoutAlternativesInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -7245,11 +6377,11 @@ export type ProductUpdateWithoutAlternativesInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -7269,8 +6401,6 @@ export type ProductUpdateWithoutAlternativesInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
 }
 
@@ -7284,9 +6414,6 @@ export type ProductUncheckedUpdateWithoutAlternativesInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -7298,6 +6425,7 @@ export type ProductUncheckedUpdateWithoutAlternativesInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -7319,8 +6447,6 @@ export type ProductUncheckedUpdateWithoutAlternativesInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
 }
 
@@ -7334,9 +6460,6 @@ export type ProductUncheckedUpdateManyWithoutAlternativesInput = {
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -7359,9 +6482,6 @@ export type ProductCreateManyUserInput = {
   websiteUrl: string
   logo: string
   categoryId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -7383,8 +6503,6 @@ export type ProductUpdateWithoutUserInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -7396,10 +6514,10 @@ export type ProductUpdateWithoutUserInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -7419,8 +6537,6 @@ export type ProductUpdateWithoutUserInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -7434,9 +6550,6 @@ export type ProductUncheckedUpdateWithoutUserInput = {
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -7448,6 +6561,7 @@ export type ProductUncheckedUpdateWithoutUserInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -7469,8 +6583,6 @@ export type ProductUncheckedUpdateWithoutUserInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -7484,9 +6596,6 @@ export type ProductUncheckedUpdateManyWithoutUserInput = {
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -7509,9 +6618,6 @@ export type ProductCreateManyCategoryInput = {
   websiteUrl: string
   logo: string
   userId: string
-  planId?: string | null
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
   type: $Enums.ProductType
   pricingModel: $Enums.PricingModel
   status?: $Enums.ProductStatus
@@ -7533,8 +6639,6 @@ export type ProductUpdateWithoutCategoryInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -7546,10 +6650,10 @@ export type ProductUpdateWithoutCategoryInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
   categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  plan?: Prisma.PlanUpdateOneWithoutProductsNestedInput
   metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
   analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
   trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
@@ -7569,8 +6673,6 @@ export type ProductUpdateWithoutCategoryInput = {
   rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
 }
@@ -7584,9 +6686,6 @@ export type ProductUncheckedUpdateWithoutCategoryInput = {
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -7598,6 +6697,7 @@ export type ProductUncheckedUpdateWithoutCategoryInput = {
   platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  adCampaigns?: Prisma.AdCampaignUncheckedUpdateManyWithoutProductNestedInput
   blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
   categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
   metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
@@ -7619,8 +6719,6 @@ export type ProductUncheckedUpdateWithoutCategoryInput = {
   rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
   featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
   submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
   alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
 }
@@ -7634,159 +6732,6 @@ export type ProductUncheckedUpdateManyWithoutCategoryInput = {
   websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
   logo?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
-  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
-  pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
-  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
-  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  startingPriceCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bannerImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  keywords?: Prisma.ProductUpdatekeywordsInput | string[]
-  platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-}
-
-export type ProductCreateManyPlanInput = {
-  id?: string
-  name: string
-  slug: string
-  tagline: string
-  description: string
-  websiteUrl: string
-  logo: string
-  userId: string
-  categoryId: string
-  subscriptionId?: string | null
-  planAssignedAt?: Date | string | null
-  type: $Enums.ProductType
-  pricingModel: $Enums.PricingModel
-  status?: $Enums.ProductStatus
-  publishedAt?: Date | string | null
-  startingPriceCents?: number | null
-  currencyCode?: string | null
-  bannerImage?: string | null
-  keywords?: Prisma.ProductCreatekeywordsInput | string[]
-  platforms?: Prisma.ProductCreateplatformsInput | $Enums.Platform[]
-  createdAt?: Date | string
-  updatedAt?: Date | string
-}
-
-export type ProductUpdateWithoutPlanInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  slug?: Prisma.StringFieldUpdateOperationsInput | string
-  tagline?: Prisma.StringFieldUpdateOperationsInput | string
-  description?: Prisma.StringFieldUpdateOperationsInput | string
-  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  logo?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
-  pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
-  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
-  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  startingPriceCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bannerImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  keywords?: Prisma.ProductUpdatekeywordsInput | string[]
-  platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  blogPosts?: Prisma.BlogPostUpdateManyWithoutProductNestedInput
-  user?: Prisma.UserUpdateOneRequiredWithoutProductsNestedInput
-  category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
-  categories?: Prisma.ProductCategoryUpdateManyWithoutProductNestedInput
-  metadata?: Prisma.ProductMetadataUpdateOneWithoutProductNestedInput
-  analytics?: Prisma.ProductAnalyticsUpdateOneWithoutProductNestedInput
-  trafficDaily?: Prisma.ProductTrafficDailyUpdateManyWithoutProductNestedInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUpdateManyWithoutProductNestedInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUpdateManyWithoutProductNestedInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyUpdateManyWithoutProductNestedInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyUpdateManyWithoutProductNestedInput
-  trafficCities?: Prisma.ProductTrafficCityDailyUpdateManyWithoutProductNestedInput
-  verification?: Prisma.ProductVerificationUpdateOneWithoutProductNestedInput
-  ProductBadge?: Prisma.ProductBadgeUpdateManyWithoutProductNestedInput
-  ProductMedia?: Prisma.ProductMediaUpdateManyWithoutProductNestedInput
-  ProductUpvote?: Prisma.ProductUpvoteUpdateManyWithoutProductNestedInput
-  placementSchedules?: Prisma.PlacementScheduleUpdateManyWithoutProductNestedInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreUpdateManyWithoutProductNestedInput
-  launches?: Prisma.ProductLaunchUpdateManyWithoutProductNestedInput
-  keywordIndex?: Prisma.ProductKeywordUpdateManyWithoutProductNestedInput
-  rewardTransactions?: Prisma.RewardTransactionUpdateManyWithoutProductNestedInput
-  redemptions?: Prisma.RedemptionUpdateManyWithoutProductNestedInput
-  featureEntitlements?: Prisma.FeatureEntitlementUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUpdateManyWithoutProductNestedInput
-  submissionCampaigns?: Prisma.SubmissionCampaignUpdateManyWithoutProductNestedInput
-  alternatives?: Prisma.AlternativeProductUpdateManyWithoutProductsNestedInput
-}
-
-export type ProductUncheckedUpdateWithoutPlanInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  slug?: Prisma.StringFieldUpdateOperationsInput | string
-  tagline?: Prisma.StringFieldUpdateOperationsInput | string
-  description?: Prisma.StringFieldUpdateOperationsInput | string
-  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  logo?: Prisma.StringFieldUpdateOperationsInput | string
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
-  categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
-  pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
-  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
-  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  startingPriceCents?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  currencyCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bannerImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  keywords?: Prisma.ProductUpdatekeywordsInput | string[]
-  platforms?: Prisma.ProductUpdateplatformsInput | $Enums.Platform[]
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  blogPosts?: Prisma.BlogPostUncheckedUpdateManyWithoutProductNestedInput
-  categories?: Prisma.ProductCategoryUncheckedUpdateManyWithoutProductNestedInput
-  metadata?: Prisma.ProductMetadataUncheckedUpdateOneWithoutProductNestedInput
-  analytics?: Prisma.ProductAnalyticsUncheckedUpdateOneWithoutProductNestedInput
-  trafficDaily?: Prisma.ProductTrafficDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficBrowsers?: Prisma.ProductTrafficBrowserDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficOperatingSystems?: Prisma.ProductTrafficOperatingSystemDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficDevices?: Prisma.ProductTrafficDeviceDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficCountries?: Prisma.ProductTrafficCountryDailyUncheckedUpdateManyWithoutProductNestedInput
-  trafficCities?: Prisma.ProductTrafficCityDailyUncheckedUpdateManyWithoutProductNestedInput
-  verification?: Prisma.ProductVerificationUncheckedUpdateOneWithoutProductNestedInput
-  ProductBadge?: Prisma.ProductBadgeUncheckedUpdateManyWithoutProductNestedInput
-  ProductMedia?: Prisma.ProductMediaUncheckedUpdateManyWithoutProductNestedInput
-  ProductUpvote?: Prisma.ProductUpvoteUncheckedUpdateManyWithoutProductNestedInput
-  placementSchedules?: Prisma.PlacementScheduleUncheckedUpdateManyWithoutProductNestedInput
-  leaderboardScores?: Prisma.ProductLeaderboardScoreUncheckedUpdateManyWithoutProductNestedInput
-  launches?: Prisma.ProductLaunchUncheckedUpdateManyWithoutProductNestedInput
-  keywordIndex?: Prisma.ProductKeywordUncheckedUpdateManyWithoutProductNestedInput
-  rewardTransactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutProductNestedInput
-  redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutProductNestedInput
-  featureEntitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutProductNestedInput
-  planGrants?: Prisma.ProductPlanGrantUncheckedUpdateManyWithoutProductNestedInput
-  reservations?: Prisma.PlacementReservationUncheckedUpdateManyWithoutProductNestedInput
-  submissionCampaigns?: Prisma.SubmissionCampaignUncheckedUpdateManyWithoutProductNestedInput
-  alternatives?: Prisma.AlternativeProductUncheckedUpdateManyWithoutProductsNestedInput
-}
-
-export type ProductUncheckedUpdateManyWithoutPlanInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  slug?: Prisma.StringFieldUpdateOperationsInput | string
-  tagline?: Prisma.StringFieldUpdateOperationsInput | string
-  description?: Prisma.StringFieldUpdateOperationsInput | string
-  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  logo?: Prisma.StringFieldUpdateOperationsInput | string
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
-  categoryId?: Prisma.StringFieldUpdateOperationsInput | string
-  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  planAssignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   type?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
   pricingModel?: Prisma.EnumPricingModelFieldUpdateOperationsInput | $Enums.PricingModel
   status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
@@ -7806,6 +6751,7 @@ export type ProductUncheckedUpdateManyWithoutPlanInput = {
  */
 
 export type ProductCountOutputType = {
+  adCampaigns: number
   blogPosts: number
   categories: number
   trafficDaily: number
@@ -7824,13 +6770,12 @@ export type ProductCountOutputType = {
   rewardTransactions: number
   redemptions: number
   featureEntitlements: number
-  planGrants: number
-  reservations: number
   submissionCampaigns: number
   alternatives: number
 }
 
 export type ProductCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  adCampaigns?: boolean | ProductCountOutputTypeCountAdCampaignsArgs
   blogPosts?: boolean | ProductCountOutputTypeCountBlogPostsArgs
   categories?: boolean | ProductCountOutputTypeCountCategoriesArgs
   trafficDaily?: boolean | ProductCountOutputTypeCountTrafficDailyArgs
@@ -7849,8 +6794,6 @@ export type ProductCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   rewardTransactions?: boolean | ProductCountOutputTypeCountRewardTransactionsArgs
   redemptions?: boolean | ProductCountOutputTypeCountRedemptionsArgs
   featureEntitlements?: boolean | ProductCountOutputTypeCountFeatureEntitlementsArgs
-  planGrants?: boolean | ProductCountOutputTypeCountPlanGrantsArgs
-  reservations?: boolean | ProductCountOutputTypeCountReservationsArgs
   submissionCampaigns?: boolean | ProductCountOutputTypeCountSubmissionCampaignsArgs
   alternatives?: boolean | ProductCountOutputTypeCountAlternativesArgs
 }
@@ -7863,6 +6806,13 @@ export type ProductCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Exte
    * Select specific fields to fetch from the ProductCountOutputType
    */
   select?: Prisma.ProductCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * ProductCountOutputType without action
+ */
+export type ProductCountOutputTypeCountAdCampaignsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AdCampaignWhereInput
 }
 
 /**
@@ -7994,20 +6944,6 @@ export type ProductCountOutputTypeCountFeatureEntitlementsArgs<ExtArgs extends r
 /**
  * ProductCountOutputType without action
  */
-export type ProductCountOutputTypeCountPlanGrantsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.ProductPlanGrantWhereInput
-}
-
-/**
- * ProductCountOutputType without action
- */
-export type ProductCountOutputTypeCountReservationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.PlacementReservationWhereInput
-}
-
-/**
- * ProductCountOutputType without action
- */
 export type ProductCountOutputTypeCountSubmissionCampaignsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.SubmissionCampaignWhereInput
 }
@@ -8030,9 +6966,6 @@ export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   logo?: boolean
   userId?: boolean
   categoryId?: boolean
-  planId?: boolean
-  subscriptionId?: boolean
-  planAssignedAt?: boolean
   type?: boolean
   pricingModel?: boolean
   status?: boolean
@@ -8044,11 +6977,11 @@ export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   platforms?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  adCampaigns?: boolean | Prisma.Product$adCampaignsArgs<ExtArgs>
   blogPosts?: boolean | Prisma.Product$blogPostsArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   category?: boolean | Prisma.CategoryDefaultArgs<ExtArgs>
   categories?: boolean | Prisma.Product$categoriesArgs<ExtArgs>
-  plan?: boolean | Prisma.Product$planArgs<ExtArgs>
   metadata?: boolean | Prisma.Product$metadataArgs<ExtArgs>
   analytics?: boolean | Prisma.Product$analyticsArgs<ExtArgs>
   trafficDaily?: boolean | Prisma.Product$trafficDailyArgs<ExtArgs>
@@ -8068,8 +7001,6 @@ export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   rewardTransactions?: boolean | Prisma.Product$rewardTransactionsArgs<ExtArgs>
   redemptions?: boolean | Prisma.Product$redemptionsArgs<ExtArgs>
   featureEntitlements?: boolean | Prisma.Product$featureEntitlementsArgs<ExtArgs>
-  planGrants?: boolean | Prisma.Product$planGrantsArgs<ExtArgs>
-  reservations?: boolean | Prisma.Product$reservationsArgs<ExtArgs>
   submissionCampaigns?: boolean | Prisma.Product$submissionCampaignsArgs<ExtArgs>
   alternatives?: boolean | Prisma.Product$alternativesArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
@@ -8085,9 +7016,6 @@ export type ProductSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   logo?: boolean
   userId?: boolean
   categoryId?: boolean
-  planId?: boolean
-  subscriptionId?: boolean
-  planAssignedAt?: boolean
   type?: boolean
   pricingModel?: boolean
   status?: boolean
@@ -8101,7 +7029,6 @@ export type ProductSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   category?: boolean | Prisma.CategoryDefaultArgs<ExtArgs>
-  plan?: boolean | Prisma.Product$planArgs<ExtArgs>
 }, ExtArgs["result"]["product"]>
 
 export type ProductSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -8114,9 +7041,6 @@ export type ProductSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   logo?: boolean
   userId?: boolean
   categoryId?: boolean
-  planId?: boolean
-  subscriptionId?: boolean
-  planAssignedAt?: boolean
   type?: boolean
   pricingModel?: boolean
   status?: boolean
@@ -8130,7 +7054,6 @@ export type ProductSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   category?: boolean | Prisma.CategoryDefaultArgs<ExtArgs>
-  plan?: boolean | Prisma.Product$planArgs<ExtArgs>
 }, ExtArgs["result"]["product"]>
 
 export type ProductSelectScalar = {
@@ -8143,9 +7066,6 @@ export type ProductSelectScalar = {
   logo?: boolean
   userId?: boolean
   categoryId?: boolean
-  planId?: boolean
-  subscriptionId?: boolean
-  planAssignedAt?: boolean
   type?: boolean
   pricingModel?: boolean
   status?: boolean
@@ -8159,13 +7079,13 @@ export type ProductSelectScalar = {
   updatedAt?: boolean
 }
 
-export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "slug" | "tagline" | "description" | "websiteUrl" | "logo" | "userId" | "categoryId" | "planId" | "subscriptionId" | "planAssignedAt" | "type" | "pricingModel" | "status" | "publishedAt" | "startingPriceCents" | "currencyCode" | "bannerImage" | "keywords" | "platforms" | "createdAt" | "updatedAt", ExtArgs["result"]["product"]>
+export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "slug" | "tagline" | "description" | "websiteUrl" | "logo" | "userId" | "categoryId" | "type" | "pricingModel" | "status" | "publishedAt" | "startingPriceCents" | "currencyCode" | "bannerImage" | "keywords" | "platforms" | "createdAt" | "updatedAt", ExtArgs["result"]["product"]>
 export type ProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  adCampaigns?: boolean | Prisma.Product$adCampaignsArgs<ExtArgs>
   blogPosts?: boolean | Prisma.Product$blogPostsArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   category?: boolean | Prisma.CategoryDefaultArgs<ExtArgs>
   categories?: boolean | Prisma.Product$categoriesArgs<ExtArgs>
-  plan?: boolean | Prisma.Product$planArgs<ExtArgs>
   metadata?: boolean | Prisma.Product$metadataArgs<ExtArgs>
   analytics?: boolean | Prisma.Product$analyticsArgs<ExtArgs>
   trafficDaily?: boolean | Prisma.Product$trafficDailyArgs<ExtArgs>
@@ -8185,8 +7105,6 @@ export type ProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   rewardTransactions?: boolean | Prisma.Product$rewardTransactionsArgs<ExtArgs>
   redemptions?: boolean | Prisma.Product$redemptionsArgs<ExtArgs>
   featureEntitlements?: boolean | Prisma.Product$featureEntitlementsArgs<ExtArgs>
-  planGrants?: boolean | Prisma.Product$planGrantsArgs<ExtArgs>
-  reservations?: boolean | Prisma.Product$reservationsArgs<ExtArgs>
   submissionCampaigns?: boolean | Prisma.Product$submissionCampaignsArgs<ExtArgs>
   alternatives?: boolean | Prisma.Product$alternativesArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
@@ -8194,22 +7112,20 @@ export type ProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
 export type ProductIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   category?: boolean | Prisma.CategoryDefaultArgs<ExtArgs>
-  plan?: boolean | Prisma.Product$planArgs<ExtArgs>
 }
 export type ProductIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   category?: boolean | Prisma.CategoryDefaultArgs<ExtArgs>
-  plan?: boolean | Prisma.Product$planArgs<ExtArgs>
 }
 
 export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Product"
   objects: {
+    adCampaigns: Prisma.$AdCampaignPayload<ExtArgs>[]
     blogPosts: Prisma.$BlogPostPayload<ExtArgs>[]
     user: Prisma.$UserPayload<ExtArgs>
     category: Prisma.$CategoryPayload<ExtArgs>
     categories: Prisma.$ProductCategoryPayload<ExtArgs>[]
-    plan: Prisma.$PlanPayload<ExtArgs> | null
     metadata: Prisma.$ProductMetadataPayload<ExtArgs> | null
     analytics: Prisma.$ProductAnalyticsPayload<ExtArgs> | null
     trafficDaily: Prisma.$ProductTrafficDailyPayload<ExtArgs>[]
@@ -8229,8 +7145,6 @@ export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     rewardTransactions: Prisma.$RewardTransactionPayload<ExtArgs>[]
     redemptions: Prisma.$RedemptionPayload<ExtArgs>[]
     featureEntitlements: Prisma.$FeatureEntitlementPayload<ExtArgs>[]
-    planGrants: Prisma.$ProductPlanGrantPayload<ExtArgs>[]
-    reservations: Prisma.$PlacementReservationPayload<ExtArgs>[]
     submissionCampaigns: Prisma.$SubmissionCampaignPayload<ExtArgs>[]
     alternatives: Prisma.$AlternativeProductPayload<ExtArgs>[]
   }
@@ -8244,9 +7158,6 @@ export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     logo: string
     userId: string
     categoryId: string
-    planId: string | null
-    subscriptionId: string | null
-    planAssignedAt: Date | null
     type: $Enums.ProductType
     pricingModel: $Enums.PricingModel
     status: $Enums.ProductStatus
@@ -8652,11 +7563,11 @@ readonly fields: ProductFieldRefs;
  */
 export interface Prisma__ProductClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  adCampaigns<T extends Prisma.Product$adCampaignsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$adCampaignsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AdCampaignPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   blogPosts<T extends Prisma.Product$blogPostsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$blogPostsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BlogPostPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   category<T extends Prisma.CategoryDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CategoryDefaultArgs<ExtArgs>>): Prisma.Prisma__CategoryClient<runtime.Types.Result.GetResult<Prisma.$CategoryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   categories<T extends Prisma.Product$categoriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$categoriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductCategoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  plan<T extends Prisma.Product$planArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$planArgs<ExtArgs>>): Prisma.Prisma__PlanClient<runtime.Types.Result.GetResult<Prisma.$PlanPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   metadata<T extends Prisma.Product$metadataArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$metadataArgs<ExtArgs>>): Prisma.Prisma__ProductMetadataClient<runtime.Types.Result.GetResult<Prisma.$ProductMetadataPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   analytics<T extends Prisma.Product$analyticsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$analyticsArgs<ExtArgs>>): Prisma.Prisma__ProductAnalyticsClient<runtime.Types.Result.GetResult<Prisma.$ProductAnalyticsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   trafficDaily<T extends Prisma.Product$trafficDailyArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$trafficDailyArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductTrafficDailyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -8676,8 +7587,6 @@ export interface Prisma__ProductClient<T, Null = never, ExtArgs extends runtime.
   rewardTransactions<T extends Prisma.Product$rewardTransactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$rewardTransactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RewardTransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   redemptions<T extends Prisma.Product$redemptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$redemptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RedemptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   featureEntitlements<T extends Prisma.Product$featureEntitlementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$featureEntitlementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FeatureEntitlementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  planGrants<T extends Prisma.Product$planGrantsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$planGrantsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductPlanGrantPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  reservations<T extends Prisma.Product$reservationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$reservationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlacementReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   submissionCampaigns<T extends Prisma.Product$submissionCampaignsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$submissionCampaignsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubmissionCampaignPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   alternatives<T extends Prisma.Product$alternativesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$alternativesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AlternativeProductPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
@@ -8718,9 +7627,6 @@ export interface ProductFieldRefs {
   readonly logo: Prisma.FieldRef<"Product", 'String'>
   readonly userId: Prisma.FieldRef<"Product", 'String'>
   readonly categoryId: Prisma.FieldRef<"Product", 'String'>
-  readonly planId: Prisma.FieldRef<"Product", 'String'>
-  readonly subscriptionId: Prisma.FieldRef<"Product", 'String'>
-  readonly planAssignedAt: Prisma.FieldRef<"Product", 'DateTime'>
   readonly type: Prisma.FieldRef<"Product", 'ProductType'>
   readonly pricingModel: Prisma.FieldRef<"Product", 'PricingModel'>
   readonly status: Prisma.FieldRef<"Product", 'ProductStatus'>
@@ -9133,6 +8039,30 @@ export type ProductDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
 }
 
 /**
+ * Product.adCampaigns
+ */
+export type Product$adCampaignsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AdCampaign
+   */
+  select?: Prisma.AdCampaignSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AdCampaign
+   */
+  omit?: Prisma.AdCampaignOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AdCampaignInclude<ExtArgs> | null
+  where?: Prisma.AdCampaignWhereInput
+  orderBy?: Prisma.AdCampaignOrderByWithRelationInput | Prisma.AdCampaignOrderByWithRelationInput[]
+  cursor?: Prisma.AdCampaignWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AdCampaignScalarFieldEnum | Prisma.AdCampaignScalarFieldEnum[]
+}
+
+/**
  * Product.blogPosts
  */
 export type Product$blogPostsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -9178,25 +8108,6 @@ export type Product$categoriesArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.ProductCategoryScalarFieldEnum | Prisma.ProductCategoryScalarFieldEnum[]
-}
-
-/**
- * Product.plan
- */
-export type Product$planArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the Plan
-   */
-  select?: Prisma.PlanSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the Plan
-   */
-  omit?: Prisma.PlanOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.PlanInclude<ExtArgs> | null
-  where?: Prisma.PlanWhereInput
 }
 
 /**
@@ -9638,54 +8549,6 @@ export type Product$featureEntitlementsArgs<ExtArgs extends runtime.Types.Extens
   take?: number
   skip?: number
   distinct?: Prisma.FeatureEntitlementScalarFieldEnum | Prisma.FeatureEntitlementScalarFieldEnum[]
-}
-
-/**
- * Product.planGrants
- */
-export type Product$planGrantsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the ProductPlanGrant
-   */
-  select?: Prisma.ProductPlanGrantSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the ProductPlanGrant
-   */
-  omit?: Prisma.ProductPlanGrantOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.ProductPlanGrantInclude<ExtArgs> | null
-  where?: Prisma.ProductPlanGrantWhereInput
-  orderBy?: Prisma.ProductPlanGrantOrderByWithRelationInput | Prisma.ProductPlanGrantOrderByWithRelationInput[]
-  cursor?: Prisma.ProductPlanGrantWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.ProductPlanGrantScalarFieldEnum | Prisma.ProductPlanGrantScalarFieldEnum[]
-}
-
-/**
- * Product.reservations
- */
-export type Product$reservationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the PlacementReservation
-   */
-  select?: Prisma.PlacementReservationSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the PlacementReservation
-   */
-  omit?: Prisma.PlacementReservationOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.PlacementReservationInclude<ExtArgs> | null
-  where?: Prisma.PlacementReservationWhereInput
-  orderBy?: Prisma.PlacementReservationOrderByWithRelationInput | Prisma.PlacementReservationOrderByWithRelationInput[]
-  cursor?: Prisma.PlacementReservationWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.PlacementReservationScalarFieldEnum | Prisma.PlacementReservationScalarFieldEnum[]
 }
 
 /**

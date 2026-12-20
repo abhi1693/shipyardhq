@@ -66,6 +66,16 @@ export const campaignInput = z.strictObject({
 })
 export type CampaignInput = z.infer<typeof campaignInput>
 
+export const assistedConsent = "directory-submission-v1"
+export const queueInput = campaignInput.extend({
+  consent: z.literal(assistedConsent),
+  targetIds: z
+    .array(id)
+    .min(1)
+    .refine((ids) => ids.length === new Set(ids).size),
+})
+export type QueueInput = z.infer<typeof queueInput>
+
 export const changeInboxInput = campaignInput.extend({
   // Explicit null is a removal. A missing or malformed login must never detach one.
   inbox: inboxInput.nullable(),

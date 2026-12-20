@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
+import { productPath } from "@/lib/routes"
 import Link from "next/link"
 import { BadgeCheck } from "lucide-react"
 
@@ -26,9 +26,6 @@ export function BrowseProductRow({
     | "logo"
     | "tagline"
     | "isVerified"
-    | "isSponsored"
-    | "sponsoredWebsiteUrl"
-    | "sponsored"
     | "categories"
     | "pricingModel"
     | "startingPriceCents"
@@ -36,7 +33,6 @@ export function BrowseProductRow({
   >
   searchPosition?: number
 }) {
-  const isSponsored = Boolean(product.sponsored ?? product.isSponsored)
   const category = product.categories?.[0]
   function trackSearchClick() {
     if (searchPosition)
@@ -45,13 +41,13 @@ export function BrowseProductRow({
         params: {
           result_type: "product",
           result_position: searchPosition,
-          placement: isSponsored ? "sponsored" : "organic",
+          placement: "organic",
         },
       })
   }
 
   return (
-    <article className="browse-row" data-sponsored={isSponsored || undefined}>
+    <article className="browse-row">
       <div className="browse-product">
         <span className="browse-logo" aria-hidden="true">
           <ProductLogoImage
@@ -65,8 +61,8 @@ export function BrowseProductRow({
         </span>
         <div className="min-w-0">
           <div className="browse-product-title">
-            <ProductPlacementLink
-              product={product}
+            <Link
+              href={productPath(product.slug)}
               onClick={searchPosition ? trackSearchClick : undefined}
               onAuxClick={
                 searchPosition
@@ -77,11 +73,10 @@ export function BrowseProductRow({
               }
             >
               {product.name}
-            </ProductPlacementLink>
+            </Link>
             {product.isVerified && (
               <BadgeCheck size={15} role="img" aria-label="Verified" />
             )}
-            {isSponsored && <span className="browse-sponsored">Sponsored</span>}
           </div>
           {product.tagline && <p>{product.tagline}</p>}
         </div>

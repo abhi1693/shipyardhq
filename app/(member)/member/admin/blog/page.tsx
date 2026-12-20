@@ -7,6 +7,7 @@ import { InlineSelect } from "@/components/molecules/InlineSelect"
 import { ResearchNotes } from "../../blog/research-notes"
 import { notFound } from "next/navigation"
 import { connection } from "next/server"
+import { funded } from "@/lib/blog/store"
 import { blogMember } from "@/lib/blog/access"
 import { articleSchema, briefSchema, feedback } from "@/lib/blog/policy"
 import prisma from "@/lib/prisma"
@@ -29,7 +30,7 @@ async function ReviewQueueContent() {
   const member = await blogMember()
   if (!member.reviewer) notFound()
   const posts = await prisma.blogPost.findMany({
-    where: { stage: "human", authorId: { not: member.id } },
+    where: { ...funded(), stage: "human", authorId: { not: member.id } },
     orderBy: { requestedAt: "asc" },
   })
   return (

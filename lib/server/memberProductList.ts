@@ -25,11 +25,11 @@ const views = {
   archived: Prisma.sql`status = 'archived'`,
 }
 
-// A working draft lives in ProductDraft until plan selection. Paginate the two
-// collections together before loading any payloads, plans or related records.
+// A working draft lives in ProductDraft until submission. Paginate the two
+// collections together before loading any payloads or related records.
 export async function memberProductIndex(
   userId: string,
-  { q, sort, status, page, planId }: ReturnType<typeof listingFilters>,
+  { q, sort, status, page }: ReturnType<typeof listingFilters>,
 ) {
   const order =
     sort === "az"
@@ -41,9 +41,7 @@ export async function memberProductIndex(
     ? Prisma.sql`WHERE strpos(lower(name), lower(${q}))>0
     OR strpos(lower(website),lower(${q}))>0 OR strpos(lower(slug),lower(${q}))>0`
     : Prisma.empty
-  const working = planId
-    ? Prisma.empty
-    : Prisma.sql`
+  const working = Prisma.sql`
     UNION ALL
     SELECT id,true,'draft',coalesce(nullif(trim(payload->>'name'),''),payload->>'websiteUrl','Untitled product'),
       payload->>'websiteUrl',NULL,"createdAt","updatedAt",NULL
@@ -55,7 +53,6 @@ export async function memberProductIndex(
       FROM "Product" p LEFT JOIN "ProductLaunch" l
         ON l."productId" = p.id AND l.state = 'scheduled' AND p.status != 'archived'
       WHERE p."userId"=${userId}
-        ${planId ? Prisma.sql`AND p.status!='archived' AND (p.status='published' OR l.id IS NULL)` : Prisma.empty}
       ${working}
     ), matches AS (
       SELECT * FROM inventory ${search}

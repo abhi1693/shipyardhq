@@ -10,7 +10,6 @@ import {
   productCardSelect,
   type ProductCardRecord,
 } from "@/lib/products/selects"
-import { getPriorityPlacementPlanIds } from "@/lib/products/priority-plans"
 import { getProductInterestSignalsMap } from "@/lib/server/analytics/productInterest"
 import { toDiscoveryFeedItem } from "@/lib/products/card-item"
 import { getClerkUserByIdCached } from "@/lib/server/clerkUsers"
@@ -150,7 +149,7 @@ async function getUserProductsWithPaging(
     userId,
   })
 
-  const [products, total, priorityPlanIds] = await Promise.all([
+  const [products, total] = await Promise.all([
     prisma.product.findMany({
       where,
       select: productCardSelect,
@@ -163,16 +162,12 @@ async function getUserProductsWithPaging(
       take: safePageSize,
     }),
     prisma.product.count({ where }),
-    getPriorityPlacementPlanIds(),
   ])
 
   const typedProducts = products as ProductCardRecord[]
   const now = new Date()
   const baseProducts = typedProducts.map((product) =>
-    mapProductCardRecordToBase(product, now, {
-      priorityPlanIds,
-      placementNow: now,
-    }),
+    mapProductCardRecordToBase(product, now),
   )
 
   const interestMap = await getProductInterestSignalsMap({

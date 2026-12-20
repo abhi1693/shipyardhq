@@ -5,7 +5,7 @@ import { ArrowRight, Clock3, ListOrdered } from "lucide-react"
 import type { ReactNode } from "react"
 import { ProductCategoryPills } from "@/components/molecules/ProductCategoryPills"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
-import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
+import { productPath } from "@/lib/routes"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
 import { CLOUDFLARE_ANALYTICS_MIN_START_DATE } from "@/lib/server/analytics/cloudflareAnalytics"
@@ -231,10 +231,7 @@ function RankingRow({ item, rank }: { item: ProductCardBase; rank?: number }) {
       </span>
       <div className="ranking-product">
         <h3>
-          <ProductPlacementLink product={item}>
-            {item.name}
-          </ProductPlacementLink>
-          {item.sponsored && <small>Sponsored</small>}
+          <Link href={productPath(item.slug)}>{item.name}</Link>
         </h3>
         {item.tagline && <p>{item.tagline}</p>}
         <div className="ranking-facts">

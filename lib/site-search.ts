@@ -7,7 +7,7 @@ export const SPONSORED_SEARCH_GROUP = "Sponsored"
 export const chatStarters = [
   "Is Shipyard a good place to launch?",
   "Find alternatives to Product Hunt",
-  "What’s included in Shipyard Pro?",
+  "How can I advertise my product?",
 ]
 
 export function parseDiscoveryQuery(input: string) {
@@ -56,7 +56,7 @@ export function discoveryPageType(path: string) {
   const result = discoveryResultType(path)
   if (result) return result.group
   if (
-    ["/about", "/pricing", "/why-shipyard", "/editorial-policy"].includes(
+    ["/about", "/advertise", "/why-shipyard", "/editorial-policy"].includes(
       path,
     ) ||
     /^\/(guides|blog)(\/|$)/.test(path)

@@ -42,20 +42,6 @@ export const featuredProductSelect = {
           expiresAt: true,
         },
       },
-      plan: {
-        select: {
-          assignments: {
-            where: { enabled: true },
-            select: {
-              feature: {
-                select: {
-                  key: true,
-                },
-              },
-            },
-          },
-        },
-      },
     },
   },
 } satisfies Prisma.ProductBadgeSelect

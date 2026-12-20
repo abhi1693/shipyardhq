@@ -1,23 +1,12 @@
-import {
-  productReferralSelect,
-  productReferralUrl,
-} from "@/lib/products/referral-url"
 import { Prisma } from "@/lib/vendor/prisma/client"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 import { resolveProductCategories } from "@/lib/products/categories"
-import {
-  hasActivePlacementGrant,
-  PAID_PLACEMENT_GRANT_SOURCES,
-} from "@/lib/products/placement-grants"
-
 export const productCardSelect = {
-  ...productReferralSelect,
   id: true,
   slug: true,
   name: true,
   logo: true,
   tagline: true,
-  planId: true,
   type: true,
   pricingModel: true,
   platforms: true,
@@ -55,19 +44,6 @@ export const productCardSelect = {
       expiresAt: true,
     },
   },
-  planGrants: {
-    where: {
-      source: { in: [...PAID_PLACEMENT_GRANT_SOURCES] },
-      status: "active",
-    },
-    select: {
-      planId: true,
-      source: true,
-      status: true,
-      startsAt: true,
-      expiresAt: true,
-    },
-  },
   alternatives: {
     select: {
       name: true,
@@ -81,8 +57,6 @@ export type ProductCardSelect = typeof productCardSelect
 export type ProductCardRecord = Prisma.ProductGetPayload<{
   select: ProductCardSelect
 }>
-
-type PriorityPlanIds = ReadonlySet<string> | readonly string[]
 
 const resolveBadges = (
   product: ProductCardRecord,
@@ -98,25 +72,10 @@ const resolveBadges = (
 export const mapProductCardRecordToBase = (
   product: ProductCardRecord,
   now: Date = new Date(),
-  options?: {
-    priorityPlanIds?: PriorityPlanIds
-    placementNow?: Date
-  },
 ): ProductCardBase => {
-  const sponsored = options?.priorityPlanIds
-    ? hasActivePlacementGrant(
-        product,
-        options.priorityPlanIds,
-        options.placementNow ?? new Date(),
-      )
-    : false
-
   return {
     id: product.id,
     slug: product.slug,
-    sponsoredWebsiteUrl: sponsored
-      ? productReferralUrl(product, "sponsored-card")
-      : null,
     name: product.name,
     logo: product.logo,
     tagline: product.tagline ?? "",
@@ -130,7 +89,6 @@ export const mapProductCardRecordToBase = (
     categories: resolveProductCategories(product.category, product.categories),
     badges: resolveBadges(product, now),
     alternatives: product.alternatives,
-    sponsored,
     isVerified: Boolean(product.verification?.isVerified),
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,

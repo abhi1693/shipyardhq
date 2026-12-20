@@ -35,6 +35,7 @@ export type SubmissionTargetSumAggregateOutputType = {
 }
 
 export type SubmissionTargetMinAggregateOutputType = {
+  commerceUseId: string | null
   id: string | null
   campaignId: string | null
   productId: string | null
@@ -55,6 +56,7 @@ export type SubmissionTargetMinAggregateOutputType = {
 }
 
 export type SubmissionTargetMaxAggregateOutputType = {
+  commerceUseId: string | null
   id: string | null
   campaignId: string | null
   productId: string | null
@@ -75,6 +77,7 @@ export type SubmissionTargetMaxAggregateOutputType = {
 }
 
 export type SubmissionTargetCountAggregateOutputType = {
+  commerceUseId: number
   id: number
   campaignId: number
   productId: number
@@ -106,6 +109,7 @@ export type SubmissionTargetSumAggregateInputType = {
 }
 
 export type SubmissionTargetMinAggregateInputType = {
+  commerceUseId?: true
   id?: true
   campaignId?: true
   productId?: true
@@ -126,6 +130,7 @@ export type SubmissionTargetMinAggregateInputType = {
 }
 
 export type SubmissionTargetMaxAggregateInputType = {
+  commerceUseId?: true
   id?: true
   campaignId?: true
   productId?: true
@@ -146,6 +151,7 @@ export type SubmissionTargetMaxAggregateInputType = {
 }
 
 export type SubmissionTargetCountAggregateInputType = {
+  commerceUseId?: true
   id?: true
   campaignId?: true
   productId?: true
@@ -254,6 +260,7 @@ export type SubmissionTargetGroupByArgs<ExtArgs extends runtime.Types.Extensions
 }
 
 export type SubmissionTargetGroupByOutputType = {
+  commerceUseId: string | null
   id: string
   campaignId: string
   productId: string
@@ -298,6 +305,7 @@ export type SubmissionTargetWhereInput = {
   AND?: Prisma.SubmissionTargetWhereInput | Prisma.SubmissionTargetWhereInput[]
   OR?: Prisma.SubmissionTargetWhereInput[]
   NOT?: Prisma.SubmissionTargetWhereInput | Prisma.SubmissionTargetWhereInput[]
+  commerceUseId?: Prisma.StringNullableFilter<"SubmissionTarget"> | string | null
   id?: Prisma.StringFilter<"SubmissionTarget"> | string
   campaignId?: Prisma.StringFilter<"SubmissionTarget"> | string
   productId?: Prisma.StringFilter<"SubmissionTarget"> | string
@@ -316,6 +324,7 @@ export type SubmissionTargetWhereInput = {
   reviewDueAt?: Prisma.DateTimeNullableFilter<"SubmissionTarget"> | Date | string | null
   updatedAt?: Prisma.DateTimeFilter<"SubmissionTarget"> | Date | string
   accountId?: Prisma.StringNullableFilter<"SubmissionTarget"> | string | null
+  commerceUse?: Prisma.XOR<Prisma.CommerceUseNullableScalarRelationFilter, Prisma.CommerceUseWhereInput> | null
   campaign?: Prisma.XOR<Prisma.SubmissionCampaignScalarRelationFilter, Prisma.SubmissionCampaignWhereInput>
   directory?: Prisma.XOR<Prisma.SubmissionDirectoryScalarRelationFilter, Prisma.SubmissionDirectoryWhereInput>
   account?: Prisma.XOR<Prisma.SubmissionDirectoryAccountNullableScalarRelationFilter, Prisma.SubmissionDirectoryAccountWhereInput> | null
@@ -328,6 +337,7 @@ export type SubmissionTargetWhereInput = {
 }
 
 export type SubmissionTargetOrderByWithRelationInput = {
+  commerceUseId?: Prisma.SortOrderInput | Prisma.SortOrder
   id?: Prisma.SortOrder
   campaignId?: Prisma.SortOrder
   productId?: Prisma.SortOrder
@@ -346,6 +356,7 @@ export type SubmissionTargetOrderByWithRelationInput = {
   reviewDueAt?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   accountId?: Prisma.SortOrderInput | Prisma.SortOrder
+  commerceUse?: Prisma.CommerceUseOrderByWithRelationInput
   campaign?: Prisma.SubmissionCampaignOrderByWithRelationInput
   directory?: Prisma.SubmissionDirectoryOrderByWithRelationInput
   account?: Prisma.SubmissionDirectoryAccountOrderByWithRelationInput
@@ -358,6 +369,7 @@ export type SubmissionTargetOrderByWithRelationInput = {
 }
 
 export type SubmissionTargetWhereUniqueInput = Prisma.AtLeast<{
+  commerceUseId?: string
   id?: string
   campaignId_directorySlug?: Prisma.SubmissionTargetCampaignIdDirectorySlugCompoundUniqueInput
   AND?: Prisma.SubmissionTargetWhereInput | Prisma.SubmissionTargetWhereInput[]
@@ -380,6 +392,7 @@ export type SubmissionTargetWhereUniqueInput = Prisma.AtLeast<{
   reviewDueAt?: Prisma.DateTimeNullableFilter<"SubmissionTarget"> | Date | string | null
   updatedAt?: Prisma.DateTimeFilter<"SubmissionTarget"> | Date | string
   accountId?: Prisma.StringNullableFilter<"SubmissionTarget"> | string | null
+  commerceUse?: Prisma.XOR<Prisma.CommerceUseNullableScalarRelationFilter, Prisma.CommerceUseWhereInput> | null
   campaign?: Prisma.XOR<Prisma.SubmissionCampaignScalarRelationFilter, Prisma.SubmissionCampaignWhereInput>
   directory?: Prisma.XOR<Prisma.SubmissionDirectoryScalarRelationFilter, Prisma.SubmissionDirectoryWhereInput>
   account?: Prisma.XOR<Prisma.SubmissionDirectoryAccountNullableScalarRelationFilter, Prisma.SubmissionDirectoryAccountWhereInput> | null
@@ -389,9 +402,10 @@ export type SubmissionTargetWhereUniqueInput = Prisma.AtLeast<{
   decisions?: Prisma.SubmissionAcceptanceListRelationFilter
   events?: Prisma.SubmissionEventListRelationFilter
   reminders?: Prisma.SubmissionReminderListRelationFilter
-}, "id" | "campaignId_directorySlug">
+}, "id" | "commerceUseId" | "campaignId_directorySlug">
 
 export type SubmissionTargetOrderByWithAggregationInput = {
+  commerceUseId?: Prisma.SortOrderInput | Prisma.SortOrder
   id?: Prisma.SortOrder
   campaignId?: Prisma.SortOrder
   productId?: Prisma.SortOrder
@@ -421,6 +435,7 @@ export type SubmissionTargetScalarWhereWithAggregatesInput = {
   AND?: Prisma.SubmissionTargetScalarWhereWithAggregatesInput | Prisma.SubmissionTargetScalarWhereWithAggregatesInput[]
   OR?: Prisma.SubmissionTargetScalarWhereWithAggregatesInput[]
   NOT?: Prisma.SubmissionTargetScalarWhereWithAggregatesInput | Prisma.SubmissionTargetScalarWhereWithAggregatesInput[]
+  commerceUseId?: Prisma.StringNullableWithAggregatesFilter<"SubmissionTarget"> | string | null
   id?: Prisma.StringWithAggregatesFilter<"SubmissionTarget"> | string
   campaignId?: Prisma.StringWithAggregatesFilter<"SubmissionTarget"> | string
   productId?: Prisma.StringWithAggregatesFilter<"SubmissionTarget"> | string
@@ -455,6 +470,7 @@ export type SubmissionTargetCreateInput = {
   publishedAt?: Date | string | null
   reviewDueAt?: Date | string | null
   updatedAt?: Date | string
+  commerceUse?: Prisma.CommerceUseCreateNestedOneWithoutTargetInput
   campaign: Prisma.SubmissionCampaignCreateNestedOneWithoutTargetsInput
   directory: Prisma.SubmissionDirectoryCreateNestedOneWithoutTargetsInput
   account?: Prisma.SubmissionDirectoryAccountCreateNestedOneWithoutTargetsInput
@@ -467,6 +483,7 @@ export type SubmissionTargetCreateInput = {
 }
 
 export type SubmissionTargetUncheckedCreateInput = {
+  commerceUseId?: string | null
   id?: string
   campaignId: string
   productId: string
@@ -507,6 +524,7 @@ export type SubmissionTargetUpdateInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commerceUse?: Prisma.CommerceUseUpdateOneWithoutTargetNestedInput
   campaign?: Prisma.SubmissionCampaignUpdateOneRequiredWithoutTargetsNestedInput
   directory?: Prisma.SubmissionDirectoryUpdateOneRequiredWithoutTargetsNestedInput
   account?: Prisma.SubmissionDirectoryAccountUpdateOneWithoutTargetsNestedInput
@@ -519,6 +537,7 @@ export type SubmissionTargetUpdateInput = {
 }
 
 export type SubmissionTargetUncheckedUpdateInput = {
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   campaignId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -546,6 +565,7 @@ export type SubmissionTargetUncheckedUpdateInput = {
 }
 
 export type SubmissionTargetCreateManyInput = {
+  commerceUseId?: string | null
   id?: string
   campaignId: string
   productId: string
@@ -583,6 +603,7 @@ export type SubmissionTargetUpdateManyMutationInput = {
 }
 
 export type SubmissionTargetUncheckedUpdateManyInput = {
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   campaignId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -619,6 +640,7 @@ export type SubmissionTargetCampaignIdDirectorySlugCompoundUniqueInput = {
 }
 
 export type SubmissionTargetCountOrderByAggregateInput = {
+  commerceUseId?: Prisma.SortOrder
   id?: Prisma.SortOrder
   campaignId?: Prisma.SortOrder
   productId?: Prisma.SortOrder
@@ -644,6 +666,7 @@ export type SubmissionTargetAvgOrderByAggregateInput = {
 }
 
 export type SubmissionTargetMaxOrderByAggregateInput = {
+  commerceUseId?: Prisma.SortOrder
   id?: Prisma.SortOrder
   campaignId?: Prisma.SortOrder
   productId?: Prisma.SortOrder
@@ -664,6 +687,7 @@ export type SubmissionTargetMaxOrderByAggregateInput = {
 }
 
 export type SubmissionTargetMinOrderByAggregateInput = {
+  commerceUseId?: Prisma.SortOrder
   id?: Prisma.SortOrder
   campaignId?: Prisma.SortOrder
   productId?: Prisma.SortOrder
@@ -690,6 +714,11 @@ export type SubmissionTargetSumOrderByAggregateInput = {
 export type SubmissionTargetScalarRelationFilter = {
   is?: Prisma.SubmissionTargetWhereInput
   isNot?: Prisma.SubmissionTargetWhereInput
+}
+
+export type SubmissionTargetNullableScalarRelationFilter = {
+  is?: Prisma.SubmissionTargetWhereInput | null
+  isNot?: Prisma.SubmissionTargetWhereInput | null
 }
 
 export type SubmissionTargetCreateNestedManyWithoutDirectoryInput = {
@@ -914,6 +943,38 @@ export type SubmissionTargetUpdateOneRequiredWithoutRemindersNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.SubmissionTargetUpdateToOneWithWhereWithoutRemindersInput, Prisma.SubmissionTargetUpdateWithoutRemindersInput>, Prisma.SubmissionTargetUncheckedUpdateWithoutRemindersInput>
 }
 
+export type SubmissionTargetCreateNestedOneWithoutCommerceUseInput = {
+  create?: Prisma.XOR<Prisma.SubmissionTargetCreateWithoutCommerceUseInput, Prisma.SubmissionTargetUncheckedCreateWithoutCommerceUseInput>
+  connectOrCreate?: Prisma.SubmissionTargetCreateOrConnectWithoutCommerceUseInput
+  connect?: Prisma.SubmissionTargetWhereUniqueInput
+}
+
+export type SubmissionTargetUncheckedCreateNestedOneWithoutCommerceUseInput = {
+  create?: Prisma.XOR<Prisma.SubmissionTargetCreateWithoutCommerceUseInput, Prisma.SubmissionTargetUncheckedCreateWithoutCommerceUseInput>
+  connectOrCreate?: Prisma.SubmissionTargetCreateOrConnectWithoutCommerceUseInput
+  connect?: Prisma.SubmissionTargetWhereUniqueInput
+}
+
+export type SubmissionTargetUpdateOneWithoutCommerceUseNestedInput = {
+  create?: Prisma.XOR<Prisma.SubmissionTargetCreateWithoutCommerceUseInput, Prisma.SubmissionTargetUncheckedCreateWithoutCommerceUseInput>
+  connectOrCreate?: Prisma.SubmissionTargetCreateOrConnectWithoutCommerceUseInput
+  upsert?: Prisma.SubmissionTargetUpsertWithoutCommerceUseInput
+  disconnect?: Prisma.SubmissionTargetWhereInput | boolean
+  delete?: Prisma.SubmissionTargetWhereInput | boolean
+  connect?: Prisma.SubmissionTargetWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SubmissionTargetUpdateToOneWithWhereWithoutCommerceUseInput, Prisma.SubmissionTargetUpdateWithoutCommerceUseInput>, Prisma.SubmissionTargetUncheckedUpdateWithoutCommerceUseInput>
+}
+
+export type SubmissionTargetUncheckedUpdateOneWithoutCommerceUseNestedInput = {
+  create?: Prisma.XOR<Prisma.SubmissionTargetCreateWithoutCommerceUseInput, Prisma.SubmissionTargetUncheckedCreateWithoutCommerceUseInput>
+  connectOrCreate?: Prisma.SubmissionTargetCreateOrConnectWithoutCommerceUseInput
+  upsert?: Prisma.SubmissionTargetUpsertWithoutCommerceUseInput
+  disconnect?: Prisma.SubmissionTargetWhereInput | boolean
+  delete?: Prisma.SubmissionTargetWhereInput | boolean
+  connect?: Prisma.SubmissionTargetWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SubmissionTargetUpdateToOneWithWhereWithoutCommerceUseInput, Prisma.SubmissionTargetUpdateWithoutCommerceUseInput>, Prisma.SubmissionTargetUncheckedUpdateWithoutCommerceUseInput>
+}
+
 export type SubmissionTargetCreateWithoutDirectoryInput = {
   id?: string
   terms: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -928,6 +989,7 @@ export type SubmissionTargetCreateWithoutDirectoryInput = {
   publishedAt?: Date | string | null
   reviewDueAt?: Date | string | null
   updatedAt?: Date | string
+  commerceUse?: Prisma.CommerceUseCreateNestedOneWithoutTargetInput
   campaign: Prisma.SubmissionCampaignCreateNestedOneWithoutTargetsInput
   account?: Prisma.SubmissionDirectoryAccountCreateNestedOneWithoutTargetsInput
   attempts?: Prisma.SubmissionAttemptCreateNestedManyWithoutTargetInput
@@ -939,6 +1001,7 @@ export type SubmissionTargetCreateWithoutDirectoryInput = {
 }
 
 export type SubmissionTargetUncheckedCreateWithoutDirectoryInput = {
+  commerceUseId?: string | null
   id?: string
   campaignId: string
   productId: string
@@ -994,6 +1057,7 @@ export type SubmissionTargetScalarWhereInput = {
   AND?: Prisma.SubmissionTargetScalarWhereInput | Prisma.SubmissionTargetScalarWhereInput[]
   OR?: Prisma.SubmissionTargetScalarWhereInput[]
   NOT?: Prisma.SubmissionTargetScalarWhereInput | Prisma.SubmissionTargetScalarWhereInput[]
+  commerceUseId?: Prisma.StringNullableFilter<"SubmissionTarget"> | string | null
   id?: Prisma.StringFilter<"SubmissionTarget"> | string
   campaignId?: Prisma.StringFilter<"SubmissionTarget"> | string
   productId?: Prisma.StringFilter<"SubmissionTarget"> | string
@@ -1028,6 +1092,7 @@ export type SubmissionTargetCreateWithoutCampaignInput = {
   publishedAt?: Date | string | null
   reviewDueAt?: Date | string | null
   updatedAt?: Date | string
+  commerceUse?: Prisma.CommerceUseCreateNestedOneWithoutTargetInput
   directory: Prisma.SubmissionDirectoryCreateNestedOneWithoutTargetsInput
   account?: Prisma.SubmissionDirectoryAccountCreateNestedOneWithoutTargetsInput
   attempts?: Prisma.SubmissionAttemptCreateNestedManyWithoutTargetInput
@@ -1039,6 +1104,7 @@ export type SubmissionTargetCreateWithoutCampaignInput = {
 }
 
 export type SubmissionTargetUncheckedCreateWithoutCampaignInput = {
+  commerceUseId?: string | null
   id?: string
   directorySlug: string
   terms: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1102,6 +1168,7 @@ export type SubmissionTargetCreateWithoutAttemptsInput = {
   publishedAt?: Date | string | null
   reviewDueAt?: Date | string | null
   updatedAt?: Date | string
+  commerceUse?: Prisma.CommerceUseCreateNestedOneWithoutTargetInput
   campaign: Prisma.SubmissionCampaignCreateNestedOneWithoutTargetsInput
   directory: Prisma.SubmissionDirectoryCreateNestedOneWithoutTargetsInput
   account?: Prisma.SubmissionDirectoryAccountCreateNestedOneWithoutTargetsInput
@@ -1113,6 +1180,7 @@ export type SubmissionTargetCreateWithoutAttemptsInput = {
 }
 
 export type SubmissionTargetUncheckedCreateWithoutAttemptsInput = {
+  commerceUseId?: string | null
   id?: string
   campaignId: string
   productId: string
@@ -1168,6 +1236,7 @@ export type SubmissionTargetUpdateWithoutAttemptsInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commerceUse?: Prisma.CommerceUseUpdateOneWithoutTargetNestedInput
   campaign?: Prisma.SubmissionCampaignUpdateOneRequiredWithoutTargetsNestedInput
   directory?: Prisma.SubmissionDirectoryUpdateOneRequiredWithoutTargetsNestedInput
   account?: Prisma.SubmissionDirectoryAccountUpdateOneWithoutTargetsNestedInput
@@ -1179,6 +1248,7 @@ export type SubmissionTargetUpdateWithoutAttemptsInput = {
 }
 
 export type SubmissionTargetUncheckedUpdateWithoutAttemptsInput = {
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   campaignId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1218,6 +1288,7 @@ export type SubmissionTargetCreateWithoutActionsInput = {
   publishedAt?: Date | string | null
   reviewDueAt?: Date | string | null
   updatedAt?: Date | string
+  commerceUse?: Prisma.CommerceUseCreateNestedOneWithoutTargetInput
   campaign: Prisma.SubmissionCampaignCreateNestedOneWithoutTargetsInput
   directory: Prisma.SubmissionDirectoryCreateNestedOneWithoutTargetsInput
   account?: Prisma.SubmissionDirectoryAccountCreateNestedOneWithoutTargetsInput
@@ -1229,6 +1300,7 @@ export type SubmissionTargetCreateWithoutActionsInput = {
 }
 
 export type SubmissionTargetUncheckedCreateWithoutActionsInput = {
+  commerceUseId?: string | null
   id?: string
   campaignId: string
   productId: string
@@ -1284,6 +1356,7 @@ export type SubmissionTargetUpdateWithoutActionsInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commerceUse?: Prisma.CommerceUseUpdateOneWithoutTargetNestedInput
   campaign?: Prisma.SubmissionCampaignUpdateOneRequiredWithoutTargetsNestedInput
   directory?: Prisma.SubmissionDirectoryUpdateOneRequiredWithoutTargetsNestedInput
   account?: Prisma.SubmissionDirectoryAccountUpdateOneWithoutTargetsNestedInput
@@ -1295,6 +1368,7 @@ export type SubmissionTargetUpdateWithoutActionsInput = {
 }
 
 export type SubmissionTargetUncheckedUpdateWithoutActionsInput = {
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   campaignId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1334,6 +1408,7 @@ export type SubmissionTargetCreateWithoutProofsInput = {
   publishedAt?: Date | string | null
   reviewDueAt?: Date | string | null
   updatedAt?: Date | string
+  commerceUse?: Prisma.CommerceUseCreateNestedOneWithoutTargetInput
   campaign: Prisma.SubmissionCampaignCreateNestedOneWithoutTargetsInput
   directory: Prisma.SubmissionDirectoryCreateNestedOneWithoutTargetsInput
   account?: Prisma.SubmissionDirectoryAccountCreateNestedOneWithoutTargetsInput
@@ -1345,6 +1420,7 @@ export type SubmissionTargetCreateWithoutProofsInput = {
 }
 
 export type SubmissionTargetUncheckedCreateWithoutProofsInput = {
+  commerceUseId?: string | null
   id?: string
   campaignId: string
   productId: string
@@ -1400,6 +1476,7 @@ export type SubmissionTargetUpdateWithoutProofsInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commerceUse?: Prisma.CommerceUseUpdateOneWithoutTargetNestedInput
   campaign?: Prisma.SubmissionCampaignUpdateOneRequiredWithoutTargetsNestedInput
   directory?: Prisma.SubmissionDirectoryUpdateOneRequiredWithoutTargetsNestedInput
   account?: Prisma.SubmissionDirectoryAccountUpdateOneWithoutTargetsNestedInput
@@ -1411,6 +1488,7 @@ export type SubmissionTargetUpdateWithoutProofsInput = {
 }
 
 export type SubmissionTargetUncheckedUpdateWithoutProofsInput = {
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   campaignId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1450,6 +1528,7 @@ export type SubmissionTargetCreateWithoutAccountInput = {
   publishedAt?: Date | string | null
   reviewDueAt?: Date | string | null
   updatedAt?: Date | string
+  commerceUse?: Prisma.CommerceUseCreateNestedOneWithoutTargetInput
   campaign: Prisma.SubmissionCampaignCreateNestedOneWithoutTargetsInput
   directory: Prisma.SubmissionDirectoryCreateNestedOneWithoutTargetsInput
   attempts?: Prisma.SubmissionAttemptCreateNestedManyWithoutTargetInput
@@ -1461,6 +1540,7 @@ export type SubmissionTargetCreateWithoutAccountInput = {
 }
 
 export type SubmissionTargetUncheckedCreateWithoutAccountInput = {
+  commerceUseId?: string | null
   id?: string
   campaignId: string
   productId: string
@@ -1524,6 +1604,7 @@ export type SubmissionTargetCreateWithoutDecisionsInput = {
   publishedAt?: Date | string | null
   reviewDueAt?: Date | string | null
   updatedAt?: Date | string
+  commerceUse?: Prisma.CommerceUseCreateNestedOneWithoutTargetInput
   campaign: Prisma.SubmissionCampaignCreateNestedOneWithoutTargetsInput
   directory: Prisma.SubmissionDirectoryCreateNestedOneWithoutTargetsInput
   account?: Prisma.SubmissionDirectoryAccountCreateNestedOneWithoutTargetsInput
@@ -1535,6 +1616,7 @@ export type SubmissionTargetCreateWithoutDecisionsInput = {
 }
 
 export type SubmissionTargetUncheckedCreateWithoutDecisionsInput = {
+  commerceUseId?: string | null
   id?: string
   campaignId: string
   productId: string
@@ -1590,6 +1672,7 @@ export type SubmissionTargetUpdateWithoutDecisionsInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commerceUse?: Prisma.CommerceUseUpdateOneWithoutTargetNestedInput
   campaign?: Prisma.SubmissionCampaignUpdateOneRequiredWithoutTargetsNestedInput
   directory?: Prisma.SubmissionDirectoryUpdateOneRequiredWithoutTargetsNestedInput
   account?: Prisma.SubmissionDirectoryAccountUpdateOneWithoutTargetsNestedInput
@@ -1601,6 +1684,7 @@ export type SubmissionTargetUpdateWithoutDecisionsInput = {
 }
 
 export type SubmissionTargetUncheckedUpdateWithoutDecisionsInput = {
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   campaignId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1640,6 +1724,7 @@ export type SubmissionTargetCreateWithoutEventsInput = {
   publishedAt?: Date | string | null
   reviewDueAt?: Date | string | null
   updatedAt?: Date | string
+  commerceUse?: Prisma.CommerceUseCreateNestedOneWithoutTargetInput
   campaign: Prisma.SubmissionCampaignCreateNestedOneWithoutTargetsInput
   directory: Prisma.SubmissionDirectoryCreateNestedOneWithoutTargetsInput
   account?: Prisma.SubmissionDirectoryAccountCreateNestedOneWithoutTargetsInput
@@ -1651,6 +1736,7 @@ export type SubmissionTargetCreateWithoutEventsInput = {
 }
 
 export type SubmissionTargetUncheckedCreateWithoutEventsInput = {
+  commerceUseId?: string | null
   id?: string
   campaignId: string
   productId: string
@@ -1706,6 +1792,7 @@ export type SubmissionTargetUpdateWithoutEventsInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commerceUse?: Prisma.CommerceUseUpdateOneWithoutTargetNestedInput
   campaign?: Prisma.SubmissionCampaignUpdateOneRequiredWithoutTargetsNestedInput
   directory?: Prisma.SubmissionDirectoryUpdateOneRequiredWithoutTargetsNestedInput
   account?: Prisma.SubmissionDirectoryAccountUpdateOneWithoutTargetsNestedInput
@@ -1717,6 +1804,7 @@ export type SubmissionTargetUpdateWithoutEventsInput = {
 }
 
 export type SubmissionTargetUncheckedUpdateWithoutEventsInput = {
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   campaignId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1756,6 +1844,7 @@ export type SubmissionTargetCreateWithoutRemindersInput = {
   publishedAt?: Date | string | null
   reviewDueAt?: Date | string | null
   updatedAt?: Date | string
+  commerceUse?: Prisma.CommerceUseCreateNestedOneWithoutTargetInput
   campaign: Prisma.SubmissionCampaignCreateNestedOneWithoutTargetsInput
   directory: Prisma.SubmissionDirectoryCreateNestedOneWithoutTargetsInput
   account?: Prisma.SubmissionDirectoryAccountCreateNestedOneWithoutTargetsInput
@@ -1767,6 +1856,7 @@ export type SubmissionTargetCreateWithoutRemindersInput = {
 }
 
 export type SubmissionTargetUncheckedCreateWithoutRemindersInput = {
+  commerceUseId?: string | null
   id?: string
   campaignId: string
   productId: string
@@ -1822,6 +1912,7 @@ export type SubmissionTargetUpdateWithoutRemindersInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commerceUse?: Prisma.CommerceUseUpdateOneWithoutTargetNestedInput
   campaign?: Prisma.SubmissionCampaignUpdateOneRequiredWithoutTargetsNestedInput
   directory?: Prisma.SubmissionDirectoryUpdateOneRequiredWithoutTargetsNestedInput
   account?: Prisma.SubmissionDirectoryAccountUpdateOneWithoutTargetsNestedInput
@@ -1833,6 +1924,7 @@ export type SubmissionTargetUpdateWithoutRemindersInput = {
 }
 
 export type SubmissionTargetUncheckedUpdateWithoutRemindersInput = {
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   campaignId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1858,7 +1950,128 @@ export type SubmissionTargetUncheckedUpdateWithoutRemindersInput = {
   events?: Prisma.SubmissionEventUncheckedUpdateManyWithoutTargetNestedInput
 }
 
+export type SubmissionTargetCreateWithoutCommerceUseInput = {
+  id?: string
+  terms: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  execution?: $Enums.SubmissionExecution
+  outcome?: $Enums.SubmissionOutcome
+  review?: $Enums.SubmissionReview
+  revision?: number
+  listingUrl?: string | null
+  receiptUrl?: string | null
+  nextCheckAt?: Date | string | null
+  submittedAt?: Date | string | null
+  publishedAt?: Date | string | null
+  reviewDueAt?: Date | string | null
+  updatedAt?: Date | string
+  campaign: Prisma.SubmissionCampaignCreateNestedOneWithoutTargetsInput
+  directory: Prisma.SubmissionDirectoryCreateNestedOneWithoutTargetsInput
+  account?: Prisma.SubmissionDirectoryAccountCreateNestedOneWithoutTargetsInput
+  attempts?: Prisma.SubmissionAttemptCreateNestedManyWithoutTargetInput
+  actions?: Prisma.SubmissionActionCreateNestedManyWithoutTargetInput
+  proofs?: Prisma.SubmissionProofCreateNestedManyWithoutTargetInput
+  decisions?: Prisma.SubmissionAcceptanceCreateNestedManyWithoutTargetInput
+  events?: Prisma.SubmissionEventCreateNestedManyWithoutTargetInput
+  reminders?: Prisma.SubmissionReminderCreateNestedManyWithoutTargetInput
+}
+
+export type SubmissionTargetUncheckedCreateWithoutCommerceUseInput = {
+  id?: string
+  campaignId: string
+  productId: string
+  ownerId: string
+  directorySlug: string
+  terms: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  execution?: $Enums.SubmissionExecution
+  outcome?: $Enums.SubmissionOutcome
+  review?: $Enums.SubmissionReview
+  revision?: number
+  listingUrl?: string | null
+  receiptUrl?: string | null
+  nextCheckAt?: Date | string | null
+  submittedAt?: Date | string | null
+  publishedAt?: Date | string | null
+  reviewDueAt?: Date | string | null
+  updatedAt?: Date | string
+  accountId?: string | null
+  attempts?: Prisma.SubmissionAttemptUncheckedCreateNestedManyWithoutTargetInput
+  actions?: Prisma.SubmissionActionUncheckedCreateNestedManyWithoutTargetInput
+  proofs?: Prisma.SubmissionProofUncheckedCreateNestedManyWithoutTargetInput
+  decisions?: Prisma.SubmissionAcceptanceUncheckedCreateNestedManyWithoutTargetInput
+  events?: Prisma.SubmissionEventUncheckedCreateNestedManyWithoutTargetInput
+  reminders?: Prisma.SubmissionReminderUncheckedCreateNestedManyWithoutTargetInput
+}
+
+export type SubmissionTargetCreateOrConnectWithoutCommerceUseInput = {
+  where: Prisma.SubmissionTargetWhereUniqueInput
+  create: Prisma.XOR<Prisma.SubmissionTargetCreateWithoutCommerceUseInput, Prisma.SubmissionTargetUncheckedCreateWithoutCommerceUseInput>
+}
+
+export type SubmissionTargetUpsertWithoutCommerceUseInput = {
+  update: Prisma.XOR<Prisma.SubmissionTargetUpdateWithoutCommerceUseInput, Prisma.SubmissionTargetUncheckedUpdateWithoutCommerceUseInput>
+  create: Prisma.XOR<Prisma.SubmissionTargetCreateWithoutCommerceUseInput, Prisma.SubmissionTargetUncheckedCreateWithoutCommerceUseInput>
+  where?: Prisma.SubmissionTargetWhereInput
+}
+
+export type SubmissionTargetUpdateToOneWithWhereWithoutCommerceUseInput = {
+  where?: Prisma.SubmissionTargetWhereInput
+  data: Prisma.XOR<Prisma.SubmissionTargetUpdateWithoutCommerceUseInput, Prisma.SubmissionTargetUncheckedUpdateWithoutCommerceUseInput>
+}
+
+export type SubmissionTargetUpdateWithoutCommerceUseInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  terms?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  execution?: Prisma.EnumSubmissionExecutionFieldUpdateOperationsInput | $Enums.SubmissionExecution
+  outcome?: Prisma.EnumSubmissionOutcomeFieldUpdateOperationsInput | $Enums.SubmissionOutcome
+  review?: Prisma.EnumSubmissionReviewFieldUpdateOperationsInput | $Enums.SubmissionReview
+  revision?: Prisma.IntFieldUpdateOperationsInput | number
+  listingUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nextCheckAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  submittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reviewDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  campaign?: Prisma.SubmissionCampaignUpdateOneRequiredWithoutTargetsNestedInput
+  directory?: Prisma.SubmissionDirectoryUpdateOneRequiredWithoutTargetsNestedInput
+  account?: Prisma.SubmissionDirectoryAccountUpdateOneWithoutTargetsNestedInput
+  attempts?: Prisma.SubmissionAttemptUpdateManyWithoutTargetNestedInput
+  actions?: Prisma.SubmissionActionUpdateManyWithoutTargetNestedInput
+  proofs?: Prisma.SubmissionProofUpdateManyWithoutTargetNestedInput
+  decisions?: Prisma.SubmissionAcceptanceUpdateManyWithoutTargetNestedInput
+  events?: Prisma.SubmissionEventUpdateManyWithoutTargetNestedInput
+  reminders?: Prisma.SubmissionReminderUpdateManyWithoutTargetNestedInput
+}
+
+export type SubmissionTargetUncheckedUpdateWithoutCommerceUseInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  campaignId?: Prisma.StringFieldUpdateOperationsInput | string
+  productId?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.StringFieldUpdateOperationsInput | string
+  directorySlug?: Prisma.StringFieldUpdateOperationsInput | string
+  terms?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  execution?: Prisma.EnumSubmissionExecutionFieldUpdateOperationsInput | $Enums.SubmissionExecution
+  outcome?: Prisma.EnumSubmissionOutcomeFieldUpdateOperationsInput | $Enums.SubmissionOutcome
+  review?: Prisma.EnumSubmissionReviewFieldUpdateOperationsInput | $Enums.SubmissionReview
+  revision?: Prisma.IntFieldUpdateOperationsInput | number
+  listingUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nextCheckAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  submittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reviewDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attempts?: Prisma.SubmissionAttemptUncheckedUpdateManyWithoutTargetNestedInput
+  actions?: Prisma.SubmissionActionUncheckedUpdateManyWithoutTargetNestedInput
+  proofs?: Prisma.SubmissionProofUncheckedUpdateManyWithoutTargetNestedInput
+  decisions?: Prisma.SubmissionAcceptanceUncheckedUpdateManyWithoutTargetNestedInput
+  events?: Prisma.SubmissionEventUncheckedUpdateManyWithoutTargetNestedInput
+  reminders?: Prisma.SubmissionReminderUncheckedUpdateManyWithoutTargetNestedInput
+}
+
 export type SubmissionTargetCreateManyDirectoryInput = {
+  commerceUseId?: string | null
   id?: string
   campaignId: string
   productId: string
@@ -1892,6 +2105,7 @@ export type SubmissionTargetUpdateWithoutDirectoryInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commerceUse?: Prisma.CommerceUseUpdateOneWithoutTargetNestedInput
   campaign?: Prisma.SubmissionCampaignUpdateOneRequiredWithoutTargetsNestedInput
   account?: Prisma.SubmissionDirectoryAccountUpdateOneWithoutTargetsNestedInput
   attempts?: Prisma.SubmissionAttemptUpdateManyWithoutTargetNestedInput
@@ -1903,6 +2117,7 @@ export type SubmissionTargetUpdateWithoutDirectoryInput = {
 }
 
 export type SubmissionTargetUncheckedUpdateWithoutDirectoryInput = {
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   campaignId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1929,6 +2144,7 @@ export type SubmissionTargetUncheckedUpdateWithoutDirectoryInput = {
 }
 
 export type SubmissionTargetUncheckedUpdateManyWithoutDirectoryInput = {
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   campaignId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1949,6 +2165,7 @@ export type SubmissionTargetUncheckedUpdateManyWithoutDirectoryInput = {
 }
 
 export type SubmissionTargetCreateManyCampaignInput = {
+  commerceUseId?: string | null
   id?: string
   directorySlug: string
   terms: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -1980,6 +2197,7 @@ export type SubmissionTargetUpdateWithoutCampaignInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commerceUse?: Prisma.CommerceUseUpdateOneWithoutTargetNestedInput
   directory?: Prisma.SubmissionDirectoryUpdateOneRequiredWithoutTargetsNestedInput
   account?: Prisma.SubmissionDirectoryAccountUpdateOneWithoutTargetsNestedInput
   attempts?: Prisma.SubmissionAttemptUpdateManyWithoutTargetNestedInput
@@ -1991,6 +2209,7 @@ export type SubmissionTargetUpdateWithoutCampaignInput = {
 }
 
 export type SubmissionTargetUncheckedUpdateWithoutCampaignInput = {
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   directorySlug?: Prisma.StringFieldUpdateOperationsInput | string
   terms?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -2015,6 +2234,7 @@ export type SubmissionTargetUncheckedUpdateWithoutCampaignInput = {
 }
 
 export type SubmissionTargetUncheckedUpdateManyWithoutCampaignInput = {
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   directorySlug?: Prisma.StringFieldUpdateOperationsInput | string
   terms?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -2033,6 +2253,7 @@ export type SubmissionTargetUncheckedUpdateManyWithoutCampaignInput = {
 }
 
 export type SubmissionTargetCreateManyAccountInput = {
+  commerceUseId?: string | null
   id?: string
   campaignId: string
   productId: string
@@ -2064,6 +2285,7 @@ export type SubmissionTargetUpdateWithoutAccountInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commerceUse?: Prisma.CommerceUseUpdateOneWithoutTargetNestedInput
   campaign?: Prisma.SubmissionCampaignUpdateOneRequiredWithoutTargetsNestedInput
   directory?: Prisma.SubmissionDirectoryUpdateOneRequiredWithoutTargetsNestedInput
   attempts?: Prisma.SubmissionAttemptUpdateManyWithoutTargetNestedInput
@@ -2075,6 +2297,7 @@ export type SubmissionTargetUpdateWithoutAccountInput = {
 }
 
 export type SubmissionTargetUncheckedUpdateWithoutAccountInput = {
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   campaignId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2099,6 +2322,7 @@ export type SubmissionTargetUncheckedUpdateWithoutAccountInput = {
 }
 
 export type SubmissionTargetUncheckedUpdateManyWithoutAccountInput = {
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
   campaignId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2193,6 +2417,7 @@ export type SubmissionTargetCountOutputTypeCountRemindersArgs<ExtArgs extends ru
 
 
 export type SubmissionTargetSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  commerceUseId?: boolean
   id?: boolean
   campaignId?: boolean
   productId?: boolean
@@ -2211,6 +2436,7 @@ export type SubmissionTargetSelect<ExtArgs extends runtime.Types.Extensions.Inte
   reviewDueAt?: boolean
   updatedAt?: boolean
   accountId?: boolean
+  commerceUse?: boolean | Prisma.SubmissionTarget$commerceUseArgs<ExtArgs>
   campaign?: boolean | Prisma.SubmissionCampaignDefaultArgs<ExtArgs>
   directory?: boolean | Prisma.SubmissionDirectoryDefaultArgs<ExtArgs>
   account?: boolean | Prisma.SubmissionTarget$accountArgs<ExtArgs>
@@ -2224,6 +2450,7 @@ export type SubmissionTargetSelect<ExtArgs extends runtime.Types.Extensions.Inte
 }, ExtArgs["result"]["submissionTarget"]>
 
 export type SubmissionTargetSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  commerceUseId?: boolean
   id?: boolean
   campaignId?: boolean
   productId?: boolean
@@ -2242,12 +2469,14 @@ export type SubmissionTargetSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   reviewDueAt?: boolean
   updatedAt?: boolean
   accountId?: boolean
+  commerceUse?: boolean | Prisma.SubmissionTarget$commerceUseArgs<ExtArgs>
   campaign?: boolean | Prisma.SubmissionCampaignDefaultArgs<ExtArgs>
   directory?: boolean | Prisma.SubmissionDirectoryDefaultArgs<ExtArgs>
   account?: boolean | Prisma.SubmissionTarget$accountArgs<ExtArgs>
 }, ExtArgs["result"]["submissionTarget"]>
 
 export type SubmissionTargetSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  commerceUseId?: boolean
   id?: boolean
   campaignId?: boolean
   productId?: boolean
@@ -2266,12 +2495,14 @@ export type SubmissionTargetSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   reviewDueAt?: boolean
   updatedAt?: boolean
   accountId?: boolean
+  commerceUse?: boolean | Prisma.SubmissionTarget$commerceUseArgs<ExtArgs>
   campaign?: boolean | Prisma.SubmissionCampaignDefaultArgs<ExtArgs>
   directory?: boolean | Prisma.SubmissionDirectoryDefaultArgs<ExtArgs>
   account?: boolean | Prisma.SubmissionTarget$accountArgs<ExtArgs>
 }, ExtArgs["result"]["submissionTarget"]>
 
 export type SubmissionTargetSelectScalar = {
+  commerceUseId?: boolean
   id?: boolean
   campaignId?: boolean
   productId?: boolean
@@ -2292,8 +2523,9 @@ export type SubmissionTargetSelectScalar = {
   accountId?: boolean
 }
 
-export type SubmissionTargetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "campaignId" | "productId" | "ownerId" | "directorySlug" | "terms" | "execution" | "outcome" | "review" | "revision" | "listingUrl" | "receiptUrl" | "nextCheckAt" | "submittedAt" | "publishedAt" | "reviewDueAt" | "updatedAt" | "accountId", ExtArgs["result"]["submissionTarget"]>
+export type SubmissionTargetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"commerceUseId" | "id" | "campaignId" | "productId" | "ownerId" | "directorySlug" | "terms" | "execution" | "outcome" | "review" | "revision" | "listingUrl" | "receiptUrl" | "nextCheckAt" | "submittedAt" | "publishedAt" | "reviewDueAt" | "updatedAt" | "accountId", ExtArgs["result"]["submissionTarget"]>
 export type SubmissionTargetInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  commerceUse?: boolean | Prisma.SubmissionTarget$commerceUseArgs<ExtArgs>
   campaign?: boolean | Prisma.SubmissionCampaignDefaultArgs<ExtArgs>
   directory?: boolean | Prisma.SubmissionDirectoryDefaultArgs<ExtArgs>
   account?: boolean | Prisma.SubmissionTarget$accountArgs<ExtArgs>
@@ -2306,11 +2538,13 @@ export type SubmissionTargetInclude<ExtArgs extends runtime.Types.Extensions.Int
   _count?: boolean | Prisma.SubmissionTargetCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type SubmissionTargetIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  commerceUse?: boolean | Prisma.SubmissionTarget$commerceUseArgs<ExtArgs>
   campaign?: boolean | Prisma.SubmissionCampaignDefaultArgs<ExtArgs>
   directory?: boolean | Prisma.SubmissionDirectoryDefaultArgs<ExtArgs>
   account?: boolean | Prisma.SubmissionTarget$accountArgs<ExtArgs>
 }
 export type SubmissionTargetIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  commerceUse?: boolean | Prisma.SubmissionTarget$commerceUseArgs<ExtArgs>
   campaign?: boolean | Prisma.SubmissionCampaignDefaultArgs<ExtArgs>
   directory?: boolean | Prisma.SubmissionDirectoryDefaultArgs<ExtArgs>
   account?: boolean | Prisma.SubmissionTarget$accountArgs<ExtArgs>
@@ -2319,6 +2553,7 @@ export type SubmissionTargetIncludeUpdateManyAndReturn<ExtArgs extends runtime.T
 export type $SubmissionTargetPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "SubmissionTarget"
   objects: {
+    commerceUse: Prisma.$CommerceUsePayload<ExtArgs> | null
     campaign: Prisma.$SubmissionCampaignPayload<ExtArgs>
     directory: Prisma.$SubmissionDirectoryPayload<ExtArgs>
     account: Prisma.$SubmissionDirectoryAccountPayload<ExtArgs> | null
@@ -2330,6 +2565,7 @@ export type $SubmissionTargetPayload<ExtArgs extends runtime.Types.Extensions.In
     reminders: Prisma.$SubmissionReminderPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
+    commerceUseId: string | null
     id: string
     campaignId: string
     productId: string
@@ -2431,8 +2667,8 @@ export interface SubmissionTargetDelegate<ExtArgs extends runtime.Types.Extensio
    * // Get first 10 SubmissionTargets
    * const submissionTargets = await prisma.submissionTarget.findMany({ take: 10 })
    * 
-   * // Only select the `id`
-   * const submissionTargetWithIdOnly = await prisma.submissionTarget.findMany({ select: { id: true } })
+   * // Only select the `commerceUseId`
+   * const submissionTargetWithCommerceUseIdOnly = await prisma.submissionTarget.findMany({ select: { commerceUseId: true } })
    * 
    */
   findMany<T extends SubmissionTargetFindManyArgs>(args?: Prisma.SelectSubset<T, SubmissionTargetFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubmissionTargetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
@@ -2476,9 +2712,9 @@ export interface SubmissionTargetDelegate<ExtArgs extends runtime.Types.Extensio
    *   ]
    * })
    * 
-   * // Create many SubmissionTargets and only return the `id`
-   * const submissionTargetWithIdOnly = await prisma.submissionTarget.createManyAndReturn({
-   *   select: { id: true },
+   * // Create many SubmissionTargets and only return the `commerceUseId`
+   * const submissionTargetWithCommerceUseIdOnly = await prisma.submissionTarget.createManyAndReturn({
+   *   select: { commerceUseId: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -2567,9 +2803,9 @@ export interface SubmissionTargetDelegate<ExtArgs extends runtime.Types.Extensio
    *   ]
    * })
    * 
-   * // Update zero or more SubmissionTargets and only return the `id`
-   * const submissionTargetWithIdOnly = await prisma.submissionTarget.updateManyAndReturn({
-   *   select: { id: true },
+   * // Update zero or more SubmissionTargets and only return the `commerceUseId`
+   * const submissionTargetWithCommerceUseIdOnly = await prisma.submissionTarget.updateManyAndReturn({
+   *   select: { commerceUseId: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -2742,6 +2978,7 @@ readonly fields: SubmissionTargetFieldRefs;
  */
 export interface Prisma__SubmissionTargetClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  commerceUse<T extends Prisma.SubmissionTarget$commerceUseArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SubmissionTarget$commerceUseArgs<ExtArgs>>): Prisma.Prisma__CommerceUseClient<runtime.Types.Result.GetResult<Prisma.$CommerceUsePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   campaign<T extends Prisma.SubmissionCampaignDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SubmissionCampaignDefaultArgs<ExtArgs>>): Prisma.Prisma__SubmissionCampaignClient<runtime.Types.Result.GetResult<Prisma.$SubmissionCampaignPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   directory<T extends Prisma.SubmissionDirectoryDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SubmissionDirectoryDefaultArgs<ExtArgs>>): Prisma.Prisma__SubmissionDirectoryClient<runtime.Types.Result.GetResult<Prisma.$SubmissionDirectoryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   account<T extends Prisma.SubmissionTarget$accountArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SubmissionTarget$accountArgs<ExtArgs>>): Prisma.Prisma__SubmissionDirectoryAccountClient<runtime.Types.Result.GetResult<Prisma.$SubmissionDirectoryAccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
@@ -2780,6 +3017,7 @@ export interface Prisma__SubmissionTargetClient<T, Null = never, ExtArgs extends
  * Fields of the SubmissionTarget model
  */
 export interface SubmissionTargetFieldRefs {
+  readonly commerceUseId: Prisma.FieldRef<"SubmissionTarget", 'String'>
   readonly id: Prisma.FieldRef<"SubmissionTarget", 'String'>
   readonly campaignId: Prisma.FieldRef<"SubmissionTarget", 'String'>
   readonly productId: Prisma.FieldRef<"SubmissionTarget", 'String'>
@@ -3196,6 +3434,25 @@ export type SubmissionTargetDeleteManyArgs<ExtArgs extends runtime.Types.Extensi
    * Limit how many SubmissionTargets to delete.
    */
   limit?: number
+}
+
+/**
+ * SubmissionTarget.commerceUse
+ */
+export type SubmissionTarget$commerceUseArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CommerceUse
+   */
+  select?: Prisma.CommerceUseSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CommerceUse
+   */
+  omit?: Prisma.CommerceUseOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CommerceUseInclude<ExtArgs> | null
+  where?: Prisma.CommerceUseWhereInput
 }
 
 /**

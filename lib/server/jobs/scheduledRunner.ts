@@ -1,3 +1,4 @@
+import { deliverCommerceEvents } from "@/lib/server/commerce/analytics"
 import { revalidateMonthlyLeaderboard } from "@/lib/cache/revalidate"
 import { ANALYTICS_REPORTING_WINDOW_DAYS } from "@/lib/analytics/reportingWindow"
 import prisma from "@/lib/prisma"
@@ -8,7 +9,6 @@ import {
   runAnalyticsIngestion,
   type IngestionJobKey,
 } from "@/lib/server/analytics/ingestion"
-import { cleanupExpiredUnusedDodoDiscounts } from "@/lib/server/dodoDiscountCleanup"
 import { dispatchEvent } from "@/lib/server/events"
 import { APP_EVENTS } from "@/lib/server/events/constants"
 import { warmHistoricalPeriodicLeaderboardCache } from "@/actions/public/leaderboard/actions"
@@ -27,9 +27,9 @@ import {
   processLeaderboardWinnersForRun,
   type PeriodCadence,
 } from "@/lib/server/leaderboard/winners"
+import { returnOverdueAds } from "@/lib/server/commerce/ledger"
 import { publishDueLaunches } from "@/lib/server/productLaunches"
-import { refreshProductPlanGrantCachesFromWorker } from "@/lib/server/productPlanGrantCache"
-import { expireBoostedPlans } from "@/lib/server/planExpiration"
+import { refreshProductCachesFromWorker } from "@/lib/server/productCache"
 import type { ScheduledJobName } from "@/lib/server/jobs/scheduled"
 
 type ScheduledJobHandler = () => Promise<unknown>
@@ -62,10 +62,9 @@ const SCHEDULED_JOB_HANDLERS = {
   "analytics-product-interest": runAnalyticsProductInterestJob,
   "analytics-sync": runAnalyticsSyncJob,
   "badges-trending": runBadgesTrendingJob,
-  "dodo-discounts-cleanup": runDodoDiscountsCleanupJob,
   "publish-launches": runPublishLaunchesJob,
+  "commerce-analytics": deliverCommerceEvents,
   "expire-campaign-inboxes": () => expireCampaignInboxes(prisma),
-  "expire-plans": runExpirePlansJob,
   "homepage-feed-refresh": runHomepageFeedRefreshJob,
   "leaderboard-highlights-day": () => runLeaderboardHighlightsJob("day"),
   "leaderboard-highlights-week": () => runLeaderboardHighlightsJob("week"),
@@ -89,42 +88,10 @@ export async function runScheduledJob(
 async function runPublishLaunchesJob() {
   const ids = await publishDueLaunches()
   if (ids.length) {
-    await refreshProductPlanGrantCachesFromWorker(
-      ids,
-      "scheduled.publish-launches",
-    )
+    await refreshProductCachesFromWorker(ids, "scheduled.publish-launches")
   }
-  return { published: ids.length }
-}
-
-async function runExpirePlansJob() {
-  const result = await expireBoostedPlans()
-  const boostCount = result.count ?? 0
-  const recurringCount = result.recurringCount ?? 0
-  const totalExpired = boostCount + recurringCount
-
-  if (!totalExpired) {
-    console.info("[scheduled.expire-plans] noop")
-  } else {
-    console.info("[scheduled.expire-plans] expired boosts", {
-      count: totalExpired,
-      boostsExpired: result.expired.map((item) => ({
-        productId: item.productId,
-        productName: item.productName,
-        planName: item.planName,
-        boostForDays: item.boostForDays,
-      })),
-      recurringExpired: (result.recurringExpired || []).map((item) => ({
-        productId: item.productId,
-        productName: item.productName,
-        planName: item.planName,
-        status: item.status,
-        subscriptionId: item.subscriptionId ?? undefined,
-      })),
-    })
-  }
-
-  return { success: true, ...result }
+  const returned = await returnOverdueAds()
+  return { published: ids.length, returned }
 }
 
 async function runMonthlyLeaderboardJob() {
@@ -371,28 +338,4 @@ async function runAnalyticsSyncJob() {
     days: CLOUDFLARE_INGESTION_REFRESH_DAYS,
     jobs: ANALYTICS_SYNC_JOBS,
   })
-}
-
-async function runDodoDiscountsCleanupJob() {
-  console.info("[scheduled.dodo:discounts.cleanup] run started")
-  const result = await cleanupExpiredUnusedDodoDiscounts()
-  console.info("[scheduled.dodo:discounts.cleanup] run completed", {
-    scanned: result.scanned,
-    eligible: result.eligible,
-    deleted: result.deleted.length,
-    failed: result.failed.length,
-    dryRun: result.dryRun,
-  })
-
-  if (result.failed.length > 0 && !result.dryRun) {
-    console.error("[scheduled.dodo:discounts.cleanup] partial failure", {
-      failed: result.failed.slice(0, 25),
-      failedCount: result.failed.length,
-    })
-    throw new Error(
-      `Dodo discount cleanup failed for ${result.failed.length} discounts`,
-    )
-  }
-
-  return { success: true, ...result }
 }

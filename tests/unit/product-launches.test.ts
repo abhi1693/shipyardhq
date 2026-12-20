@@ -14,6 +14,7 @@ const tx = vi.hoisted(() => ({
   $queryRaw: vi.fn(),
   product: { update: vi.fn(), updateMany: vi.fn() },
   productLaunch: {
+    create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
     updateMany: vi.fn(),
@@ -68,12 +69,12 @@ const date = "2098-08-04"
 const booking = {
   scheduledId: "initial",
   scheduledDate: new Date(date),
-  paid: false,
+  isRepeat: false,
 }
 beforeEach(() => vi.resetAllMocks())
 
 describe("changing a launch", () => {
-  it("rejects a stale date or missing booking without creating another free launch", async () => {
+  it("rejects a stale date or missing booking without creating another launch", async () => {
     tx.$queryRaw
       .mockResolvedValueOnce([listing])
       .mockResolvedValueOnce([booking])
@@ -84,17 +85,15 @@ describe("changing a launch", () => {
       .mockResolvedValueOnce([{ ...listing, status: "published" }])
       .mockResolvedValueOnce([{ last: new Date("2026-01-01") }])
     expect(
-      await changeLaunchDate({ ...owner, previous: null, day: date }),
-    ).toEqual({ error: "relaunch_required" })
+      await changeLaunchDate({ ...owner, previous: date, day: date }),
+    ).toEqual({ error: "launch_changed" })
     expect(tx.productLaunch.delete).not.toHaveBeenCalled()
     expect(tx.productLaunch.update).not.toHaveBeenCalled()
   })
-  it("does not spend a credit or move a paid booking onto an occupied day", async () => {
+  it("rejects new or rescheduled relaunches on an occupied day", async () => {
     const today = launchDay(new Date())
     for (const previous of [null, date]) {
-      const slot = previous
-        ? { ...booking, paid: true }
-        : { creditId: "credit" }
+      const slot = previous ? { ...booking, isRepeat: true } : {}
       tx.$queryRaw
         .mockResolvedValueOnce([{ ...listing, status: "published" }])
         .mockResolvedValueOnce([
@@ -119,26 +118,29 @@ describe("changing a launch", () => {
     })
     expect(tx.product.update).not.toHaveBeenCalled()
   })
-  it("preserves a paid relaunch when removing its date and allows using the credit again that week", async () => {
-    const product = { ...listing, status: "published" }
+  it("lets a published product cancel a relaunch and schedule again for free", async () => {
+    const product = { ...listing, status: "published", siteKey: "example.test" }
     tx.$queryRaw
       .mockResolvedValueOnce([product])
-      .mockResolvedValueOnce([{ ...booking, paid: true }])
+      .mockResolvedValueOnce([{ ...booking, isRepeat: true }])
     await changeLaunchDate({ ...owner, previous: date, day: null })
-    expect(tx.productLaunch.update).toHaveBeenCalledWith({
+    expect(tx.productLaunch.delete).toHaveBeenCalledWith({
       where: { id: "initial" },
-      data: { state: "credit" },
     })
     tx.$queryRaw
       .mockResolvedValueOnce([product])
-      .mockResolvedValueOnce([
-        { creditId: "initial", last: new Date("2098-08-03") },
-      ])
+      .mockResolvedValueOnce([{ lastPublic: new Date("2098-08-03") }])
     expect(
       await changeLaunchDate({ ...owner, previous: null, day: date }),
     ).toEqual({ slug: listing.slug, launched: false })
-    expect(tx.productLaunch.update).toHaveBeenCalledTimes(2)
-    expect(tx.productLaunch.delete).not.toHaveBeenCalled()
+    expect(tx.productLaunch.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        productId: listing.id,
+        isRepeat: true,
+        state: "scheduled",
+        launchDate: new Date(date),
+      }),
+    })
   })
 })
 
@@ -146,26 +148,17 @@ describe("launch worker", () => {
   it("only publishes claims that are still scheduled and never resets an existing publication date", async () => {
     const now = new Date("2027-01-04T00:00:13.000Z")
     tx.$queryRaw
-      .mockResolvedValueOnce([{ id: "first" }, { id: "paid" }])
+      .mockResolvedValueOnce([{ id: "first" }, { id: "repeat" }])
       .mockResolvedValueOnce([])
     tx.productLaunch.updateManyAndReturn.mockResolvedValueOnce([
       { productId: "first" },
-      { productId: "paid" },
+      { productId: "repeat" },
     ])
-    expect(await publishDueLaunches(now)).toEqual(["first", "paid"])
-    expect(tx.productLaunch.updateMany).toHaveBeenCalledWith({
-      where: {
-        productId: { in: ["first", "paid"] },
-        state: "scheduled",
-        paymentId: { not: null },
-        launchDate: { lt: new Date("2027-01-04") },
-      },
-      data: { state: "credit" },
-    })
+    expect(await publishDueLaunches(now)).toEqual(["first", "repeat"])
     expect(tx.productLaunch.updateManyAndReturn).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
-          productId: { in: ["first", "paid"] },
+          productId: { in: ["first", "repeat"] },
           state: "scheduled",
           launchDate: { lte: new Date("2027-01-04") },
         },
@@ -177,7 +170,7 @@ describe("launch worker", () => {
       }),
     )
     expect(tx.product.updateMany).toHaveBeenCalledWith({
-      where: { id: { in: ["first", "paid"] }, status: "draft" },
+      where: { id: { in: ["first", "repeat"] }, status: "draft" },
       data: { status: "published", publishedAt: now },
     })
     expect(await publishDueLaunches(now)).toEqual([])

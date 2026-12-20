@@ -23,7 +23,7 @@ import {
   HOME_PATH,
   LEADERBOARD_PATH,
   MEMBER_PRODUCTS_ADD_PATH,
-  PRICING_PATH,
+  ADVERTISE_PATH,
   USERS_PATH,
   WHY_SHIPYARD_PATH,
   alternativePath,
@@ -523,9 +523,9 @@ export default function WhyShipyardPage() {
                 <dt>When would I pay?</dt>
                 <dd>
                   When you want more visibility for a particular launch. Choose
-                  a paid placement for a set window or a subscription. Your free
+                  a fixed-price placement or an individual service. Your free
                   listing stays published after a boost ends.{" "}
-                  <Link className="why-text-link" href={PRICING_PATH}>
+                  <Link className="why-text-link" href={ADVERTISE_PATH}>
                     Compare placements and prices
                   </Link>
                 </dd>

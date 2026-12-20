@@ -1,7 +1,7 @@
 import { Disclosure } from "@/components/atoms/disclosure"
 import { getProductSeoTitle } from "@/lib/seo/editorial-metadata"
 import { ProductProfileLayout } from "@/components/templates/public/products/detail/ProductProfileLayout"
-import { getCurrentWeeklyLead } from "@/lib/server/homepage/weekly-sponsors"
+import { Placement } from "@/components/molecules/Placement"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { preload } from "react-dom"
@@ -16,10 +16,7 @@ import { ProductWebsiteLink } from "@/components/molecules/ProductWebsiteLink"
 import { ProductMediaGallery } from "@/components/organisms/ProductMediaGallery"
 import { ScrollReset } from "@/components/atoms/scroll-reset"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
-import {
-  DetailPromotionSlot,
-  SimilarProductsServer,
-} from "@/components/templates/public/products/detail/server-components"
+import { SimilarProductsServer } from "@/components/templates/public/products/detail/server-components"
 import {
   getProductStaticParams,
   getPublicProductMetaBySlug,
@@ -47,12 +44,7 @@ import {
 import { siteConfig } from "@/lib/siteConfig"
 import { ensureUrlHasSchema } from "@/lib/utils"
 import { productProfileWebsiteLink } from "@/lib/products/referral-url"
-import {
-  AI_SEARCH_READY_PLAN_FEATURE_KEY,
-  BACKLINK_PLAN_FEATURE_KEY,
-  BADGE_OPTIONS,
-} from "@/lib/constants"
-import { hasPlanFeature } from "@/lib/features"
+import { BADGE_OPTIONS } from "@/lib/constants"
 import { buildMetaDescription, buildPageMetadata } from "@/lib/metadata"
 import { keywordToSlug } from "@/lib/tags"
 import { formatTagLabel } from "@/app/(public)/tags/_utils"
@@ -361,10 +353,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const product = await getPublicProductMetaBySlug(slug)
   if (!product) return notFound()
 
-  const [sidebarProduct, leaderboardStanding, weeklyLead] = await Promise.all([
+  const [sidebarProduct, leaderboardStanding] = await Promise.all([
     getPublicProductBySlug(slug),
     getProductRankForCurrentWindow(product.id).catch(() => null),
-    getCurrentWeeklyLead(),
   ])
   if (!sidebarProduct) return notFound()
 
@@ -421,10 +412,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     product.verification?.isVerified ??
     sidebarProduct?.verification?.isVerified,
   )
-  const hasAiSearchReadyProfile = hasPlanFeature(
-    sidebarProduct.plan,
-    AI_SEARCH_READY_PLAN_FEATURE_KEY,
-  )
   const pricingModelSlug = pricingModelSlugFromValue(
     sidebarProduct?.pricingModel,
   )
@@ -438,10 +425,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     websiteUrl: normalizedWebsiteUrl,
     href: websiteHref,
     rel: websiteRel,
-  } = productProfileWebsiteLink(product, {
-    hasBacklink: hasPlanFeature(sidebarProduct.plan, BACKLINK_PLAN_FEATURE_KEY),
-    isPaid: (sidebarProduct.plan?.price ?? 0) > 0,
-  })
+  } = productProfileWebsiteLink(product)
   const hasWebPlatform = platformValues.includes("web")
   const mobilePlatforms = platformValues.filter((platform: string) =>
     ["ios", "android"].includes(platform),
@@ -593,9 +577,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           ...(normalizedWebsiteUrl
             ? [{ name: "Direct website link", value: "Enabled" }]
             : []),
-          ...(hasAiSearchReadyProfile
-            ? [{ name: "AI-search ready profile", value: "Enabled" }]
-            : []),
+          { name: "AI-search ready profile", value: "Enabled" },
           ...(productAlternatives.length
             ? [
                 {
@@ -884,10 +866,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       links: leaderboardInternalLinks,
     },
   ].filter((group) => group.links.length)
-  const productPromotionSlot = await DetailPromotionSlot({
-    currentProductSlug: product.slug,
-    weeklyLead,
-  })
+  const productPromotionSlot = (
+    <Placement sku="promoted" exclude={product.slug} />
+  )
   const similarProductsContent = primaryCategorySlug
     ? await SimilarProductsServer({
         categorySlug: primaryCategorySlug,
@@ -1115,12 +1096,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                   </dd>
                 </div>
               )}
-              {hasAiSearchReadyProfile && (
-                <div>
-                  <dt>AI profile</dt>
-                  <dd>AI-search ready</dd>
-                </div>
-              )}
+              <div>
+                <dt>AI profile</dt>
+                <dd>AI-search ready</dd>
+              </div>
               {!!activeBadgeDefs.length && (
                 <div>
                   <dt>Achievements</dt>

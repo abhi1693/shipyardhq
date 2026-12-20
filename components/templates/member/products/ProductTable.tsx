@@ -17,7 +17,6 @@ export function ProductTable({ children }: { children: ReactNode }) {
             <TableHead>Product</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="inventory-category">Category</TableHead>
-            <TableHead className="inventory-plan">Plan</TableHead>
             <TableHead
               className="inventory-clicks"
               title="Website clicks since publication"

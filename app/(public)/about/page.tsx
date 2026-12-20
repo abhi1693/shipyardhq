@@ -13,7 +13,7 @@ import {
   GUIDES_PATH,
   HOME_PATH,
   MEMBER_PRODUCTS_ADD_PATH,
-  PRICING_PATH,
+  ADVERTISE_PATH,
   USERS_PATH,
 } from "@/lib/routes"
 import { siteConfig } from "@/lib/siteConfig"
@@ -110,11 +110,10 @@ export default function AboutPage() {
             <div>
               <dt>Sponsors pay for visibility</dt>
               <dd>
-                Paid plans can give a product priority placement or a weekly
-                sponsor spot. We label sponsored placements and mark paid
-                website links as sponsored. Our editors choose their picks
-                independently.{" "}
-                <Link className="about-link" href={PRICING_PATH}>
+                Makers can buy a sponsored listing or a billboard. We label
+                sponsored placements and mark paid website links as sponsored.
+                Our editors choose their picks independently.{" "}
+                <Link className="about-link" href={ADVERTISE_PATH}>
                   See placement options
                 </Link>
               </dd>

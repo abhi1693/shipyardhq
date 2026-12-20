@@ -1,3 +1,4 @@
+import { mode } from "@/lib/server/commerce/ledger"
 import { differenceInCalendarDays, startOfDay, subDays } from "date-fns"
 
 import prisma from "@/lib/prisma"
@@ -65,9 +66,9 @@ const STAGE_CONFIG: ReadonlyArray<{
     source: "upvote",
   },
   {
-    key: "purchasedPlan",
-    label: "Purchased a plan",
-    description: "Completed a paid plan purchase.",
+    key: "purchasedService",
+    label: "Purchased a service",
+    description: "Paid for a service.",
     source: "purchase",
   },
 ] as const
@@ -344,9 +345,11 @@ export async function getIntentOutcomeAnalytics(
           _count: { _all: true },
           _min: { createdAt: true },
         }) as unknown as StageRow[],
-        prisma.userPlanPurchase.groupBy({
+        prisma.commerceOrder.groupBy({
           by: ["userId"],
           where: {
+            state: "paid",
+            providerMode: mode(),
             userId: { in: userIds },
           },
           _count: { _all: true },
@@ -362,8 +365,10 @@ export async function getIntentOutcomeAnalytics(
             createdAt: true,
           },
         }) as unknown as UpvoteEvent[],
-        prisma.userPlanPurchase.findMany({
+        prisma.commerceOrder.findMany({
           where: {
+            state: "paid",
+            providerMode: mode(),
             userId: { in: userIds },
             createdAt: { gte: rangeStart },
           },
@@ -378,7 +383,7 @@ export async function getIntentOutcomeAnalytics(
   const stageRowMap: Record<StageKey, StageRow[]> = {
     shippedProduct: productRows,
     upvotedProduct: upvoteRows,
-    purchasedPlan: purchaseRows,
+    purchasedService: purchaseRows,
   }
 
   for (const stage of STAGE_CONFIG) {

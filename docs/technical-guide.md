@@ -40,9 +40,8 @@ and shared keyframes; it does not compile route utilities.
 
 Partial Prefetching shares route shells across links. The public layout exports
 `ensureStatic = "prefetch"` so both shells and explicit link prefetches use static
-output; database and session work streams when the visitor navigates. Partner
-Spotlight runs behind its own Suspense boundary and `navigation()` gate, allowing
-the header, footer, and page to render independently of placement lookup.
+output. Database and session work streams when the visitor navigates. Ad cards
+request active placements separately so a cached page cannot extend a campaign.
 Existing Valkey caches, tag invalidation, and the disabled per-process cache
 remain in place.
 
@@ -108,9 +107,6 @@ Core:
   addresses such as `0.0.0.0` are invalid.
 - `CACHE_ENV_PREFIX` - optional cache namespace prefix.
 - `CRON_SECRET` - bearer token for protected cron/refresh endpoints.
-- `PRODUCTS_API_TOKEN` - private bearer token for `GET /api/products`.
-- `PRODUCTS_API_PLAN_ID` - Shipyard pricing `Plan.id` used by the products API
-  (for example, the Pro plan's ID). This is not a Dodo product ID.
 
 Auth:
 
@@ -127,15 +123,10 @@ Payments:
 - `DODO_API_KEY`
 - `DODO_ENV`
 - `DODO_WEBHOOK_SECRET`
-- `MONTHLY_WINNER_PLAN_SLUG`
 
-The Dodo webhook endpoint is `/api/webhooks/dodo`. For renewal recovery, include
-`subscription.past_due`, `subscription.payment_method_inactive`, and
-`subscription.update_payment_method` alongside the existing subscription
-lifecycle events. Shipyard follows the merchant's grace-period setting. The
-signed webhook supplies the deadline for the current billing cycle, which
-Shipyard stores in the existing grant metadata. If that delivery is missed,
-replay it in Dodo. Subscription lookups alone cannot recover the deadline.
+Configure the signed Dodo webhook at `/api/webhooks/dodo` for
+`payment.succeeded`, `refund.succeeded`, `dispute.accepted` and `dispute.lost`.
+See [One-time services](features/commerce.md) for catalog setup, accounting and verification.
 
 Redis and jobs:
 
@@ -177,11 +168,12 @@ Media optimization:
 
 AI:
 
-- `AI_ROUTER` is the server-side bearer token for the web app and worker. Grant access to the configured pool, structured output and reasoning effort. Only blog research needs web search.
-- `AI_ROUTER_POOL` sets the pool name for all tasks. Set it on both the web app and blog worker, for example `AI_ROUTER_POOL=prod-writers`. Omit it for the default `openai` pool used in the examples below. Supply only the name, without `pool/` or a model ID.
+- `AI_ROUTER` is the server-side bearer token for the web app and worker. Grant access to the selected pool or provider, structured output and reasoning effort. Only blog research needs web search.
+- Set `AI_ROUTER_TARGET` on the web app and worker to `pool/<name>` or `provider/<name>`. For example, use `AI_ROUTER_TARGET=pool/prod-writers` for a pool or `AI_ROUTER_TARGET=provider/personal` for one connection. Shipyard appends each task’s model ID. Restart both processes after changing the setting.
+- If `AI_ROUTER_TARGET` is unset, Shipyard still accepts a bare pool name in `AI_ROUTER_POOL`. The default with neither variable set is `pool/openai`. A blank or malformed target stops the request before it reaches the router.
 - `AI_ROUTER_URL` optionally overrides `http://localhost:4501/v1/chat/completions`. Use the full HTTPS endpoint for remote routers.
 
-Product imports use one structured call to `pool/openai/gpt-6-luna` with reasoning effort `none`. A maker-requested description rewrite uses `pool/openai/gpt-6.1-terra` at `low` effort and requests only the prose and its evidence. Neither mode enables web search or retries with another model. The server limits website text, removes duplicate summaries and checks the returned evidence against the submitted sources. Sparse pages can yield metadata without a description. The editor then asks for maker details.
+Product imports use one structured call to `gpt-6-luna` with reasoning effort `none`. A maker-requested description rewrite uses `gpt-6.1-terra` at `low` effort and requests only the prose and its evidence. Neither mode enables web search or retries with another model. The server limits website text, removes duplicate summaries and checks the returned evidence against the submitted sources. Sparse pages can yield metadata without a description. The editor then asks for maker details.
 
 Autofill accepts the product URL without catalog arrays. PostgreSQL ranks public category names and alternative descriptions against website text. The model receives up to 40 category names and 10 alternatives with short references. The server accepts only shortlisted choices and resolves up to three per field. A pricing reference binds an amount to its source currency. A bare dollar sign defaults to USD. Makers should confirm the suggested plan and price before publishing.
 
@@ -217,20 +209,18 @@ Development seed overrides:
 - `npm run prisma:seed:dev` - seed local development data.
 - `npm run prisma:seed:categories` - seed categories.
 - `npm run prisma:seed:directories` - insert missing submission guides and their initial ratings. Use `npm run directories -- edit` for ongoing changes.
-- `npm run prisma:seed:plan-features` - seed plan features.
-- `npm run prisma:seed:plans` - seed plans.
 - `npm run prisma:seed:alternatives` - seed alternatives.
-- `npm run prisma:seed:prod` - seed production taxonomy, plan-feature data and missing submission guides.
+- `npm run prisma:seed:prod` - seed production taxonomy and missing submission guides.
 
 ## Data, Cache, and Background Work
 
-The public homepage uses both Next.js revalidation and Redis-backed cache helpers. Product, plan, placement, billing, vote, analytics-ingestion, and cron refresh paths are expected to invalidate or refresh dependent homepage and analytics caches.
+The public homepage uses both Next.js revalidation and Redis-backed cache helpers. Product, vote, analytics-ingestion, and cron refresh paths are expected to invalidate or refresh dependent homepage and analytics caches.
 
 After deploying the leaderboard scoring version migration, run
 `npm run leaderboard:rebuild` to preview outdated closed periods and
 `npm run leaderboard:rebuild -- --apply` to replace their derived rankings.
 The job skips periods with launches and incomplete traffic data. Rerun it after
-analytics ingestion catches up. It leaves awards, plan grants and notifications
+analytics ingestion catches up. It leaves awards and notifications
 alone. Public reads ignore outdated snapshots and compute from launch-day data
 when coverage is complete. To roll back the app, retain the nullable column and
 rebuild rankings with the target scoring rules before serving older readers.
@@ -257,114 +247,18 @@ The worker entrypoint is:
 npm run worker
 ```
 
-Use it in production when scheduled jobs, BullMQ queues, cache refresh tasks, and placement/plan expiration work should run outside web requests.
+Use it in production when scheduled jobs, BullMQ queues, cache refresh tasks, and ad review deadlines should run outside web requests.
 
 ## Launch dates
 
-Run `npm run prisma:deploy` before starting the updated web app and worker.
-Migration `20261216000200_product_launches` backfills published and archived
-listings from the original publication time, falling back to creation time.
-The first publication consumes the free launch. The site key survives deletion
-to prevent resets. Each subdomain has its own key, with `www` treated as an alias.
+Launches and relaunches are free. Owners choose today or a future UTC date.
+The first launch reserves the site's normalized hostname, with `www` treated
+as an alias. A product can have one future booking and one appearance per
+UTC date. A draft stays private until its launch. The worker publishes due
+launches and refreshes discovery caches. Cancelling a future date removes
+the reservation. Deleting a listing does not reset its launch history.
 
-Migration `20261217000000_launch_dates` removes the weekly booking limit.
-Members select today or a future UTC date. Migration
-`20261217000200_unique_launch_day` limits each product to one scheduled or
-launched appearance per UTC date. A second payment for an occupied date becomes
-a credit for that product. Pending checkouts and credits leave the date open.
-Before deploying to an existing installation, check for multiple scheduled or
-launched rows per product and date. Resolve any conflicts while retaining paid
-orders. The unique index can be dropped independently on rollback.
-
-The worker checks for due launches
-every minute. A first listing stays private until activation. An existing public
-listing keeps its original publication date on relaunch. If the worker misses
-a paid date entirely, the owner receives a credit to choose another date.
-
-Scoring version 3 counts traffic on the launch date and votes from activation
-until the next UTC midnight. Weekly and monthly recaps use each product’s best
-single day. A product appears once per weekly feed, on its latest launch date.
-Before restoring the old weekly unique index during rollback, check for multiple
-launches in the same UTC week and reconcile those records without losing payments.
-
-Enable `payment.succeeded`, `refund.succeeded`, `dispute.accepted` and
-`dispute.lost` at the existing Dodo webhook. Relaunches use the existing paid plan
-and sponsorship catalog. Checkout verifies the selected prices and billing
-intervals with Dodo and records the session, amount and requested UTC date.
-Benefits begin on payment even when the relaunch is scheduled for later.
-Each paid checkout includes one relaunch when started from the Relaunch button.
-Subscription renewals and ordinary upgrades do not book a launch.
-A canceled paid date or late payment leaves a product-specific credit. Refunds
-and lost or accepted disputes revoke the booking or the weekly score.
-
-For rollback, stop new relaunch checkouts before reverting the checkout flow.
-Keep the updated worker and payment handler running while reconciling outstanding
-checkouts, credits and dates. Before reverting the app and worker together, export
-the launch records and settle any remaining paid obligations. Keep the additive
-table and trigger so launch history survives rollback.
-
-## Authenticated Products API
-
-`GET /api/products` lists published products whose assigned `Product.planId`
-matches `PRODUCTS_API_PLAN_ID`. Configure both `PRODUCTS_API_TOKEN` and
-`PRODUCTS_API_PLAN_ID` in `.env.local` or the server environment. The endpoint
-returns `503` when either value is missing; it never falls back to all products.
-No database migration is needed.
-
-```bash
-curl --fail-with-body \
-  -H "Authorization: Bearer $PRODUCTS_API_TOKEN" \
-  "$NEXT_PUBLIC_APP_URL/api/products?limit=20"
-```
-
-Send the bearer header on every request, including subsequent pages.
-Clerk sessions are not used for this endpoint. Missing or incorrect bearer tokens
-return `401`. Responses are private and must not be cached.
-
-The response shape is:
-
-```json
-{
-  "items": [
-    {
-      "id": "product_example",
-      "slug": "example",
-      "name": "Example",
-      "url": "https://shipyardhq.dev/products/example",
-      "productUrl": "https://example.com",
-      "tagline": "An example product",
-      "description": "Full product description",
-      "logo": "https://media.shipyardhq.dev/example.webp",
-      "pricing": {
-        "model": "subscription",
-        "startingPriceCents": 1200,
-        "currencyCode": "USD"
-      },
-      "plan": { "id": "plan_pro", "slug": "pro", "name": "Pro" }
-    }
-  ],
-  "limit": 20,
-  "hasMore": false,
-  "nextCursor": null
-}
-```
-
-`url` is the Shipyard listing; `productUrl` is the product's external website.
-`pricing` describes the listed product, while `plan` describes its Shipyard
-pricing plan. Unknown starting prices and currencies are `null`. Pricing models
-are `free`, `freemium`, `subscription`, `one_time`, or `custom`.
-
-`limit` defaults to 20 and accepts integers from 1 through 100. Products are
-ordered by creation time descending, then ID descending. When another page
-exists, `nextCursor` contains an opaque continuation token. Pass it as
-`?limit=20&cursor=...`; treat cursors as opaque. `nextCursor` is `null` on the last
-page, including an empty result. Invalid limits or cursors return `400`. Restart
-pagination after changing `PRODUCTS_API_PLAN_ID`. Database failures return `500`.
-
-Pagination tolerates a deleted boundary product. Each page reads current data;
-products can enter or leave the result as their plan or publication status
-changes. The filter uses the assigned plan projection maintained by billing;
-it does not independently reconcile grants with Dodo.
+See [One-time services](features/commerce.md) for optional purchases.
 
 ## Analytics
 
@@ -415,9 +309,9 @@ The same native ARM64 image gate runs on every PR and release. It verifies Prism
 generation, Sharp, Next.js SWC, Tailwind, cache retention, and GNU tar
 artifact round-tripping. It then applies migrations to a disposable PostgreSQL 17
 container, inserts synthetic fixtures, and builds and serves the real application.
-HTTP checks cover the homepage, every referenced JS/CSS asset, authenticated
-products pagination and plan isolation, unauthenticated rejection, private field
-exclusion, and local image delivery. Native Sharp PNG/WebP conversion is checked
+HTTP checks cover the homepage, JS and CSS assets, the advertising page,
+retirement of the private products feed, worker and webhook authentication,
+draft privacy, and local image delivery. Native Sharp PNG/WebP conversion is checked
 separately; the configured external media/CDN transformations need a separate
 authorized integration check. The fixture network has no external egress;
 no production credentials or data are used. Fixture containers and volumes are
@@ -507,7 +401,8 @@ Additional security notes live in:
 - `/categories` - category index
 - `/tags` - tag index
 - `/platforms` - platform index
-- `/pricing` - pricing model index
+- `/pricing` - permanent redirect to `/advertise`
+- `/pricing/[pricingModel]` - browse products by pricing model
 - `/alternatives` - alternatives index
 - `/users` - maker directory
 - `/analytics` - public analytics view

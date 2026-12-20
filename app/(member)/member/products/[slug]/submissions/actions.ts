@@ -3,11 +3,13 @@
 import { auth } from "@clerk/nextjs/server"
 import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
+import { CommerceError } from "@/lib/server/commerce/ledger"
 import prisma from "@/lib/prisma"
 import { memberProductSubmissionsPath } from "@/lib/routes"
 import {
   stale,
   startCampaign,
+  queueCampaign,
   cancelPendingCampaign,
   changeCampaignInbox,
   SubmissionError,
@@ -19,6 +21,7 @@ import {
   changeInboxInput,
   allowsInboxOrigin,
   startInput,
+  queueInput,
 } from "@/lib/submissions/input"
 import type { ZodType } from "zod"
 
@@ -47,7 +50,8 @@ async function mutate<T extends object>(
     revalidatePath(memberProductSubmissionsPath(slug) + "/new")
     return { error: null, id: id || null }
   } catch (error) {
-    if (error instanceof SubmissionError) return { error: error.message }
+    if (error instanceof SubmissionError || error instanceof CommerceError)
+      return { error: error.message }
     if (
       error &&
       typeof error === "object" &&
@@ -67,4 +71,13 @@ export async function cancelCampaign(slug: string, input: unknown) {
 }
 export async function updateInbox(slug: string, input: unknown) {
   return mutate(slug, changeInboxInput, input, changeCampaignInbox)
+}
+
+export async function approveAssistance(slug: string, input: unknown) {
+  const result = await mutate(slug, queueInput, input, queueCampaign)
+  if (!result.error) {
+    revalidatePath("/member/purchases")
+    revalidatePath("/member/admin/commerce")
+  }
+  return result
 }

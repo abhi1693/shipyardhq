@@ -1,1 +1,1 @@
-export type ProductCardVariant = "default" | "sponsored" | "promoted"
+export type ProductCardVariant = "default" | "promoted"

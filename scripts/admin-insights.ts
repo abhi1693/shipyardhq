@@ -1,5 +1,6 @@
 #!/usr/bin/env tsx
 
+import { mode } from "@/lib/server/commerce/ledger"
 import prisma from "@/lib/prisma"
 import { Prisma } from "@/lib/vendor/prisma/client"
 
@@ -245,14 +246,6 @@ function formatDurationMs(value: number | null | undefined) {
   const seconds = value / 1000
   if (seconds < 60) return `${seconds.toFixed(1)}s`
   return `${(seconds / 60).toFixed(1)}m`
-}
-
-function formatCurrency(cents: number | null | undefined, currency = "USD") {
-  const value = (cents ?? 0) / 100
-  return new Intl.NumberFormat("en-US", {
-    currency,
-    style: "currency",
-  }).format(value)
 }
 
 function summarizeWindow(current: number, previous: number): TableRow {
@@ -606,11 +599,19 @@ async function getWindowCounts(args: {
     prisma.productUpvote.count({
       where: { createdAt: { gte: previousStart, lt: previousEnd } },
     }),
-    prisma.userPlanPurchase.count({
-      where: { createdAt: { gte: currentStart } },
+    prisma.commerceOrder.count({
+      where: {
+        state: "paid",
+        providerMode: mode(),
+        paidAt: { gte: currentStart },
+      },
     }),
-    prisma.userPlanPurchase.count({
-      where: { createdAt: { gte: previousStart, lt: previousEnd } },
+    prisma.commerceOrder.count({
+      where: {
+        state: "paid",
+        providerMode: mode(),
+        paidAt: { gte: previousStart, lt: previousEnd },
+      },
     }),
     prisma.siteTrafficDaily.aggregate({
       _sum: { pageViews: true, uniqueVisitors: true, sessions: true },
@@ -1037,31 +1038,26 @@ async function getTrafficInsights(
 }
 
 async function getRevenueInsights(currentStart: Date, limit: number) {
-  const [purchases, topPlans] = await Promise.all([
-    prisma.userPlanPurchase.count({
-      where: { createdAt: { gte: currentStart } },
-    }),
-    prisma.plan.findMany({
-      orderBy: { purchases: { _count: "desc" } },
-      select: {
-        name: true,
-        price: true,
-        slug: true,
-        type: true,
-        _count: { select: { products: true, purchases: true } },
-      },
+  const where = {
+    state: "paid" as const,
+    providerMode: mode(),
+    paidAt: { gte: currentStart },
+  }
+  const [purchases, services] = await Promise.all([
+    prisma.commerceOrder.count({ where }),
+    prisma.commerceLine.groupBy({
+      by: ["sku"],
+      where: { order: where },
+      _sum: { quantity: true },
+      orderBy: { _sum: { quantity: "desc" } },
       take: limit,
     }),
   ])
-
   return {
     purchases,
-    topPlans: topPlans.map((plan) => ({
-      activeProducts: plan._count.products,
-      purchases: plan._count.purchases,
-      plan: plan.name,
-      price: formatCurrency(plan.price),
-      type: plan.type,
+    services: services.map(({ sku, _sum }) => ({
+      service: sku,
+      quantity: _sum.quantity,
     })),
   }
 }
@@ -1465,7 +1461,7 @@ function renderReport(report: Record<string, any>, options: CliOptions) {
 
   if (report.revenue) {
     const revenue = report.revenue
-    const topPlans = revenue.topPlans as Array<Record<string, unknown>>
+    const services = revenue.services as Array<Record<string, unknown>>
 
     renderMetricCards("Revenue Health", [
       {
@@ -1475,13 +1471,10 @@ function renderReport(report: Record<string, any>, options: CliOptions) {
       },
     ])
 
-    renderTable("Top Plans", rankRows(topPlans), [
+    renderTable("Service sales", rankRows(services), [
       { align: "right", key: "rank", label: "#", width: 3 },
-      { key: "plan", label: "Plan", maxWidth: 28 },
-      { key: "type", label: "Type", maxWidth: 16 },
-      { align: "right", key: "price", label: "Price" },
-      { align: "right", key: "activeProducts", label: "Products" },
-      { align: "right", key: "purchases", label: "Purchases" },
+      { key: "service", label: "Service" },
+      { align: "right", key: "quantity", label: "Quantity" },
     ])
   }
 

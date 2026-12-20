@@ -10,12 +10,10 @@ import {
   getUnrankedWeeklyLaunches,
   type PeriodicLeaderboardPayload,
 } from "@/actions/public/leaderboard/actions"
-import { getPartnerSpotlightProduct } from "@/actions/public/products/featured"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { LEADERBOARD_PATH, HOME_PATH } from "@/lib/routes"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { resolveSiteUrl } from "@/lib/siteConfig"
-import { getPriorityPlacementPlanIds } from "@/lib/products/priority-plans"
 import { mapProductCardRecordToBase } from "@/lib/products/selects"
 import { getIsoWeekKey } from "@/lib/server/leaderboard/weeks"
 import {
@@ -25,7 +23,6 @@ import {
   rankingTitle,
   RankingsLayout,
 } from "../Rankings"
-import { PromotedShips } from "../promoted-ships"
 
 type Period = PeriodicLeaderboardPayload["period"]
 
@@ -209,15 +206,10 @@ export async function PeriodicLeaderboardView({
   const today = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
   )
-  const [priorityPlanIds, partner, filterCategories, unranked] =
-    await Promise.all([
-      getPriorityPlacementPlanIds(),
-      period === "month"
-        ? getPartnerSpotlightProduct(now.toISOString().slice(0, 13))
-        : null,
-      getCategoryDirectoryEntries(),
-      getUnrankedWeeklyLaunches(leaderboard, categorySlug),
-    ])
+  const [filterCategories, unranked] = await Promise.all([
+    getCategoryDirectoryEntries(),
+    getUnrankedWeeklyLaunches(leaderboard, categorySlug),
+  ])
   const items = leaderboard.products.slice(0, 100).map((product, index) => {
     const rank =
       "leaderboardRank" in product &&
@@ -225,10 +217,7 @@ export async function PeriodicLeaderboardView({
         ? product.leaderboardRank
         : index + 1
     return {
-      ...mapProductCardRecordToBase(product, now, {
-        priorityPlanIds,
-        placementNow: now,
-      }),
+      ...mapProductCardRecordToBase(product, now),
       rank,
     }
   })
@@ -276,7 +265,6 @@ export async function PeriodicLeaderboardView({
             today={today}
             category={categorySlug}
           />
-          {partner && <PromotedShips products={[partner]} />}
         </>
       }
     >
@@ -313,10 +301,7 @@ export async function PeriodicLeaderboardView({
       <RankedProducts
         items={items}
         unranked={unranked.map((product) =>
-          mapProductCardRecordToBase(product, now, {
-            priorityPlanIds,
-            placementNow: now,
-          }),
+          mapProductCardRecordToBase(product, now),
         )}
         pendingDaily={
           period === "day" && +start === +today

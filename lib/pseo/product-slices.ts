@@ -104,12 +104,7 @@ export async function getProductSlicePayload({
 }): Promise<ProductSlicePayload> {
   "use cache"
   applyCache(
-    [
-      TAGS.products,
-      TAGS.categories,
-      TAGS.alternativeProducts,
-      TAGS.planFeature("priorityPlacement"),
-    ],
+    [TAGS.products, TAGS.categories, TAGS.alternativeProducts],
     DEFAULT_TTL.medium,
   )
 

@@ -107,7 +107,6 @@ export async function namedAlternativeReply(
         item.name,
         new URL(productPath(item.slug), DEFAULT_APP_BASE_URL).href,
         item.tagline,
-        item.sponsored,
       ),
     ),
     collectionLink(page),

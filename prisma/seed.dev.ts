@@ -1,4 +1,3 @@
-import { seedDirectorySponsors } from "./seed.directory-sponsors"
 import { seedSubmissionDirectories } from "./seed.submission-directories"
 import { seedLeaderboardShowcase } from "./seed.leaderboard"
 import path from "node:path"
@@ -20,8 +19,6 @@ import { generateVerificationTxtFromWebsite } from "@/lib/products/verification"
 import { CLOUDFLARE_ANALYTICS_DATASET } from "@/lib/server/analytics/cloudflareAnalytics"
 import { seedAlternatives } from "./seed.alternatives"
 import { seedCategories } from "./seed.categories"
-import { seedPlanFeatures } from "./seed.plan-features"
-import { seedPlans } from "./seed.plans"
 import { seedDevSiteBreakdowns } from "./seed.site-analytics"
 
 const prismaPromise = import("@/lib/prisma").then(
@@ -64,7 +61,6 @@ type DevProductSeed = {
   platforms: Platform[]
   userEmail: string
   categorySlug: string
-  planSlug: string | null
   createdDaysAgo: number
   publishedDaysAgo?: number
   trafficBase: number
@@ -74,7 +70,6 @@ type DevProductSeed = {
 type SeedContext = {
   usersByEmail: Map<string, { id: string; clerkId: string; email: string }>
   categoryIdBySlug: Map<string, string>
-  planIdBySlug: Map<string, string>
 }
 
 type SiteTrafficTotals = {
@@ -179,7 +174,6 @@ const baseDevProducts: DevProductSeed[] = [
     userEmail:
       process.env.DEV_ADMIN_EMAIL?.trim() || DEV_SEED_DEFAULTS.adminEmail,
     categorySlug: "developer-tools",
-    planSlug: "pro",
     createdDaysAgo: 4,
     publishedDaysAgo: 0,
     trafficBase: 78,
@@ -204,7 +198,6 @@ const baseDevProducts: DevProductSeed[] = [
     userEmail:
       process.env.DEV_ADMIN_EMAIL?.trim() || DEV_SEED_DEFAULTS.adminEmail,
     categorySlug: "analytics",
-    planSlug: "featured",
     createdDaysAgo: 11,
     publishedDaysAgo: 0,
     trafficBase: 54,
@@ -229,7 +222,6 @@ const baseDevProducts: DevProductSeed[] = [
     userEmail:
       process.env.DEV_MEMBER_EMAIL?.trim() || DEV_SEED_DEFAULTS.memberEmail,
     categorySlug: "customer-support",
-    planSlug: "free",
     createdDaysAgo: 45,
     publishedDaysAgo: 42,
     trafficBase: 168,
@@ -254,7 +246,6 @@ const baseDevProducts: DevProductSeed[] = [
     userEmail:
       process.env.DEV_MEMBER_EMAIL?.trim() || DEV_SEED_DEFAULTS.memberEmail,
     categorySlug: "ecommerce",
-    planSlug: "pro",
     createdDaysAgo: 55,
     publishedDaysAgo: 52,
     trafficBase: 160,
@@ -278,7 +269,6 @@ const baseDevProducts: DevProductSeed[] = [
     platforms: [Platform.web],
     userEmail: "dev.growth@shipyard.local",
     categorySlug: "analytics",
-    planSlug: null,
     createdDaysAgo: 5,
     publishedDaysAgo: 0,
     trafficBase: 31,
@@ -303,7 +293,6 @@ const baseDevProducts: DevProductSeed[] = [
     userEmail:
       process.env.DEV_ADMIN_EMAIL?.trim() || DEV_SEED_DEFAULTS.adminEmail,
     categorySlug: "developer-tools",
-    planSlug: null,
     createdDaysAgo: 6,
     publishedDaysAgo: 1,
     trafficBase: 29,
@@ -328,7 +317,6 @@ const baseDevProducts: DevProductSeed[] = [
     userEmail:
       process.env.DEV_MEMBER_EMAIL?.trim() || DEV_SEED_DEFAULTS.memberEmail,
     categorySlug: "customer-support",
-    planSlug: null,
     createdDaysAgo: 7,
     publishedDaysAgo: 1,
     trafficBase: 27,
@@ -352,7 +340,6 @@ const baseDevProducts: DevProductSeed[] = [
     platforms: [Platform.web, Platform.mac],
     userEmail: "dev.growth@shipyard.local",
     categorySlug: "marketing",
-    planSlug: null,
     createdDaysAgo: 8,
     publishedDaysAgo: 2,
     trafficBase: 25,
@@ -377,7 +364,6 @@ const baseDevProducts: DevProductSeed[] = [
     userEmail:
       process.env.DEV_ADMIN_EMAIL?.trim() || DEV_SEED_DEFAULTS.adminEmail,
     categorySlug: "apis-and-integrations",
-    planSlug: null,
     createdDaysAgo: 39,
     publishedDaysAgo: 36,
     trafficBase: 175,
@@ -402,7 +388,6 @@ const baseDevProducts: DevProductSeed[] = [
     userEmail:
       process.env.DEV_MEMBER_EMAIL?.trim() || DEV_SEED_DEFAULTS.memberEmail,
     categorySlug: "sales",
-    planSlug: null,
     createdDaysAgo: 43,
     publishedDaysAgo: 40,
     trafficBase: 164,
@@ -426,7 +411,6 @@ const baseDevProducts: DevProductSeed[] = [
     platforms: [Platform.web],
     userEmail: "dev.growth@shipyard.local",
     categorySlug: "developer-tools",
-    planSlug: null,
     createdDaysAgo: 12,
     publishedDaysAgo: 0,
     trafficBase: 20,
@@ -451,7 +435,6 @@ const baseDevProducts: DevProductSeed[] = [
     userEmail:
       process.env.DEV_MEMBER_EMAIL?.trim() || DEV_SEED_DEFAULTS.memberEmail,
     categorySlug: "ecommerce",
-    planSlug: null,
     createdDaysAgo: 13,
     publishedDaysAgo: 5,
     trafficBase: 19,
@@ -476,7 +459,6 @@ const baseDevProducts: DevProductSeed[] = [
     userEmail:
       process.env.DEV_ADMIN_EMAIL?.trim() || DEV_SEED_DEFAULTS.adminEmail,
     categorySlug: "product-management",
-    planSlug: null,
     createdDaysAgo: 14,
     publishedDaysAgo: 6,
     trafficBase: 17,
@@ -500,7 +482,6 @@ const baseDevProducts: DevProductSeed[] = [
     platforms: [Platform.web],
     userEmail: "dev.growth@shipyard.local",
     categorySlug: "monitoring-and-observability",
-    planSlug: null,
     createdDaysAgo: 15,
     publishedDaysAgo: 2,
     trafficBase: 16,
@@ -524,7 +505,6 @@ const baseDevProducts: DevProductSeed[] = [
     platforms: [Platform.web, Platform.mac],
     userEmail: "dev.growth@shipyard.local",
     categorySlug: "design-and-ui",
-    planSlug: null,
     createdDaysAgo: 2,
     trafficBase: 0,
     verified: false,
@@ -547,7 +527,6 @@ const baseDevProducts: DevProductSeed[] = [
     platforms: [Platform.web, Platform.linux],
     userEmail: "dev.growth@shipyard.local",
     categorySlug: "apis-and-integrations",
-    planSlug: "featured",
     createdDaysAgo: 37,
     publishedDaysAgo: 3,
     trafficBase: 26,
@@ -686,7 +665,6 @@ function generatedDevProducts(): DevProductSeed[] {
         index % 7 === 0 ? [Platform.web, Platform.mac] : [Platform.web],
       userEmail: users[index % users.length],
       categorySlug: categories[index % categories.length],
-      planSlug: null,
       createdDaysAgo: publishedDaysAgo + 7 + (index % 21),
       publishedDaysAgo,
       trafficBase: 5 + ((index * 7) % 95),
@@ -702,14 +680,11 @@ const devProducts: DevProductSeed[] = [
 
 async function seedReferenceData(prisma: PrismaClient) {
   await seedCategories(prisma)
-  await seedPlanFeatures(prisma)
-  await seedPlans(prisma)
-  await seedDirectorySponsors(prisma)
   await seedSubmissionDirectories(prisma)
 }
 
 async function loadContext(prisma: PrismaClient): Promise<SeedContext> {
-  const [users, categories, plans] = await Promise.all([
+  const [users, categories] = await Promise.all([
     prisma.user.findMany({
       where: {
         email: { in: devUsers().map((user) => user.email) },
@@ -717,7 +692,6 @@ async function loadContext(prisma: PrismaClient): Promise<SeedContext> {
       select: { id: true, clerkId: true, email: true },
     }),
     prisma.category.findMany({ select: { id: true, slug: true } }),
-    prisma.plan.findMany({ select: { id: true, slug: true } }),
   ])
 
   return {
@@ -725,7 +699,6 @@ async function loadContext(prisma: PrismaClient): Promise<SeedContext> {
     categoryIdBySlug: new Map(
       categories.map((category) => [category.slug, category.id]),
     ),
-    planIdBySlug: new Map(plans.map((plan) => [plan.slug, plan.id])),
   }
 }
 
@@ -787,12 +760,9 @@ function buildProductData(
 ): Prisma.ProductUncheckedCreateInput {
   const user = ctx.usersByEmail.get(seed.userEmail)
   const categoryId = ctx.categoryIdBySlug.get(seed.categorySlug)
-  const planId = seed.planSlug ? ctx.planIdBySlug.get(seed.planSlug) : null
 
   if (!user) throw new Error(`Missing dev user '${seed.userEmail}'`)
   if (!categoryId) throw new Error(`Missing category '${seed.categorySlug}'`)
-  if (seed.planSlug && !planId)
-    throw new Error(`Missing plan '${seed.planSlug}'`)
 
   const publishedDaysAgo =
     seed.status === ProductStatus.published
@@ -816,9 +786,6 @@ function buildProductData(
     bannerImage: seed.bannerImage,
     userId: user.id,
     categoryId,
-    planId,
-    subscriptionId: null,
-    planAssignedAt: planId ? addUtcDays(createdAt, 1) : null,
     type: seed.type,
     pricingModel: seed.pricingModel,
     status: seed.status,
@@ -1410,19 +1377,12 @@ export async function seedDevLeaderboard(
   )
 }
 
-export async function seedDevAgentCenter(
-  prisma: PrismaClient,
-  today = utcStartOfDay(new Date()),
-) {
+export async function seedDevAgentCenter(prisma: PrismaClient) {
   const websiteUrl = "https://agentcenter.sh"
   const assets =
     "https://media.shipyardhq.dev/user_374b4hopKjnPKg6Q8ZwdyE27dkq/products/prod_mxcinkya_so82sho3_n5ht7pi4"
   const publishedAt = new Date("2026-12-07T00:23:08.724Z")
   return prisma.$transaction(async (tx) => {
-    const plan = await tx.plan.findUniqueOrThrow({
-      where: { slug: "featured" },
-      select: { id: true, boostForDays: true },
-    })
     const fields = {
       name: "AgentCenter",
       tagline:
@@ -1448,8 +1408,6 @@ export async function seedDevAgentCenter(
         "session monitoring",
       ],
       category: { connect: { slug: "developer-tools" } },
-      plan: { connect: { id: plan.id } },
-      planAssignedAt: today,
       user: {
         connectOrCreate: {
           where: { clerkId: "dev_clerk_agentcenter" },
@@ -1493,20 +1451,6 @@ export async function seedDevAgentCenter(
       create: { productId: product.id, ...verification },
       update: verification,
     })
-    const grant = {
-      productId: product.id,
-      planId: plan.id,
-      source: "dodo_payment",
-      status: "active",
-      startsAt: today,
-      expiresAt: addUtcDays(today, plan.boostForDays),
-      metadata: { fixture: "dev-agentcenter-featured" },
-    } as const
-    await tx.productPlanGrant.upsert({
-      where: { id: "dev-agentcenter-featured" },
-      create: { id: "dev-agentcenter-featured", ...grant },
-      update: grant,
-    })
     return product
   })
 }
@@ -1520,7 +1464,7 @@ async function main() {
   const ctx = await loadContext(prisma)
 
   await upsertDevProducts(prisma, ctx, today)
-  await seedDevAgentCenter(prisma, today)
+  await seedDevAgentCenter(prisma)
 
   const products = await prisma.product.findMany({
     where: { slug: { in: devProducts.map((product) => product.slug) } },

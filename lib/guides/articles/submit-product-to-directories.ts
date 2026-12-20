@@ -187,7 +187,7 @@ export default {
     {
       question: "Can I submit a product for free on Shipyard?",
       answer:
-        "Yes. Shipyard offers a free public product listing with standard directory discovery. Optional paid plans add clearly labelled visibility and analytics features.",
+        "Yes. You can list, launch and relaunch a product for free. Optional advertising appears in clearly labelled placements.",
     },
   ],
   relatedSlugs: ["startup-landing-page", "startup-backlinks-domain-rating"],

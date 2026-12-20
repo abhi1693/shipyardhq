@@ -12,7 +12,6 @@ const recommendationReply = z.object({
       fact: z.string().min(1),
     }),
   ),
-  preserveOrder: z.boolean().default(false),
   directory: z.string().nullish(),
   collections: z.array(z.string()).default([]),
 })
@@ -32,16 +31,14 @@ export function chatProductItem(
   name: string,
   url: string,
   fact: string | null | undefined,
-  sponsored = false,
 ) {
   const link = collectionLink({ title: name, url })
-  const heading = `**${link}${sponsored ? " _Sponsored_" : ""}**`
+  const heading = `**${link}**`
   return fact ? `- ${heading} ${inlineText(fact)}` : `- ${heading}`
 }
 
 export function formatChatRecommendations(
   content: string,
-  sponsors: { url: string; name: string }[],
   collections: { url: string; title: string }[] = [],
 ) {
   let value: unknown
@@ -54,10 +51,9 @@ export function formatChatRecommendations(
   }
   const parsed = recommendationReply.safeParse(value)
   if (!parsed.success) return null
-  const { answer, products, preserveOrder, directory } = parsed.data
-  const paid = new Map(sponsors.map((product) => [product.url, product.name]))
+  const { answer, products, directory } = parsed.data
   const seen = new Set<string>()
-  const entries = []
+  const lines = []
   for (const product of products) {
     const url = URL.parse(product.url)
     if (
@@ -68,16 +64,8 @@ export function formatChatRecommendations(
     const href = url.origin + url.pathname.replace(/\/$/, "")
     if (seen.has(href)) continue
     seen.add(href)
-    const sponsored = paid.has(href)
-    const name = paid.get(href) ?? product.name
-    entries.push({
-      sponsored,
-      text: chatProductItem(name, href, product.fact, sponsored),
-    })
+    lines.push(chatProductItem(product.name, href, product.fact))
   }
-  if (!preserveOrder)
-    entries.sort((a, b) => Number(b.sponsored) - Number(a.sponsored))
-  const lines = entries.map((entry) => entry.text)
   const type = getProductTypeMeta(directory)
   if (type) {
     const href = new URL(productTypePath(type.slug), DEFAULT_APP_BASE_URL).href

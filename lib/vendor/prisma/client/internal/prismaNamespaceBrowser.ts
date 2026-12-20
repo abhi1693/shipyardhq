@@ -85,12 +85,6 @@ export const ModelName = {
   User: 'User',
   Category: 'Category',
   ProductCategory: 'ProductCategory',
-  Plan: 'Plan',
-  PlanFeature: 'PlanFeature',
-  PlanFeatureAssignment: 'PlanFeatureAssignment',
-  UserPlanPurchase: 'UserPlanPurchase',
-  PlacementReservation: 'PlacementReservation',
-  ProductPlanGrant: 'ProductPlanGrant',
   ProductBadge: 'ProductBadge',
   UseCase: 'UseCase',
   UseCaseCategory: 'UseCaseCategory',
@@ -118,7 +112,15 @@ export const ModelName = {
   SubmissionAcceptance: 'SubmissionAcceptance',
   SubmissionEvent: 'SubmissionEvent',
   SubmissionReminder: 'SubmissionReminder',
-  BlogPost: 'BlogPost'
+  BlogPost: 'BlogPost',
+  CommerceOffer: 'CommerceOffer',
+  CommerceOrder: 'CommerceOrder',
+  CommerceLine: 'CommerceLine',
+  CommerceUse: 'CommerceUse',
+  AdCampaign: 'AdCampaign',
+  AdMetric: 'AdMetric',
+  CommerceAudit: 'CommerceAudit',
+  CommerceAnalytics: 'CommerceAnalytics'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -147,9 +149,6 @@ export const ProductScalarFieldEnum = {
   logo: 'logo',
   userId: 'userId',
   categoryId: 'categoryId',
-  planId: 'planId',
-  subscriptionId: 'subscriptionId',
-  planAssignedAt: 'planAssignedAt',
   type: 'type',
   pricingModel: 'pricingModel',
   status: 'status',
@@ -167,16 +166,13 @@ export type ProductScalarFieldEnum = (typeof ProductScalarFieldEnum)[keyof typeo
 
 
 export const ProductLaunchScalarFieldEnum = {
+  isRepeat: 'isRepeat',
   id: 'id',
   productId: 'productId',
   siteKey: 'siteKey',
   state: 'state',
   launchDate: 'launchDate',
   launchedAt: 'launchedAt',
-  checkoutId: 'checkoutId',
-  externalId: 'externalId',
-  price: 'price',
-  paymentId: 'paymentId',
   createdAt: 'createdAt'
 } as const
 
@@ -671,102 +667,6 @@ export const ProductCategoryScalarFieldEnum = {
 export type ProductCategoryScalarFieldEnum = (typeof ProductCategoryScalarFieldEnum)[keyof typeof ProductCategoryScalarFieldEnum]
 
 
-export const PlanScalarFieldEnum = {
-  id: 'id',
-  externalId: 'externalId',
-  name: 'name',
-  slug: 'slug',
-  description: 'description',
-  type: 'type',
-  price: 'price',
-  discount: 'discount',
-  boostForDays: 'boostForDays',
-  isDefault: 'isDefault',
-  paymentFrequencyCount: 'paymentFrequencyCount',
-  paymentFrequencyInterval: 'paymentFrequencyInterval',
-  subscriptionPeriodCount: 'subscriptionPeriodCount',
-  subscriptionPeriodInterval: 'subscriptionPeriodInterval',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type PlanScalarFieldEnum = (typeof PlanScalarFieldEnum)[keyof typeof PlanScalarFieldEnum]
-
-
-export const PlanFeatureScalarFieldEnum = {
-  id: 'id',
-  name: 'name',
-  displayName: 'displayName',
-  key: 'key',
-  description: 'description',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type PlanFeatureScalarFieldEnum = (typeof PlanFeatureScalarFieldEnum)[keyof typeof PlanFeatureScalarFieldEnum]
-
-
-export const PlanFeatureAssignmentScalarFieldEnum = {
-  id: 'id',
-  planId: 'planId',
-  featureId: 'featureId',
-  enabled: 'enabled',
-  isExperimental: 'isExperimental',
-  config: 'config',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type PlanFeatureAssignmentScalarFieldEnum = (typeof PlanFeatureAssignmentScalarFieldEnum)[keyof typeof PlanFeatureAssignmentScalarFieldEnum]
-
-
-export const UserPlanPurchaseScalarFieldEnum = {
-  id: 'id',
-  userId: 'userId',
-  planId: 'planId',
-  externalId: 'externalId',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type UserPlanPurchaseScalarFieldEnum = (typeof UserPlanPurchaseScalarFieldEnum)[keyof typeof UserPlanPurchaseScalarFieldEnum]
-
-
-export const PlacementReservationScalarFieldEnum = {
-  slot: 'slot',
-  bookingId: 'bookingId',
-  productId: 'productId',
-  planId: 'planId',
-  grantId: 'grantId',
-  createdAt: 'createdAt'
-} as const
-
-export type PlacementReservationScalarFieldEnum = (typeof PlacementReservationScalarFieldEnum)[keyof typeof PlacementReservationScalarFieldEnum]
-
-
-export const ProductPlanGrantScalarFieldEnum = {
-  id: 'id',
-  productId: 'productId',
-  planId: 'planId',
-  externalPaymentId: 'externalPaymentId',
-  externalSubscriptionId: 'externalSubscriptionId',
-  externalCustomerId: 'externalCustomerId',
-  externalRefundId: 'externalRefundId',
-  source: 'source',
-  startsAt: 'startsAt',
-  expiresAt: 'expiresAt',
-  status: 'status',
-  amountCents: 'amountCents',
-  currencyCode: 'currencyCode',
-  refundedAt: 'refundedAt',
-  metadata: 'metadata',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type ProductPlanGrantScalarFieldEnum = (typeof ProductPlanGrantScalarFieldEnum)[keyof typeof ProductPlanGrantScalarFieldEnum]
-
-
 export const ProductBadgeScalarFieldEnum = {
   id: 'id',
   productId: 'productId',
@@ -845,7 +745,6 @@ export type RewardRuleScalarFieldEnum = (typeof RewardRuleScalarFieldEnum)[keyof
 export const RewardCatalogItemScalarFieldEnum = {
   id: 'id',
   featureKey: 'featureKey',
-  planFeatureKey: 'planFeatureKey',
   name: 'name',
   description: 'description',
   category: 'category',
@@ -1059,6 +958,7 @@ export type SubmissionCampaignScalarFieldEnum = (typeof SubmissionCampaignScalar
 
 
 export const SubmissionTargetScalarFieldEnum = {
+  commerceUseId: 'commerceUseId',
   id: 'id',
   campaignId: 'campaignId',
   productId: 'productId',
@@ -1239,7 +1139,7 @@ export type SubmissionReminderScalarFieldEnum = (typeof SubmissionReminderScalar
 
 
 export const BlogPostScalarFieldEnum = {
-  allowance: 'allowance',
+  commerceUseId: 'commerceUseId',
   byline: 'byline',
   original: 'original',
   id: 'id',
@@ -1263,6 +1163,124 @@ export const BlogPostScalarFieldEnum = {
 } as const
 
 export type BlogPostScalarFieldEnum = (typeof BlogPostScalarFieldEnum)[keyof typeof BlogPostScalarFieldEnum]
+
+
+export const CommerceOfferScalarFieldEnum = {
+  sku: 'sku',
+  priceCents: 'priceCents',
+  units: 'units',
+  days: 'days',
+  capacity: 'capacity',
+  externalId: 'externalId',
+  enabled: 'enabled',
+  version: 'version',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CommerceOfferScalarFieldEnum = (typeof CommerceOfferScalarFieldEnum)[keyof typeof CommerceOfferScalarFieldEnum]
+
+
+export const CommerceOrderScalarFieldEnum = {
+  gaClient: 'gaClient',
+  gaSession: 'gaSession',
+  id: 'id',
+  userId: 'userId',
+  attempt: 'attempt',
+  state: 'state',
+  totalCents: 'totalCents',
+  sessionId: 'sessionId',
+  paymentId: 'paymentId',
+  providerMode: 'providerMode',
+  createdAt: 'createdAt',
+  paidAt: 'paidAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CommerceOrderScalarFieldEnum = (typeof CommerceOrderScalarFieldEnum)[keyof typeof CommerceOrderScalarFieldEnum]
+
+
+export const CommerceLineScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  sku: 'sku',
+  version: 'version',
+  externalId: 'externalId',
+  quantity: 'quantity',
+  priceCents: 'priceCents',
+  units: 'units',
+  days: 'days'
+} as const
+
+export type CommerceLineScalarFieldEnum = (typeof CommerceLineScalarFieldEnum)[keyof typeof CommerceLineScalarFieldEnum]
+
+
+export const CommerceUseScalarFieldEnum = {
+  id: 'id',
+  lineId: 'lineId',
+  slot: 'slot',
+  productId: 'productId',
+  reference: 'reference',
+  createdAt: 'createdAt',
+  returnedAt: 'returnedAt',
+  reason: 'reason'
+} as const
+
+export type CommerceUseScalarFieldEnum = (typeof CommerceUseScalarFieldEnum)[keyof typeof CommerceUseScalarFieldEnum]
+
+
+export const AdCampaignScalarFieldEnum = {
+  displayKey: 'displayKey',
+  id: 'id',
+  useId: 'useId',
+  productId: 'productId',
+  sku: 'sku',
+  target: 'target',
+  position: 'position',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  creative: 'creative',
+  status: 'status',
+  reviewedBy: 'reviewedBy',
+  feedback: 'feedback',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AdCampaignScalarFieldEnum = (typeof AdCampaignScalarFieldEnum)[keyof typeof AdCampaignScalarFieldEnum]
+
+
+export const AdMetricScalarFieldEnum = {
+  campaignId: 'campaignId',
+  day: 'day',
+  visitor: 'visitor',
+  viewed: 'viewed',
+  clicked: 'clicked'
+} as const
+
+export type AdMetricScalarFieldEnum = (typeof AdMetricScalarFieldEnum)[keyof typeof AdMetricScalarFieldEnum]
+
+
+export const CommerceAuditScalarFieldEnum = {
+  id: 'id',
+  subject: 'subject',
+  event: 'event',
+  actor: 'actor',
+  detail: 'detail',
+  createdAt: 'createdAt'
+} as const
+
+export type CommerceAuditScalarFieldEnum = (typeof CommerceAuditScalarFieldEnum)[keyof typeof CommerceAuditScalarFieldEnum]
+
+
+export const CommerceAnalyticsScalarFieldEnum = {
+  id: 'id',
+  payload: 'payload',
+  nextAttempt: 'nextAttempt',
+  attempts: 'attempts',
+  createdAt: 'createdAt'
+} as const
+
+export type CommerceAnalyticsScalarFieldEnum = (typeof CommerceAnalyticsScalarFieldEnum)[keyof typeof CommerceAnalyticsScalarFieldEnum]
 
 
 export const SortOrder = {

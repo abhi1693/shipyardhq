@@ -13,7 +13,6 @@ import {
   categoryPath,
   memberProductEditPath,
   memberProductPath,
-  memberProductUpgradePath,
   productPath,
   tagPath,
 } from "@/lib/routes"
@@ -47,10 +46,7 @@ export function ListingSnapshot({ product }: { product: Listing }) {
   const launchDate = product.launches?.[0]?.launchDate
   const published = product.status === "published"
   const edit = memberProductEditPath(product.slug)
-  const href =
-    product.status === "draft" && !launchDate
-      ? memberProductUpgradePath(product.slug)
-      : memberProductPath(product.slug)
+  const href = memberProductPath(product.slug)
   return (
     <section className="member-panel @container">
       <div className="grid items-center gap-5 p-4 sm:p-6 @min-[670px]:grid-cols-[minmax(0,0.88fr)_minmax(0,1fr)] @min-[800px]:gap-7">

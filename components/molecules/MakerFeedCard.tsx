@@ -5,17 +5,10 @@ import { BadgeCheck } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { userPath } from "@/lib/routes"
 
-type MakerCardVariant = "default" | "sponsored"
-
 const LOGO_SIZE = 60
 
-const CARD_VARIANT_CLASSES: Record<MakerCardVariant, string> = {
-  default:
-    "border-2 border-border/70 bg-card shadow-[4px_12px_28px_-20px_rgba(7,68,134,0.26)] hover:shadow-[14px_30px_60px_-34px_rgba(7,68,134,0.45)]",
-  sponsored:
-    "border-2 border-[#F59E0B]/45 bg-[#FFF7ED] shadow-[4px_12px_28px_-20px_rgba(226,120,34,0.26)] hover:shadow-[14px_30px_60px_-34px_rgba(226,120,34,0.45)]",
-}
-
+const cardClass =
+  "border-2 border-border/70 bg-card shadow-[4px_12px_28px_-20px_rgba(7,68,134,0.26)] hover:shadow-[14px_30px_60px_-34px_rgba(7,68,134,0.45)]"
 export type MakerFeedItem = {
   id: string
   name: string
@@ -23,7 +16,6 @@ export type MakerFeedItem = {
   avatarUrl?: string | null
   initials: string
   rank?: number
-  variant?: MakerCardVariant
   isVerified?: boolean
 }
 
@@ -33,13 +25,12 @@ interface MakerFeedCardProps {
 }
 
 export function MakerFeedCard({ item, className }: MakerFeedCardProps) {
-  const variant = item.variant ?? "default"
   const launchesLabel = `${item.launches.toLocaleString()} launch${
     item.launches === 1 ? "" : "es"
   }`
   const cardClasses = cn(
     "group relative flex h-full flex-col rounded-2xl p-5 text-left transition-shadow duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-1)/0.18]",
-    CARD_VARIANT_CLASSES[variant],
+    cardClass,
     className,
   )
 

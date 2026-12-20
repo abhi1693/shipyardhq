@@ -22,9 +22,7 @@ import { BRAND_NAME } from "@/lib/brand"
 
 import { seedAlternatives } from "./seed.alternatives"
 import { seedCategories } from "./seed.categories"
-import { seedPlanFeatures } from "./seed.plan-features"
 import { seedLeaderboardShowcase } from "./seed.leaderboard"
-import { seedPlans } from "./seed.plans"
 import { seedSubmissionDirectories } from "./seed.submission-directories"
 
 const prismaPromise = import("@/lib/prisma").then(
@@ -48,8 +46,6 @@ type ProductSeed = {
   currencyCode?: string | null
   keywords: string[]
   platforms: Platform[]
-  planSlug?: string
-  planAssignedAt?: Date | null
   userEmail: string
   categorySlug: string
   createdAt?: Date
@@ -64,7 +60,6 @@ type SeedContext = {
   userIdByEmail: Map<string, string>
   userIdByClerkId: Map<string, string>
   categoryIdBySlug: Map<string, string>
-  planIdBySlug: Map<string, string>
 }
 
 function buildProductCreateInput(
@@ -79,11 +74,6 @@ function buildProductCreateInput(
   const categoryId = ctx.categoryIdBySlug.get(def.categorySlug)
   if (!categoryId) {
     throw new Error(`Missing category '${def.categorySlug}'`)
-  }
-
-  const planId = def.planSlug ? ctx.planIdBySlug.get(def.planSlug) : undefined
-  if (def.planSlug && !planId) {
-    throw new Error(`Missing plan '${def.planSlug}'`)
   }
 
   const data: Prisma.ProductCreateInput = {
@@ -114,13 +104,6 @@ function buildProductCreateInput(
     data.updatedAt = def.updatedAt
   }
 
-  if (planId) {
-    data.plan = { connect: { id: planId } }
-    if (def.planAssignedAt) {
-      data.planAssignedAt = def.planAssignedAt
-    }
-  }
-
   if (def.metadata) {
     data.metadata = { create: def.metadata }
   }
@@ -149,11 +132,6 @@ function buildProductUpdateInput(
     throw new Error(`Missing category '${def.categorySlug}'`)
   }
 
-  const planId = def.planSlug ? ctx.planIdBySlug.get(def.planSlug) : undefined
-  if (def.planSlug && !planId) {
-    throw new Error(`Missing plan '${def.planSlug}'`)
-  }
-
   const update: Prisma.ProductUpdateInput = {
     name: def.name,
     tagline: def.tagline,
@@ -171,7 +149,6 @@ function buildProductUpdateInput(
     platforms: { set: def.platforms },
     user: { connect: { id: userId } },
     category: { connect: { id: categoryId } },
-    planAssignedAt: def.planAssignedAt ?? null,
   }
 
   if (def.createdAt) {
@@ -180,10 +157,6 @@ function buildProductUpdateInput(
 
   if (def.updatedAt) {
     update.updatedAt = def.updatedAt
-  }
-
-  if (planId) {
-    update.plan = { connect: { id: planId } }
   }
 
   if (def.metadata) {
@@ -263,8 +236,6 @@ async function upsertProduct(
 async function main() {
   prisma = await prismaPromise
   await seedCategories(prisma)
-  await seedPlanFeatures(prisma)
-  await seedPlans(prisma)
   await seedSubmissionDirectories(prisma)
 
   const userSeeds = [
@@ -321,21 +292,18 @@ async function main() {
   }
   console.table(userRows)
 
-  const [categoryRows, planRows] = await Promise.all([
+  const [categoryRows] = await Promise.all([
     prisma.category.findMany({ select: { id: true, slug: true } }),
-    prisma.plan.findMany({ select: { id: true, slug: true } }),
   ])
 
   const categoryIdBySlug = new Map(
     categoryRows.map((row) => [row.slug, row.id]),
   )
-  const planIdBySlug = new Map(planRows.map((row) => [row.slug, row.id]))
 
   const ctx: SeedContext = {
     userIdByEmail,
     userIdByClerkId,
     categoryIdBySlug,
-    planIdBySlug,
   }
 
   const now = new Date()
@@ -389,7 +357,6 @@ async function main() {
       keywords: ["developer tools", "launches", "growth"],
       pricingModel: PricingModel.subscription,
       startingPriceCents: 4900,
-      planSlug: "pro",
     },
     {
       slug: "shitposts",
@@ -402,7 +369,6 @@ async function main() {
       keywords: ["social", "memes", "ai"],
       pricingModel: PricingModel.freemium,
       startingPriceCents: 0,
-      planSlug: "featured",
     },
     {
       slug: "indexly",
@@ -415,7 +381,6 @@ async function main() {
       keywords: ["seo", "monitoring", "analytics"],
       pricingModel: PricingModel.subscription,
       startingPriceCents: 2900,
-      planSlug: "pro",
     },
     {
       slug: "askusers",
@@ -428,7 +393,6 @@ async function main() {
       keywords: ["research", "feedback", "marketing"],
       pricingModel: PricingModel.subscription,
       startingPriceCents: 1900,
-      planSlug: "free",
     },
     {
       slug: "ai-seo-web-checker",
@@ -442,7 +406,6 @@ async function main() {
       keywords: ["seo", "ai", "optimization"],
       pricingModel: PricingModel.subscription,
       startingPriceCents: 2500,
-      planSlug: "free",
     },
     {
       slug: "unshift",
@@ -455,7 +418,6 @@ async function main() {
       keywords: ["developer tools", "automation", "ai"],
       pricingModel: PricingModel.subscription,
       startingPriceCents: 4900,
-      planSlug: "featured",
     },
   ] as const
 
@@ -489,10 +451,6 @@ async function main() {
       platforms: [Platform.web],
       userEmail: product.userEmail,
       categorySlug: product.categorySlug,
-      planSlug: product.planSlug,
-      planAssignedAt: product.planSlug
-        ? ensurePast(addDays(createdAt, 2), index + 2)
-        : undefined,
       metadata: {
         videoUrl: `${product.websiteUrl}/video`,
         contactEmail: `hello@${product.slug}.dev`,

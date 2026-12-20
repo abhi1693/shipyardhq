@@ -1,6 +1,6 @@
 import prisma from "@/lib/prisma"
 import { runEditor } from "./router"
-import { advance, eligible, listing, publish } from "./store"
+import { advance, eligible, listing, publish, funded } from "./store"
 import {
   articleSchema,
   briefSchema,
@@ -14,6 +14,7 @@ export async function processBlog() {
   const now = new Date()
   const candidate = await prisma.blogPost.findFirst({
     where: {
+      AND: [funded()],
       stage: { in: ["research", "drafting", "reviewing"] },
       OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }],
     },
@@ -23,7 +24,7 @@ export async function processBlog() {
   if (!candidate) return
   const { product, ...post } = candidate
   const claim = await prisma.blogPost.updateMany({
-    where: { id: post.id, version: post.version },
+    where: { ...funded(), id: post.id, version: post.version },
     data: {
       leaseUntil: new Date(Date.now() + 300000),
       version: { increment: 1 },
@@ -38,7 +39,7 @@ export async function processBlog() {
     }))
   ) {
     await prisma.blogPost.updateMany({
-      where: { id: post.id, version: post.version },
+      where: { ...funded(), id: post.id, version: post.version },
       data: { leaseUntil: new Date(Date.now() + 3600000) },
     })
     return

@@ -9,9 +9,8 @@ import { notFound } from "next/navigation"
 import { Shapes } from "lucide-react"
 import { CategoryIcon } from "@/components/molecules/CategoryIcons"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
-import { DirectorySponsorSlot } from "@/components/templates/public/common/DirectorySponsorSlot"
+import { Placement } from "@/components/molecules/Placement"
 import { getCategoryDetailListing } from "@/lib/categories/page-cache"
-import { getCategorySponsor } from "@/lib/products/directory-sponsor"
 import { pluralize } from "@/lib/pluralize"
 import { MEMBER_PRODUCTS_ADD_PATH, categoryPath } from "@/lib/routes"
 import { DirectoryProductFeed } from "@/components/templates/public/common/DirectoryProductFeed"
@@ -35,10 +34,7 @@ export async function CategoryDetailPageContent({
   const { slug } = await params
   const page = directoryPageNumber((await searchParams).page)
   const path = directoryPath(categoryPath(slug), { page })
-  const [listing, sponsor] = await Promise.all([
-    getCategoryDetailListing(slug, page),
-    getCategorySponsor(slug),
-  ])
+  const listing = await getCategoryDetailListing(slug, page)
   if (!listing || (page > 1 && !listing.products.length)) notFound()
   const { category } = listing
 
@@ -100,9 +96,7 @@ export async function CategoryDetailPageContent({
         </section>
 
         <aside className={styles.rail} aria-label="Category sidebar">
-          <div className={styles.sponsor}>
-            <DirectorySponsorSlot kind="category" {...sponsor} />
-          </div>
+          <Placement sku="category" target={slug} />
           <div className={styles.ad} data-public-ad-slot>
             <CarbonAd pathname={categoryPath(slug)} />
           </div>

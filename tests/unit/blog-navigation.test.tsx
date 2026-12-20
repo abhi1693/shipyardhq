@@ -17,7 +17,9 @@ it.each([
 ] as const)(
   "renders a local fallback while %s waits for the request",
   (Page, label) => {
-    const html = renderToStaticMarkup(<Page />)
+    const html = renderToStaticMarkup(
+      <Page searchParams={Promise.resolve({})} />,
+    )
     expect(connection).toHaveBeenCalled()
     expect(html).toContain(label)
     expect(html).toContain('role="status"')

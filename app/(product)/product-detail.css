@@ -323,57 +323,6 @@
 .profile-research li + li {
   margin-top: 4px;
 }
-.profile-sponsor {
-  position: relative;
-  overflow: hidden;
-  background: #f7f1f8 url("/images/product-sponsor-fold.webp") center/100% 100%
-    no-repeat;
-  border: 1px solid #e7d8ec;
-  border-radius: 10px;
-  padding: 16px 17px 18px;
-  color: #49364f;
-}
-.profile-sponsor h2 {
-  font-size: 11px;
-  font-weight: 550;
-  color: #72587b;
-}
-.profile-sponsor a {
-  display: block;
-}
-.profile-sponsor a::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-.profile-sponsor a:focus-visible::after {
-  border: 2px solid var(--profile-accent);
-  border-radius: 10px;
-}
-.profile-sponsor strong {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 17px 0 5px;
-  font-size: 20px;
-  letter-spacing: -0.035em;
-  line-height: 1.25;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.profile-sponsor img,
-.profile-sponsor [data-product-logo-fallback] {
-  width: 32px;
-  height: 32px;
-  flex: none;
-  border-radius: 6px;
-  object-fit: contain;
-}
-.profile-sponsor p {
-  font-size: 13px;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
 .profile-facts h2 {
   font-size: 17px;
 }
@@ -525,12 +474,6 @@
   }
   .profile-facts {
     margin-top: 18px;
-  }
-  .profile-sponsor {
-    padding: 14px;
-  }
-  .profile-sponsor strong {
-    margin: 12px 0 5px;
   }
   .profile-section .prose {
     font-size: 14px;

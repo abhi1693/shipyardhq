@@ -79,25 +79,13 @@ it("includes live relaunches and first launches in Scheduled while counting each
   expect((await inventory("archived")).items.map((i) => i.id)).toEqual(["old"])
 })
 
-it("counts the matches before applying the active view and keeps published relaunches eligible for promotion", async () => {
+it("counts the matches before applying the active view", async () => {
   const results = await inventory("scheduled", "cALendaR")
   expect(results).toMatchObject({
     all: 2,
     published: 1,
     scheduled: 2,
     draft: 0,
-    archived: 0,
-  })
-  const promote = await memberProductIndex(
-    "owner",
-    listingFilters({ planId: "pro" }),
-  )
-  expect(promote.items.map((i) => i.id)).toEqual(["normal", "live", "draft"])
-  expect(promote).toMatchObject({
-    all: 3,
-    published: 2,
-    scheduled: 1,
-    draft: 1,
     archived: 0,
   })
 })

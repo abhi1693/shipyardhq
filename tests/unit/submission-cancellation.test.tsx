@@ -10,6 +10,7 @@ import {
 import type { SubmissionCampaignState } from "@/lib/vendor/prisma/client"
 
 vi.mock("server-only", () => ({}))
+vi.mock("@/lib/prisma", () => ({ default: {} }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }))
 
 const owner = { slug: "notebook", clerkId: "maker" }
@@ -41,6 +42,7 @@ function setup(state: SubmissionCampaignState, untouched: number) {
   const updateMany = vi.fn().mockResolvedValue({ count: 2 })
   const createMany = vi.fn()
   const db = {
+    commerceLine: { findMany: async () => [] },
     product: {
       findUnique: async () => ({
         id: "product",
@@ -69,6 +71,7 @@ async function renderDashboard(db: Db) {
   root.innerHTML = renderToStaticMarkup(
     <SubmissionDashboard
       {...data}
+      approvalAction={vi.fn()}
       campaignAction={vi.fn()}
       inboxAction={vi.fn()}
     />,

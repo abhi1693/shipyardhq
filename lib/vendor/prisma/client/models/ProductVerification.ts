@@ -498,10 +498,6 @@ export type ProductVerificationUncheckedUpdateOneWithoutProductNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProductVerificationUpdateToOneWithWhereWithoutProductInput, Prisma.ProductVerificationUpdateWithoutProductInput>, Prisma.ProductVerificationUncheckedUpdateWithoutProductInput>
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
 export type ProductVerificationCreateWithoutProductInput = {
   id?: string
   verificationTxt: string

@@ -295,73 +295,6 @@
   display: grid;
   gap: 20px;
 }
-.browse-weekly {
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  isolation: isolate;
-  border: 1px solid #ccdbcb;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #f3f7ef url("/images/browse-sponsor-coast.webp") right bottom /
-    100% auto no-repeat;
-  padding: 20px 21px clamp(94px, 8vw, 122px);
-  color: #213e30;
-}
-.browse-weekly h2 {
-  font-size: 0.84rem;
-  font-weight: 700;
-  margin: 0 0 12px;
-}
-.browse-sponsor-link {
-  display: block;
-  color: inherit;
-}
-.browse-sponsor-link::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-.browse-sponsor-link:focus-visible::after {
-  outline: 3px solid #327387;
-  outline-offset: -3px;
-  border-radius: inherit;
-}
-.browse-sponsor-link strong {
-  font-size: clamp(1.25rem, 1.7vw, 1.65rem);
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-  overflow-wrap: anywhere;
-}
-.browse-sponsor-link:hover strong {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.browse-sponsor-name {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.browse-sponsor-logo {
-  display: block;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  overflow: hidden;
-  border-radius: 9px;
-}
-.browse-sponsor-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.browse-sponsor-tagline {
-  display: block;
-  margin-top: 10px;
-  line-height: 1.45;
-  font-size: 1rem;
-  overflow-wrap: anywhere;
-}
 .browse-carbon {
   min-width: 0;
 }
@@ -403,26 +336,6 @@
     font-weight: 650;
     cursor: pointer;
   }
-  .browse-weekly {
-    padding: 12px 22% 12px 14px;
-    background-size: clamp(98px, 24%, 165px) auto;
-  }
-  .browse-weekly h2 {
-    font-size: 0.74rem;
-    margin-bottom: 5px;
-  }
-  .browse-sponsor-logo {
-    width: 26px;
-    height: 26px;
-    border-radius: 6px;
-  }
-  .browse-sponsor-link strong {
-    font-size: 1.1rem;
-  }
-  .browse-sponsor-tagline {
-    font-size: 0.84rem;
-    margin-top: 4px;
-  }
   .browse-carbon:has([data-carbon-placement]) {
     margin-top: 12px;
   }
@@ -462,9 +375,6 @@
   .browse-product p {
     -webkit-line-clamp: 2;
     font-size: 0.8rem;
-  }
-  .browse-row[data-sponsored] .browse-product-title {
-    flex-wrap: wrap;
   }
   .browse-row {
     min-height: 72px;

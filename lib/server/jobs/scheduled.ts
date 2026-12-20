@@ -17,6 +17,11 @@ export type ScheduledJobDefinition = {
 
 export const SCHEDULED_JOB_DEFINITIONS = [
   {
+    id: "commerce-analytics",
+    pattern: "15 * * * * *",
+    description: "Send verified service purchases and refunds to GA4.",
+  },
+  {
     id: "publish-launches",
     pattern: "0 * * * * *",
     description:
@@ -26,11 +31,6 @@ export const SCHEDULED_JOB_DEFINITIONS = [
     id: "expire-campaign-inboxes",
     pattern: "0 */5 * * * *",
     description: "Detach expired campaign inboxes and erase their credentials.",
-  },
-  {
-    id: "expire-plans",
-    pattern: "0 0 6 * * *",
-    description: "Expire boosted and recurring plans.",
   },
   {
     id: "monthly-leaderboard",
@@ -77,14 +77,11 @@ export const SCHEDULED_JOB_DEFINITIONS = [
     pattern: "0 0 2 * * *",
     description: "Sync rolling seven-day analytics rollups.",
   },
-  {
-    id: "dodo-discounts-cleanup",
-    pattern: "0 0 3 * * 0",
-    description: "Clean up expired unused Dodo discounts.",
-  },
 ] as const satisfies ReadonlyArray<ScheduledJobDefinition>
 
 const RETIRED_SCHEDULED_JOB_IDS = [
+  "expire-plans",
+  "dodo-discounts-cleanup",
   "backlink-verification",
   "rewards-backlinks",
   "rewards-placements",

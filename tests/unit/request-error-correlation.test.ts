@@ -11,7 +11,7 @@ describe("request error correlation", () => {
         digest: "render-124",
       }),
       {
-        path: "/member/products/private-product/upgrade?ticket=secret",
+        path: "/member/products/private-product?ticket=secret",
         method: "GET",
         headers: {
           "x-request-id": "request-124",
@@ -22,7 +22,7 @@ describe("request error correlation", () => {
       },
       {
         routerKind: "App Router",
-        routePath: "/member/products/[slug]/upgrade",
+        routePath: "/member/products/[slug]",
         routeType: "render",
         renderSource: "react-server-components",
         revalidateReason: undefined,
@@ -32,8 +32,8 @@ describe("request error correlation", () => {
       requestId: "request-124",
       cfRay: "ray-BLR",
       method: "GET",
-      route: "/member/products/:slug/upgrade",
-      routePath: "/member/products/[slug]/upgrade",
+      route: "/member/products/:slug",
+      routePath: "/member/products/[slug]",
       routeType: "render",
       errorName: "Error",
       digest: "render-124",

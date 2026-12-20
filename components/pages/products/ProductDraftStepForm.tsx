@@ -45,7 +45,7 @@ import {
   type ProductDraftStep,
 } from "@/lib/productWizard/draft"
 import { MAX_LISTING_CHOICES, PLATFORMS } from "@/lib/productWizard/constants"
-import { MEMBER_PRODUCTS_PATH, memberProductUpgradePath } from "@/lib/routes"
+import { MEMBER_PRODUCTS_PATH, memberProductPath } from "@/lib/routes"
 
 import { ProductPrice } from "@/components/atoms/product-price"
 import { useSelectedChoices } from "@/hooks/useListingChoices"
@@ -239,8 +239,8 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
           }
           form.reset(data)
           router.replace(
-            memberProductUpgradePath(result.slug) +
-              (launchDate === today ? "" : "?launchDate=" + launchDate),
+            memberProductPath(result.slug) +
+              (launchDate === today ? "?celebrate=1" : ""),
           )
           return
         }
@@ -418,7 +418,9 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
               >
                 {incomplete.length
                   ? "Finish setup · " + incomplete.length + " left"
-                  : "Review launch"}
+                  : launchDate === today
+                    ? "Launch free"
+                    : "Schedule free launch"}
               </Button>
             </div>
           </header>
@@ -488,8 +490,8 @@ export default function ProductDraftStepForm(props: ProductDraftStepFormProps) {
                   }
                 />
                 <p className="text-[13px] leading-5 text-[#526964]">
-                  Your first launch is free. Relaunches require a paid plan or
-                  sponsorship.
+                  Launch for free. You can change a scheduled date before the
+                  product goes live.
                 </p>
               </div>
               <h2 className="flex justify-between font-semibold">

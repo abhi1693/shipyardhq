@@ -141,34 +141,38 @@ export function DatePicker({
 export function LaunchCalendar({
   today,
   earliestDay = today,
+  openings,
   value,
   onChange,
 }: {
   today: string
   earliestDay?: string
+  openings?: string[]
   value: string
   onChange: (day: string) => void
 }) {
   const [month, setMonth] = useState(() => new Date(value))
   function select(day: string) {
-    if (day < earliestDay) return
+    if (day < earliestDay || (openings && !openings.includes(day))) return
     setMonth(new Date(day))
     onChange(day)
   }
   return (
     <div className="launch-calendar">
-      <div className="mb-2 flex gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={today < earliestDay}
-          aria-pressed={value === today}
-          onClick={() => select(today)}
-        >
-          Today
-        </Button>
-      </div>
+      {!openings && (
+        <div className="mb-2 flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={today < earliestDay}
+            aria-pressed={value === today}
+            onClick={() => select(today)}
+          >
+            Today
+          </Button>
+        </div>
+      )}
       <DayPicker
         mode="single"
         required
@@ -179,7 +183,14 @@ export function LaunchCalendar({
         month={month}
         onMonthChange={setMonth}
         startMonth={new Date(earliestDay)}
-        disabled={{ before: new Date(earliestDay) }}
+        endMonth={
+          openings?.length ? new Date(openings[openings.length - 1]) : undefined
+        }
+        disabled={
+          openings
+            ? (date) => !openings.includes(launchDay(date))
+            : { before: new Date(earliestDay) }
+        }
         showOutsideDays
         onSelect={(date) => select(launchDay(date))}
       />

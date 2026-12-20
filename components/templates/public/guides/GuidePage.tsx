@@ -252,7 +252,7 @@ export function GuidePage({
             </ul>
           </section>
         )}
-        <aside className="guide-right-ads" aria-label="Weekly sponsors">
+        <aside className="guide-right-ads" aria-label="Sponsored placement">
           {sponsorships}
         </aside>
       </div>

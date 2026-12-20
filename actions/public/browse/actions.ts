@@ -20,11 +20,6 @@ import {
 } from "@/lib/products/public-discovery"
 import { parseDiscoveryQuery } from "@/lib/site-search"
 import { getIndexedProductSlugs } from "@/lib/server/search/catalog-products"
-import {
-  buildPriorityPlanFilter,
-  buildRegularPlanFilter,
-  getPriorityPlacementPlanIds,
-} from "@/lib/products/priority-plans"
 
 interface GetBrowseProductsOptions {
   productIds?: string[]
@@ -77,10 +72,7 @@ export async function getBrowseProducts({
   alternativeSlug,
 }: GetBrowseProductsOptions) {
   "use cache"
-  applyCache(
-    [TAGS.products, TAGS.categories, TAGS.planFeature("priorityPlacement")],
-    DEFAULT_TTL.medium,
-  )
+  applyCache([TAGS.products, TAGS.categories], DEFAULT_TTL.medium)
 
   const skip = (page - 1) * pageSize
 
@@ -281,24 +273,16 @@ export async function getBrowseProducts({
     return [...items, ...unranked]
   }
 
-  const priorityPlanIds = await getPriorityPlacementPlanIds()
-
-  const placements: Prisma.ProductWhereInput[] = priorityPlanIds.length
-    ? [
-        { AND: [baseWhere, buildPriorityPlanFilter(priorityPlanIds, now)] },
-        { AND: [baseWhere, buildRegularPlanFilter(priorityPlanIds, now)] },
-      ]
-    : [baseWhere]
   const exactMatch: Prisma.ProductWhereInput = {
     OR: [{ name: { equals: literal, mode: "insensitive" } }, { slug }],
   }
   const groups =
     q && !tagsOnly && sort === "new"
-      ? placements.flatMap((where) => [
-          { AND: [where, exactMatch] },
-          { AND: [where, { NOT: exactMatch }] },
-        ])
-      : placements
+      ? [
+          { AND: [baseWhere, exactMatch] },
+          { AND: [baseWhere, { NOT: exactMatch }] },
+        ]
+      : [baseWhere]
 
   const counts = await Promise.all(
     groups.map((where) => prisma.product.count({ where })),
@@ -314,10 +298,7 @@ export async function getBrowseProducts({
   })
   const allProducts = (await Promise.all(pages)).flat()
   const products = allProducts.map((product) =>
-    mapProductCardRecordToBase(product, now, {
-      priorityPlanIds,
-      placementNow: now,
-    }),
+    mapProductCardRecordToBase(product, now),
   )
   const hasMore = skip + products.length < total
 

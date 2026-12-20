@@ -35,7 +35,7 @@ export type BlogPostSumAggregateOutputType = {
 }
 
 export type BlogPostMinAggregateOutputType = {
-  allowance: string | null
+  commerceUseId: string | null
   byline: string | null
   original: string | null
   id: string | null
@@ -55,7 +55,7 @@ export type BlogPostMinAggregateOutputType = {
 }
 
 export type BlogPostMaxAggregateOutputType = {
-  allowance: string | null
+  commerceUseId: string | null
   byline: string | null
   original: string | null
   id: string | null
@@ -75,7 +75,7 @@ export type BlogPostMaxAggregateOutputType = {
 }
 
 export type BlogPostCountAggregateOutputType = {
-  allowance: number
+  commerceUseId: number
   byline: number
   original: number
   id: number
@@ -109,7 +109,7 @@ export type BlogPostSumAggregateInputType = {
 }
 
 export type BlogPostMinAggregateInputType = {
-  allowance?: true
+  commerceUseId?: true
   byline?: true
   original?: true
   id?: true
@@ -129,7 +129,7 @@ export type BlogPostMinAggregateInputType = {
 }
 
 export type BlogPostMaxAggregateInputType = {
-  allowance?: true
+  commerceUseId?: true
   byline?: true
   original?: true
   id?: true
@@ -149,7 +149,7 @@ export type BlogPostMaxAggregateInputType = {
 }
 
 export type BlogPostCountAggregateInputType = {
-  allowance?: true
+  commerceUseId?: true
   byline?: true
   original?: true
   id?: true
@@ -260,7 +260,7 @@ export type BlogPostGroupByArgs<ExtArgs extends runtime.Types.Extensions.Interna
 }
 
 export type BlogPostGroupByOutputType = {
-  allowance: string
+  commerceUseId: string | null
   byline: string
   original: string | null
   id: string
@@ -307,7 +307,7 @@ export type BlogPostWhereInput = {
   AND?: Prisma.BlogPostWhereInput | Prisma.BlogPostWhereInput[]
   OR?: Prisma.BlogPostWhereInput[]
   NOT?: Prisma.BlogPostWhereInput | Prisma.BlogPostWhereInput[]
-  allowance?: Prisma.StringFilter<"BlogPost"> | string
+  commerceUseId?: Prisma.StringNullableFilter<"BlogPost"> | string | null
   byline?: Prisma.StringFilter<"BlogPost"> | string
   original?: Prisma.StringNullableFilter<"BlogPost"> | string | null
   id?: Prisma.StringFilter<"BlogPost"> | string
@@ -328,11 +328,12 @@ export type BlogPostWhereInput = {
   requestedAt?: Prisma.DateTimeFilter<"BlogPost"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"BlogPost"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BlogPost"> | Date | string
+  commerceUse?: Prisma.XOR<Prisma.CommerceUseNullableScalarRelationFilter, Prisma.CommerceUseWhereInput> | null
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
 }
 
 export type BlogPostOrderByWithRelationInput = {
-  allowance?: Prisma.SortOrder
+  commerceUseId?: Prisma.SortOrderInput | Prisma.SortOrder
   byline?: Prisma.SortOrder
   original?: Prisma.SortOrderInput | Prisma.SortOrder
   id?: Prisma.SortOrder
@@ -353,11 +354,12 @@ export type BlogPostOrderByWithRelationInput = {
   requestedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  commerceUse?: Prisma.CommerceUseOrderByWithRelationInput
   product?: Prisma.ProductOrderByWithRelationInput
 }
 
 export type BlogPostWhereUniqueInput = Prisma.AtLeast<{
-  allowance?: string
+  commerceUseId?: string
   id?: string
   AND?: Prisma.BlogPostWhereInput | Prisma.BlogPostWhereInput[]
   OR?: Prisma.BlogPostWhereInput[]
@@ -381,11 +383,12 @@ export type BlogPostWhereUniqueInput = Prisma.AtLeast<{
   requestedAt?: Prisma.DateTimeFilter<"BlogPost"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"BlogPost"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BlogPost"> | Date | string
+  commerceUse?: Prisma.XOR<Prisma.CommerceUseNullableScalarRelationFilter, Prisma.CommerceUseWhereInput> | null
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
-}, "id" | "allowance">
+}, "id" | "commerceUseId">
 
 export type BlogPostOrderByWithAggregationInput = {
-  allowance?: Prisma.SortOrder
+  commerceUseId?: Prisma.SortOrderInput | Prisma.SortOrder
   byline?: Prisma.SortOrder
   original?: Prisma.SortOrderInput | Prisma.SortOrder
   id?: Prisma.SortOrder
@@ -417,7 +420,7 @@ export type BlogPostScalarWhereWithAggregatesInput = {
   AND?: Prisma.BlogPostScalarWhereWithAggregatesInput | Prisma.BlogPostScalarWhereWithAggregatesInput[]
   OR?: Prisma.BlogPostScalarWhereWithAggregatesInput[]
   NOT?: Prisma.BlogPostScalarWhereWithAggregatesInput | Prisma.BlogPostScalarWhereWithAggregatesInput[]
-  allowance?: Prisma.StringWithAggregatesFilter<"BlogPost"> | string
+  commerceUseId?: Prisma.StringNullableWithAggregatesFilter<"BlogPost"> | string | null
   byline?: Prisma.StringWithAggregatesFilter<"BlogPost"> | string
   original?: Prisma.StringNullableWithAggregatesFilter<"BlogPost"> | string | null
   id?: Prisma.StringWithAggregatesFilter<"BlogPost"> | string
@@ -441,7 +444,6 @@ export type BlogPostScalarWhereWithAggregatesInput = {
 }
 
 export type BlogPostCreateInput = {
-  allowance: string
   byline: string
   original?: string | null
   id?: string
@@ -461,11 +463,12 @@ export type BlogPostCreateInput = {
   requestedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
+  commerceUse?: Prisma.CommerceUseCreateNestedOneWithoutArticleInput
   product: Prisma.ProductCreateNestedOneWithoutBlogPostsInput
 }
 
 export type BlogPostUncheckedCreateInput = {
-  allowance: string
+  commerceUseId?: string | null
   byline: string
   original?: string | null
   id?: string
@@ -489,7 +492,6 @@ export type BlogPostUncheckedCreateInput = {
 }
 
 export type BlogPostUpdateInput = {
-  allowance?: Prisma.StringFieldUpdateOperationsInput | string
   byline?: Prisma.StringFieldUpdateOperationsInput | string
   original?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -509,11 +511,12 @@ export type BlogPostUpdateInput = {
   requestedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commerceUse?: Prisma.CommerceUseUpdateOneWithoutArticleNestedInput
   product?: Prisma.ProductUpdateOneRequiredWithoutBlogPostsNestedInput
 }
 
 export type BlogPostUncheckedUpdateInput = {
-  allowance?: Prisma.StringFieldUpdateOperationsInput | string
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   byline?: Prisma.StringFieldUpdateOperationsInput | string
   original?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -537,7 +540,7 @@ export type BlogPostUncheckedUpdateInput = {
 }
 
 export type BlogPostCreateManyInput = {
-  allowance: string
+  commerceUseId?: string | null
   byline: string
   original?: string | null
   id?: string
@@ -561,7 +564,6 @@ export type BlogPostCreateManyInput = {
 }
 
 export type BlogPostUpdateManyMutationInput = {
-  allowance?: Prisma.StringFieldUpdateOperationsInput | string
   byline?: Prisma.StringFieldUpdateOperationsInput | string
   original?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -584,7 +586,7 @@ export type BlogPostUpdateManyMutationInput = {
 }
 
 export type BlogPostUncheckedUpdateManyInput = {
-  allowance?: Prisma.StringFieldUpdateOperationsInput | string
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   byline?: Prisma.StringFieldUpdateOperationsInput | string
   original?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -618,7 +620,7 @@ export type BlogPostOrderByRelationAggregateInput = {
 }
 
 export type BlogPostCountOrderByAggregateInput = {
-  allowance?: Prisma.SortOrder
+  commerceUseId?: Prisma.SortOrder
   byline?: Prisma.SortOrder
   original?: Prisma.SortOrder
   id?: Prisma.SortOrder
@@ -646,7 +648,7 @@ export type BlogPostAvgOrderByAggregateInput = {
 }
 
 export type BlogPostMaxOrderByAggregateInput = {
-  allowance?: Prisma.SortOrder
+  commerceUseId?: Prisma.SortOrder
   byline?: Prisma.SortOrder
   original?: Prisma.SortOrder
   id?: Prisma.SortOrder
@@ -666,7 +668,7 @@ export type BlogPostMaxOrderByAggregateInput = {
 }
 
 export type BlogPostMinOrderByAggregateInput = {
-  allowance?: Prisma.SortOrder
+  commerceUseId?: Prisma.SortOrder
   byline?: Prisma.SortOrder
   original?: Prisma.SortOrder
   id?: Prisma.SortOrder
@@ -687,6 +689,11 @@ export type BlogPostMinOrderByAggregateInput = {
 
 export type BlogPostSumOrderByAggregateInput = {
   version?: Prisma.SortOrder
+}
+
+export type BlogPostNullableScalarRelationFilter = {
+  is?: Prisma.BlogPostWhereInput | null
+  isNot?: Prisma.BlogPostWhereInput | null
 }
 
 export type BlogPostCreateNestedManyWithoutProductInput = {
@@ -744,8 +751,39 @@ export type BlogPostUpdateanswersInput = {
   push?: string | string[]
 }
 
+export type BlogPostCreateNestedOneWithoutCommerceUseInput = {
+  create?: Prisma.XOR<Prisma.BlogPostCreateWithoutCommerceUseInput, Prisma.BlogPostUncheckedCreateWithoutCommerceUseInput>
+  connectOrCreate?: Prisma.BlogPostCreateOrConnectWithoutCommerceUseInput
+  connect?: Prisma.BlogPostWhereUniqueInput
+}
+
+export type BlogPostUncheckedCreateNestedOneWithoutCommerceUseInput = {
+  create?: Prisma.XOR<Prisma.BlogPostCreateWithoutCommerceUseInput, Prisma.BlogPostUncheckedCreateWithoutCommerceUseInput>
+  connectOrCreate?: Prisma.BlogPostCreateOrConnectWithoutCommerceUseInput
+  connect?: Prisma.BlogPostWhereUniqueInput
+}
+
+export type BlogPostUpdateOneWithoutCommerceUseNestedInput = {
+  create?: Prisma.XOR<Prisma.BlogPostCreateWithoutCommerceUseInput, Prisma.BlogPostUncheckedCreateWithoutCommerceUseInput>
+  connectOrCreate?: Prisma.BlogPostCreateOrConnectWithoutCommerceUseInput
+  upsert?: Prisma.BlogPostUpsertWithoutCommerceUseInput
+  disconnect?: Prisma.BlogPostWhereInput | boolean
+  delete?: Prisma.BlogPostWhereInput | boolean
+  connect?: Prisma.BlogPostWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BlogPostUpdateToOneWithWhereWithoutCommerceUseInput, Prisma.BlogPostUpdateWithoutCommerceUseInput>, Prisma.BlogPostUncheckedUpdateWithoutCommerceUseInput>
+}
+
+export type BlogPostUncheckedUpdateOneWithoutCommerceUseNestedInput = {
+  create?: Prisma.XOR<Prisma.BlogPostCreateWithoutCommerceUseInput, Prisma.BlogPostUncheckedCreateWithoutCommerceUseInput>
+  connectOrCreate?: Prisma.BlogPostCreateOrConnectWithoutCommerceUseInput
+  upsert?: Prisma.BlogPostUpsertWithoutCommerceUseInput
+  disconnect?: Prisma.BlogPostWhereInput | boolean
+  delete?: Prisma.BlogPostWhereInput | boolean
+  connect?: Prisma.BlogPostWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BlogPostUpdateToOneWithWhereWithoutCommerceUseInput, Prisma.BlogPostUpdateWithoutCommerceUseInput>, Prisma.BlogPostUncheckedUpdateWithoutCommerceUseInput>
+}
+
 export type BlogPostCreateWithoutProductInput = {
-  allowance: string
   byline: string
   original?: string | null
   id?: string
@@ -765,10 +803,11 @@ export type BlogPostCreateWithoutProductInput = {
   requestedAt?: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
+  commerceUse?: Prisma.CommerceUseCreateNestedOneWithoutArticleInput
 }
 
 export type BlogPostUncheckedCreateWithoutProductInput = {
-  allowance: string
+  commerceUseId?: string | null
   byline: string
   original?: string | null
   id?: string
@@ -820,7 +859,7 @@ export type BlogPostScalarWhereInput = {
   AND?: Prisma.BlogPostScalarWhereInput | Prisma.BlogPostScalarWhereInput[]
   OR?: Prisma.BlogPostScalarWhereInput[]
   NOT?: Prisma.BlogPostScalarWhereInput | Prisma.BlogPostScalarWhereInput[]
-  allowance?: Prisma.StringFilter<"BlogPost"> | string
+  commerceUseId?: Prisma.StringNullableFilter<"BlogPost"> | string | null
   byline?: Prisma.StringFilter<"BlogPost"> | string
   original?: Prisma.StringNullableFilter<"BlogPost"> | string | null
   id?: Prisma.StringFilter<"BlogPost"> | string
@@ -843,8 +882,116 @@ export type BlogPostScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"BlogPost"> | Date | string
 }
 
+export type BlogPostCreateWithoutCommerceUseInput = {
+  byline: string
+  original?: string | null
+  id?: string
+  authorId: string
+  topic: string
+  stage?: $Enums.BlogStage
+  version?: number
+  brief?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answers?: Prisma.BlogPostCreateanswersInput | string[]
+  draft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  published?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  publishedAt?: Date | string | null
+  revisedAt?: Date | string | null
+  reviewerId?: string | null
+  feedback?: string | null
+  leaseUntil?: Date | string | null
+  requestedAt?: Date | string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  product: Prisma.ProductCreateNestedOneWithoutBlogPostsInput
+}
+
+export type BlogPostUncheckedCreateWithoutCommerceUseInput = {
+  byline: string
+  original?: string | null
+  id?: string
+  productId: string
+  authorId: string
+  topic: string
+  stage?: $Enums.BlogStage
+  version?: number
+  brief?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answers?: Prisma.BlogPostCreateanswersInput | string[]
+  draft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  published?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  publishedAt?: Date | string | null
+  revisedAt?: Date | string | null
+  reviewerId?: string | null
+  feedback?: string | null
+  leaseUntil?: Date | string | null
+  requestedAt?: Date | string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type BlogPostCreateOrConnectWithoutCommerceUseInput = {
+  where: Prisma.BlogPostWhereUniqueInput
+  create: Prisma.XOR<Prisma.BlogPostCreateWithoutCommerceUseInput, Prisma.BlogPostUncheckedCreateWithoutCommerceUseInput>
+}
+
+export type BlogPostUpsertWithoutCommerceUseInput = {
+  update: Prisma.XOR<Prisma.BlogPostUpdateWithoutCommerceUseInput, Prisma.BlogPostUncheckedUpdateWithoutCommerceUseInput>
+  create: Prisma.XOR<Prisma.BlogPostCreateWithoutCommerceUseInput, Prisma.BlogPostUncheckedCreateWithoutCommerceUseInput>
+  where?: Prisma.BlogPostWhereInput
+}
+
+export type BlogPostUpdateToOneWithWhereWithoutCommerceUseInput = {
+  where?: Prisma.BlogPostWhereInput
+  data: Prisma.XOR<Prisma.BlogPostUpdateWithoutCommerceUseInput, Prisma.BlogPostUncheckedUpdateWithoutCommerceUseInput>
+}
+
+export type BlogPostUpdateWithoutCommerceUseInput = {
+  byline?: Prisma.StringFieldUpdateOperationsInput | string
+  original?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  authorId?: Prisma.StringFieldUpdateOperationsInput | string
+  topic?: Prisma.StringFieldUpdateOperationsInput | string
+  stage?: Prisma.EnumBlogStageFieldUpdateOperationsInput | $Enums.BlogStage
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  brief?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answers?: Prisma.BlogPostUpdateanswersInput | string[]
+  draft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  published?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  revisedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  feedback?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requestedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  product?: Prisma.ProductUpdateOneRequiredWithoutBlogPostsNestedInput
+}
+
+export type BlogPostUncheckedUpdateWithoutCommerceUseInput = {
+  byline?: Prisma.StringFieldUpdateOperationsInput | string
+  original?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  productId?: Prisma.StringFieldUpdateOperationsInput | string
+  authorId?: Prisma.StringFieldUpdateOperationsInput | string
+  topic?: Prisma.StringFieldUpdateOperationsInput | string
+  stage?: Prisma.EnumBlogStageFieldUpdateOperationsInput | $Enums.BlogStage
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  brief?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  answers?: Prisma.BlogPostUpdateanswersInput | string[]
+  draft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  published?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  revisedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  feedback?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requestedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type BlogPostCreateManyProductInput = {
-  allowance: string
+  commerceUseId?: string | null
   byline: string
   original?: string | null
   id?: string
@@ -867,7 +1014,6 @@ export type BlogPostCreateManyProductInput = {
 }
 
 export type BlogPostUpdateWithoutProductInput = {
-  allowance?: Prisma.StringFieldUpdateOperationsInput | string
   byline?: Prisma.StringFieldUpdateOperationsInput | string
   original?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -887,10 +1033,11 @@ export type BlogPostUpdateWithoutProductInput = {
   requestedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  commerceUse?: Prisma.CommerceUseUpdateOneWithoutArticleNestedInput
 }
 
 export type BlogPostUncheckedUpdateWithoutProductInput = {
-  allowance?: Prisma.StringFieldUpdateOperationsInput | string
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   byline?: Prisma.StringFieldUpdateOperationsInput | string
   original?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -913,7 +1060,7 @@ export type BlogPostUncheckedUpdateWithoutProductInput = {
 }
 
 export type BlogPostUncheckedUpdateManyWithoutProductInput = {
-  allowance?: Prisma.StringFieldUpdateOperationsInput | string
+  commerceUseId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   byline?: Prisma.StringFieldUpdateOperationsInput | string
   original?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   id?: Prisma.StringFieldUpdateOperationsInput | string
@@ -938,7 +1085,7 @@ export type BlogPostUncheckedUpdateManyWithoutProductInput = {
 
 
 export type BlogPostSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
-  allowance?: boolean
+  commerceUseId?: boolean
   byline?: boolean
   original?: boolean
   id?: boolean
@@ -959,11 +1106,12 @@ export type BlogPostSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   requestedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  commerceUse?: boolean | Prisma.BlogPost$commerceUseArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["blogPost"]>
 
 export type BlogPostSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
-  allowance?: boolean
+  commerceUseId?: boolean
   byline?: boolean
   original?: boolean
   id?: boolean
@@ -984,11 +1132,12 @@ export type BlogPostSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   requestedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  commerceUse?: boolean | Prisma.BlogPost$commerceUseArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["blogPost"]>
 
 export type BlogPostSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
-  allowance?: boolean
+  commerceUseId?: boolean
   byline?: boolean
   original?: boolean
   id?: boolean
@@ -1009,11 +1158,12 @@ export type BlogPostSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   requestedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  commerceUse?: boolean | Prisma.BlogPost$commerceUseArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["blogPost"]>
 
 export type BlogPostSelectScalar = {
-  allowance?: boolean
+  commerceUseId?: boolean
   byline?: boolean
   original?: boolean
   id?: boolean
@@ -1036,24 +1186,28 @@ export type BlogPostSelectScalar = {
   updatedAt?: boolean
 }
 
-export type BlogPostOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"allowance" | "byline" | "original" | "id" | "productId" | "authorId" | "topic" | "stage" | "version" | "brief" | "answers" | "draft" | "published" | "publishedAt" | "revisedAt" | "reviewerId" | "feedback" | "leaseUntil" | "requestedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["blogPost"]>
+export type BlogPostOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"commerceUseId" | "byline" | "original" | "id" | "productId" | "authorId" | "topic" | "stage" | "version" | "brief" | "answers" | "draft" | "published" | "publishedAt" | "revisedAt" | "reviewerId" | "feedback" | "leaseUntil" | "requestedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["blogPost"]>
 export type BlogPostInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  commerceUse?: boolean | Prisma.BlogPost$commerceUseArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
 }
 export type BlogPostIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  commerceUse?: boolean | Prisma.BlogPost$commerceUseArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
 }
 export type BlogPostIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  commerceUse?: boolean | Prisma.BlogPost$commerceUseArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
 }
 
 export type $BlogPostPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "BlogPost"
   objects: {
+    commerceUse: Prisma.$CommerceUsePayload<ExtArgs> | null
     product: Prisma.$ProductPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
-    allowance: string
+    commerceUseId: string | null
     byline: string
     original: string | null
     id: string
@@ -1157,8 +1311,8 @@ export interface BlogPostDelegate<ExtArgs extends runtime.Types.Extensions.Inter
    * // Get first 10 BlogPosts
    * const blogPosts = await prisma.blogPost.findMany({ take: 10 })
    * 
-   * // Only select the `allowance`
-   * const blogPostWithAllowanceOnly = await prisma.blogPost.findMany({ select: { allowance: true } })
+   * // Only select the `commerceUseId`
+   * const blogPostWithCommerceUseIdOnly = await prisma.blogPost.findMany({ select: { commerceUseId: true } })
    * 
    */
   findMany<T extends BlogPostFindManyArgs>(args?: Prisma.SelectSubset<T, BlogPostFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BlogPostPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
@@ -1202,9 +1356,9 @@ export interface BlogPostDelegate<ExtArgs extends runtime.Types.Extensions.Inter
    *   ]
    * })
    * 
-   * // Create many BlogPosts and only return the `allowance`
-   * const blogPostWithAllowanceOnly = await prisma.blogPost.createManyAndReturn({
-   *   select: { allowance: true },
+   * // Create many BlogPosts and only return the `commerceUseId`
+   * const blogPostWithCommerceUseIdOnly = await prisma.blogPost.createManyAndReturn({
+   *   select: { commerceUseId: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -1293,9 +1447,9 @@ export interface BlogPostDelegate<ExtArgs extends runtime.Types.Extensions.Inter
    *   ]
    * })
    * 
-   * // Update zero or more BlogPosts and only return the `allowance`
-   * const blogPostWithAllowanceOnly = await prisma.blogPost.updateManyAndReturn({
-   *   select: { allowance: true },
+   * // Update zero or more BlogPosts and only return the `commerceUseId`
+   * const blogPostWithCommerceUseIdOnly = await prisma.blogPost.updateManyAndReturn({
+   *   select: { commerceUseId: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -1468,6 +1622,7 @@ readonly fields: BlogPostFieldRefs;
  */
 export interface Prisma__BlogPostClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  commerceUse<T extends Prisma.BlogPost$commerceUseArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BlogPost$commerceUseArgs<ExtArgs>>): Prisma.Prisma__CommerceUseClient<runtime.Types.Result.GetResult<Prisma.$CommerceUsePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   product<T extends Prisma.ProductDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProductDefaultArgs<ExtArgs>>): Prisma.Prisma__ProductClient<runtime.Types.Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1498,7 +1653,7 @@ export interface Prisma__BlogPostClient<T, Null = never, ExtArgs extends runtime
  * Fields of the BlogPost model
  */
 export interface BlogPostFieldRefs {
-  readonly allowance: Prisma.FieldRef<"BlogPost", 'String'>
+  readonly commerceUseId: Prisma.FieldRef<"BlogPost", 'String'>
   readonly byline: Prisma.FieldRef<"BlogPost", 'String'>
   readonly original: Prisma.FieldRef<"BlogPost", 'String'>
   readonly id: Prisma.FieldRef<"BlogPost", 'String'>
@@ -1917,6 +2072,25 @@ export type BlogPostDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inte
    * Limit how many BlogPosts to delete.
    */
   limit?: number
+}
+
+/**
+ * BlogPost.commerceUse
+ */
+export type BlogPost$commerceUseArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CommerceUse
+   */
+  select?: Prisma.CommerceUseSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CommerceUse
+   */
+  omit?: Prisma.CommerceUseOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CommerceUseInclude<ExtArgs> | null
+  where?: Prisma.CommerceUseWhereInput
 }
 
 /**

@@ -17,7 +17,7 @@ vi.mock("@/actions/public/products/feedPage", () => ({
 }))
 
 it.each([
-  ["browse", <BrowsePageSkeleton />, ".browse-weekly"],
+  ["browse", <BrowsePageSkeleton />, ".browse-sidebar .browse-refinements"],
   ["submission catalog", <SubmissionSkeleton />, ".browse-list .browse-row"],
   ["submission guide", <SubmissionSkeleton guide />, ".sd-panel"],
   ["filtered browse", <TaxonomyDetailSkeleton />, ".browse-refinements"],

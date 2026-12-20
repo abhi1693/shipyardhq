@@ -335,28 +335,6 @@
 .ranking-directory #browse-results {
   scroll-margin-top: 6rem;
 }
-.ranking-partner {
-  background: #f7f1f7;
-  border-color: #e0d3e2;
-}
-.ranking-partner h2 {
-  font-size: 0.79rem;
-  color: #684a6a;
-}
-.ranking-partner a {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-top: 10px;
-}
-.ranking-partner .ranking-logo {
-  flex: none;
-}
-.ranking-partner small {
-  display: block;
-  line-height: 1.4;
-  color: #605865;
-}
 .ranking-days span,
 .ranking-weeks span {
   color: #647573;

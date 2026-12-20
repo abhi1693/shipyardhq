@@ -20,11 +20,8 @@
 @source "../../components/molecules/FilterNavigation.tsx";
 @source "../../components/molecules/PageHeader.tsx";
 @source "../../components/molecules/ProductCategoryPills.tsx";
-@source "../../components/molecules/SponsorPromo.tsx";
 @source "../../components/molecules/SquareImage.tsx";
 @source "../../components/molecules/empty-state.tsx";
-@source "../../components/organisms/PartnerSpotlight*.tsx";
-@source "../../components/templates/public/common/PartnerSpotlight.tsx";
 @source "../../components/templates/public/common/PublicAdLayout.tsx";
 @source "../../lib/ui/**/*.{js,ts,jsx,tsx}";
 @source "../../components/atoms/product-logo-image.tsx";
@@ -39,25 +36,12 @@
   display: none;
 }
 
-[data-public-layout]:has([data-partner-spotlight]) {
-  --public-ad-bottom: 5.5rem;
-}
-
 [data-public-layout]:has([data-homepage]) {
-  --public-ad-bottom: 1.5rem;
   padding-bottom: 0;
-}
-
-[data-public-layout]:has([data-homepage]) > [data-partner-spotlight] {
-  display: none;
 }
 
 [data-public-layout]:has([data-taxonomy-directory]) {
   padding-bottom: 0;
-}
-
-[data-public-layout]:has([data-taxonomy-directory]) [data-partner-spotlight] {
-  display: none;
 }
 
 [data-public-layout] [data-slot="checkbox"][data-state="checked"] {

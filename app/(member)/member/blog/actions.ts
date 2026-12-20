@@ -1,7 +1,7 @@
 "use server"
 import { revalidatePath } from "next/cache"
 import { blogMember } from "@/lib/blog/access"
-import { advance, eligible, publish, startBlog } from "@/lib/blog/store"
+import { advance, eligible, publish, startBlog, funded } from "@/lib/blog/store"
 import {
   articleSchema,
   briefSchema,
@@ -10,6 +10,7 @@ import {
   feedback,
 } from "@/lib/blog/policy"
 import prisma from "@/lib/prisma"
+import { CommerceError } from "@/lib/server/commerce/ledger"
 
 export async function editBlog(_: string, form: FormData) {
   const member = await blogMember()
@@ -23,13 +24,18 @@ export async function editBlog(_: string, form: FormData) {
   if (action === "start") {
     const topic = textField(180).safeParse(form.get("topic"))
     if (!topic.success) return invalid
-    if (!(await startBlog(member.id, id, topic.data)))
-      return "No new articles available for this product. Check your plan or continue your existing draft."
+    try {
+      await startBlog(member.id, id, topic.data)
+    } catch (error) {
+      if (error instanceof CommerceError) return error.message
+      throw error
+    }
   } else {
     const human = action === "approve" || action === "return"
     if (human && !member.reviewer) return stale
     const post = await prisma.blogPost.findFirst({
       where: {
+        ...funded(),
         id,
         version,
         ...(human

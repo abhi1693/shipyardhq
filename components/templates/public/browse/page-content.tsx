@@ -3,15 +3,12 @@ import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
 import { browsePathFromParams, type BrowseSearchParams } from "@/lib/browse/seo"
 import Link from "next/link"
 
-import { getPublicPlans } from "@/actions/public/plans/actions"
-import { getWeeklySponsorOffer } from "@/lib/pricing/offer"
 import { BROWSE_PATH, HOME_PATH } from "@/lib/routes"
 import { BROWSE_INITIAL_PAGE_SIZE, getBrowseResult } from "@/lib/browse/cache"
 import { browseFilterGroups } from "@/lib/browse/filters"
 import { BrowseSearch } from "./BrowseSearch"
 import { BrowseToolbar } from "./BrowseToolbar"
 import { BrowseSidebar } from "./BrowseSidebar"
-import { getCurrentWeeklyLead } from "@/lib/server/homepage/weekly-sponsors"
 import { BrowseProductRowsClient } from "@/components/templates/public/browse/BrowseProductRowsClient"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { resolveSiteUrl } from "@/lib/siteConfig"
@@ -24,11 +21,7 @@ export async function BrowsePageContent({
   const params = await searchParams
   const path = browsePathFromParams(params)
 
-  const [payload, lead, plans] = await Promise.all([
-    getBrowseResult(path),
-    getCurrentWeeklyLead(),
-    getPublicPlans(),
-  ])
+  const payload = await getBrowseResult(path)
   const {
     filters: normalizedFilters,
     products,
@@ -96,7 +89,7 @@ export async function BrowsePageContent({
             visibleResults={products.length}
           />
         </div>
-        <BrowseSidebar lead={lead} price={getWeeklySponsorOffer(plans).price}>
+        <BrowseSidebar>
           <BrowseToolbar
             total={total}
             filters={normalizedFilters}

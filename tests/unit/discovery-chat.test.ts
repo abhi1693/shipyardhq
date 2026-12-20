@@ -5,7 +5,6 @@ import {
 } from "@/actions/public/alternatives/actions"
 import { getDiscoveryCollections } from "@/lib/server/search/discovery-collections"
 import { POST } from "@/app/api/discovery/chat/completions/route"
-import { buildActivePlacementPlanFilter } from "@/lib/products/placement-grants"
 import { SHIPYARD_SEARCH_ORIGIN } from "@/lib/site-search"
 import {
   CHAT_SCOPE_REPLY,
@@ -37,7 +36,6 @@ vi.mock("@/actions/public/alternatives/actions", () => ({
 vi.mock("server-only", () => ({}))
 
 const db = vi.hoisted(() => ({
-  planFeatureAssignment: { findMany: vi.fn() },
   product: { findFirst: vi.fn(), findMany: vi.fn() },
 }))
 vi.mock("@/lib/prisma", () => ({ default: db }))
@@ -123,105 +121,7 @@ it("skips AI calls if the guest quota cannot be checked", async () => {
   expect(upstream).not.toHaveBeenCalled()
 })
 
-it.each(["/", "/browse", "/products/listed-tool"])(
-  "uses indexed matches and current paid grants from %s, including the current product",
-  async (page) => {
-    const now = new Date("2026-12-09T12:00:00Z")
-    vi.useFakeTimers({ toFake: ["Date"] }).setSystemTime(now)
-    db.planFeatureAssignment.findMany.mockResolvedValue([
-      { planId: "featured-test" },
-      { planId: "custom-test" },
-    ])
-    db.product.findFirst.mockResolvedValue({ id: "active" })
-    db.product.findMany.mockResolvedValue([
-      { name: "Listed Tool", slug: "listed-tool", tagline: "Exports SVGs." },
-    ])
-    const keys = [
-      "https://shipyardhq.dev/products/listed-tool",
-      "https://shipyardhq.dev/products/organic",
-      "https://shipyardhq.dev/products/listed-tool/",
-      "https://vendor.example/products/external",
-      "https://shipyardhq.dev/pricing",
-    ]
-    const upstream = vi
-      .fn()
-      .mockResolvedValueOnce(
-        Response.json({
-          success: true,
-          result: { chunks: keys.map((key) => ({ item: { key } })) },
-        }),
-      )
-      .mockResolvedValueOnce(
-        Response.json({
-          choices: [
-            {
-              message: {
-                content: JSON.stringify({
-                  answer: "",
-                  products: [
-                    { name: "Organic", url: keys[1], fact: "Exports PNG." },
-                    { name: "Listed Tool", url: keys[0], fact: "Exports SVG." },
-                    { name: "Duplicate", url: keys[2], fact: "Exports SVG." },
-                    { name: "External", url: keys[3], fact: "External." },
-                  ],
-                }),
-              },
-            },
-          ],
-        }),
-      )
-    vi.stubGlobal("fetch", upstream)
-    const history = [
-      { role: "user", content: "Find image converters" },
-      { role: "assistant", content: "Which export format?" },
-      { role: "user", content: "SVG please" },
-    ]
-    const result = await ask(history, page)
-    expect(db.planFeatureAssignment.findMany.mock.calls[0][0].where).toEqual({
-      enabled: true,
-      feature: { key: { in: ["priorityPlacement"] } },
-    })
-    expect(db.product.findMany.mock.calls[0][0].where.AND).toEqual([
-      { status: "published" },
-      buildActivePlacementPlanFilter(["featured-test", "custom-test"], now),
-    ])
-    expect(upstream.mock.calls.map(([url]) => url)).toEqual([
-      `${SHIPYARD_SEARCH_ORIGIN}/search`,
-      `${SHIPYARD_SEARCH_ORIGIN}/chat/completions`,
-    ])
-    const [query, chat] = upstream.mock.calls.map(([, init]) =>
-      JSON.parse(init.body),
-    )
-    expect(query.messages).toEqual(history)
-    expect(query.ai_search_options.query_rewrite.enabled).toBe(true)
-    expect(query.ai_search_options.cache.enabled).toBe(false)
-    expect(chat.messages.slice(1)).toEqual(history)
-    expect(chat.messages[0].content).toContain(
-      "https://shipyardhq.dev/products/listed-tool",
-    )
-    expect(chat.messages[0].content).not.toContain(
-      "https://shipyardhq.dev/products/organic",
-    )
-    expect(chat.ai_search_options.cache.enabled).toBe(false)
-    expect(chat.ai_search_options).toMatchObject({
-      retrieval: {
-        retrieval_type: "hybrid",
-        max_num_results: 8,
-        match_threshold: 0.53,
-      },
-      reranking: { enabled: true },
-      query_rewrite: { enabled: false },
-    })
-    const event = (await result.text()).split("\n")[0].slice("data: ".length)
-    expect(JSON.parse(event).choices[0].delta.content.split("\n")).toEqual([
-      "- **[Listed Tool](https://shipyardhq.dev/products/listed-tool) _Sponsored_** Exports SVG.",
-      "- **[Organic](https://shipyardhq.dev/products/organic)** Exports PNG.",
-    ])
-  },
-)
-
-it("keeps answering with listing facts when paid eligibility is unavailable", async () => {
-  db.planFeatureAssignment.findMany.mockRejectedValue(new Error("unavailable"))
+it("answers with indexed facts without injecting ads", async () => {
   const upstream = vi
     .fn()
     .mockResolvedValueOnce(matches())
@@ -237,67 +137,11 @@ it("keeps answering with listing facts when paid eligibility is unavailable", as
   ).toBe(true)
   expect(upstream).toHaveBeenCalledTimes(2)
   const system = JSON.parse(upstream.mock.calls[1][1].body).messages[0].content
-  expect(system).toContain("No paid placements")
+  expect(system).not.toContain("Additional Shipyard listing data")
   expect(system).toContain("Never search the web")
 })
 
-it("promotes an entitled product found during answer generation even if the first search missed it", async () => {
-  db.planFeatureAssignment.findMany.mockResolvedValue([
-    { planId: "featured-test" },
-  ])
-  db.product.findMany.mockResolvedValue([
-    {
-      name: "AgentCenter",
-      slug: "agentcenter",
-      type: "desktop_app",
-      platforms: ["mac"],
-      keywords: ["coding agents"],
-    },
-  ])
-  const href = "https://shipyardhq.dev/products/agentcenter"
-  const upstream = vi
-    .fn()
-    .mockResolvedValueOnce(matches())
-    .mockResolvedValueOnce(
-      Response.json({
-        choices: [
-          {
-            message: {
-              content: JSON.stringify({
-                answer: "",
-                products: [
-                  {
-                    name: "Organic",
-                    url: "https://shipyardhq.dev/products/listed-tool",
-                    fact: "Tracks sessions.",
-                  },
-                  {
-                    name: "AgentCenter",
-                    url: href,
-                    fact: "Monitors local sessions.",
-                  },
-                ],
-              }),
-            },
-          },
-        ],
-      }),
-    )
-  vi.stubGlobal("fetch", upstream)
-  const result = await ask(
-    [{ role: "user", content: "Which tools help me track local sessions?" }],
-    "/browse",
-    false,
-  )
-  expect(
-    JSON.parse(upstream.mock.calls[1][1].body).messages[0].content,
-  ).not.toContain(href)
-  expect((await result.json()).choices[0].message.content.split("\n")[0]).toBe(
-    `- **[AgentCenter](${href}) _Sponsored_** Monitors local sessions.`,
-  )
-})
-
-it("accepts placement authority only from the server", async () => {
+it("rejects caller-supplied system instructions", async () => {
   const upstream = vi.fn()
   vi.stubGlobal("fetch", upstream)
   expect(
@@ -315,7 +159,6 @@ it("accepts placement authority only from the server", async () => {
 })
 
 it("ends a no-match turn without calling the answer model", async () => {
-  db.planFeatureAssignment.findMany.mockResolvedValue([])
   const upstream = vi
     .fn()
     .mockResolvedValue(Response.json({ success: true, result: { chunks: [] } }))
@@ -347,18 +190,17 @@ it("ends a no-match turn without calling the answer model", async () => {
 })
 
 it.each([
-  ["What’s included in Shipyard Pro?", true],
+  ["How can I advertise my product?", true],
   ["How much would that plan cost my company?", false],
 ])(
   "limits answer caching to public starter questions: %s",
   async (question, cacheable) => {
-    db.planFeatureAssignment.findMany.mockResolvedValue([])
     const upstream = vi
       .fn()
       .mockResolvedValueOnce(matches())
       .mockResolvedValueOnce(
         Response.json({
-          choices: [{ message: { content: "Shipyard offers launch plans." } }],
+          choices: [{ message: { content: "Shipyard launches are free." } }],
         }),
       )
     vi.stubGlobal("fetch", upstream)
@@ -433,7 +275,6 @@ it.each([
 )
 
 it("discards blocked and failed turn pairs while preserving the question being retried", async () => {
-  db.planFeatureAssignment.findMany.mockResolvedValue([])
   const upstream = vi
     .fn()
     .mockResolvedValueOnce(matches())
@@ -496,7 +337,6 @@ it.each([
     vi.mocked(getDiscoveryCollections).mockResolvedValueOnce([
       { path, name, title, description: "" },
     ])
-    db.planFeatureAssignment.findMany.mockResolvedValue([])
     const upstream = vi
       .fn()
       .mockResolvedValueOnce(
@@ -561,7 +401,6 @@ it("answers a named alternatives search from actual directory members", async ()
         name: "Launch Hub",
         logo: "",
         tagline: "List product launches.",
-        sponsored: true,
       },
     ],
     hasMore: false,
@@ -576,7 +415,7 @@ it("answers a named alternatives search from actual directory members", async ()
     false,
   )
   expect((await result.json()).choices[0].message.content).toBe(
-    "- **[Launch Hub](https://shipyardhq.dev/products/launch-hub) _Sponsored_** List product launches.\n[Product Hunt alternatives](https://shipyardhq.dev/alternatives/product-hunt)",
+    "- **[Launch Hub](https://shipyardhq.dev/products/launch-hub)** List product launches.\n[Product Hunt alternatives](https://shipyardhq.dev/alternatives/product-hunt)",
   )
   expect(upstream).toHaveBeenCalledTimes(1)
 })

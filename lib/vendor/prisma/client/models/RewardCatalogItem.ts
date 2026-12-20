@@ -43,7 +43,6 @@ export type RewardCatalogItemSumAggregateOutputType = {
 export type RewardCatalogItemMinAggregateOutputType = {
   id: string | null
   featureKey: string | null
-  planFeatureKey: string | null
   name: string | null
   description: string | null
   category: $Enums.RewardFeatureCategory | null
@@ -60,7 +59,6 @@ export type RewardCatalogItemMinAggregateOutputType = {
 export type RewardCatalogItemMaxAggregateOutputType = {
   id: string | null
   featureKey: string | null
-  planFeatureKey: string | null
   name: string | null
   description: string | null
   category: $Enums.RewardFeatureCategory | null
@@ -77,7 +75,6 @@ export type RewardCatalogItemMaxAggregateOutputType = {
 export type RewardCatalogItemCountAggregateOutputType = {
   id: number
   featureKey: number
-  planFeatureKey: number
   name: number
   description: number
   category: number
@@ -111,7 +108,6 @@ export type RewardCatalogItemSumAggregateInputType = {
 export type RewardCatalogItemMinAggregateInputType = {
   id?: true
   featureKey?: true
-  planFeatureKey?: true
   name?: true
   description?: true
   category?: true
@@ -128,7 +124,6 @@ export type RewardCatalogItemMinAggregateInputType = {
 export type RewardCatalogItemMaxAggregateInputType = {
   id?: true
   featureKey?: true
-  planFeatureKey?: true
   name?: true
   description?: true
   category?: true
@@ -145,7 +140,6 @@ export type RewardCatalogItemMaxAggregateInputType = {
 export type RewardCatalogItemCountAggregateInputType = {
   id?: true
   featureKey?: true
-  planFeatureKey?: true
   name?: true
   description?: true
   category?: true
@@ -250,7 +244,6 @@ export type RewardCatalogItemGroupByArgs<ExtArgs extends runtime.Types.Extension
 export type RewardCatalogItemGroupByOutputType = {
   id: string
   featureKey: string
-  planFeatureKey: string | null
   name: string
   description: string | null
   category: $Enums.RewardFeatureCategory
@@ -291,7 +284,6 @@ export type RewardCatalogItemWhereInput = {
   NOT?: Prisma.RewardCatalogItemWhereInput | Prisma.RewardCatalogItemWhereInput[]
   id?: Prisma.StringFilter<"RewardCatalogItem"> | string
   featureKey?: Prisma.StringFilter<"RewardCatalogItem"> | string
-  planFeatureKey?: Prisma.StringNullableFilter<"RewardCatalogItem"> | string | null
   name?: Prisma.StringFilter<"RewardCatalogItem"> | string
   description?: Prisma.StringNullableFilter<"RewardCatalogItem"> | string | null
   category?: Prisma.EnumRewardFeatureCategoryFilter<"RewardCatalogItem"> | $Enums.RewardFeatureCategory
@@ -304,7 +296,6 @@ export type RewardCatalogItemWhereInput = {
   metadata?: Prisma.JsonNullableFilter<"RewardCatalogItem">
   createdAt?: Prisma.DateTimeFilter<"RewardCatalogItem"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"RewardCatalogItem"> | Date | string
-  planFeature?: Prisma.XOR<Prisma.PlanFeatureNullableScalarRelationFilter, Prisma.PlanFeatureWhereInput> | null
   redemptions?: Prisma.RedemptionListRelationFilter
   entitlements?: Prisma.FeatureEntitlementListRelationFilter
   transactions?: Prisma.RewardTransactionListRelationFilter
@@ -314,7 +305,6 @@ export type RewardCatalogItemWhereInput = {
 export type RewardCatalogItemOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   featureKey?: Prisma.SortOrder
-  planFeatureKey?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   category?: Prisma.SortOrder
@@ -327,7 +317,6 @@ export type RewardCatalogItemOrderByWithRelationInput = {
   metadata?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-  planFeature?: Prisma.PlanFeatureOrderByWithRelationInput
   redemptions?: Prisma.RedemptionOrderByRelationAggregateInput
   entitlements?: Prisma.FeatureEntitlementOrderByRelationAggregateInput
   transactions?: Prisma.RewardTransactionOrderByRelationAggregateInput
@@ -340,7 +329,6 @@ export type RewardCatalogItemWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.RewardCatalogItemWhereInput | Prisma.RewardCatalogItemWhereInput[]
   OR?: Prisma.RewardCatalogItemWhereInput[]
   NOT?: Prisma.RewardCatalogItemWhereInput | Prisma.RewardCatalogItemWhereInput[]
-  planFeatureKey?: Prisma.StringNullableFilter<"RewardCatalogItem"> | string | null
   name?: Prisma.StringFilter<"RewardCatalogItem"> | string
   description?: Prisma.StringNullableFilter<"RewardCatalogItem"> | string | null
   category?: Prisma.EnumRewardFeatureCategoryFilter<"RewardCatalogItem"> | $Enums.RewardFeatureCategory
@@ -353,7 +341,6 @@ export type RewardCatalogItemWhereUniqueInput = Prisma.AtLeast<{
   metadata?: Prisma.JsonNullableFilter<"RewardCatalogItem">
   createdAt?: Prisma.DateTimeFilter<"RewardCatalogItem"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"RewardCatalogItem"> | Date | string
-  planFeature?: Prisma.XOR<Prisma.PlanFeatureNullableScalarRelationFilter, Prisma.PlanFeatureWhereInput> | null
   redemptions?: Prisma.RedemptionListRelationFilter
   entitlements?: Prisma.FeatureEntitlementListRelationFilter
   transactions?: Prisma.RewardTransactionListRelationFilter
@@ -363,7 +350,6 @@ export type RewardCatalogItemWhereUniqueInput = Prisma.AtLeast<{
 export type RewardCatalogItemOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   featureKey?: Prisma.SortOrder
-  planFeatureKey?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   category?: Prisma.SortOrder
@@ -389,7 +375,6 @@ export type RewardCatalogItemScalarWhereWithAggregatesInput = {
   NOT?: Prisma.RewardCatalogItemScalarWhereWithAggregatesInput | Prisma.RewardCatalogItemScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"RewardCatalogItem"> | string
   featureKey?: Prisma.StringWithAggregatesFilter<"RewardCatalogItem"> | string
-  planFeatureKey?: Prisma.StringNullableWithAggregatesFilter<"RewardCatalogItem"> | string | null
   name?: Prisma.StringWithAggregatesFilter<"RewardCatalogItem"> | string
   description?: Prisma.StringNullableWithAggregatesFilter<"RewardCatalogItem"> | string | null
   category?: Prisma.EnumRewardFeatureCategoryWithAggregatesFilter<"RewardCatalogItem"> | $Enums.RewardFeatureCategory
@@ -419,7 +404,6 @@ export type RewardCatalogItemCreateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
-  planFeature?: Prisma.PlanFeatureCreateNestedOneWithoutRewardCatalogItemInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutCatalogItemInput
   entitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutCatalogItemInput
   transactions?: Prisma.RewardTransactionCreateNestedManyWithoutCatalogItemInput
@@ -429,7 +413,6 @@ export type RewardCatalogItemCreateInput = {
 export type RewardCatalogItemUncheckedCreateInput = {
   id?: string
   featureKey: string
-  planFeatureKey?: string | null
   name: string
   description?: string | null
   category: $Enums.RewardFeatureCategory
@@ -463,7 +446,6 @@ export type RewardCatalogItemUpdateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  planFeature?: Prisma.PlanFeatureUpdateOneWithoutRewardCatalogItemNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutCatalogItemNestedInput
   entitlements?: Prisma.FeatureEntitlementUpdateManyWithoutCatalogItemNestedInput
   transactions?: Prisma.RewardTransactionUpdateManyWithoutCatalogItemNestedInput
@@ -473,7 +455,6 @@ export type RewardCatalogItemUpdateInput = {
 export type RewardCatalogItemUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   featureKey?: Prisma.StringFieldUpdateOperationsInput | string
-  planFeatureKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumRewardFeatureCategoryFieldUpdateOperationsInput | $Enums.RewardFeatureCategory
@@ -495,7 +476,6 @@ export type RewardCatalogItemUncheckedUpdateInput = {
 export type RewardCatalogItemCreateManyInput = {
   id?: string
   featureKey: string
-  planFeatureKey?: string | null
   name: string
   description?: string | null
   category: $Enums.RewardFeatureCategory
@@ -530,7 +510,6 @@ export type RewardCatalogItemUpdateManyMutationInput = {
 export type RewardCatalogItemUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   featureKey?: Prisma.StringFieldUpdateOperationsInput | string
-  planFeatureKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumRewardFeatureCategoryFieldUpdateOperationsInput | $Enums.RewardFeatureCategory
@@ -545,20 +524,9 @@ export type RewardCatalogItemUncheckedUpdateManyInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
-export type RewardCatalogItemListRelationFilter = {
-  every?: Prisma.RewardCatalogItemWhereInput
-  some?: Prisma.RewardCatalogItemWhereInput
-  none?: Prisma.RewardCatalogItemWhereInput
-}
-
-export type RewardCatalogItemOrderByRelationAggregateInput = {
-  _count?: Prisma.SortOrder
-}
-
 export type RewardCatalogItemCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   featureKey?: Prisma.SortOrder
-  planFeatureKey?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
   category?: Prisma.SortOrder
@@ -583,7 +551,6 @@ export type RewardCatalogItemAvgOrderByAggregateInput = {
 export type RewardCatalogItemMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   featureKey?: Prisma.SortOrder
-  planFeatureKey?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
   category?: Prisma.SortOrder
@@ -600,7 +567,6 @@ export type RewardCatalogItemMaxOrderByAggregateInput = {
 export type RewardCatalogItemMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   featureKey?: Prisma.SortOrder
-  planFeatureKey?: Prisma.SortOrder
   name?: Prisma.SortOrder
   description?: Prisma.SortOrder
   category?: Prisma.SortOrder
@@ -629,48 +595,6 @@ export type RewardCatalogItemNullableScalarRelationFilter = {
 export type RewardCatalogItemScalarRelationFilter = {
   is?: Prisma.RewardCatalogItemWhereInput
   isNot?: Prisma.RewardCatalogItemWhereInput
-}
-
-export type RewardCatalogItemCreateNestedManyWithoutPlanFeatureInput = {
-  create?: Prisma.XOR<Prisma.RewardCatalogItemCreateWithoutPlanFeatureInput, Prisma.RewardCatalogItemUncheckedCreateWithoutPlanFeatureInput> | Prisma.RewardCatalogItemCreateWithoutPlanFeatureInput[] | Prisma.RewardCatalogItemUncheckedCreateWithoutPlanFeatureInput[]
-  connectOrCreate?: Prisma.RewardCatalogItemCreateOrConnectWithoutPlanFeatureInput | Prisma.RewardCatalogItemCreateOrConnectWithoutPlanFeatureInput[]
-  createMany?: Prisma.RewardCatalogItemCreateManyPlanFeatureInputEnvelope
-  connect?: Prisma.RewardCatalogItemWhereUniqueInput | Prisma.RewardCatalogItemWhereUniqueInput[]
-}
-
-export type RewardCatalogItemUncheckedCreateNestedManyWithoutPlanFeatureInput = {
-  create?: Prisma.XOR<Prisma.RewardCatalogItemCreateWithoutPlanFeatureInput, Prisma.RewardCatalogItemUncheckedCreateWithoutPlanFeatureInput> | Prisma.RewardCatalogItemCreateWithoutPlanFeatureInput[] | Prisma.RewardCatalogItemUncheckedCreateWithoutPlanFeatureInput[]
-  connectOrCreate?: Prisma.RewardCatalogItemCreateOrConnectWithoutPlanFeatureInput | Prisma.RewardCatalogItemCreateOrConnectWithoutPlanFeatureInput[]
-  createMany?: Prisma.RewardCatalogItemCreateManyPlanFeatureInputEnvelope
-  connect?: Prisma.RewardCatalogItemWhereUniqueInput | Prisma.RewardCatalogItemWhereUniqueInput[]
-}
-
-export type RewardCatalogItemUpdateManyWithoutPlanFeatureNestedInput = {
-  create?: Prisma.XOR<Prisma.RewardCatalogItemCreateWithoutPlanFeatureInput, Prisma.RewardCatalogItemUncheckedCreateWithoutPlanFeatureInput> | Prisma.RewardCatalogItemCreateWithoutPlanFeatureInput[] | Prisma.RewardCatalogItemUncheckedCreateWithoutPlanFeatureInput[]
-  connectOrCreate?: Prisma.RewardCatalogItemCreateOrConnectWithoutPlanFeatureInput | Prisma.RewardCatalogItemCreateOrConnectWithoutPlanFeatureInput[]
-  upsert?: Prisma.RewardCatalogItemUpsertWithWhereUniqueWithoutPlanFeatureInput | Prisma.RewardCatalogItemUpsertWithWhereUniqueWithoutPlanFeatureInput[]
-  createMany?: Prisma.RewardCatalogItemCreateManyPlanFeatureInputEnvelope
-  set?: Prisma.RewardCatalogItemWhereUniqueInput | Prisma.RewardCatalogItemWhereUniqueInput[]
-  disconnect?: Prisma.RewardCatalogItemWhereUniqueInput | Prisma.RewardCatalogItemWhereUniqueInput[]
-  delete?: Prisma.RewardCatalogItemWhereUniqueInput | Prisma.RewardCatalogItemWhereUniqueInput[]
-  connect?: Prisma.RewardCatalogItemWhereUniqueInput | Prisma.RewardCatalogItemWhereUniqueInput[]
-  update?: Prisma.RewardCatalogItemUpdateWithWhereUniqueWithoutPlanFeatureInput | Prisma.RewardCatalogItemUpdateWithWhereUniqueWithoutPlanFeatureInput[]
-  updateMany?: Prisma.RewardCatalogItemUpdateManyWithWhereWithoutPlanFeatureInput | Prisma.RewardCatalogItemUpdateManyWithWhereWithoutPlanFeatureInput[]
-  deleteMany?: Prisma.RewardCatalogItemScalarWhereInput | Prisma.RewardCatalogItemScalarWhereInput[]
-}
-
-export type RewardCatalogItemUncheckedUpdateManyWithoutPlanFeatureNestedInput = {
-  create?: Prisma.XOR<Prisma.RewardCatalogItemCreateWithoutPlanFeatureInput, Prisma.RewardCatalogItemUncheckedCreateWithoutPlanFeatureInput> | Prisma.RewardCatalogItemCreateWithoutPlanFeatureInput[] | Prisma.RewardCatalogItemUncheckedCreateWithoutPlanFeatureInput[]
-  connectOrCreate?: Prisma.RewardCatalogItemCreateOrConnectWithoutPlanFeatureInput | Prisma.RewardCatalogItemCreateOrConnectWithoutPlanFeatureInput[]
-  upsert?: Prisma.RewardCatalogItemUpsertWithWhereUniqueWithoutPlanFeatureInput | Prisma.RewardCatalogItemUpsertWithWhereUniqueWithoutPlanFeatureInput[]
-  createMany?: Prisma.RewardCatalogItemCreateManyPlanFeatureInputEnvelope
-  set?: Prisma.RewardCatalogItemWhereUniqueInput | Prisma.RewardCatalogItemWhereUniqueInput[]
-  disconnect?: Prisma.RewardCatalogItemWhereUniqueInput | Prisma.RewardCatalogItemWhereUniqueInput[]
-  delete?: Prisma.RewardCatalogItemWhereUniqueInput | Prisma.RewardCatalogItemWhereUniqueInput[]
-  connect?: Prisma.RewardCatalogItemWhereUniqueInput | Prisma.RewardCatalogItemWhereUniqueInput[]
-  update?: Prisma.RewardCatalogItemUpdateWithWhereUniqueWithoutPlanFeatureInput | Prisma.RewardCatalogItemUpdateWithWhereUniqueWithoutPlanFeatureInput[]
-  updateMany?: Prisma.RewardCatalogItemUpdateManyWithWhereWithoutPlanFeatureInput | Prisma.RewardCatalogItemUpdateManyWithWhereWithoutPlanFeatureInput[]
-  deleteMany?: Prisma.RewardCatalogItemScalarWhereInput | Prisma.RewardCatalogItemScalarWhereInput[]
 }
 
 export type EnumRewardFeatureCategoryFieldUpdateOperationsInput = {
@@ -735,95 +659,6 @@ export type RewardCatalogItemUpdateOneRequiredWithoutPlacementSchedulesNestedInp
   update?: Prisma.XOR<Prisma.XOR<Prisma.RewardCatalogItemUpdateToOneWithWhereWithoutPlacementSchedulesInput, Prisma.RewardCatalogItemUpdateWithoutPlacementSchedulesInput>, Prisma.RewardCatalogItemUncheckedUpdateWithoutPlacementSchedulesInput>
 }
 
-export type RewardCatalogItemCreateWithoutPlanFeatureInput = {
-  id?: string
-  featureKey: string
-  name: string
-  description?: string | null
-  category: $Enums.RewardFeatureCategory
-  baseCost: number
-  durationSeconds?: number | null
-  isActive?: boolean
-  maxActivePerUser?: number | null
-  maxPendingPerUser?: number | null
-  requiresProduct?: boolean
-  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  redemptions?: Prisma.RedemptionCreateNestedManyWithoutCatalogItemInput
-  entitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutCatalogItemInput
-  transactions?: Prisma.RewardTransactionCreateNestedManyWithoutCatalogItemInput
-  placementSchedules?: Prisma.PlacementScheduleCreateNestedManyWithoutCatalogItemInput
-}
-
-export type RewardCatalogItemUncheckedCreateWithoutPlanFeatureInput = {
-  id?: string
-  featureKey: string
-  name: string
-  description?: string | null
-  category: $Enums.RewardFeatureCategory
-  baseCost: number
-  durationSeconds?: number | null
-  isActive?: boolean
-  maxActivePerUser?: number | null
-  maxPendingPerUser?: number | null
-  requiresProduct?: boolean
-  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  redemptions?: Prisma.RedemptionUncheckedCreateNestedManyWithoutCatalogItemInput
-  entitlements?: Prisma.FeatureEntitlementUncheckedCreateNestedManyWithoutCatalogItemInput
-  transactions?: Prisma.RewardTransactionUncheckedCreateNestedManyWithoutCatalogItemInput
-  placementSchedules?: Prisma.PlacementScheduleUncheckedCreateNestedManyWithoutCatalogItemInput
-}
-
-export type RewardCatalogItemCreateOrConnectWithoutPlanFeatureInput = {
-  where: Prisma.RewardCatalogItemWhereUniqueInput
-  create: Prisma.XOR<Prisma.RewardCatalogItemCreateWithoutPlanFeatureInput, Prisma.RewardCatalogItemUncheckedCreateWithoutPlanFeatureInput>
-}
-
-export type RewardCatalogItemCreateManyPlanFeatureInputEnvelope = {
-  data: Prisma.RewardCatalogItemCreateManyPlanFeatureInput | Prisma.RewardCatalogItemCreateManyPlanFeatureInput[]
-  skipDuplicates?: boolean
-}
-
-export type RewardCatalogItemUpsertWithWhereUniqueWithoutPlanFeatureInput = {
-  where: Prisma.RewardCatalogItemWhereUniqueInput
-  update: Prisma.XOR<Prisma.RewardCatalogItemUpdateWithoutPlanFeatureInput, Prisma.RewardCatalogItemUncheckedUpdateWithoutPlanFeatureInput>
-  create: Prisma.XOR<Prisma.RewardCatalogItemCreateWithoutPlanFeatureInput, Prisma.RewardCatalogItemUncheckedCreateWithoutPlanFeatureInput>
-}
-
-export type RewardCatalogItemUpdateWithWhereUniqueWithoutPlanFeatureInput = {
-  where: Prisma.RewardCatalogItemWhereUniqueInput
-  data: Prisma.XOR<Prisma.RewardCatalogItemUpdateWithoutPlanFeatureInput, Prisma.RewardCatalogItemUncheckedUpdateWithoutPlanFeatureInput>
-}
-
-export type RewardCatalogItemUpdateManyWithWhereWithoutPlanFeatureInput = {
-  where: Prisma.RewardCatalogItemScalarWhereInput
-  data: Prisma.XOR<Prisma.RewardCatalogItemUpdateManyMutationInput, Prisma.RewardCatalogItemUncheckedUpdateManyWithoutPlanFeatureInput>
-}
-
-export type RewardCatalogItemScalarWhereInput = {
-  AND?: Prisma.RewardCatalogItemScalarWhereInput | Prisma.RewardCatalogItemScalarWhereInput[]
-  OR?: Prisma.RewardCatalogItemScalarWhereInput[]
-  NOT?: Prisma.RewardCatalogItemScalarWhereInput | Prisma.RewardCatalogItemScalarWhereInput[]
-  id?: Prisma.StringFilter<"RewardCatalogItem"> | string
-  featureKey?: Prisma.StringFilter<"RewardCatalogItem"> | string
-  planFeatureKey?: Prisma.StringNullableFilter<"RewardCatalogItem"> | string | null
-  name?: Prisma.StringFilter<"RewardCatalogItem"> | string
-  description?: Prisma.StringNullableFilter<"RewardCatalogItem"> | string | null
-  category?: Prisma.EnumRewardFeatureCategoryFilter<"RewardCatalogItem"> | $Enums.RewardFeatureCategory
-  baseCost?: Prisma.IntFilter<"RewardCatalogItem"> | number
-  durationSeconds?: Prisma.IntNullableFilter<"RewardCatalogItem"> | number | null
-  isActive?: Prisma.BoolFilter<"RewardCatalogItem"> | boolean
-  maxActivePerUser?: Prisma.IntNullableFilter<"RewardCatalogItem"> | number | null
-  maxPendingPerUser?: Prisma.IntNullableFilter<"RewardCatalogItem"> | number | null
-  requiresProduct?: Prisma.BoolFilter<"RewardCatalogItem"> | boolean
-  metadata?: Prisma.JsonNullableFilter<"RewardCatalogItem">
-  createdAt?: Prisma.DateTimeFilter<"RewardCatalogItem"> | Date | string
-  updatedAt?: Prisma.DateTimeFilter<"RewardCatalogItem"> | Date | string
-}
-
 export type RewardCatalogItemCreateWithoutTransactionsInput = {
   id?: string
   featureKey: string
@@ -839,7 +674,6 @@ export type RewardCatalogItemCreateWithoutTransactionsInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
-  planFeature?: Prisma.PlanFeatureCreateNestedOneWithoutRewardCatalogItemInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutCatalogItemInput
   entitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutCatalogItemInput
   placementSchedules?: Prisma.PlacementScheduleCreateNestedManyWithoutCatalogItemInput
@@ -848,7 +682,6 @@ export type RewardCatalogItemCreateWithoutTransactionsInput = {
 export type RewardCatalogItemUncheckedCreateWithoutTransactionsInput = {
   id?: string
   featureKey: string
-  planFeatureKey?: string | null
   name: string
   description?: string | null
   category: $Enums.RewardFeatureCategory
@@ -897,7 +730,6 @@ export type RewardCatalogItemUpdateWithoutTransactionsInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  planFeature?: Prisma.PlanFeatureUpdateOneWithoutRewardCatalogItemNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutCatalogItemNestedInput
   entitlements?: Prisma.FeatureEntitlementUpdateManyWithoutCatalogItemNestedInput
   placementSchedules?: Prisma.PlacementScheduleUpdateManyWithoutCatalogItemNestedInput
@@ -906,7 +738,6 @@ export type RewardCatalogItemUpdateWithoutTransactionsInput = {
 export type RewardCatalogItemUncheckedUpdateWithoutTransactionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   featureKey?: Prisma.StringFieldUpdateOperationsInput | string
-  planFeatureKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumRewardFeatureCategoryFieldUpdateOperationsInput | $Enums.RewardFeatureCategory
@@ -939,7 +770,6 @@ export type RewardCatalogItemCreateWithoutRedemptionsInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
-  planFeature?: Prisma.PlanFeatureCreateNestedOneWithoutRewardCatalogItemInput
   entitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutCatalogItemInput
   transactions?: Prisma.RewardTransactionCreateNestedManyWithoutCatalogItemInput
   placementSchedules?: Prisma.PlacementScheduleCreateNestedManyWithoutCatalogItemInput
@@ -948,7 +778,6 @@ export type RewardCatalogItemCreateWithoutRedemptionsInput = {
 export type RewardCatalogItemUncheckedCreateWithoutRedemptionsInput = {
   id?: string
   featureKey: string
-  planFeatureKey?: string | null
   name: string
   description?: string | null
   category: $Enums.RewardFeatureCategory
@@ -997,7 +826,6 @@ export type RewardCatalogItemUpdateWithoutRedemptionsInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  planFeature?: Prisma.PlanFeatureUpdateOneWithoutRewardCatalogItemNestedInput
   entitlements?: Prisma.FeatureEntitlementUpdateManyWithoutCatalogItemNestedInput
   transactions?: Prisma.RewardTransactionUpdateManyWithoutCatalogItemNestedInput
   placementSchedules?: Prisma.PlacementScheduleUpdateManyWithoutCatalogItemNestedInput
@@ -1006,7 +834,6 @@ export type RewardCatalogItemUpdateWithoutRedemptionsInput = {
 export type RewardCatalogItemUncheckedUpdateWithoutRedemptionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   featureKey?: Prisma.StringFieldUpdateOperationsInput | string
-  planFeatureKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumRewardFeatureCategoryFieldUpdateOperationsInput | $Enums.RewardFeatureCategory
@@ -1039,7 +866,6 @@ export type RewardCatalogItemCreateWithoutEntitlementsInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
-  planFeature?: Prisma.PlanFeatureCreateNestedOneWithoutRewardCatalogItemInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutCatalogItemInput
   transactions?: Prisma.RewardTransactionCreateNestedManyWithoutCatalogItemInput
   placementSchedules?: Prisma.PlacementScheduleCreateNestedManyWithoutCatalogItemInput
@@ -1048,7 +874,6 @@ export type RewardCatalogItemCreateWithoutEntitlementsInput = {
 export type RewardCatalogItemUncheckedCreateWithoutEntitlementsInput = {
   id?: string
   featureKey: string
-  planFeatureKey?: string | null
   name: string
   description?: string | null
   category: $Enums.RewardFeatureCategory
@@ -1097,7 +922,6 @@ export type RewardCatalogItemUpdateWithoutEntitlementsInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  planFeature?: Prisma.PlanFeatureUpdateOneWithoutRewardCatalogItemNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutCatalogItemNestedInput
   transactions?: Prisma.RewardTransactionUpdateManyWithoutCatalogItemNestedInput
   placementSchedules?: Prisma.PlacementScheduleUpdateManyWithoutCatalogItemNestedInput
@@ -1106,7 +930,6 @@ export type RewardCatalogItemUpdateWithoutEntitlementsInput = {
 export type RewardCatalogItemUncheckedUpdateWithoutEntitlementsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   featureKey?: Prisma.StringFieldUpdateOperationsInput | string
-  planFeatureKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumRewardFeatureCategoryFieldUpdateOperationsInput | $Enums.RewardFeatureCategory
@@ -1139,7 +962,6 @@ export type RewardCatalogItemCreateWithoutPlacementSchedulesInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
-  planFeature?: Prisma.PlanFeatureCreateNestedOneWithoutRewardCatalogItemInput
   redemptions?: Prisma.RedemptionCreateNestedManyWithoutCatalogItemInput
   entitlements?: Prisma.FeatureEntitlementCreateNestedManyWithoutCatalogItemInput
   transactions?: Prisma.RewardTransactionCreateNestedManyWithoutCatalogItemInput
@@ -1148,7 +970,6 @@ export type RewardCatalogItemCreateWithoutPlacementSchedulesInput = {
 export type RewardCatalogItemUncheckedCreateWithoutPlacementSchedulesInput = {
   id?: string
   featureKey: string
-  planFeatureKey?: string | null
   name: string
   description?: string | null
   category: $Enums.RewardFeatureCategory
@@ -1197,7 +1018,6 @@ export type RewardCatalogItemUpdateWithoutPlacementSchedulesInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  planFeature?: Prisma.PlanFeatureUpdateOneWithoutRewardCatalogItemNestedInput
   redemptions?: Prisma.RedemptionUpdateManyWithoutCatalogItemNestedInput
   entitlements?: Prisma.FeatureEntitlementUpdateManyWithoutCatalogItemNestedInput
   transactions?: Prisma.RewardTransactionUpdateManyWithoutCatalogItemNestedInput
@@ -1206,7 +1026,6 @@ export type RewardCatalogItemUpdateWithoutPlacementSchedulesInput = {
 export type RewardCatalogItemUncheckedUpdateWithoutPlacementSchedulesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   featureKey?: Prisma.StringFieldUpdateOperationsInput | string
-  planFeatureKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   category?: Prisma.EnumRewardFeatureCategoryFieldUpdateOperationsInput | $Enums.RewardFeatureCategory
@@ -1222,82 +1041,6 @@ export type RewardCatalogItemUncheckedUpdateWithoutPlacementSchedulesInput = {
   redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutCatalogItemNestedInput
   entitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutCatalogItemNestedInput
   transactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutCatalogItemNestedInput
-}
-
-export type RewardCatalogItemCreateManyPlanFeatureInput = {
-  id?: string
-  featureKey: string
-  name: string
-  description?: string | null
-  category: $Enums.RewardFeatureCategory
-  baseCost: number
-  durationSeconds?: number | null
-  isActive?: boolean
-  maxActivePerUser?: number | null
-  maxPendingPerUser?: number | null
-  requiresProduct?: boolean
-  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  createdAt?: Date | string
-  updatedAt?: Date | string
-}
-
-export type RewardCatalogItemUpdateWithoutPlanFeatureInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  featureKey?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  category?: Prisma.EnumRewardFeatureCategoryFieldUpdateOperationsInput | $Enums.RewardFeatureCategory
-  baseCost?: Prisma.IntFieldUpdateOperationsInput | number
-  durationSeconds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  maxActivePerUser?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  maxPendingPerUser?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  requiresProduct?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  redemptions?: Prisma.RedemptionUpdateManyWithoutCatalogItemNestedInput
-  entitlements?: Prisma.FeatureEntitlementUpdateManyWithoutCatalogItemNestedInput
-  transactions?: Prisma.RewardTransactionUpdateManyWithoutCatalogItemNestedInput
-  placementSchedules?: Prisma.PlacementScheduleUpdateManyWithoutCatalogItemNestedInput
-}
-
-export type RewardCatalogItemUncheckedUpdateWithoutPlanFeatureInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  featureKey?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  category?: Prisma.EnumRewardFeatureCategoryFieldUpdateOperationsInput | $Enums.RewardFeatureCategory
-  baseCost?: Prisma.IntFieldUpdateOperationsInput | number
-  durationSeconds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  maxActivePerUser?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  maxPendingPerUser?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  requiresProduct?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  redemptions?: Prisma.RedemptionUncheckedUpdateManyWithoutCatalogItemNestedInput
-  entitlements?: Prisma.FeatureEntitlementUncheckedUpdateManyWithoutCatalogItemNestedInput
-  transactions?: Prisma.RewardTransactionUncheckedUpdateManyWithoutCatalogItemNestedInput
-  placementSchedules?: Prisma.PlacementScheduleUncheckedUpdateManyWithoutCatalogItemNestedInput
-}
-
-export type RewardCatalogItemUncheckedUpdateManyWithoutPlanFeatureInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  featureKey?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  category?: Prisma.EnumRewardFeatureCategoryFieldUpdateOperationsInput | $Enums.RewardFeatureCategory
-  baseCost?: Prisma.IntFieldUpdateOperationsInput | number
-  durationSeconds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  maxActivePerUser?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  maxPendingPerUser?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  requiresProduct?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 
@@ -1361,7 +1104,6 @@ export type RewardCatalogItemCountOutputTypeCountPlacementSchedulesArgs<ExtArgs 
 export type RewardCatalogItemSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   featureKey?: boolean
-  planFeatureKey?: boolean
   name?: boolean
   description?: boolean
   category?: boolean
@@ -1374,7 +1116,6 @@ export type RewardCatalogItemSelect<ExtArgs extends runtime.Types.Extensions.Int
   metadata?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  planFeature?: boolean | Prisma.RewardCatalogItem$planFeatureArgs<ExtArgs>
   redemptions?: boolean | Prisma.RewardCatalogItem$redemptionsArgs<ExtArgs>
   entitlements?: boolean | Prisma.RewardCatalogItem$entitlementsArgs<ExtArgs>
   transactions?: boolean | Prisma.RewardCatalogItem$transactionsArgs<ExtArgs>
@@ -1385,7 +1126,6 @@ export type RewardCatalogItemSelect<ExtArgs extends runtime.Types.Extensions.Int
 export type RewardCatalogItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   featureKey?: boolean
-  planFeatureKey?: boolean
   name?: boolean
   description?: boolean
   category?: boolean
@@ -1398,13 +1138,11 @@ export type RewardCatalogItemSelectCreateManyAndReturn<ExtArgs extends runtime.T
   metadata?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  planFeature?: boolean | Prisma.RewardCatalogItem$planFeatureArgs<ExtArgs>
 }, ExtArgs["result"]["rewardCatalogItem"]>
 
 export type RewardCatalogItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   featureKey?: boolean
-  planFeatureKey?: boolean
   name?: boolean
   description?: boolean
   category?: boolean
@@ -1417,13 +1155,11 @@ export type RewardCatalogItemSelectUpdateManyAndReturn<ExtArgs extends runtime.T
   metadata?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  planFeature?: boolean | Prisma.RewardCatalogItem$planFeatureArgs<ExtArgs>
 }, ExtArgs["result"]["rewardCatalogItem"]>
 
 export type RewardCatalogItemSelectScalar = {
   id?: boolean
   featureKey?: boolean
-  planFeatureKey?: boolean
   name?: boolean
   description?: boolean
   category?: boolean
@@ -1438,26 +1174,20 @@ export type RewardCatalogItemSelectScalar = {
   updatedAt?: boolean
 }
 
-export type RewardCatalogItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "featureKey" | "planFeatureKey" | "name" | "description" | "category" | "baseCost" | "durationSeconds" | "isActive" | "maxActivePerUser" | "maxPendingPerUser" | "requiresProduct" | "metadata" | "createdAt" | "updatedAt", ExtArgs["result"]["rewardCatalogItem"]>
+export type RewardCatalogItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "featureKey" | "name" | "description" | "category" | "baseCost" | "durationSeconds" | "isActive" | "maxActivePerUser" | "maxPendingPerUser" | "requiresProduct" | "metadata" | "createdAt" | "updatedAt", ExtArgs["result"]["rewardCatalogItem"]>
 export type RewardCatalogItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  planFeature?: boolean | Prisma.RewardCatalogItem$planFeatureArgs<ExtArgs>
   redemptions?: boolean | Prisma.RewardCatalogItem$redemptionsArgs<ExtArgs>
   entitlements?: boolean | Prisma.RewardCatalogItem$entitlementsArgs<ExtArgs>
   transactions?: boolean | Prisma.RewardCatalogItem$transactionsArgs<ExtArgs>
   placementSchedules?: boolean | Prisma.RewardCatalogItem$placementSchedulesArgs<ExtArgs>
   _count?: boolean | Prisma.RewardCatalogItemCountOutputTypeDefaultArgs<ExtArgs>
 }
-export type RewardCatalogItemIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  planFeature?: boolean | Prisma.RewardCatalogItem$planFeatureArgs<ExtArgs>
-}
-export type RewardCatalogItemIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  planFeature?: boolean | Prisma.RewardCatalogItem$planFeatureArgs<ExtArgs>
-}
+export type RewardCatalogItemIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type RewardCatalogItemIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
 
 export type $RewardCatalogItemPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "RewardCatalogItem"
   objects: {
-    planFeature: Prisma.$PlanFeaturePayload<ExtArgs> | null
     redemptions: Prisma.$RedemptionPayload<ExtArgs>[]
     entitlements: Prisma.$FeatureEntitlementPayload<ExtArgs>[]
     transactions: Prisma.$RewardTransactionPayload<ExtArgs>[]
@@ -1466,7 +1196,6 @@ export type $RewardCatalogItemPayload<ExtArgs extends runtime.Types.Extensions.I
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     featureKey: string
-    planFeatureKey: string | null
     name: string
     description: string | null
     category: $Enums.RewardFeatureCategory
@@ -1873,7 +1602,6 @@ readonly fields: RewardCatalogItemFieldRefs;
  */
 export interface Prisma__RewardCatalogItemClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  planFeature<T extends Prisma.RewardCatalogItem$planFeatureArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RewardCatalogItem$planFeatureArgs<ExtArgs>>): Prisma.Prisma__PlanFeatureClient<runtime.Types.Result.GetResult<Prisma.$PlanFeaturePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   redemptions<T extends Prisma.RewardCatalogItem$redemptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RewardCatalogItem$redemptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RedemptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   entitlements<T extends Prisma.RewardCatalogItem$entitlementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RewardCatalogItem$entitlementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FeatureEntitlementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   transactions<T extends Prisma.RewardCatalogItem$transactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RewardCatalogItem$transactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RewardTransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -1909,7 +1637,6 @@ export interface Prisma__RewardCatalogItemClient<T, Null = never, ExtArgs extend
 export interface RewardCatalogItemFieldRefs {
   readonly id: Prisma.FieldRef<"RewardCatalogItem", 'String'>
   readonly featureKey: Prisma.FieldRef<"RewardCatalogItem", 'String'>
-  readonly planFeatureKey: Prisma.FieldRef<"RewardCatalogItem", 'String'>
   readonly name: Prisma.FieldRef<"RewardCatalogItem", 'String'>
   readonly description: Prisma.FieldRef<"RewardCatalogItem", 'String'>
   readonly category: Prisma.FieldRef<"RewardCatalogItem", 'RewardFeatureCategory'>
@@ -2176,10 +1903,6 @@ export type RewardCatalogItemCreateManyAndReturnArgs<ExtArgs extends runtime.Typ
    */
   data: Prisma.RewardCatalogItemCreateManyInput | Prisma.RewardCatalogItemCreateManyInput[]
   skipDuplicates?: boolean
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.RewardCatalogItemIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -2250,10 +1973,6 @@ export type RewardCatalogItemUpdateManyAndReturnArgs<ExtArgs extends runtime.Typ
    * Limit how many RewardCatalogItems to update.
    */
   limit?: number
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.RewardCatalogItemIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -2320,25 +2039,6 @@ export type RewardCatalogItemDeleteManyArgs<ExtArgs extends runtime.Types.Extens
    * Limit how many RewardCatalogItems to delete.
    */
   limit?: number
-}
-
-/**
- * RewardCatalogItem.planFeature
- */
-export type RewardCatalogItem$planFeatureArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the PlanFeature
-   */
-  select?: Prisma.PlanFeatureSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the PlanFeature
-   */
-  omit?: Prisma.PlanFeatureOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.PlanFeatureInclude<ExtArgs> | null
-  where?: Prisma.PlanFeatureWhereInput
 }
 
 /**

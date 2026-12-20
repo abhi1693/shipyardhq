@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import { dashboard } from "@/lib/submissions/campaigns"
 import SubmissionDashboard from "@/components/templates/member/submissions/SubmissionDashboard"
 import { readSubmissions, type ProductParams } from "./access"
-import { cancelCampaign, updateInbox } from "./actions"
+import { cancelCampaign, updateInbox, approveAssistance } from "./actions"
 import Loading from "./loading"
 
 export const metadata = {
@@ -28,6 +28,7 @@ async function Workspace({ params, searchParams }: Props) {
     <SubmissionDashboard
       {...data}
       key={data.campaign?.id ?? data.product.slug}
+      approvalAction={approveAssistance.bind(null, data.product.slug)}
       campaignAction={cancelCampaign.bind(null, data.product.slug)}
       inboxAction={updateInbox.bind(null, data.product.slug)}
     />

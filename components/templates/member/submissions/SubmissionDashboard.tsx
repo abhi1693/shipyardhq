@@ -31,10 +31,16 @@ import {
 } from "@/lib/routes"
 import { methodLabels } from "@/lib/directories/catalog"
 import type { Campaign, Dashboard } from "@/lib/submissions/campaigns"
-import type { CampaignInput, ChangeInboxInput } from "@/lib/submissions/input"
+import {
+  assistedConsent,
+  type QueueInput,
+  type CampaignInput,
+  type ChangeInboxInput,
+} from "@/lib/submissions/input"
 import { SavedInbox } from "./CampaignInbox"
 import {
   Choice,
+  Check,
   dateLabel,
   Identity,
   muted,
@@ -43,8 +49,88 @@ import {
 } from "./Parts"
 
 type Props = Dashboard & {
+  approvalAction: (input: QueueInput) => Promise<Result>
   campaignAction: (input: CampaignInput) => Promise<Result>
   inboxAction: (input: ChangeInboxInput) => Promise<Result>
+}
+
+function RequestAssistance({
+  campaign,
+  available,
+  approvalAction,
+}: {
+  campaign: Campaign
+  available: number
+  approvalAction: Props["approvalAction"]
+}) {
+  const [pending, run] = useTransition()
+  const [confirmed, setConfirmed] = useState(false)
+  const [error, setError] = useState("")
+  const router = useRouter()
+  const count = campaign.targets.length
+  const units = count === 1 ? "1 submission" : count + " submissions"
+  function approve() {
+    if (!confirmed || available < count || pending) return
+    run(async () => {
+      try {
+        const result = await approvalAction({
+          campaignId: campaign.id,
+          version: campaign.updatedAt.toISOString(),
+          consent: assistedConsent,
+          targetIds: campaign.targets.map((t) => t.id),
+        })
+        if (result.error) setError(result.error)
+        else router.refresh()
+      } catch {
+        setError(
+          "We couldn’t queue the campaign. Refresh and check its status.",
+        )
+      }
+    })
+  }
+  return (
+    <section className="member-panel space-y-3 p-5">
+      <h2 className="font-semibold">Submit with Shipyard</h2>
+      <p className={muted}>
+        Your saved list is free to use on your own. Our team can submit the
+        saved details to these directories for one credit each. We return
+        credits for submissions we can’t make. Each directory decides whether to
+        publish.
+      </p>
+      <p className="text-sm font-medium">
+        {units} needed · {available} credits available
+      </p>
+      {available < count ? (
+        <Button variant="outline" asChild>
+          <Link href="/advertise#directories">Get directory submissions</Link>
+        </Button>
+      ) : (
+        <>
+          <Check
+            id="approve-submissions"
+            checked={confirmed}
+            onChange={setConfirmed}
+          >
+            I authorize Shipyard to send the saved product details to the listed
+            directories using their free submission routes.
+          </Check>
+          <Button
+            className="member-primary"
+            disabled={!confirmed || pending}
+            pending={pending}
+            onClick={approve}
+          >
+            Approve {units}
+          </Button>
+        </>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-red-800">
+          {error}
+        </p>
+      )}
+    </section>
+  )
 }
 
 function CancelCampaign({
@@ -120,6 +206,8 @@ export default function SubmissionDashboard({
   campaign,
   campaignAction,
   canStoreInbox,
+  available,
+  approvalAction,
   inboxAction,
 }: Props) {
   const router = useRouter()
@@ -236,42 +324,80 @@ export default function SubmissionDashboard({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {targets.map(({ directory: item, id }) => {
-              const method = item.instructionsOnly
-                ? "Follow guide"
-                : methodLabels[item.method]
-              const link =
-                item.reciprocal === "required" ? "Required" : "Not required"
-              return (
-                <TableRow key={id} className="border-t hover:bg-[#fafcfb]">
-                  <TableCell>
-                    <Link
-                      href={directoryPath(item.slug)}
-                      className="hover:text-primary"
-                    >
-                      <Identity name={item.name} logo={item.logo}>
-                        <p className="hidden text-xs font-normal text-[#526964] md:block">
-                          {item.domain}
+            {targets.map(
+              ({
+                directory: item,
+                id,
+                execution,
+                outcome,
+                receiptUrl,
+                submittedAt,
+              }) => {
+                const method = item.instructionsOnly
+                  ? "Follow guide"
+                  : methodLabels[item.method]
+                const link =
+                  item.reciprocal === "required" ? "Required" : "Not required"
+                return (
+                  <TableRow key={id} className="border-t hover:bg-[#fafcfb]">
+                    <TableCell>
+                      <Link
+                        href={directoryPath(item.slug)}
+                        className="hover:text-primary"
+                      >
+                        <Identity name={item.name} logo={item.logo}>
+                          <p className="hidden text-xs font-normal text-[#526964] md:block">
+                            {item.domain}
+                          </p>
+                        </Identity>
+                      </Link>
+                      {execution && execution !== "pending" && (
+                        <p className="mt-1 text-xs text-[#526964]">
+                          {execution === "skipped"
+                            ? "Skipped · credit returned"
+                            : submittedAt
+                              ? dateLabel(submittedAt) + " · " + outcome
+                              : execution === "cancelled"
+                                ? "Cancelled"
+                                : execution === "queued"
+                                  ? "Queued"
+                                  : execution}
+                          {receiptUrl && (
+                            <>
+                              {" "}
+                              ·{" "}
+                              <a
+                                className="member-link"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                href={receiptUrl}
+                              >
+                                Receipt
+                              </a>
+                            </>
+                          )}
                         </p>
-                      </Identity>
-                    </Link>
-                    <p className="mt-1 text-xs text-[#526964] md:hidden">
-                      {method} ·{" "}
-                      {link === "Required"
-                        ? "Link or badge required"
-                        : "No link required"}
-                    </p>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    {method}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">{link}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {item.rating === null ? "—" : Math.round(item.rating)}
-                  </TableCell>
-                </TableRow>
-              )
-            })}
+                      )}
+                      <p className="mt-1 text-xs text-[#526964] md:hidden">
+                        {method} ·{" "}
+                        {link === "Required"
+                          ? "Link or badge required"
+                          : "No link required"}
+                      </p>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      {method}
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      {link}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {item.rating === null ? "—" : Math.round(item.rating)}
+                    </TableCell>
+                  </TableRow>
+                )
+              },
+            )}
           </TableBody>
         </Table>
         <Disclosure
@@ -288,6 +414,14 @@ export default function SubmissionDashboard({
           </div>
         </Disclosure>
       </section>
+      {canCancel && (
+        <RequestAssistance
+          key={campaign.updatedAt.toISOString()}
+          campaign={campaign}
+          available={available}
+          approvalAction={approvalAction}
+        />
+      )}
     </>
   )
 }

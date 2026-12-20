@@ -1,13 +1,10 @@
-import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
 import Link from "next/link"
-import type { getCurrentWeeklyLead } from "@/lib/server/homepage/weekly-sponsors"
-import { PRICING_PATH, productPath } from "@/lib/routes"
+import { productPath } from "@/lib/routes"
 
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import { ProductCard } from "@/components/molecules/ProductCard"
 import { toProductCardItem } from "@/lib/products/card-item"
 import { getProductInterestSignalsMap } from "@/lib/server/analytics/productInterest"
-import { getPartnerSpotlightProducts } from "@/actions/public/products/featured"
 import { resolveProductCategories } from "@/lib/products/categories"
 import { getPublicProductsByCategory } from "@/actions/public/products/actions"
 
@@ -89,48 +86,6 @@ export async function SimilarProductsServer({
           <ProductCard key={item.id} product={item} />
         ))}
       </div>
-    </section>
-  )
-}
-
-export async function DetailPromotionSlot({
-  currentProductSlug,
-  weeklyLead,
-}: {
-  currentProductSlug: string
-  weeklyLead?: Awaited<ReturnType<typeof getCurrentWeeklyLead>>
-}) {
-  const lead = weeklyLead?.slug === currentProductSlug ? null : weeklyLead
-  const product =
-    lead ??
-    (await getPartnerSpotlightProducts(12)).find(
-      (item) => item.slug !== currentProductSlug,
-    )
-  return (
-    <section
-      className="profile-sponsor"
-      aria-label={lead || !product ? "Weekly sponsor" : "Partner spotlight"}
-    >
-      <h2>{lead || !product ? "Weekly sponsor" : "Partner spotlight"}</h2>
-      {product ? (
-        <ProductPlacementLink product={product} sponsored>
-          <strong>
-            <ProductLogoImage
-              src={product.logo}
-              name={product.name}
-              width={32}
-              height={32}
-              loading="lazy"
-            />
-            {product.name}
-          </strong>
-          {product.tagline && <p>{product.tagline}</p>}
-        </ProductPlacementLink>
-      ) : (
-        <Link href={`${PRICING_PATH}#weekly-sponsor`}>
-          <strong>Sponsor this spot</strong>
-        </Link>
-      )}
     </section>
   )
 }

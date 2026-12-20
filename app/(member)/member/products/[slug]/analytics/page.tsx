@@ -1,12 +1,7 @@
 import { FilterLink } from "@/components/molecules/FilterNavigation"
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
-import {
-  ArrowLeft,
-  ArrowRight,
-  CalendarClock,
-  ChartNoAxesCombined,
-} from "lucide-react"
+import { ArrowLeft, ArrowRight, CalendarClock } from "lucide-react"
 import { Button } from "@/components/atoms/button"
 import { ListingImagePreview } from "@/components/molecules/ListingImagePreview"
 import { ListingShare } from "@/components/molecules/ListingShare"
@@ -21,13 +16,9 @@ import {
   memberProductEditPath,
   memberProductAnalyticsPath,
   memberProductPath,
-  memberProductUpgradePath,
 } from "@/lib/routes"
 import { requireManageableProduct } from "@/lib/server/productAccess"
-import {
-  getProductAnalyticsRecord,
-  resolveProductAnalyticsAccess,
-} from "@/lib/server/analytics/productAnalytics"
+import { getProductAnalyticsRecord } from "@/lib/server/analytics/productAnalytics"
 import { getMemberProductReport } from "@/lib/server/analytics/memberProductReport"
 
 const date = new Intl.DateTimeFormat("en-US", {
@@ -50,28 +41,23 @@ export default async function ProductAnalyticsPage({
   })
   const product = await getProductAnalyticsRecord(ownerProduct.id)
   if (!product) notFound()
-  const { hasBasicAnalytics, hasAdvancedAnalytics } =
-    resolveProductAnalyticsAccess(product)
   const back = memberProductPath(slug)
-  if (!hasBasicAnalytics || product.status !== "published") redirect(back)
+  if (product.status !== "published") redirect(back)
 
-  const report = await getMemberProductReport(
-    product,
-    hasAdvancedAnalytics,
-    days,
-  ).catch((error) => {
-    console.error("Unable to load listing analytics", {
-      productId: product.id,
-      error,
-    })
-    return null
-  })
+  const report = await getMemberProductReport(product, true, days).catch(
+    (error) => {
+      console.error("Unable to load listing analytics", {
+        productId: product.id,
+        error,
+      })
+      return null
+    },
+  )
   const period = report?.period
   const traffic = report?.traffic
   const active =
     traffic && (traffic.pageViews > 0 || traffic.uniqueVisitors > 0)
   const path = memberProductAnalyticsPath(slug)
-  const upgrade = memberProductUpgradePath(slug)
   const clicks = product.analytics?.websiteClicks ?? 0
   return (
     <section>
@@ -221,27 +207,6 @@ export default async function ProductAnalyticsPage({
               </div>
             </section>
           )}
-          {!hasAdvancedAnalytics && active && (
-            <section className="member-panel flex flex-wrap items-center justify-between gap-4 p-5">
-              <div>
-                <h2 className="flex items-center gap-2 font-semibold">
-                  <ChartNoAxesCombined
-                    className="size-4 text-primary"
-                    aria-hidden
-                  />
-                  Audience insights
-                </h2>
-                <p className="mt-1 text-sm leading-6 text-[#526964]">
-                  See top countries, devices, browsers and AI crawler activity.
-                </p>
-              </div>
-              <Button asChild variant="outline">
-                <Link href={upgrade}>
-                  Compare plans <ArrowRight aria-hidden />
-                </Link>
-              </Button>
-            </section>
-          )}
         </div>
         {active ? (
           <DailyReport points={traffic.timeseries} slug={slug} />
@@ -252,7 +217,7 @@ export default async function ProductAnalyticsPage({
             tagline={product.tagline}
           />
         )}
-        {traffic && hasAdvancedAnalytics && (
+        {traffic && (
           <div className="min-w-0 space-y-5 xl:col-span-2">
             {active && <AudienceBreakdown traffic={traffic} />}
             <CrawlerActivity attention={report.attention} />

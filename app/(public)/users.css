@@ -7,7 +7,6 @@
 @import "../../components/templates/public/discovery-sidebar.css";
 @import "../../components/templates/public/browse/product-rows.css";
 @import "../../components/templates/public/browse/browse-directory.css";
-@source "../../components/templates/public/common/TaxonomySponsorsSidebar.tsx";
 @source "../../components/templates/public/browse/BrowseProductRows.tsx";
 @source "../../components/templates/public/browse/ProductRowsSkeleton.tsx";
 @source "../../components/templates/public/CategoryNavSkeleton.tsx";

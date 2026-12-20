@@ -45,11 +45,6 @@ export default function ProductsLoading() {
             <TableCell className="inventory-category">
               <SkeletonLine className="w-3/4" />
             </TableCell>
-            <TableCell className="inventory-plan">
-              <div>
-                <SkeletonLine className="w-14 max-w-full" />
-              </div>
-            </TableCell>
             <TableCell className="inventory-clicks">
               <div>
                 <SkeletonLine className="ml-auto w-14 max-w-full" />

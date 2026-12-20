@@ -270,9 +270,6 @@ a.member-listing:hover,
 .inventory .inventory-category {
   width: 17%;
 }
-.inventory .inventory-plan {
-  width: 11%;
-}
 .inventory .inventory-clicks {
   width: 13%;
   text-align: right;
@@ -288,7 +285,7 @@ a.member-listing:hover,
   text-align: right;
   padding-right: 20px;
 }
-.inventory :is(.inventory-plan, .inventory-clicks) > span {
+.inventory .inventory-clicks > span {
   display: none;
 }
 @container (width<1190px) {
@@ -340,14 +337,13 @@ a.member-listing:hover,
     grid-column: 2;
     grid-row: 2/4;
   }
-  .inventory .inventory-plan,
   .inventory .inventory-clicks {
     grid-column: 1;
   }
-  .inventory :is(.inventory-plan, .inventory-clicks) {
+  .inventory .inventory-clicks {
     font-size: 13px;
   }
-  .inventory :is(.inventory-plan, .inventory-clicks) > span {
+  .inventory .inventory-clicks > span {
     display: inline;
     margin-right: 3px;
     color: #526964;
@@ -576,249 +572,4 @@ a.member-listing:hover,
 .product-draft-step-content .member-panel label:has([role="checkbox"]) {
   font-size: 13px;
   font-weight: 500;
-}
-
-.upgrade-page {
-  container: upgrade / inline-size;
-  color: var(--member-ink);
-  font-size: 14px;
-  padding-bottom: 28px;
-}
-.upgrade-page .member-heading p {
-  max-width: 72ch;
-  line-height: 1.55;
-}
-.upgrade-page h2 {
-  font-size: 17px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-.upgrade-layout {
-  display: grid;
-  gap: 24px;
-  align-items: start;
-}
-.upgrade-plans {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  min-width: 0;
-}
-.upgrade-plans[data-count="1"] {
-  grid-template-columns: minmax(0, 1fr);
-}
-.upgrade-choice {
-  display: grid;
-  align-content: start;
-  gap: 10px;
-  padding: 16px;
-  background: white;
-  border: 1px solid var(--member-line);
-  border-radius: 7px;
-  cursor: pointer;
-}
-.upgrade-offer-details {
-  display: contents;
-}
-.upgrade-rate {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 6px;
-}
-.upgrade-offer-copy {
-  display: grid;
-  gap: 9px;
-  padding-top: 12px;
-  border-top: 1px solid var(--member-line);
-}
-.upgrade-benefits {
-  display: grid;
-  gap: 8px;
-}
-@container upgrade (min-width:600px) {
-  .upgrade-plans[data-count="1"] .upgrade-choice {
-    grid-template-columns: minmax(124px, 20%) minmax(0, 1fr);
-    align-items: center;
-    gap: 0 16px;
-  }
-  .upgrade-plans[data-count="1"] .upgrade-offer-copy {
-    grid-column: 2;
-    grid-row: 1/3;
-    border: 0;
-    border-left: 1px solid var(--member-line);
-    padding: 0 0 0 16px;
-  }
-  .member-panel > .upgrade-benefits,
-  .upgrade-plans[data-count="1"] .upgrade-benefits {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  }
-}
-@container upgrade (min-width: 1090px) {
-  .upgrade-plans:not([data-count="1"], [data-count="2"]) {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-  }
-}
-.upgrade-choice:hover,
-.upgrade-slot:has(input, [data-slot="checkbox"]):hover {
-  background: #f2f8f4;
-}
-.upgrade-choice:has(:checked),
-.upgrade-slot:has(:checked, [aria-checked="true"]) {
-  border-color: #31765d;
-  box-shadow: inset 0 0 0 1px #31765d;
-  background: #eef7f1;
-}
-.upgrade-choice:has(:focus-visible),
-.upgrade-slot:has(:focus-visible) {
-  outline: 2px solid #31765d;
-  outline-offset: 2px;
-}
-.upgrade-toggle {
-  display: flex;
-  gap: 3px;
-  background: #e9f0ec;
-  border-radius: 6px;
-  padding: 3px;
-}
-.upgrade-toggle button {
-  padding: 5px 12px;
-  font-size: 13px;
-  font-weight: 550;
-  color: #49655c;
-}
-.upgrade-toggle button[aria-pressed="true"] {
-  background: white;
-  box-shadow: 0 1px 3px #103f2520;
-  color: #194737;
-}
-.upgrade-slot {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  padding: 14px 16px;
-}
-.upgrade-icon {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  background: #edf5ef;
-  border-radius: 6px;
-  color: #245c4c;
-}
-.upgrade-price {
-  display: flex;
-  flex-direction: column;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.upgrade-side {
-  position: sticky;
-  top: 84px;
-}
-.upgrade-summary {
-  scroll-margin-top: 82px;
-}
-.upgrade-review {
-  display: none;
-}
-@container upgrade (min-width: 922px) {
-  .upgrade-side {
-    max-height: calc(100dvh - 104px);
-    overflow-y: auto;
-    scrollbar-width: thin;
-  }
-
-  .upgrade-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(292px, 26%);
-  }
-}
-@container upgrade (max-width:921px) {
-  .upgrade-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .upgrade-layout > div:first-child {
-    display: contents;
-  }
-  .upgrade-layout > div:first-child > section {
-    margin: 0;
-  }
-  .upgrade-review {
-    position: sticky;
-    z-index: 1;
-    bottom: max(8px, env(safe-area-inset-bottom));
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-top: 12px;
-    padding: 12px;
-    background: #193e34;
-    color: white;
-    border-radius: 6px;
-    font-weight: 600;
-    font-size: 13px;
-    box-shadow: 0 2px 10px #102c2121;
-  }
-  .upgrade-side {
-    position: static;
-  }
-}
-@container upgrade (max-width:599px) {
-  .upgrade-plans {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-  .upgrade-choice {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
-    padding: 12px;
-    align-items: center;
-  }
-  .upgrade-rate {
-    flex-direction: column;
-    align-items: flex-end;
-  }
-  .upgrade-rate strong {
-    font-size: 18px;
-  }
-  .upgrade-offer-copy {
-    grid-column: 1/-1;
-  }
-  .upgrade-choice:not(:has(:checked)) .upgrade-offer-copy {
-    padding: 0;
-    border: 0;
-  }
-  .upgrade-choice:not(:has(:checked)) .upgrade-offer-copy > span:first-child,
-  .upgrade-choice:not(:has(:checked))
-    .upgrade-benefits
-    > span:not(:first-child) {
-    display: none;
-  }
-  .upgrade-slot {
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 13px;
-  }
-  .upgrade-icon {
-    display: none;
-  }
-  .upgrade-slot:has(.upgrade-icon) > span:nth-child(2) {
-    flex-basis: 100%;
-  }
-  .upgrade-price {
-    flex-direction: row;
-    gap: 5px;
-    align-items: baseline;
-  }
-  .upgrade-slot [data-slot="checkbox"] {
-    margin-left: auto;
-    margin-right: 0;
-  }
-}
-@container upgrade (max-width: 380px) {
-  .upgrade-slot:not(:has(.upgrade-icon)) > span:first-child {
-    flex-basis: 100%;
-  }
 }

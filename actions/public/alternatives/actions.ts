@@ -4,16 +4,10 @@ import { Prisma } from "@/lib/vendor/prisma/client"
 import {
   mapProductCardRecordToBase,
   productCardSelect,
-  type ProductCardRecord,
 } from "@/lib/products/selects"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 import { getProductInterestSignalsMap } from "@/lib/server/analytics/productInterest"
 import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
-import {
-  buildActivePlacementPlanFilter,
-  buildRegularPlacementPlanFilter,
-  getPriorityPlacementPlanIds,
-} from "@/lib/products/priority-plans"
 
 const publicDiscoveryProductWhere = buildPublicDiscoveryProductWhere()
 
@@ -200,16 +194,6 @@ export async function getAlternativeProductsPage({
   })
 
   const now = new Date()
-  const priorityPlanIds = await getPriorityPlacementPlanIds()
-
-  const priorityWhere: Prisma.ProductWhereInput = {
-    AND: [baseWhere, buildActivePlacementPlanFilter(priorityPlanIds, now)],
-  }
-
-  const regularWhere: Prisma.ProductWhereInput = {
-    AND: [baseWhere, buildRegularPlacementPlanFilter(priorityPlanIds, now)],
-  }
-
   const orderBy: Prisma.ProductOrderByWithRelationInput[] = [
     { analytics: { upvotes: "desc" } },
     { createdAt: "desc" },
@@ -217,59 +201,18 @@ export async function getAlternativeProductsPage({
     { id: "asc" },
   ]
 
-  const [totalPriority, totalRegular] = priorityPlanIds.length
-    ? await Promise.all([
-        prisma.product.count({ where: priorityWhere }),
-        prisma.product.count({ where: regularWhere }),
-      ])
-    : [0, await prisma.product.count({ where: baseWhere })]
-
-  const total = totalPriority + totalRegular
-
-  let prioritySkip = 0
-  let priorityTake = 0
-  let regularSkip = 0
-  let regularTake = 0
-
-  if (skip < totalPriority) {
-    prioritySkip = skip
-    priorityTake = Math.min(clampedPageSize, totalPriority - prioritySkip)
-    regularSkip = 0
-    regularTake = Math.max(0, clampedPageSize - priorityTake)
-  } else {
-    prioritySkip = totalPriority
-    priorityTake = 0
-    regularSkip = skip - totalPriority
-    regularTake = clampedPageSize
-  }
-
-  const [priorityProducts, regularProducts] = await Promise.all([
-    priorityTake
-      ? prisma.product.findMany({
-          where: priorityWhere,
-          orderBy,
-          skip: prioritySkip,
-          take: priorityTake,
-          select: productCardSelect,
-        })
-      : Promise.resolve([] as ProductCardRecord[]),
-    regularTake
-      ? prisma.product.findMany({
-          where: regularWhere,
-          orderBy,
-          skip: regularSkip,
-          take: regularTake,
-          select: productCardSelect,
-        })
-      : Promise.resolve([] as ProductCardRecord[]),
-  ])
-
-  const allProducts = [...priorityProducts, ...regularProducts]
-  const baseItems = allProducts.map((product) =>
-    mapProductCardRecordToBase(product, now, {
-      priorityPlanIds,
-      placementNow: now,
+  const [total, allProducts] = await Promise.all([
+    prisma.product.count({ where: baseWhere }),
+    prisma.product.findMany({
+      where: baseWhere,
+      select: productCardSelect,
+      orderBy,
+      skip,
+      take: clampedPageSize,
     }),
+  ])
+  const baseItems = allProducts.map((product) =>
+    mapProductCardRecordToBase(product, now),
   )
 
   const interestMap = await getProductInterestSignalsMap({

@@ -14,7 +14,7 @@ import {
   LEGAL_TERMS_PATH,
   MEMBER_BASE_PATH,
   MEMBER_PRODUCTS_ADD_PATH,
-  PRICING_PATH,
+  ADVERTISE_PATH,
   DIRECTORIES_PATH,
   TOOLS_PATH,
   USERS_PATH,
@@ -26,7 +26,7 @@ const footerColumns = [
     title: "Product",
     links: [
       { label: "Ship a Product", href: MEMBER_PRODUCTS_ADD_PATH },
-      { label: "Pricing", href: PRICING_PATH },
+      { label: "Advertise", href: ADVERTISE_PATH },
       { label: "Product Hunt Alternative", href: WHY_SHIPYARD_PATH },
       { label: "Analytics", href: ANALYTICS_PATH },
     ],
