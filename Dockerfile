@@ -1,18 +1,26 @@
 # syntax=docker/dockerfile:1
 
-FROM node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS base
+FROM node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS node
+
+# Alpine 3.23 has the patched BusyBox build on ARM64. Keep all APKs on
+# one stable branch and use the official musl Node binary in both stages.
+FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 AS base
 
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV NODE_VERSION=26.15.0
 WORKDIR /app
 
 # Keep the shared build/runtime tools patched. Fleet requires GNU tar when
 # creating and extracting its standalone build artifacts.
 RUN apk upgrade --no-cache \
-  && apk add --no-cache ca-certificates "busybox>=1.37.0-r32" "openssl>=3.5.10-r0" tar
+  && apk add --no-cache ca-certificates "busybox>=1.37.0-r34" "openssl>=3.5.10-r0" tar libatomic libstdc++
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+RUN test "$(node --version)" = "v$NODE_VERSION"
 
 FROM base AS deps
 
-RUN npm install --global npm@11.21.3
+RUN --mount=type=bind,from=node,source=/usr/local/lib/node_modules/npm,target=/tmp/npm \
+    node /tmp/npm/bin/npm-cli.js install --global npm@11.21.3
 COPY package.json package-lock.json .npmrc ./
 # Fleet builds Next.js in this image but does not run ESLint. Keep build/test
 # tooling while excluding lint-only packages. The normal source CI separately
@@ -25,9 +33,7 @@ RUN npm ci --ignore-scripts \
 FROM base AS runner
 
 # Fleet invokes npm run for builds, migrations, workers and scheduled jobs.
-# Dependency installation is complete before this stage.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
-    /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+# The package manager stays in the dependency stage.
 COPY --chmod=755 scripts/runtime/npm-run.sh /usr/local/bin/npm
 
 ENV NODE_ENV=production
