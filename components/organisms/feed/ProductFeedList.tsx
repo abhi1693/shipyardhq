@@ -54,7 +54,7 @@ function getFeedItemDate(item: HomepageFeedItem) {
 }
 
 function isPromotedFeedItem(item: HomepageFeedItem) {
-  return item.isSponsored || item.variant === "promoted"
+  return item.variant === "promoted"
 }
 
 function compareBucketItems(a: HomepageFeedItem, b: HomepageFeedItem) {

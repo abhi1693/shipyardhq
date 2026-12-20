@@ -16,7 +16,7 @@ A product launch directory for apps, SaaS, AI tools, APIs, and independent build
 
 **[Explore products](https://shipyardhq.dev/browse)** · **[Launch your product](https://shipyardhq.dev/member/products/add)** · **[Free SEO tools](https://shipyardhq.dev/tools)**
 
-[Website](https://shipyardhq.dev) · [Leaderboard](https://shipyardhq.dev/leaderboard) · [Guides](https://shipyardhq.dev/guides) · [Plans](https://shipyardhq.dev/pricing)
+[Website](https://shipyardhq.dev) · [Leaderboard](https://shipyardhq.dev/leaderboard) · [Guides](https://shipyardhq.dev/guides) · [Advertise](https://shipyardhq.dev/advertise)
 
 </div>
 
@@ -33,10 +33,10 @@ Browse without an account, or sign in to submit your own product.
 - **Start for free.** Create a public product page with your description, screenshots,
   website, pricing model, and supported platforms.
 - **Stay discoverable.** Eligible products appear across launch feeds, categories,
-  use cases, tags, and other directories, so discovery can continue after launch day.
+  tags, and other directories, so discovery can continue after launch day.
 - **See what gets attention.** Track product visits, website clicks, votes, and
-  rankings from your dashboard, with analytics depth depending on your plan.
-- **Add visibility when you need it.** Optional paid plans offer promoted placements.
+  rankings from your dashboard.
+- **Launch and relaunch for free.** Buy [advertising, founder articles or directory submissions](docs/features/commerce.md) separately when you need them.
   Sponsored visibility is labelled and does not buy an editorial recommendation.
 
 [Submit your product →](https://shipyardhq.dev/member/products/add)
@@ -45,7 +45,7 @@ Browse without an account, or sign in to submit your own product.
 
 Explore apps, SaaS products, developer tools, APIs, and AI products by what you need
 and how you work. Browse by [category](https://shipyardhq.dev/categories),
-[use case](https://shipyardhq.dev/use-cases), or
+[tag](https://shipyardhq.dev/tags), or
 [platform](https://shipyardhq.dev/platforms), and compare
 [alternatives](https://shipyardhq.dev/alternatives) to tools you already know.
 

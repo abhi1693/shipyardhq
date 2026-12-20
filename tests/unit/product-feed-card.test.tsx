@@ -13,7 +13,6 @@ const baseItem: HomepageFeedItem = {
   id: "product-1",
   slug: "example-product",
   name: "Example Product",
-  sponsoredWebsiteUrl: "https://example.com/launch",
   logo: "/brand.png",
   tagline: "A useful product.",
   createdAt: "2026-08-08T00:00:00.000Z",
@@ -22,10 +21,6 @@ const baseItem: HomepageFeedItem = {
   category: null,
   categorySlug: null,
   categories: [],
-  upvoteCount: 0,
-  scoreCount: 0,
-  isSponsored: false,
-  isVoted: false,
   isVerified: false,
   shuffleRank: 0,
 }
@@ -63,36 +58,8 @@ describe("ProductFeedCard", () => {
     expect(link).not.toHaveAttribute("target")
   })
 
-  it("links sponsored cards directly to the website and records one click", () => {
-    const beacon = vi.fn(() => true)
-    vi.stubGlobal(
-      "navigator",
-      Object.create(navigator, { sendBeacon: { value: beacon } }),
-    )
-    const link = renderCard({
-      ...baseItem,
-      isSponsored: true,
-      variant: "sponsored",
-    })
-
-    expect(link).toHaveAttribute("href", "https://example.com/launch")
-    expect(beacon).not.toHaveBeenCalled()
-    act(() => {
-      link?.dispatchEvent(new MouseEvent("click", { bubbles: true }))
-    })
-    expect(beacon).toHaveBeenCalledExactlyOnceWith(
-      "/api/products/example-product/website-click",
-    )
-    expect(link).toHaveAttribute("target", "_blank")
-    expect(link).toHaveAttribute("rel", "noopener noreferrer sponsored")
-  })
-
-  it("opens the product profile when a sponsored destination is unavailable", () => {
-    const link = renderCard({
-      ...baseItem,
-      isSponsored: true,
-      sponsoredWebsiteUrl: null,
-    })
+  it("keeps editor picks linked to the listing", () => {
+    const link = renderCard({ ...baseItem, variant: "promoted" })
     expect(link).toHaveAttribute("href", "/products/example-product")
     expect(link).not.toHaveAttribute("target")
   })

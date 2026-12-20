@@ -56,6 +56,6 @@ export async function DELETE(_req: NextRequest, { params }: RouteContext) {
     return new Response(null, { status: 204 })
   } catch (err: any) {
     console.error("Delete media error:", err)
-    return new Response(err?.message || "Delete failed", { status: 500 })
+    return new Response("Delete failed", { status: 500 })
   }
 }

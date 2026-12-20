@@ -1,0 +1,51 @@
+.campaign-placement {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+  grid-column: 1/-1;
+}
+.campaign-placement[data-placement="billboard"] {
+  margin: 10px 0;
+  display: block;
+}
+.campaign-link {
+  min-width: 0;
+  display: block;
+  outline-offset: 4px;
+  border-radius: 14px;
+  text-decoration: none;
+}
+.campaign-link .promo-listing {
+  height: 100%;
+  align-content: center;
+  transition: background 0.15s;
+}
+.campaign-link:hover .promo-listing {
+  background: #e8f3ee;
+  border-color: #9fc6b6;
+}
+.campaign-link:is(:hover, :focus-visible) .promo-cta svg {
+  transform: translate(1px, -1px);
+}
+.campaign-link .promo-cta svg {
+  transition: transform 0.2s;
+}
+.campaign-link:is(:hover, :focus-visible) .promo-cta {
+  box-shadow: 0 2px 15px #0002;
+}
+.campaign-placement[data-placement="homepage"] {
+  margin-block: 14px;
+}
+.campaign-placement[data-placement="homepage"] .promo-listing {
+  background: #fff8eb;
+  border-color: #ecdfbf;
+}
+.campaign-placement[data-placement="homepage"]
+  .campaign-link:hover
+  .promo-listing {
+  border-color: #c5a46b;
+}
+.campaign-placement[data-placement="promoted"] {
+  margin-block: 12px;
+}

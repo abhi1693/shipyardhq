@@ -1,8 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const db = vi.hoisted(() => ({
   resolveTag: vi.fn(),
-  useCase: { findUnique: vi.fn() },
   category: { findUnique: vi.fn() },
   product: { count: vi.fn(), findMany: vi.fn() },
 }))
@@ -16,13 +15,7 @@ vi.mock("@/lib/cache", () => ({
   TAGS: {
     products: "products",
     categories: "categories",
-    planFeature: () => "plans",
   },
-}))
-vi.mock("@/lib/products/priority-plans", () => ({
-  getPriorityPlacementPlanIds: async () => [],
-  buildActivePlacementPlanFilter: () => ({}),
-  buildRegularPlacementPlanFilter: () => ({}),
 }))
 vi.mock("@/lib/products/leaderboard-scores", () => ({
   getCurrentScoreMap: async () => new Map(),
@@ -66,11 +59,9 @@ function matches(product: (typeof fixtures)[number], where: Where): boolean {
   )
 }
 
-describe("browse use-case and category intersection", () => {
+describe("browse category filtering", () => {
+  afterEach(() => vi.unstubAllGlobals())
   beforeEach(() => {
-    db.useCase.findUnique.mockResolvedValue({
-      categories: [{ categoryId: "a" }],
-    })
     db.category.findUnique.mockImplementation(async ({ where }) =>
       ["a", "b"].includes(where.slug) ? { id: where.slug } : null,
     )
@@ -85,12 +76,8 @@ describe("browse use-case and category intersection", () => {
     )
   })
 
-  it("narrows to a member category and includes primary and secondary assignments", async () => {
-    db.useCase.findUnique.mockResolvedValue({
-      categories: [{ categoryId: "a" }, { categoryId: "b" }],
-    })
+  it("narrows to a category and includes primary and secondary assignments", async () => {
     const result = await getBrowseProducts({
-      useCaseSlug: "use-case",
       categorySlug: "a",
     })
     expect(result.products.map((product) => product.id)).toEqual([
@@ -99,28 +86,6 @@ describe("browse use-case and category intersection", () => {
     ])
     expect(result.total).toBe(2)
   })
-
-  it("returns no matches for an unrelated category instead of dropping the use case", async () => {
-    const result = await getBrowseProducts({
-      useCaseSlug: "use-case",
-      categorySlug: "b",
-    })
-    expect(result.products).toEqual([])
-    expect(result.hasMore).toBe(false)
-    expect(db.product.findMany).not.toHaveBeenCalled()
-  })
-
-  it.each([null, { categories: [] }])(
-    "returns no matches for missing or unassigned use cases",
-    async (useCase) => {
-      db.useCase.findUnique.mockResolvedValue(useCase)
-      expect(
-        (await getBrowseProducts({ useCaseSlug: "unknown", categorySlug: "b" }))
-          .products,
-      ).toEqual([])
-      expect(db.product.findMany).not.toHaveBeenCalled()
-    },
-  )
 
   it("applies the resolved legacy tag and both verification flags to the product query", async () => {
     db.resolveTag.mockResolvedValue({ keyword: "automation" })
@@ -178,22 +143,142 @@ describe("browse use-case and category intersection", () => {
         (product) => product.id,
       ),
     ).toEqual(["primary-b"])
-    expect(db.useCase.findUnique).not.toHaveBeenCalled()
   })
 
-  it("keeps use-case-only filtering", async () => {
-    expect(
-      (await getBrowseProducts({ useCaseSlug: "use-case" })).products.map(
-        (product) => product.id,
+  it("applies the category to both indexed product matches and local search matches", async () => {
+    const chunk = (path: string, title: string) => ({
+      item: { key: `https://shipyardhq.dev/${path}`, metadata: { title } },
+    })
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          success: true,
+          result: {
+            chunks: [
+              chunk("products/prism", "Screen recorder"),
+              chunk("products/unrelated", "Note taking"),
+              chunk("categories/recorders", "Screen recorder"),
+            ],
+          },
+        }),
       ),
-    ).toEqual(["primary-a", "secondary-a"])
+    )
+    await getBrowseProducts({
+      query: "screen recorder",
+      categorySlug: "a",
+      sort: "az",
+    })
+    expect(db.product.count).toHaveBeenLastCalledWith({
+      where: {
+        AND: [
+          { status: "published" },
+          expect.objectContaining({
+            AND: [
+              expect.objectContaining({
+                OR: expect.arrayContaining([{ categoryId: { in: ["a"] } }]),
+              }),
+            ],
+            OR: expect.arrayContaining([
+              { slug: { in: ["prism"] } },
+              { name: { contains: "screen recorder", mode: "insensitive" } },
+            ]),
+          }),
+        ],
+      },
+    })
+  })
+
+  it("preserves catalog search offline and searches explicit tags locally", async () => {
+    const upstream = vi.fn().mockRejectedValue(new Error("unavailable"))
+    vi.stubGlobal("fetch", upstream)
+    await getBrowseProducts({ query: "prism", sort: "az" })
+    expect(db.product.count).toHaveBeenLastCalledWith({
+      where: {
+        AND: [
+          { status: "published" },
+          expect.objectContaining({
+            OR: expect.arrayContaining([
+              { name: { contains: "prism", mode: "insensitive" } },
+            ]),
+          }),
+        ],
+      },
+    })
+    await getBrowseProducts({ query: "#coding agents" })
+    expect(upstream).toHaveBeenCalledTimes(1)
+    expect(db.product.count).toHaveBeenLastCalledWith({
+      where: {
+        AND: [{ status: "published" }, { keywordIndex: expect.anything() }],
+      },
+    })
+  })
+
+  it("applies a USD price range before counting or paginating products", async () => {
+    await getBrowseProducts({ minPriceCents: 500, maxPriceCents: 2000 })
+    const range = expect.objectContaining({
+      currencyCode: { equals: "USD", mode: "insensitive" },
+      startingPriceCents: { gte: 500, lte: 2000 },
+    })
+    const where = { AND: expect.arrayContaining([{ AND: [range] }]) }
+    expect(db.product.count).toHaveBeenCalledWith({ where })
+    expect(db.product.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      }),
+    )
+  })
+
+  it("requires the whole keyword query and paginates exact names before other matches", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")))
+    db.product.count.mockResolvedValueOnce(3).mockResolvedValueOnce(4)
+    db.product.findMany
+      .mockResolvedValueOnce([{ id: "launch-notes" }])
+      .mockResolvedValueOnce([{ id: "second" }])
+    const result = await getBrowseProducts({
+      query: "Launch   Notes",
+      page: 2,
+      pageSize: 2,
+    })
+    const search = db.product.count.mock.calls.at(-2)![0].where.AND[0]
+    const clauses = search.AND[1].OR
+    expect(clauses).toContainEqual({
+      keywords: { hasEvery: ["launch", "notes"] },
+    })
+    expect(clauses).not.toContainEqual({
+      keywords: { hasSome: expect.anything() },
+    })
+
+    const exact = {
+      OR: [
+        { name: { equals: "Launch Notes", mode: "insensitive" } },
+        { slug: "launch-notes" },
+      ],
+    }
+    expect(
+      db.product.count.mock.calls.slice(-2).map(([{ where }]) => where),
+    ).toEqual([{ AND: [search, exact] }, { AND: [search, { NOT: exact }] }])
+    expect(
+      db.product.findMany.mock.calls
+        .slice(-2)
+        .map(([{ where, skip, take }]) => ({ where, skip, take })),
+    ).toEqual([
+      { where: { AND: [search, exact] }, skip: 2, take: 1 },
+      { where: { AND: [search, { NOT: exact }] }, skip: 0, take: 1 },
+    ])
+    expect(result.products.map(({ id }) => id)).toEqual([
+      "launch-notes",
+      "second",
+    ])
+    expect(result.total).toBe(7)
+    expect(result.hasMore).toBe(true)
   })
 
   it("returns no matches for an unknown category", async () => {
     expect(
       (
         await getBrowseProducts({
-          useCaseSlug: "use-case",
           categorySlug: "missing",
         })
       ).products,

@@ -60,6 +60,7 @@ export type SiteAnalyticsSnapshot = {
     label: string
     pageViews: number
     uniqueVisitors: number
+    sessions: number
   }>
   browsers: Array<{ browser: string; visitors: number; share: number }>
   operatingSystems: Array<{ os: string; visitors: number; share: number }>

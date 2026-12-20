@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 type DraftFormSectionProps = {
+  id?: string
   title: string
   description?: string
   icon: LucideIcon
@@ -15,12 +16,13 @@ type DraftFormSectionProps = {
 }
 
 const accentClassNames = {
-  primary: "bg-[#061d31] text-white",
-  secondary: "bg-[#346cef] text-white",
-  orange: "bg-[#F97316]/10 text-[#F97316]",
+  primary: "bg-[#e7f2eb] text-[#245c4c]",
+  secondary: "bg-[#e7f2eb] text-[#245c4c]",
+  orange: "bg-[#fbf1e8] text-[#905525]",
 }
 
 export function DraftFormSection({
+  id,
   title,
   description,
   icon: Icon,
@@ -31,28 +33,21 @@ export function DraftFormSection({
   action,
 }: DraftFormSectionProps) {
   return (
-    <section
-      className={cn(
-        "overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm",
-        className,
-      )}
-    >
-      <div className="flex items-center justify-between gap-4 border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 py-4 md:px-6">
-        <div className="flex min-w-0 items-center gap-3">
+    <section id={id} className={cn("member-panel scroll-mt-40", className)}>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#dbe5df] px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2">
           <div
             className={cn(
-              "flex size-10 shrink-0 items-center justify-center rounded",
+              "flex size-7 shrink-0 items-center justify-center rounded-lg",
               accentClassNames[accent],
             )}
           >
-            <Icon className="size-5" aria-hidden="true" />
+            <Icon className="size-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h3 className="truncate text-[18px] font-semibold leading-6 text-black">
-              {title}
-            </h3>
+            <h2 className="text-[15px] font-semibold leading-5">{title}</h2>
             {description ? (
-              <p className="mt-0.5 text-[14px] leading-5 text-[#43474c]">
+              <p className="mt-0.5 text-[14px] leading-5 text-[#526964]">
                 {description}
               </p>
             ) : null}
@@ -60,7 +55,7 @@ export function DraftFormSection({
         </div>
         {action}
       </div>
-      <div className={cn("p-5 md:p-6", contentClassName)}>{children}</div>
+      <div className={cn("p-4", contentClassName)}>{children}</div>
     </section>
   )
 }

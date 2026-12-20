@@ -1,0 +1,58 @@
+.service-error {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  background: #f8faf7;
+  color: #192f36;
+  font:
+    1rem/1.6 system-ui,
+    sans-serif;
+}
+.service-error main {
+  width: min(36rem, calc(100% - 40px));
+  margin: auto;
+}
+.service-brand {
+  font-weight: 700;
+  color: #285e4e;
+}
+.service-error h1 {
+  margin: 12px 0;
+  font-size: clamp(2.35rem, 5vw, 4rem);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+}
+.service-error p {
+  color: #475f65;
+}
+.service-reference {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.service-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  margin-top: 24px;
+}
+.service-actions button {
+  font: inherit;
+  font-weight: 650;
+  border: 0;
+  border-radius: 8px;
+  background: #285e4e;
+  padding: 10px 16px;
+  color: white;
+  cursor: pointer;
+}
+.service-actions a {
+  color: #285e4e;
+  font-weight: 650;
+  text-underline-offset: 4px;
+}
+.service-actions :focus-visible {
+  outline: 2px solid #285e4e;
+  outline-offset: 4px;
+}

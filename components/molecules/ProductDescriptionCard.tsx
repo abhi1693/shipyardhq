@@ -1,6 +1,7 @@
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 
+import { MarkdownImage } from "@/components/atoms/markdown-image"
 import { cn } from "@/lib/utils"
 
 interface ProductDescriptionCardProps {
@@ -21,14 +22,7 @@ function ProductDescriptionMarkdown({ children }: { children: string }) {
             className="font-medium text-foreground underline underline-offset-2 transition-colors hover:text-foreground/80"
           />
         ),
-        img: (props) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            {...props}
-            alt={(props as { alt?: string }).alt || ""}
-            className="rounded-xl"
-          />
-        ),
+        img: MarkdownImage,
       }}
     >
       {children}

@@ -1,6 +1,7 @@
 import type { User as ClerkUser } from "@clerk/backend"
 import { clerkClient } from "@clerk/nextjs/server"
-import { cacheHit, cacheMiss } from "@/lib/server/cache"
+import { getRedisClient } from "@/lib/server/redis"
+import { buildCacheKey, cacheHit, cacheMiss } from "@/lib/server/cache"
 const DEFAULT_TTL_SECONDS = 300
 
 function resolveTtl(): number {
@@ -38,8 +39,18 @@ export async function getClerkUserByIdCached(
     return cachedUser
   }
 
+  return refreshClerkUser(clerkId)
+}
+
+export async function invalidateClerkUser(clerkId: string) {
+  const client = await getRedisClient()
+  await client?.del(buildCacheKey("clerk", "user", clerkId))
+}
+
+export async function refreshClerkUser(clerkId: string): Promise<ClerkUser> {
   const client = await clerkClient()
   const clerkUser = await client.users.getUser(clerkId)
+  if (clerkUser.id !== clerkId) throw new Error("Clerk user identity mismatch.")
 
   await cacheMiss({
     key: ["clerk", "user", clerkId],

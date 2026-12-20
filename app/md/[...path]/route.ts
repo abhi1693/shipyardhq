@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server"
 
 import { dualmarkConfig, dualmarkExtraHeaders } from "@/lib/dualmark"
 import { PRODUCT_MARKDOWN_CACHE_CONTROL } from "@/lib/public-cache"
+import { isSubmissionDirectoryPath } from "@/lib/routes"
 import { renderDirectoryMarkdownForPath } from "@/lib/server/directoryMarkdown"
 import { renderProductMarkdownForPath } from "@/lib/server/productMarkdown"
 
@@ -53,10 +54,19 @@ async function productMarkdownResponse(path: string) {
 
 async function directoryMarkdownResponse(path: string) {
   const body = await renderDirectoryMarkdownForPath(path)
-  if (!body) return null
+  const submissionPath = isSubmissionDirectoryPath(path)
+  if (!body) {
+    if (!submissionPath) return null
+    return new Response("Not Found", {
+      status: 404,
+      headers: { "X-Robots-Tag": "noindex", "Cache-Control": "no-store" },
+    })
+  }
 
   return markdownResponse(body, {
-    cacheControl: dualmarkConfig.headers.cacheControl,
+    cacheControl: submissionPath
+      ? "public, s-maxage=60, stale-while-revalidate=60"
+      : dualmarkConfig.headers.cacheControl,
     noindex: dualmarkConfig.headers.noindex,
     extraHeaders: dualmarkExtraHeaders,
   })

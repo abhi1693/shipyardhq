@@ -6,16 +6,13 @@ import { APP_EVENTS } from "@/lib/server/events/constants"
 import { dispatchEventAsync } from "@/lib/server/events"
 import {
   computeLeaderboardWindow,
-  getCurrentLeaderboardWindow,
+  generateLeaderboardRun,
 } from "@/lib/server/leaderboard/v2"
+import { getPeriodWindow, getPreviousCompletedPeriodWindow } from "./windows"
+import { invalidateHistoricalPeriodicLeaderboardCache } from "@/actions/public/leaderboard/actions"
+import { CURRENT_LEADERBOARD_SNAPSHOT } from "@/lib/server/leaderboard/scoring"
 import { normalizeMonth, toMonthKey } from "@/lib/server/leaderboard/months"
 import { getIsoWeekYearAndNumber } from "@/lib/server/leaderboard/weeks"
-import {
-  ProductPlanGrantSource,
-  ProductPlanGrantStatus,
-} from "@/lib/vendor/prisma/client"
-import { projectEffectiveProductPlanGrant } from "@/lib/server/productPlanGrants"
-import { enqueueProductPlanGrantBoundaryJobs } from "@/lib/server/productPlanGrantBoundarySchedule"
 import { hasAnalyticsIngestionCoverage } from "@/lib/server/analytics/ingestion/coverage"
 
 const monthLabelFormatter = new Intl.DateTimeFormat("en-US", {
@@ -38,8 +35,7 @@ const shortDayLabelFormatter = new Intl.DateTimeFormat("en-US", {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const WINNER_BADGE = "editor-pick"
-const WINNER_PLAN_SLUG = process.env.MONTHLY_WINNER_PLAN_SLUG ?? "featured"
-const WINNER_BOOST_DAYS = 3
+const WINNER_BADGE_DAYS = 3
 
 export type PeriodCadence = "day" | "week" | "month"
 
@@ -152,67 +148,6 @@ async function assignWinnerBadges(options: {
   return { assigned: assignments.length, products: Array.from(touchedProducts) }
 }
 
-function getPeriodWindow(
-  period: PeriodCadence,
-  now: Date = new Date(),
-): { periodStart: Date; periodEnd: Date } {
-  if (period === "day") {
-    const start = new Date(
-      Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate(),
-        0,
-        0,
-        0,
-        0,
-      ),
-    )
-    const end = new Date(start)
-    end.setUTCDate(start.getUTCDate() + 1)
-    return { periodStart: start, periodEnd: end }
-  }
-
-  if (period === "week") {
-    const startOfDay = new Date(
-      Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate(),
-        0,
-        0,
-        0,
-        0,
-      ),
-    )
-    const day = startOfDay.getUTCDay()
-    const diff = (day + 6) % 7 // Monday anchor
-    const start = new Date(startOfDay)
-    start.setUTCDate(startOfDay.getUTCDate() - diff)
-    const end = new Date(start)
-    end.setUTCDate(start.getUTCDate() + 7)
-    return { periodStart: start, periodEnd: end }
-  }
-
-  return getCurrentLeaderboardWindow(now)
-}
-
-function getPreviousCompletedPeriodWindow(
-  period: Exclude<PeriodCadence, "month">,
-  now: Date,
-): { periodStart: Date; periodEnd: Date } {
-  const currentPeriod = getPeriodWindow(period, now)
-  const previousPeriodReference = new Date(
-    currentPeriod.periodStart.getTime() - 1,
-  )
-  const previousPeriod = getPeriodWindow(period, previousPeriodReference)
-
-  return {
-    periodStart: previousPeriod.periodStart,
-    periodEnd: currentPeriod.periodStart,
-  }
-}
-
 function formatPeriodLabel(
   period: PeriodCadence,
   periodStart: Date,
@@ -269,20 +204,6 @@ function buildPeriodicLeaderboardUrl(
   return `${base}${monthlyLeaderboardArchivePath(monthKey)}`
 }
 
-type WinnerProduct = {
-  id: string
-  name: string
-  slug: string
-  planId: string | null
-  planAssignedAt: Date | null
-  plan: {
-    id: string
-    slug: string
-    boostForDays: number | null
-    isDefault: boolean
-  } | null
-}
-
 type WinnerEvent = {
   productId: string
   rank: number
@@ -290,26 +211,8 @@ type WinnerEvent = {
   slug: string
 }
 
-async function resolveWinnerBadgeExpiry(now: Date): Promise<Date | null> {
-  const defaultPlan = await prisma.plan.findFirst({
-    where: { isDefault: true },
-    orderBy: { createdAt: "desc" },
-    select: { boostForDays: true },
-  })
-
-  const boostDays = defaultPlan?.boostForDays
-  if (boostDays == null) {
-    return new Date(now.getTime() + WINNER_BOOST_DAYS * DAY_MS)
-  }
-  if (boostDays <= 0) {
-    return null
-  }
-
-  return new Date(now.getTime() + boostDays * DAY_MS)
-}
-
 async function upsertEditorPickBadge(productId: string, now: Date) {
-  const desiredExpiresAt = await resolveWinnerBadgeExpiry(now)
+  const desiredExpiresAt = new Date(now.getTime() + WINNER_BADGE_DAYS * DAY_MS)
   const existing = await prisma.productBadge.findFirst({
     where: { productId, badge: WINNER_BADGE },
     select: { id: true, expiresAt: true },
@@ -350,81 +253,9 @@ async function upsertEditorPickBadge(productId: string, now: Date) {
   }
 }
 
-async function assignWinnerBoostPlan(product: WinnerProduct, now: Date) {
-  const minimumExpiry = new Date(now.getTime() + WINNER_BOOST_DAYS * DAY_MS)
-  const activeGrant = await prisma.productPlanGrant.findFirst({
-    where: {
-      productId: product.id,
-      status: ProductPlanGrantStatus.active,
-      startsAt: { lte: now },
-      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-    },
-    orderBy: [{ startsAt: "desc" }, { createdAt: "desc" }],
-    select: { planId: true, expiresAt: true },
-  })
-  if (!activeGrant?.expiresAt || activeGrant.expiresAt >= minimumExpiry) {
-    if (activeGrant) return
-  }
-
-  let planId = activeGrant?.planId ?? null
-  if (!planId) {
-    const fallbackPlan = await prisma.plan.findUnique({
-      where: { slug: WINNER_PLAN_SLUG },
-      select: { id: true },
-    })
-    if (!fallbackPlan) return
-    planId = fallbackPlan.id
-  }
-
-  const projection = await prisma.$transaction(async (tx) => {
-    const existingWinnerGrant = await tx.productPlanGrant.findFirst({
-      where: {
-        productId: product.id,
-        source: ProductPlanGrantSource.leaderboard,
-        status: ProductPlanGrantStatus.active,
-        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-      },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, expiresAt: true },
-    })
-
-    if (existingWinnerGrant) {
-      if (
-        existingWinnerGrant.expiresAt &&
-        existingWinnerGrant.expiresAt < minimumExpiry
-      ) {
-        await tx.productPlanGrant.update({
-          where: { id: existingWinnerGrant.id },
-          data: { planId, expiresAt: minimumExpiry },
-        })
-      }
-    } else {
-      await tx.productPlanGrant.create({
-        data: {
-          productId: product.id,
-          planId,
-          source: ProductPlanGrantSource.leaderboard,
-          status: ProductPlanGrantStatus.active,
-          startsAt: now,
-          expiresAt: minimumExpiry,
-          metadata: { reason: "monthly-leaderboard-winner" },
-        },
-      })
-    }
-
-    return projectEffectiveProductPlanGrant(tx, product.id, now)
-  })
-  enqueueProductPlanGrantBoundaryJobs(projection.boundaryJobs)
-}
-
-async function grantWinnerPerks(product: WinnerProduct, now: Date) {
-  await upsertEditorPickBadge(product.id, now)
-  await assignWinnerBoostPlan(product, now)
-}
-
 export async function processLeaderboardWinnersForRun(runId: string) {
   const run = await prisma.leaderboardRun.findUnique({
-    where: { id: runId },
+    where: { id: runId, ...CURRENT_LEADERBOARD_SNAPSHOT },
     select: { id: true, periodStart: true, periodEnd: true },
   })
   if (!run) {
@@ -460,16 +291,6 @@ export async function processLeaderboardWinnersForRun(runId: string) {
           id: true,
           name: true,
           slug: true,
-          planId: true,
-          planAssignedAt: true,
-          plan: {
-            select: {
-              id: true,
-              slug: true,
-              boostForDays: true,
-              isDefault: true,
-            },
-          },
         },
       },
     },
@@ -489,15 +310,12 @@ export async function processLeaderboardWinnersForRun(runId: string) {
     resolvedRank: entry.rank ?? index + 1,
   }))
 
-  const winnerProduct = topThreeWithRank[0]?.product as
-    WinnerProduct | undefined
-  if (winnerProduct) {
-    await grantWinnerPerks(winnerProduct, now)
-  }
+  const winnerProduct = topThreeWithRank[0]?.product
+  if (winnerProduct) await upsertEditorPickBadge(winnerProduct.id, now)
 
   const winnersForEvent = topThreeWithRank
     .map((entry: (typeof topThreeWithRank)[number]): WinnerEvent | null => {
-      const product = entry.product as WinnerProduct | undefined
+      const product = entry.product
       if (!product) return null
       return {
         productId: product.id,
@@ -539,6 +357,34 @@ export async function processLeaderboardWinnersForRun(runId: string) {
   }
 }
 
+async function finalizeLaunchWeek(
+  periodStart: Date,
+  periodEnd: Date,
+  limit: number,
+) {
+  const run = await generateLeaderboardRun({
+    periodStart,
+    periodEnd,
+    asOf: periodEnd,
+  })
+  if (run.deferred) return []
+  await invalidateHistoricalPeriodicLeaderboardCache("launch-week-finalized")
+  const rows = await prisma.productLeaderboardScore.findMany({
+    where: {
+      runId: run.runId,
+      score: { gt: 0 },
+      product: { status: "published" },
+    },
+    select: { productId: true, rank: true },
+    orderBy: { rank: "asc" },
+    take: limit,
+  })
+  return rows.map((row, i) => ({
+    productId: row.productId,
+    rank: row.rank ?? i + 1,
+  }))
+}
+
 export async function processLeaderboardPeriodWinners(options: {
   period: PeriodCadence
   limit?: number
@@ -549,11 +395,15 @@ export async function processLeaderboardPeriodWinners(options: {
   const limit = options.limit ?? 3
 
   if (period === "month") {
-    const { periodStart, periodEnd } = getCurrentLeaderboardWindow(
+    const { periodStart, periodEnd } = getPeriodWindow(
+      "month",
       options.now ?? new Date(),
     )
     const run = await prisma.leaderboardRun.findUnique({
-      where: { periodStart_periodEnd: { periodStart, periodEnd } },
+      where: {
+        periodStart_periodEnd: { periodStart, periodEnd },
+        ...CURRENT_LEADERBOARD_SNAPSHOT,
+      },
       select: { id: true },
     })
     if (!run) {
@@ -591,12 +441,17 @@ export async function processLeaderboardPeriodWinners(options: {
     }
   }
 
-  const winners = await computeLeaderboardWindow({
-    periodStart,
-    periodEnd,
-    asOf: periodEnd,
-    limit,
-  })
+  // The last hourly run before Monday only covers Monday to Saturday.
+  // Persist the full week before awarding winners or serving its archive.
+  const winners =
+    period === "week"
+      ? await finalizeLaunchWeek(periodStart, periodEnd, limit)
+      : await computeLeaderboardWindow({
+          periodStart,
+          periodEnd,
+          asOf: periodEnd,
+          limit,
+        })
   if (!winners.length) {
     return {
       processed: 0,

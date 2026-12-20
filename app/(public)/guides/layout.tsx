@@ -1,4 +1,5 @@
 import "../misc-public.css"
+import "./guides.css"
 
 export default function GuidesLayout({
   children,

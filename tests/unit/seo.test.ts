@@ -428,6 +428,17 @@ describe("crawler directives", () => {
     expect(nextConfig.htmlLimitedBots?.test("facebookexternalhit")).toBe(true)
   })
 
+  it("permanently redirects retired Use Cases pages and their Markdown versions home", async () => {
+    const redirects = await nextConfig.redirects?.()
+    for (const source of ["/use-cases/:path*", "/use-cases.md"]) {
+      expect(redirects).toContainEqual({
+        source,
+        destination: "/",
+        permanent: true,
+      })
+    }
+  })
+
   it("preserves active filters in a stable canonical and in pagination links", () => {
     const path = browsePathFromParams({
       sort: "new",

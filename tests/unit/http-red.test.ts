@@ -26,7 +26,7 @@ function request(headers: http.IncomingHttpHeaders = {}) {
   const server = new http.Server()
   const req = new http.IncomingMessage(new Socket())
   req.method = "GET"
-  req.url = "/member/products/private-product/upgrade?token=secret"
+  req.url = "/member/products/private-product?token=secret"
   req.headers = headers
   const res = new http.ServerResponse(req)
   server.emit("request", req, res)
@@ -78,7 +78,7 @@ describe("HTTP response observation", () => {
     expect(log).toMatchObject({
       requestId: "request-124",
       cfRay: "abcd-BLR",
-      route: "/member/products/:slug/upgrade",
+      route: "/member/products/:slug",
       statusCode: 499,
       outcome: "close",
     })

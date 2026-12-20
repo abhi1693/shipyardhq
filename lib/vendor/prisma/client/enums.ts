@@ -9,6 +9,14 @@
 * 🟢 You can import this file directly.
 */
 
+export const ProductLaunchState = {
+  scheduled: 'scheduled',
+  launched: 'launched'
+} as const
+
+export type ProductLaunchState = (typeof ProductLaunchState)[keyof typeof ProductLaunchState]
+
+
 export const LeaderboardRunStatus = {
   pending: 'pending',
   processing: 'processing',
@@ -86,7 +94,9 @@ export const AnalyticsIngestionJob = {
   product_traffic_daily: 'product_traffic_daily',
   product_traffic_breakdowns: 'product_traffic_breakdowns',
   site_traffic_daily: 'site_traffic_daily',
-  site_traffic_breakdowns: 'site_traffic_breakdowns'
+  site_traffic_breakdowns: 'site_traffic_breakdowns',
+  category_page_traffic_daily: 'category_page_traffic_daily',
+  tag_page_traffic_daily: 'tag_page_traffic_daily'
 } as const
 
 export type AnalyticsIngestionJob = (typeof AnalyticsIngestionJob)[keyof typeof AnalyticsIngestionJob]
@@ -179,46 +189,6 @@ export const FeatureEntitlementStatus = {
 export type FeatureEntitlementStatus = (typeof FeatureEntitlementStatus)[keyof typeof FeatureEntitlementStatus]
 
 
-export const PlanType = {
-  one_time_price: 'one_time_price',
-  recurring_price: 'recurring_price'
-} as const
-
-export type PlanType = (typeof PlanType)[keyof typeof PlanType]
-
-
-export const TimeInterval = {
-  day: 'day',
-  week: 'week',
-  month: 'month',
-  year: 'year'
-} as const
-
-export type TimeInterval = (typeof TimeInterval)[keyof typeof TimeInterval]
-
-
-export const ProductPlanGrantSource = {
-  dodo_payment: 'dodo_payment',
-  dodo_subscription: 'dodo_subscription',
-  leaderboard: 'leaderboard',
-  migration: 'migration',
-  admin: 'admin'
-} as const
-
-export type ProductPlanGrantSource = (typeof ProductPlanGrantSource)[keyof typeof ProductPlanGrantSource]
-
-
-export const ProductPlanGrantStatus = {
-  active: 'active',
-  expired: 'expired',
-  canceled: 'canceled',
-  refunded: 'refunded',
-  revoked: 'revoked'
-} as const
-
-export type ProductPlanGrantStatus = (typeof ProductPlanGrantStatus)[keyof typeof ProductPlanGrantStatus]
-
-
 export const EventEnvelopeStatus = {
   pending: 'pending',
   processing: 'processing',
@@ -237,3 +207,198 @@ export const EventAttemptStatus = {
 } as const
 
 export type EventAttemptStatus = (typeof EventAttemptStatus)[keyof typeof EventAttemptStatus]
+
+
+export const SubmissionDirectoryStatus = {
+  draft: 'draft',
+  published: 'published',
+  paused: 'paused',
+  retired: 'retired'
+} as const
+
+export type SubmissionDirectoryStatus = (typeof SubmissionDirectoryStatus)[keyof typeof SubmissionDirectoryStatus]
+
+
+export const SubmissionCategory = {
+  launches: 'launches',
+  software: 'software',
+  developer_tools: 'developer_tools',
+  ai_tools: 'ai_tools',
+  open_source: 'open_source',
+  marketplaces: 'marketplaces'
+} as const
+
+export type SubmissionCategory = (typeof SubmissionCategory)[keyof typeof SubmissionCategory]
+
+
+export const SubmissionPricing = {
+  free: 'free',
+  freemium: 'freemium',
+  paid: 'paid',
+  unknown: 'unknown'
+} as const
+
+export type SubmissionPricing = (typeof SubmissionPricing)[keyof typeof SubmissionPricing]
+
+
+export const SubmissionLink = {
+  dofollow: 'dofollow',
+  nofollow: 'nofollow',
+  sponsored: 'sponsored',
+  conditional: 'conditional',
+  unknown: 'unknown'
+} as const
+
+export type SubmissionLink = (typeof SubmissionLink)[keyof typeof SubmissionLink]
+
+
+export const SubmissionLinkEvidence = {
+  unknown: 'unknown',
+  example: 'example',
+  policy: 'policy',
+  free_plan: 'free_plan'
+} as const
+
+export type SubmissionLinkEvidence = (typeof SubmissionLinkEvidence)[keyof typeof SubmissionLinkEvidence]
+
+
+export const ReciprocalLink = {
+  required: 'required',
+  optional: 'optional',
+  none: 'none',
+  unknown: 'unknown'
+} as const
+
+export type ReciprocalLink = (typeof ReciprocalLink)[keyof typeof ReciprocalLink]
+
+
+export const SubmissionMethod = {
+  form: 'form',
+  account: 'account',
+  repository: 'repository',
+  email: 'email'
+} as const
+
+export type SubmissionMethod = (typeof SubmissionMethod)[keyof typeof SubmissionMethod]
+
+
+export const SubmissionSelection = {
+  automatic: 'automatic',
+  manual: 'manual'
+} as const
+
+export type SubmissionSelection = (typeof SubmissionSelection)[keyof typeof SubmissionSelection]
+
+
+export const SubmissionCampaignState = {
+  pending: 'pending',
+  running: 'running',
+  paused: 'paused',
+  cancelled: 'cancelled',
+  completed: 'completed'
+} as const
+
+export type SubmissionCampaignState = (typeof SubmissionCampaignState)[keyof typeof SubmissionCampaignState]
+
+
+export const SubmissionExecution = {
+  pending: 'pending',
+  queued: 'queued',
+  processing: 'processing',
+  blocked: 'blocked',
+  waiting: 'waiting',
+  finished: 'finished',
+  failed: 'failed',
+  skipped: 'skipped',
+  cancelled: 'cancelled'
+} as const
+
+export type SubmissionExecution = (typeof SubmissionExecution)[keyof typeof SubmissionExecution]
+
+
+export const SubmissionOutcome = {
+  pending: 'pending',
+  submitted: 'submitted',
+  published: 'published',
+  rejected: 'rejected'
+} as const
+
+export type SubmissionOutcome = (typeof SubmissionOutcome)[keyof typeof SubmissionOutcome]
+
+
+export const SubmissionReview = {
+  pending: 'pending',
+  awaiting_acceptance: 'awaiting_acceptance',
+  changes_requested: 'changes_requested',
+  accepted: 'accepted',
+  expired: 'expired'
+} as const
+
+export type SubmissionReview = (typeof SubmissionReview)[keyof typeof SubmissionReview]
+
+
+export const SubmissionRequirement = {
+  badge: 'badge',
+  backlink: 'backlink',
+  dns: 'dns',
+  meta_tag: 'meta_tag',
+  file: 'file',
+  email: 'email',
+  human_check: 'human_check',
+  payment: 'payment',
+  information: 'information',
+  reconnect: 'reconnect'
+} as const
+
+export type SubmissionRequirement = (typeof SubmissionRequirement)[keyof typeof SubmissionRequirement]
+
+
+export const SubmissionActionState = {
+  open: 'open',
+  verifying: 'verifying',
+  verified: 'verified',
+  dismissed: 'dismissed'
+} as const
+
+export type SubmissionActionState = (typeof SubmissionActionState)[keyof typeof SubmissionActionState]
+
+
+export const SubmissionDecision = {
+  changes_requested: 'changes_requested',
+  accepted: 'accepted'
+} as const
+
+export type SubmissionDecision = (typeof SubmissionDecision)[keyof typeof SubmissionDecision]
+
+
+export const BlogStage = {
+  research: 'research',
+  interview: 'interview',
+  drafting: 'drafting',
+  editing: 'editing',
+  reviewing: 'reviewing',
+  human: 'human',
+  approved: 'approved'
+} as const
+
+export type BlogStage = (typeof BlogStage)[keyof typeof BlogStage]
+
+
+export const CommerceOrderState = {
+  pending: 'pending',
+  paid: 'paid',
+  held: 'held',
+  reversed: 'reversed'
+} as const
+
+export type CommerceOrderState = (typeof CommerceOrderState)[keyof typeof CommerceOrderState]
+
+
+export const AdReview = {
+  pending: 'pending',
+  approved: 'approved',
+  declined: 'declined',
+  cancelled: 'cancelled'
+} as const
+
+export type AdReview = (typeof AdReview)[keyof typeof AdReview]

@@ -3,7 +3,7 @@ import { auth } from "@clerk/nextjs/server"
 
 import MemberAccountProfile from "@/components/pages/MemberAccountProfile"
 import { buildPageMetadata } from "@/lib/metadata"
-import { getActiveUserByClerkId } from "@/lib/server/userStatus"
+import { requireSyncedMember } from "@/lib/server/syncUserFromClerk"
 
 export const metadata = buildPageMetadata({
   title: "Account Profile",
@@ -12,22 +12,15 @@ export const metadata = buildPageMetadata({
 export default async function Page() {
   await connection()
   const { userId } = await auth.protect()
-  const profile = userId ? await getActiveUserByClerkId(userId) : null
+  const profile = await requireSyncedMember(userId)
 
   return (
     <MemberAccountProfile
-      profile={
-        profile
-          ? {
-              email: profile.email,
-              firstName: profile.firstName,
-              lastName: profile.lastName,
-              role: profile.role,
-              status: profile.status,
-              createdAt: profile.createdAt.toISOString(),
-            }
-          : null
-      }
+      profile={{
+        email: profile.email,
+        role: profile.role,
+        createdAt: profile.createdAt.toISOString(),
+      }}
     />
   )
 }

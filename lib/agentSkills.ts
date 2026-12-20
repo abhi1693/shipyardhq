@@ -1,3 +1,4 @@
+import { SHIPYARD_MCP_URL } from "./site-search"
 import { createHash } from "node:crypto"
 
 import { siteConfig } from "@/lib/siteConfig"
@@ -32,6 +33,7 @@ export function buildShipyardDiscoverySkill() {
       "",
       "- Sitemap index: /sitemap.xml",
       "- Agent retrieval guide: /llms.txt",
+      `- Search MCP server (Streamable HTTP): ${SHIPYARD_MCP_URL}`,
       "- API catalog: /.well-known/api-catalog",
       "- Product directory: /browse",
       "- Categories: /categories",

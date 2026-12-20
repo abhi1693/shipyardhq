@@ -26,7 +26,6 @@ export const featuredProductSelect = {
       logo: true,
       tagline: true,
       bannerImage: true,
-      analytics: { select: { upvotes: true } },
       user: { select: { firstName: true, lastName: true } },
       category: { select: { name: true, slug: true } },
       categories: {
@@ -41,20 +40,6 @@ export const featuredProductSelect = {
           id: true,
           badge: true,
           expiresAt: true,
-        },
-      },
-      plan: {
-        select: {
-          assignments: {
-            where: { enabled: true },
-            select: {
-              feature: {
-                select: {
-                  key: true,
-                },
-              },
-            },
-          },
         },
       },
     },

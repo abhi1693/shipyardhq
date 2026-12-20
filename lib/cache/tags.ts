@@ -6,8 +6,6 @@ export const TAGS = {
   categories: "categories",
   category: (idOrSlug: string) => `category:${idOrSlug}`,
   leaderboardPage: "leaderboard:page",
-  useCases: "use-cases",
-  usecase: (idOrSlug: string) => `use-case:${idOrSlug}`,
   users: "users",
   user: (id: string) => `user:${id}`,
   badges: "badges",
@@ -18,8 +16,6 @@ export const TAGS = {
   monthlyLeaderboardMonth: (monthKey: string) =>
     `leaderboard:monthly:${monthKey}`,
   analytics: "analytics",
-  plans: "plans",
-  planFeature: (key: string) => `plan-feature:${key}`,
   upvotes: "upvotes",
   subscriptions: "subscriptions",
   placement: (key: string) => `placement:${key}`,
@@ -30,6 +26,7 @@ export const TAGS = {
   homepage: "homepage",
   browse: "browse",
   categoryDirectory: "categories:directory",
+  submissionDirectories: "submission-directories",
 } as const
 
 export type Tag = (typeof TAGS)[keyof typeof TAGS] | string

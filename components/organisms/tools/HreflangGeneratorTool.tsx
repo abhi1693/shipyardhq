@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/atoms/checkbox"
 import { useMemo, useState } from "react"
 import { Plus, Trash2 } from "lucide-react"
 
@@ -8,8 +9,10 @@ import { Input } from "@/components/atoms/input"
 import { escapeHtmlAttribute, escapeXml } from "@/lib/tools/generators"
 
 import {
+  ToolSelect,
   CopyableCode,
   ToolField,
+  ToolInputPanel,
   ToolPanel,
   ToolStatusBadge,
   ToolWorkspaceGrid,
@@ -24,27 +27,7 @@ type Alternate = {
 }
 
 const INITIAL: Alternate[] = [
-  {
-    id: 1,
-    language: "en",
-    region: "US",
-    url: "https://example.com/us/",
-    isDefault: false,
-  },
-  {
-    id: 2,
-    language: "en",
-    region: "GB",
-    url: "https://example.com/uk/",
-    isDefault: false,
-  },
-  {
-    id: 3,
-    language: "",
-    region: "",
-    url: "https://example.com/",
-    isDefault: true,
-  },
+  { id: 1, language: "", region: "", url: "", isDefault: false },
 ]
 
 export function HreflangGeneratorTool() {
@@ -81,6 +64,7 @@ export function HreflangGeneratorTool() {
     [entries],
   )
   const output = useMemo(() => {
+    if (!validEntries.length) return ""
     if (format === "header")
       return validEntries
         .map(
@@ -91,7 +75,7 @@ export function HreflangGeneratorTool() {
     if (format === "xml")
       return [
         `<url>`,
-        `  <loc>${escapeXml(validEntries[0]?.url ?? "https://example.com/")}</loc>`,
+        `  <loc>${escapeXml(validEntries[0].url)}</loc>`,
         ...validEntries.map(
           (entry) =>
             `  <xhtml:link rel=\"alternate\" hreflang=\"${entry.code}\" href=\"${escapeXml(entry.url)}\" />`,
@@ -108,10 +92,7 @@ export function HreflangGeneratorTool() {
 
   return (
     <ToolWorkspaceGrid>
-      <ToolPanel
-        id="hreflang-input"
-        title="Language alternates"
-        description="Every URL should publish the same complete set, including itself."
+      <ToolInputPanel
         action={
           <Button
             type="button"
@@ -159,13 +140,12 @@ export function HreflangGeneratorTool() {
                 </Button>
               </div>
               <label className="mb-3 flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={entry.isDefault}
-                  onChange={(event) =>
-                    update(entry.id, { isDefault: event.target.checked })
+                  onCheckedChange={(checked) =>
+                    update(entry.id, { isDefault: checked === true })
                   }
-                  className="size-4 accent-[#0051d5]"
+                  className="size-4"
                 />
                 Use as x-default fallback
               </label>
@@ -204,41 +184,44 @@ export function HreflangGeneratorTool() {
             </div>
           ))}
         </div>
-      </ToolPanel>
-      <ToolPanel
-        id="hreflang-output"
-        title="Generated annotations"
-        action={
-          <ToolStatusBadge
-            tone={validEntries.length === entries.length ? "good" : "warning"}
-          >
-            {validEntries.length}/{entries.length} valid
-          </ToolStatusBadge>
-        }
-      >
-        <ToolField htmlFor="hreflang-format" label="Implementation format">
-          <select
-            id="hreflang-format"
-            value={format}
-            onChange={(event) => setFormat(event.target.value as typeof format)}
-            className="mb-5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
-          >
-            <option value="html">HTML link tags</option>
-            <option value="header">HTTP Link header</option>
-            <option value="xml">XML sitemap fragment</option>
-          </select>
-        </ToolField>
-        <CopyableCode
-          code={output || "Add at least one valid alternate."}
-          label={
-            format === "header"
-              ? "Link header"
-              : format === "xml"
-                ? "XML fragment"
-                : "HTML tags"
+      </ToolInputPanel>
+      {Boolean(validEntries.length > 0) && (
+        <ToolPanel
+          id="hreflang-output"
+          title="Generated annotations"
+          action={
+            <ToolStatusBadge
+              tone={validEntries.length === entries.length ? "good" : "warning"}
+            >
+              {validEntries.length}/{entries.length} valid
+            </ToolStatusBadge>
           }
-        />
-      </ToolPanel>
+        >
+          <ToolField htmlFor="hreflang-format" label="Implementation format">
+            <ToolSelect
+              id="hreflang-format"
+              className="mb-5"
+              value={format}
+              onValueChange={(value) => setFormat(value as typeof format)}
+              options={[
+                ["html", "HTML link tags"],
+                ["header", "HTTP Link header"],
+                ["xml", "XML sitemap fragment"],
+              ]}
+            />
+          </ToolField>
+          <CopyableCode
+            code={output || "Add at least one valid alternate."}
+            label={
+              format === "header"
+                ? "Link header"
+                : format === "xml"
+                  ? "XML fragment"
+                  : "HTML tags"
+            }
+          />
+        </ToolPanel>
+      )}
     </ToolWorkspaceGrid>
   )
 }

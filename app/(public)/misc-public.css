@@ -4,13 +4,14 @@
 @import "../theme.css";
 @import "./_public-common.css";
 
-@source "./analytics/**/*.{js,ts,jsx,tsx,mdx}";
+@source "./analytics";
+@source "./blog/**/*.tsx";
+@source "../../components/atoms/skeleton.tsx";
+@source "../../components/molecules/BlogBody.tsx";
 @source "./about/**/*.{js,ts,jsx,tsx,mdx}";
 @source "./editorial-policy/**/*.{js,ts,jsx,tsx,mdx}";
 @source "./guides/**/*.{js,ts,jsx,tsx,mdx}";
 @source "./legal/**/*.{js,ts,jsx,tsx,mdx}";
-@source "./why-shipyard/**/*.{js,ts,jsx,tsx,mdx}";
+@source "./why-shipyard";
 @source "../../components/templates/public/guides/**/*.{js,ts,jsx,tsx,mdx}";
 @source "../../components/molecules/Analytics*.tsx";
-@source "../../components/molecules/PricingFeature.tsx";
-@source "../../components/organisms/PricingTable.tsx";

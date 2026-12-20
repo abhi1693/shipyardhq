@@ -12,7 +12,6 @@ import { stableUnitInterval } from "@/lib/stable-random"
 export type { ProductCardVariant } from "@/types/product-card"
 
 export type ProductCardBase = {
-  sponsoredWebsiteUrl?: string | null
   id: string
   slug: string
   name: string
@@ -21,7 +20,6 @@ export type ProductCardBase = {
   pricingModel?: "free" | "freemium" | "subscription" | "one_time" | "custom"
   startingPriceCents?: number | null
   currencyCode?: string | null
-  analytics?: { upvotes?: number | null } | null
   category?: { name?: string | null; slug?: string | null } | null
   categories?: ProductCategorySummary[] | null
   type?: string | null
@@ -29,20 +27,16 @@ export type ProductCardBase = {
   keywords?: string[] | null
   alternatives?: { name: string; slug: string }[] | null
   badges?: string[] | null
-  sponsored?: boolean
   isVerified?: boolean
   createdAt?: string | Date | null
   updatedAt?: string | Date | null
-  scoreCount?: number
   interest?: ProductInterestSignals | null
 }
 
 export type ProductCardData = ProductCardBase & {
-  isVoted?: boolean
   updatesCount?: number
   categoryName?: string | null
   categorySlug?: string | null
-  isSponsored?: boolean
   meta?: ReactNode
   variant?: ProductCardVariant
 }

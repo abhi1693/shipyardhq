@@ -70,12 +70,22 @@ const createPrismaClient = (): PrismaClient => {
 }
 
 const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient
+  prisma?: PrismaClient
+  prismaConstructor?: typeof PrismaClient
 }
 
-const prisma = globalForPrisma.prisma || createPrismaClient()
+// Fast Refresh preserves globalThis. Regeneration replaces the constructor
+// even when only a field or constraint changed on an existing model.
+const cached = globalForPrisma.prisma
+const prisma =
+  cached && globalForPrisma.prismaConstructor === PrismaClient
+    ? cached
+    : createPrismaClient()
 
 if (!IS_PROD) {
+  if (cached && cached !== prisma)
+    void cached.$disconnect().catch(console.error)
+  globalForPrisma.prismaConstructor = PrismaClient
   globalForPrisma.prisma = prisma
 }
 

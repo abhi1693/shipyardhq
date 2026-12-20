@@ -1,50 +1,25 @@
-import { headers } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { Suspense } from "react"
+import { Skeleton } from "@/components/atoms/skeleton"
+import { WorkspaceSkeleton } from "@/components/templates/member/MemberLoading"
 import { SidebarInset, SidebarProvider } from "@/components/atoms/sidebar"
-import Providers from "@/components/layout/providers"
+import { AppClerkProvider } from "@/components/layout/clerk-provider"
 import PrivateHeader from "@/components/layout/headers/private-header"
-import AppSidebar from "@/components/layout/sidebar"
-import { NavItem } from "@/types"
+import AppSidebar, { BillingButton } from "@/components/layout/sidebar"
 import { auth } from "@clerk/nextjs/server"
-import PageContainer from "@/components/layout/page-container"
 import { canOpenDodoBillingPortalByEmail } from "@/lib/dodoCustomerPortal"
 import MemberFooter from "@/components/layout/footers/member-footer"
-import { requireActiveUserOrRedirect } from "@/lib/server/userStatus"
+import { SIDEBAR_COOKIE_NAME } from "@/lib/ui/sidebar"
 import { IS_PROD } from "@/lib/constants"
-import { syncUserFromClerk } from "@/lib/server/syncUserFromClerk"
+import { requireSyncedMember } from "@/lib/server/syncUserFromClerk"
 import { buildSectionMetadata } from "@/lib/metadata"
-import { getClerkUserByIdCached } from "@/lib/server/clerkUsers"
-import {
-  HOME_PATH,
-  MEMBER_ONBOARDING_PATH,
-  MEMBER_OVERVIEW_PATH,
-  MEMBER_PRODUCTS_PATH,
-} from "@/lib/routes"
+import { onboardingDestination } from "@/lib/auth/onboarding"
+import { MEMBER_ONBOARDING_PATH, MEMBER_PRODUCTS_PATH } from "@/lib/routes"
 import { redirect } from "next/navigation"
 import { connection } from "next/server"
-import PurchasePlanToast from "@/components/molecules/PurchasePlanToast"
 import "./member.css"
 
 export const metadata = buildSectionMetadata({ section: "Member" })
-
-const navItems: NavItem[] = [
-  {
-    title: "Overview",
-    url: MEMBER_OVERVIEW_PATH,
-    icon: "dashboard",
-    isActive: false,
-  },
-  {
-    title: "Products",
-    url: MEMBER_PRODUCTS_PATH,
-    icon: "product",
-  },
-  {
-    title: "Homepage",
-    url: HOME_PATH,
-    icon: "dashboard",
-  },
-]
 
 export default function MemberLayout({
   children,
@@ -52,7 +27,7 @@ export default function MemberLayout({
   children: React.ReactNode
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<WorkspaceSkeleton />}>
       <MemberGate>{children}</MemberGate>
     </Suspense>
   )
@@ -62,66 +37,71 @@ async function MemberGate({ children }: { children: React.ReactNode }) {
   await connection()
 
   const { userId } = await auth.protect()
-  const signInPath = process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ?? HOME_PATH
-
-  try {
-    const clerkUser = await getClerkUserByIdCached(userId)
-    await syncUserFromClerk(clerkUser)
-  } catch (error) {
-    console.error("Failed to load active member context", error)
-    redirect(signInPath)
-  }
-
-  const activeUser = await requireActiveUserOrRedirect(userId)
+  const activeUser = await requireSyncedMember(userId)
 
   if (!activeUser.onboardedAt) {
     const headerList = await headers()
-    const nextUrl = headerList.get("next-url") ?? ""
-    const safeRedirectTarget =
-      nextUrl.startsWith("/") && !nextUrl.startsWith("//") ? nextUrl : ""
-    const isOnboardingUrl = safeRedirectTarget.startsWith(
-      MEMBER_ONBOARDING_PATH,
+    const url = URL.parse(headerList.get("x-clerk-clerk-url") ?? "")
+    const target = onboardingDestination(
+      url
+        ? url.pathname + url.search
+        : (headerList.get("next-url") ?? undefined),
     )
-    const search = new URLSearchParams()
-    if (safeRedirectTarget && !isOnboardingUrl) {
-      search.set("redirectTo", safeRedirectTarget)
-    }
-
-    const onboardingDestination = search.toString()
-      ? `${MEMBER_ONBOARDING_PATH}?${search.toString()}`
-      : MEMBER_ONBOARDING_PATH
-
-    redirect(onboardingDestination)
-  }
-  const items: NavItem[] = [...navItems]
-
-  const isBillingPortalEnvEnabled = !(
-    IS_PROD && (process.env.DODO_ENV?.trim() || "") === "test_mode"
-  )
-
-  let hasBillingPortal = false
-  if (activeUser?.email) {
-    hasBillingPortal = await canOpenDodoBillingPortalByEmail(activeUser.email)
+    if (target === MEMBER_PRODUCTS_PATH) redirect(MEMBER_ONBOARDING_PATH)
+    redirect(
+      `${MEMBER_ONBOARDING_PATH}?${new URLSearchParams({ redirectTo: target })}`,
+    )
   }
 
-  const shouldShowBillingPortal = isBillingPortalEnvEnabled && hasBillingPortal
-
+  const sidebarOpen =
+    (await cookies()).get(SIDEBAR_COOKIE_NAME)?.value !== "false"
   return (
-    <Providers>
-      <PurchasePlanToast />
-      <SidebarProvider defaultOpen>
+    <AppClerkProvider>
+      <SidebarProvider defaultOpen={sidebarOpen} className="member-shell">
+        <a
+          href="#member-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-white focus:p-3"
+        >
+          Skip to content
+        </a>
         <AppSidebar
-          navItems={items}
-          showBillingPortal={shouldShowBillingPortal}
+          admin={activeUser.role === "admin"}
+          billing={
+            <Suspense
+              fallback={
+                <Skeleton className="mx-3 my-3.5 h-3.5 w-20 max-w-full bg-white/20 group-data-[collapsible=icon]:w-4" />
+              }
+            >
+              <BillingNavigation email={activeUser.email} />
+            </Suspense>
+          }
         />
-        <SidebarInset>
-          <PrivateHeader />
-          <div className="flex-1">
-            <PageContainer>{children}</PageContainer>
+        <SidebarInset className="member-workspace min-w-0">
+          <PrivateHeader
+            email={activeUser.email}
+            displayName={[activeUser.firstName, activeUser.lastName]
+              .filter(Boolean)
+              .join(" ")}
+          />
+          <div
+            id="member-content"
+            tabIndex={-1}
+            className="w-full min-w-0 flex-1 scroll-mt-16 p-4 outline-none md:p-6"
+          >
+            {children}
           </div>
           <MemberFooter />
         </SidebarInset>
       </SidebarProvider>
-    </Providers>
+    </AppClerkProvider>
   )
+}
+
+// The rest of the workspace does not depend on the billing provider.
+async function BillingNavigation({ email }: { email: string | null }) {
+  if (!email || (IS_PROD && process.env.DODO_ENV?.trim() === "test_mode"))
+    return null
+  return (await canOpenDodoBillingPortalByEmail(email)) ? (
+    <BillingButton />
+  ) : null
 }

@@ -1,12 +1,9 @@
 import { JsonLdScript } from "next-seo"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/atoms/avatar"
-import {
-  TaxonomyIndexPage,
-  type TaxonomyIndexItem,
-} from "@/components/templates/public/common/TaxonomyIndexPage"
+import { TaxonomyIndexPage } from "@/components/templates/public/common/TaxonomyIndexPage"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
-import { getAlternativesPagePayload } from "@/lib/alternatives/page-cache"
+import { getAlternativesWithCounts } from "@/actions/public/alternatives/actions"
 import { buildPageMetadata } from "@/lib/metadata"
 import { ALTERNATIVES_PATH, HOME_PATH, alternativePath } from "@/lib/routes"
 import { resolveSiteUrl } from "@/lib/siteConfig"
@@ -22,33 +19,17 @@ export const metadata = buildPageMetadata({
 })
 
 export default async function AlternativesPage() {
-  const {
-    alternatives,
-    highlightAlternatives,
-    momentumByAlternativeId = {},
-    alternativeCount,
-    totalProducts,
-    averagePerAlternative,
-    busiestAlternative,
-  } = await getAlternativesPagePayload()
-
-  const items: TaxonomyIndexItem[] = alternatives.map((alternative, index) => ({
-    key: alternative.id,
-    title: alternative.name,
+  const alternatives = await getAlternativesWithCounts()
+  const alternativeCount = alternatives.length
+  const items = alternatives.map((alternative) => ({
+    slug: alternative.slug,
+    name: alternative.name,
     description: alternative.description,
-    href: alternativePath(alternative.slug),
     count: alternative._count.products,
     icon: (
       <AlternativeIcon name={alternative.name} logoUrl={alternative.logoUrl} />
     ),
-    momentum: momentumByAlternativeId[alternative.id] ?? 0,
-    tone: index % 3 === 0 ? "blue" : index % 3 === 1 ? "green" : "orange",
   }))
-
-  const itemById = new Map(items.map((item) => [item.key, item] as const))
-  const trendingItems = highlightAlternatives
-    .map((alternative) => itemById.get(alternative.id))
-    .filter((item): item is TaxonomyIndexItem => Boolean(item))
   const siteUrl = resolveSiteUrl()
   const pageUrl = `${siteUrl}${ALTERNATIVES_PATH}`
   const itemListId = `${pageUrl}#itemlist`
@@ -79,7 +60,7 @@ export default async function AlternativesPage() {
     itemListElement: items
       .slice(0, DIRECTORY_ITEM_LIST_LIMIT)
       .map((item, index) => {
-        const itemUrl = `${siteUrl}${item.href}`
+        const itemUrl = `${siteUrl}${alternativePath(item.slug)}`
 
         return {
           "@type": "ListItem",
@@ -88,7 +69,7 @@ export default async function AlternativesPage() {
           item: {
             "@type": "CollectionPage",
             "@id": `${itemUrl}#collection`,
-            name: `${item.title} Alternatives`,
+            name: `${item.name} Alternatives`,
             url: itemUrl,
             description: item.description,
           },
@@ -99,33 +80,9 @@ export default async function AlternativesPage() {
   return (
     <TaxonomyIndexPage
       carbonPathname="/alternatives"
-      title="Discover alternatives for every launch stack"
-      description="Browse the SaaS tools founders compare, replace, and benchmark while mapping the right products for their next launch."
-      searchPlaceholder={`Search ${alternativeCount.toLocaleString()} alternatives...`}
-      itemsHeading="All Alternatives"
+      kind="alternatives"
+      description="Find products that offer an alternative to tools you already use."
       items={items}
-      totalItems={alternativeCount}
-      trendingItems={trendingItems}
-      directoryAccessory="icon"
-      pulseTitle="Alternatives Pulse"
-      pulseStats={[
-        {
-          label: "Active alternatives",
-          value: alternativeCount.toLocaleString(),
-        },
-        { label: "Mapped products", value: totalProducts.toLocaleString() },
-        {
-          label: "Average per alternative",
-          value: averagePerAlternative.toLocaleString(),
-        },
-        {
-          label: "Busiest alternative",
-          value: busiestAlternative?.name ?? "No alternatives yet",
-        },
-      ]}
-      quickLinksTitle="Popular Alternatives"
-      emptyTitle="No alternatives yet"
-      emptyDescription="Once products are mapped as alternatives, this directory will populate automatically."
       structuredData={
         <>
           <CoreStructuredData

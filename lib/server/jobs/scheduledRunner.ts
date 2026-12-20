@@ -1,13 +1,14 @@
+import { deliverCommerceEvents } from "@/lib/server/commerce/analytics"
 import { revalidateMonthlyLeaderboard } from "@/lib/cache/revalidate"
 import { ANALYTICS_REPORTING_WINDOW_DAYS } from "@/lib/analytics/reportingWindow"
 import prisma from "@/lib/prisma"
+import { expireCampaignInboxes } from "@/lib/submissions/expiry"
 import { refreshProductInterestCache } from "@/lib/server/analytics/productInterest"
 import { hasAnalyticsIngestionCoverage } from "@/lib/server/analytics/ingestion/coverage"
 import {
   runAnalyticsIngestion,
   type IngestionJobKey,
 } from "@/lib/server/analytics/ingestion"
-import { cleanupExpiredUnusedDodoDiscounts } from "@/lib/server/dodoDiscountCleanup"
 import { dispatchEvent } from "@/lib/server/events"
 import { APP_EVENTS } from "@/lib/server/events/constants"
 import { warmHistoricalPeriodicLeaderboardCache } from "@/actions/public/leaderboard/actions"
@@ -26,7 +27,9 @@ import {
   processLeaderboardWinnersForRun,
   type PeriodCadence,
 } from "@/lib/server/leaderboard/winners"
-import { expireBoostedPlans } from "@/lib/server/planExpiration"
+import { returnOverdueAds } from "@/lib/server/commerce/ledger"
+import { publishDueLaunches } from "@/lib/server/productLaunches"
+import { refreshProductCachesFromWorker } from "@/lib/server/productCache"
 import type { ScheduledJobName } from "@/lib/server/jobs/scheduled"
 
 type ScheduledJobHandler = () => Promise<unknown>
@@ -47,6 +50,8 @@ const TRENDING_TTL_MS = DAY_MS
 const CLOUDFLARE_INGESTION_REFRESH_DAYS = 7
 
 const ANALYTICS_SYNC_JOBS: IngestionJobKey[] = [
+  "category_page_traffic_daily",
+  "tag_page_traffic_daily",
   "product_traffic_daily",
   "product_traffic_breakdowns",
   "site_traffic_daily",
@@ -57,8 +62,9 @@ const SCHEDULED_JOB_HANDLERS = {
   "analytics-product-interest": runAnalyticsProductInterestJob,
   "analytics-sync": runAnalyticsSyncJob,
   "badges-trending": runBadgesTrendingJob,
-  "dodo-discounts-cleanup": runDodoDiscountsCleanupJob,
-  "expire-plans": runExpirePlansJob,
+  "publish-launches": runPublishLaunchesJob,
+  "commerce-analytics": deliverCommerceEvents,
+  "expire-campaign-inboxes": () => expireCampaignInboxes(prisma),
   "homepage-feed-refresh": runHomepageFeedRefreshJob,
   "leaderboard-highlights-day": () => runLeaderboardHighlightsJob("day"),
   "leaderboard-highlights-week": () => runLeaderboardHighlightsJob("week"),
@@ -79,34 +85,13 @@ export async function runScheduledJob(
   return { jobName, result }
 }
 
-async function runExpirePlansJob() {
-  const result = await expireBoostedPlans()
-  const boostCount = result.count ?? 0
-  const recurringCount = result.recurringCount ?? 0
-  const totalExpired = boostCount + recurringCount
-
-  if (!totalExpired) {
-    console.info("[scheduled.expire-plans] noop")
-  } else {
-    console.info("[scheduled.expire-plans] expired boosts", {
-      count: totalExpired,
-      boostsExpired: result.expired.map((item) => ({
-        productId: item.productId,
-        productName: item.productName,
-        planName: item.planName,
-        boostForDays: item.boostForDays,
-      })),
-      recurringExpired: (result.recurringExpired || []).map((item) => ({
-        productId: item.productId,
-        productName: item.productName,
-        planName: item.planName,
-        status: item.status,
-        subscriptionId: item.subscriptionId ?? undefined,
-      })),
-    })
+async function runPublishLaunchesJob() {
+  const ids = await publishDueLaunches()
+  if (ids.length) {
+    await refreshProductCachesFromWorker(ids, "scheduled.publish-launches")
   }
-
-  return { success: true, ...result }
+  const returned = await returnOverdueAds()
+  return { published: ids.length, returned }
 }
 
 async function runMonthlyLeaderboardJob() {
@@ -159,6 +144,15 @@ async function runMonthlyLeaderboardJob() {
 async function runLeaderboardHighlightsJob(period: PeriodCadence) {
   const limit = 3
   const result = await processLeaderboardPeriodWinners({ period, limit })
+  if (
+    period === "week" &&
+    "reason" in result &&
+    result.reason === "analytics-pending"
+  ) {
+    throw new Error(
+      "Weekly standings are awaiting the completed traffic rollup.",
+    )
+  }
   return {
     success: true,
     limit,
@@ -344,28 +338,4 @@ async function runAnalyticsSyncJob() {
     days: CLOUDFLARE_INGESTION_REFRESH_DAYS,
     jobs: ANALYTICS_SYNC_JOBS,
   })
-}
-
-async function runDodoDiscountsCleanupJob() {
-  console.info("[scheduled.dodo:discounts.cleanup] run started")
-  const result = await cleanupExpiredUnusedDodoDiscounts()
-  console.info("[scheduled.dodo:discounts.cleanup] run completed", {
-    scanned: result.scanned,
-    eligible: result.eligible,
-    deleted: result.deleted.length,
-    failed: result.failed.length,
-    dryRun: result.dryRun,
-  })
-
-  if (result.failed.length > 0 && !result.dryRun) {
-    console.error("[scheduled.dodo:discounts.cleanup] partial failure", {
-      failed: result.failed.slice(0, 25),
-      failedCount: result.failed.length,
-    })
-    throw new Error(
-      `Dodo discount cleanup failed for ${result.failed.length} discounts`,
-    )
-  }
-
-  return { success: true, ...result }
 }

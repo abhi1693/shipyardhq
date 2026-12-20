@@ -17,9 +17,20 @@ export type ScheduledJobDefinition = {
 
 export const SCHEDULED_JOB_DEFINITIONS = [
   {
-    id: "expire-plans",
-    pattern: "0 0 6 * * *",
-    description: "Expire boosted and recurring plans.",
+    id: "commerce-analytics",
+    pattern: "15 * * * * *",
+    description: "Send verified service purchases and refunds to GA4.",
+  },
+  {
+    id: "publish-launches",
+    pattern: "0 * * * * *",
+    description:
+      "Publish scheduled launches from midnight UTC and catch up after downtime.",
+  },
+  {
+    id: "expire-campaign-inboxes",
+    pattern: "0 */5 * * * *",
+    description: "Detach expired campaign inboxes and erase their credentials.",
   },
   {
     id: "monthly-leaderboard",
@@ -66,14 +77,11 @@ export const SCHEDULED_JOB_DEFINITIONS = [
     pattern: "0 0 2 * * *",
     description: "Sync rolling seven-day analytics rollups.",
   },
-  {
-    id: "dodo-discounts-cleanup",
-    pattern: "0 0 3 * * 0",
-    description: "Clean up expired unused Dodo discounts.",
-  },
 ] as const satisfies ReadonlyArray<ScheduledJobDefinition>
 
 const RETIRED_SCHEDULED_JOB_IDS = [
+  "expire-plans",
+  "dodo-discounts-cleanup",
   "backlink-verification",
   "rewards-backlinks",
   "rewards-placements",
@@ -151,7 +159,16 @@ export async function upsertScheduledJobs(): Promise<void> {
         data: {
           jobName: definition.id,
         },
-        opts: SCHEDULED_JOB_OPTIONS,
+        // Sunday’s rollup may arrive after the Monday highlights job.
+        // Retry over the next 21 hours without scheduling duplicate announcements.
+        opts:
+          definition.id === "leaderboard-highlights-week"
+            ? {
+                ...SCHEDULED_JOB_OPTIONS,
+                attempts: 9,
+                backoff: { type: "exponential", delay: 5 * 60 * 1000 },
+              }
+            : SCHEDULED_JOB_OPTIONS,
       },
     )
   }

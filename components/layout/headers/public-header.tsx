@@ -1,20 +1,43 @@
+import Link from "next/link"
+
+import { Button } from "@/components/atoms/button"
+import { AppClerkProvider } from "@/components/layout/clerk-provider"
+import { SiteSearchButton } from "@/components/molecules/SiteSearch"
 import { BrandWordmark } from "@/components/molecules/BrandWordmark"
+import { MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
+import { CartLink } from "@/components/molecules/CartLink"
 import PublicHeaderAuth from "./public-header-auth"
 import PublicHeaderNav from "./public-header-nav"
-import LazyPublicHeaderSearch from "./public-header-search-lazy"
+import PublicMobileMenu from "./public-mobile-menu"
 
 export default function PublicHeader() {
   return (
-    <header className="fixed top-0 z-50 w-full border-b border-[#E2E8F0] bg-white text-[#0b1c30]">
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-6">
-          <BrandWordmark compact />
-          <LazyPublicHeaderSearch />
-        </div>
+    <header className="fixed top-0 z-50 w-full border-b border-[#E2E8F0] bg-[#f6f8fa] text-[#162e3b]">
+      <div className="flex h-16 items-center justify-between px-[16px] [@media(max-width:760px)]:px-[18px]">
+        <BrandWordmark compact data-slot="header-brand" />
 
         <PublicHeaderNav />
 
-        <PublicHeaderAuth />
+        <div className="site-header-actions h-full">
+          <SiteSearchButton />
+          <CartLink />
+          <div className="public-desktop-actions">
+            <Button
+              asChild
+              className="h-auto rounded-lg border-0 bg-[#173c4d] px-4 py-2 text-[12px] font-semibold leading-4 tracking-[0.05em] text-white shadow-none transition-transform hover:scale-95 hover:bg-[#204f63] hover:brightness-100 hover:shadow-none active:brightness-100"
+            >
+              <Link href={MEMBER_PRODUCTS_ADD_PATH} prefetch={false}>
+                Submit a product
+              </Link>
+            </Button>
+          </div>
+          <AppClerkProvider>
+            <PublicHeaderAuth />
+          </AppClerkProvider>
+          <div className="public-mobile-menu">
+            <PublicMobileMenu />
+          </div>
+        </div>
       </div>
     </header>
   )

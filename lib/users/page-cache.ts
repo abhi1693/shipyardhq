@@ -21,6 +21,7 @@ type BadgeSummary = {
 }
 
 type CategoryEntry = {
+  slug: string
   name: string
   count: number
 }
@@ -29,17 +30,13 @@ export type UserProfilePayload = {
   profile: PublicUserProfile
   productsPage: UserProductsPageResult
   totalProducts: number
-  totalUpvotes: number
   verifiedCount: number
   categories: CategoryEntry[]
-  focusCategories: string[]
-  extraCategoryCount: number
   badges: BadgeSummary
   earliestLaunch: string | null
 }
 
 const BADGE_SHOWCASE_LIMIT = 6
-const FOCUS_CATEGORY_LIMIT = 4
 
 export async function getUserProfilePayload(
   id: string,
@@ -62,17 +59,12 @@ export async function getUserProfilePayload(
     })
 
   const [
-    upvoteAggregate,
     verifiedCount,
     categoryProducts,
     activeBadges,
     earliestLaunchRow,
     productsPage,
   ] = await Promise.all([
-    prisma.productAnalytics.aggregate({
-      where: { product: { is: publishedProductWhere } },
-      _sum: { upvotes: true },
-    }),
     prisma.product.count({
       where: {
         ...publishedProductWhere,
@@ -82,10 +74,10 @@ export async function getUserProfilePayload(
     prisma.product.findMany({
       where: publishedProductWhere,
       select: {
-        category: { select: { name: true } },
+        category: { select: { name: true, slug: true } },
         categories: {
           select: {
-            category: { select: { name: true } },
+            category: { select: { name: true, slug: true } },
           },
         },
       },
@@ -110,43 +102,27 @@ export async function getUserProfilePayload(
     getUserProductsPage({ userId: profile.id, page }),
   ])
 
-  const totalUpvotes = upvoteAggregate._sum.upvotes ?? 0
   const totalProducts = Math.max(
     profile._count?.products ?? 0,
     productsPage.total ?? 0,
   )
 
-  const categoryCountByName = new Map<string, number>()
+  const categoriesBySlug = new Map<string, CategoryEntry>()
   for (const product of categoryProducts) {
-    const names = new Set<string>([
-      product.category.name,
-      ...product.categories.map((assignment) => assignment.category.name),
-    ])
-
-    for (const name of names) {
-      categoryCountByName.set(name, (categoryCountByName.get(name) ?? 0) + 1)
+    const seen = new Set<string>()
+    for (const category of [
+      product.category,
+      ...product.categories.map((row) => row.category),
+    ]) {
+      if (seen.has(category.slug)) continue
+      seen.add(category.slug)
+      const entry = categoriesBySlug.get(category.slug)
+      if (entry) entry.count += 1
+      else categoriesBySlug.set(category.slug, { ...category, count: 1 })
     }
   }
-
-  const categoryEntries = Array.from(categoryCountByName.entries())
-    .map(([name, count]) => ({ name, count }))
-    .sort(
-      (
-        a: { name: string; count: number },
-        b: { name: string; count: number },
-      ) => b.count - a.count,
-    )
-
-  const focusCategories: string[] = []
-  for (const entry of categoryEntries) {
-    if (focusCategories.length >= FOCUS_CATEGORY_LIMIT) {
-      break
-    }
-    focusCategories.push(entry.name)
-  }
-  const extraCategoryCount = Math.max(
-    categoryEntries.length - focusCategories.length,
-    0,
+  const categoryEntries = [...categoriesBySlug.values()].sort(
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name),
   )
 
   const badgeShowcase: string[] = []
@@ -173,11 +149,8 @@ export async function getUserProfilePayload(
     profile,
     productsPage,
     totalProducts,
-    totalUpvotes,
     verifiedCount,
     categories: categoryEntries,
-    focusCategories,
-    extraCategoryCount,
     badges: {
       showcase: badgeShowcase,
       overflow: badgeOverflow,

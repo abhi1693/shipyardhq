@@ -165,7 +165,7 @@ export interface OnboardingOutcomeDeltaItem {
 }
 
 export type IntentOutcomeStageKey =
-  "shippedProduct" | "upvotedProduct" | "purchasedPlan"
+  "shippedProduct" | "upvotedProduct" | "purchasedService"
 
 export interface IntentOutcomeStageSpeedBucket {
   label: string

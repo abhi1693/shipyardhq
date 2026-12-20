@@ -1,7 +1,6 @@
 import type { Prisma } from "@/lib/vendor/prisma/client"
 
 import prisma from "@/lib/prisma"
-import { hasPlanFeature } from "@/lib/features"
 import {
   buildCacheKey,
   cacheHit,
@@ -9,57 +8,23 @@ import {
   invalidateCacheByPrefix,
 } from "@/lib/server/cache"
 import { resolveCacheTtl } from "@/lib/server/cache/ttl"
-import { getDefaultPlanWithFeatures } from "@/lib/server/planDefaults"
-import { resolveEffectivePlanGrant } from "@/lib/products/effective-plan-grants"
-
-const analyticsPlanSelect = {
-  name: true,
-  price: true,
-  isDefault: true,
-  assignments: {
-    select: {
-      enabled: true,
-      feature: { select: { key: true } },
-    },
-  },
-} satisfies Prisma.PlanSelect
 
 const productAnalyticsSelect = {
   id: true,
   name: true,
   slug: true,
   status: true,
-  createdAt: true,
-  updatedAt: true,
-  analytics: { select: { upvotes: true, websiteClicks: true } },
-  planGrants: {
-    select: {
-      id: true,
-      source: true,
-      startsAt: true,
-      expiresAt: true,
-      createdAt: true,
-      plan: { select: analyticsPlanSelect },
-    },
-  },
+  publishedAt: true,
+  tagline: true,
+  bannerImage: true,
+  analytics: { select: { websiteClicks: true } },
 } satisfies Prisma.ProductSelect
 
-type RawProductAnalyticsRecord = Prisma.ProductGetPayload<{
+export type ProductAnalyticsRecord = Prisma.ProductGetPayload<{
   select: typeof productAnalyticsSelect
 }>
-type AnalyticsPlan = Prisma.PlanGetPayload<{
-  select: typeof analyticsPlanSelect
-}>
-
-export type ProductAnalyticsRecord = Omit<
-  RawProductAnalyticsRecord,
-  "planGrants"
-> & {
-  plan: AnalyticsPlan | null
-}
-
 export async function getProductAnalyticsRecord(id: string) {
-  const cacheKey = buildCacheKey("analytics", "productAnalytics", "v4", id)
+  const cacheKey = buildCacheKey("analytics", "productAnalytics", "v7", id)
   const cacheTtlSeconds = resolveCacheTtl("fast")
 
   const cachedRecord = await cacheHit<ProductAnalyticsRecord | null>({
@@ -77,48 +42,15 @@ export async function getProductAnalyticsRecord(id: string) {
     return cachedRecord
   }
 
-  const now = new Date()
-  const rawRecord = await prisma.product.findUnique({
+  const record = await prisma.product.findUnique({
     where: { id },
-    select: {
-      ...productAnalyticsSelect,
-      planGrants: {
-        ...productAnalyticsSelect.planGrants,
-        where: {
-          status: "active",
-          startsAt: { lte: now },
-          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-        },
-      },
-    },
+    select: productAnalyticsSelect,
   })
-
-  let record: ProductAnalyticsRecord | null = null
-  let recordTtlSeconds = cacheTtlSeconds
-  if (rawRecord) {
-    const { planGrants, ...recordWithoutGrants } = rawRecord
-    const effectiveGrant = resolveEffectivePlanGrant(planGrants)
-    const defaultPlan = effectiveGrant
-      ? null
-      : await getDefaultPlanWithFeatures()
-    record = {
-      ...recordWithoutGrants,
-      plan: effectiveGrant?.plan ?? defaultPlan ?? null,
-    }
-    if (effectiveGrant?.expiresAt) {
-      const secondsUntilExpiry = Math.max(
-        1,
-        Math.ceil((effectiveGrant.expiresAt.getTime() - now.getTime()) / 1000),
-      )
-      recordTtlSeconds = Math.min(recordTtlSeconds, secondsUntilExpiry)
-    }
-  }
-
   if (record) {
     await cacheMiss({
       key: cacheKey,
       value: record,
-      ttlSeconds: recordTtlSeconds,
+      ttlSeconds: cacheTtlSeconds,
       onError: (error) => {
         console.error("[analytics] failed to cache product analytics", {
           productId: id,
@@ -137,7 +69,7 @@ export async function invalidateProductAnalyticsRecordCache(
   reason = "manual",
 ) {
   return invalidateCacheByPrefix({
-    keyPrefix: buildCacheKey("analytics", "productAnalytics", "v4", productId),
+    keyPrefix: buildCacheKey("analytics", "productAnalytics", "v7", productId),
     onError: (error) => {
       console.error(
         "[analytics] failed to invalidate product analytics cache",
@@ -149,21 +81,4 @@ export async function invalidateProductAnalyticsRecordCache(
       )
     },
   })
-}
-
-export function resolveProductAnalyticsAccess(
-  product: Pick<ProductAnalyticsRecord, "plan"> & {
-    plan?: ProductAnalyticsRecord["plan"] | null
-  },
-) {
-  const hasAdvancedAnalytics = hasPlanFeature(
-    product.plan ?? null,
-    "analytics.advanced",
-  )
-
-  const hasBasicAnalytics =
-    hasAdvancedAnalytics ||
-    hasPlanFeature(product.plan ?? null, "analytics.basic")
-
-  return { hasAdvancedAnalytics, hasBasicAnalytics }
 }

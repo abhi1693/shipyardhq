@@ -7,8 +7,6 @@ import {
   productCardSelect,
   type ProductCardRecord,
 } from "@/lib/products/selects"
-import { getCurrentScoreMap } from "@/lib/products/leaderboard-scores"
-import { getPriorityPlacementPlanIds } from "@/lib/products/priority-plans"
 import { getProductInterestSignalsMap } from "@/lib/server/analytics/productInterest"
 import {
   buildCatalogQueryCacheKey,
@@ -226,7 +224,7 @@ export async function getCategoryWithProducts(
     ],
   })
 
-  const [products, total, priorityPlanIds] = await Promise.all([
+  const [products, total] = await Promise.all([
     prisma.product.findMany({
       where,
       select: categoryProductSelect,
@@ -235,24 +233,12 @@ export async function getCategoryWithProducts(
       take: safePageSize,
     }),
     prisma.product.count({ where }),
-    getPriorityPlacementPlanIds(),
   ])
 
   const typedProducts = products as unknown as ProductCardRecord[]
-  const productIds = typedProducts.map(
-    (product: ProductCardRecord) => product.id,
-  )
-  const scoreMap = productIds.length
-    ? await getCurrentScoreMap(productIds)
-    : new Map<string, number>()
-
   const now = new Date()
   const baseProducts = typedProducts.map((product: ProductCardRecord) =>
-    mapProductCardRecordToBase(product, now, {
-      scoreByProductId: scoreMap,
-      priorityPlanIds,
-      placementNow: now,
-    }),
+    mapProductCardRecordToBase(product, now),
   )
 
   const interestMap = await getProductInterestSignalsMap({

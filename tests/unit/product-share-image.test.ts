@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest"
-import { generateMetadata } from "@/app/(public)/products/[slug]/page"
+import { generateMetadata } from "@/app/(product)/products/[slug]/page"
 import { absoluteOgImageUrl, siteConfig } from "@/lib/siteConfig"
 
 const { getPublicProductMetaBySlug } = vi.hoisted(() => ({

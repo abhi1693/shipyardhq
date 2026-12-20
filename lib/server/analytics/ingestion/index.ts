@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma"
+import { syncDirectoryPageTrafficDaily } from "./directoryPageTrafficDaily"
 import { CLOUDFLARE_ANALYTICS_DATASET } from "@/lib/server/analytics/cloudflareAnalytics"
 import {
   resolveIngestionWindow,
@@ -126,6 +127,8 @@ export async function runAnalyticsIngestion(
     options.jobs && options.jobs.length > 0
       ? options.jobs
       : ([
+          "category_page_traffic_daily",
+          "tag_page_traffic_daily",
           "product_traffic_daily",
           "site_traffic_daily",
           ...(options.includeBreakdowns
@@ -160,12 +163,22 @@ export async function runAnalyticsIngestion(
 
     try {
       let stats:
+        | Awaited<ReturnType<typeof syncDirectoryPageTrafficDaily>>
         | ProductTrafficDailySyncResult
         | ProductTrafficBreakdownSyncResult
         | SiteTrafficDailySyncResult
         | SiteTrafficBreakdownSyncResult
 
-      if (job === "product_traffic_daily") {
+      if (
+        job === "category_page_traffic_daily" ||
+        job === "tag_page_traffic_daily"
+      ) {
+        stats = await syncDirectoryPageTrafficDaily({
+          kind: job === "tag_page_traffic_daily" ? "tag" : "category",
+          window,
+          maxRows: options.maxRows,
+        })
+      } else if (job === "product_traffic_daily") {
         stats = await syncProductTrafficDaily({
           window,
           ingestionRunId: run.id,

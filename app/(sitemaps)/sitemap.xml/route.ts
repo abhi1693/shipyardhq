@@ -26,6 +26,7 @@ export async function GET() {
     sitemapIndexXml([
       { loc: `${base}/sitemap-main.xml` },
       { loc: `${base}/sitemap-archives.xml` },
+      { loc: `${base}/sitemap-blog.xml` },
       ...getSitemapShardEntries({
         base,
         route: "sitemap-products",

@@ -1,6 +1,8 @@
 "use client"
 
+import { commerceEvent, attributionEvent } from "@/lib/analytics/commerce"
 import { useEffect } from "react"
+import { DISCOVERY_USAGE_EVENT } from "@/lib/analytics/discoveryEvents"
 
 type GtagCommand = [string, ...unknown[]]
 type Gtag = (...args: GtagCommand) => void
@@ -55,6 +57,42 @@ export function DeferredGoogleAnalytics({ gaId }: { gaId: string }) {
       }
     }
 
+    function handleUsage(event: Event) {
+      if ((window as unknown as Record<string, unknown>)[`ga-disable-${gaId}`])
+        return
+      loadOnce()
+      const usage = (
+        event as CustomEvent<{ name: string; params?: Record<string, unknown> }>
+      ).detail
+      const params = "params" in usage ? usage.params : {}
+      ;(window as AnalyticsWindow).gtag?.("event", usage.name, {
+        ...params,
+        send_to: gaId,
+      })
+    }
+    function identify(event: Event) {
+      if ((window as unknown as Record<string, unknown>)[`ga-disable-${gaId}`])
+        return
+      loadOnce()
+      const tag = (window as AnalyticsWindow).gtag
+      if (!tag) return
+      event.preventDefault()
+      const get = (key: string) =>
+        new Promise<unknown>((resolve) => tag("get", gaId, key, resolve))
+      void Promise.all([get("client_id"), get("session_id")]).then(
+        ([client, session]) => {
+          if (client && session)
+            (event as CustomEvent).detail({
+              gaClient: String(client),
+              gaSession: String(session),
+            })
+        },
+      )
+    }
+    window.addEventListener(attributionEvent, identify)
+    window.addEventListener(commerceEvent, handleUsage)
+    window.addEventListener(DISCOVERY_USAGE_EVENT, handleUsage)
+
     const events: Array<keyof WindowEventMap> = [
       "pointerdown",
       "keydown",
@@ -72,6 +110,9 @@ export function DeferredGoogleAnalytics({ gaId }: { gaId: string }) {
     window.addEventListener("pagehide", loadOnce, { once: true })
 
     return () => {
+      window.removeEventListener(attributionEvent, identify)
+      window.removeEventListener(commerceEvent, handleUsage)
+      window.removeEventListener(DISCOVERY_USAGE_EVENT, handleUsage)
       events.forEach((eventName) => {
         window.removeEventListener(eventName, loadOnce)
       })

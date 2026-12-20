@@ -4,44 +4,15 @@ import { registerEventHandler } from "@/lib/server/events"
 const DAY_IN_MS = 24 * 60 * 60 * 1000
 const DEFAULT_NEW_BADGE_DAYS = 1
 
-type ProductBadgeContext = {
-  createdAt: Date
-  boostDays: number
-}
-
-async function getNewBadgeContext(
-  productId: string,
-): Promise<ProductBadgeContext | null> {
-  const product = await prisma.product.findUnique({
+async function getNewBadgeContext(productId: string) {
+  return prisma.product.findUnique({
     where: { id: productId },
-    select: {
-      createdAt: true,
-      plan: { select: { boostForDays: true } },
-    },
+    select: { createdAt: true },
   })
-  if (!product) return null
-
-  let boostDays = product.plan?.boostForDays ?? null
-  if (boostDays == null) {
-    const defaultPlan = await prisma.plan.findFirst({
-      where: { isDefault: true },
-      orderBy: { createdAt: "desc" },
-      select: { boostForDays: true },
-    })
-    boostDays = defaultPlan?.boostForDays ?? null
-  }
-
-  const resolvedBoost = boostDays ?? DEFAULT_NEW_BADGE_DAYS
-
-  return {
-    createdAt: product.createdAt,
-    boostDays: resolvedBoost,
-  }
 }
 
-function computeExpiry(anchor: Date, boostDays: number): Date | null {
-  if (boostDays <= 0) return null
-  return new Date(anchor.getTime() + boostDays * DAY_IN_MS)
+function computeExpiry(anchor: Date) {
+  return new Date(anchor.getTime() + DEFAULT_NEW_BADGE_DAYS * DAY_IN_MS)
 }
 
 // Auto-assign the "new" badge for newly created products
@@ -55,7 +26,7 @@ registerEventHandler({
     try {
       const context = await getNewBadgeContext(productId)
       if (!context) return
-      const expiresAt = computeExpiry(context.createdAt, context.boostDays)
+      const expiresAt = computeExpiry(context.createdAt)
 
       const existing = await prisma.productBadge.findFirst({
         where: { productId, badge },
@@ -94,7 +65,7 @@ registerEventHandler({
       if (badge === "new") {
         const context = await getNewBadgeContext(productId)
         if (!context) return
-        const computed = computeExpiry(new Date(), context.boostDays)
+        const computed = computeExpiry(new Date())
         if (!computed) return
         await prisma.productBadge.update({
           where: { id },
@@ -136,18 +107,18 @@ registerEventHandler({
   id: "badges.refresh-new-badge",
   queue: "default",
   handler: async ({ productId }) => {
-    // Ensure "new" badge exists if product is within the boost window
+    // Ensure "new" badge exists if product is within the badge window
     try {
       const context = await getNewBadgeContext(productId)
       if (!context) return
       const ageMs = Date.now() - context.createdAt.getTime()
-      const boostWindowMs = context.boostDays * DAY_IN_MS
-      if (context.boostDays > 0 && ageMs < boostWindowMs) {
+      const badgeWindowMs = DEFAULT_NEW_BADGE_DAYS * DAY_IN_MS
+      if (ageMs < badgeWindowMs) {
         const existing = await prisma.productBadge.findFirst({
           where: { productId, badge: "new" },
         })
         if (!existing) {
-          const expiresAt = computeExpiry(context.createdAt, context.boostDays)
+          const expiresAt = computeExpiry(context.createdAt)
           await prisma.productBadge.create({
             data: {
               productId,

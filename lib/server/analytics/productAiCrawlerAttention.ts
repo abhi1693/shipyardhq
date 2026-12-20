@@ -1,5 +1,3 @@
-import { format } from "date-fns"
-
 import prisma from "@/lib/prisma"
 import { productPath } from "@/lib/routes"
 import {
@@ -110,7 +108,11 @@ export function buildProductAiCrawlerAttention(args: {
     const date = dayKey(cursor)
     timeseries.push({
       date: cursor.toISOString(),
-      label: format(cursor, "MMM d"),
+      label: cursor.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      }),
       requests: dailyTotals.get(date) ?? 0,
     })
   }
@@ -132,26 +134,15 @@ export function buildProductAiCrawlerAttention(args: {
   }
 }
 
-export async function getProductAiCrawlerAttention(args: {
-  productSlug: string
-  dateRange: AnalyticsDateRange
-  totalProductRequests: number
-}): Promise<ProductAiCrawlerAttention> {
-  const start = parseUtcDate(args.dateRange.startDate)
-  const end = parseUtcDate(args.dateRange.endDate)
-  if (!start || !end) {
-    return buildProductAiCrawlerAttention({
-      rows: [],
-      totalProductRequests: args.totalProductRequests,
-      dateRange: args.dateRange,
-    })
-  }
-
-  const rows = await prisma.siteAiCrawlerEndpointDaily.findMany({
+export async function getProductAiCrawlerRows(
+  productSlug: string,
+  { start, end }: { start: Date; end: Date },
+) {
+  return prisma.siteAiCrawlerEndpointDaily.findMany({
     where: {
       source: "cloudflare",
       date: { gte: start, lte: end },
-      endpoint: productPath(args.productSlug),
+      endpoint: productPath(productSlug),
     },
     select: {
       date: true,
@@ -162,11 +153,5 @@ export async function getProductAiCrawlerAttention(args: {
       requests: true,
     },
     orderBy: { date: "asc" },
-  })
-
-  return buildProductAiCrawlerAttention({
-    rows,
-    totalProductRequests: args.totalProductRequests,
-    dateRange: args.dateRange,
   })
 }

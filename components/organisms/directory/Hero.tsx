@@ -14,8 +14,6 @@ type HeaderActionConfig = {
 type StatsShape = {
   totalProducts: number
   totalCreators: number
-  totalUpvotes: number
-  topScore: number
   analyticsWindowDays?: number
   pageViews?: number
   visitors?: number

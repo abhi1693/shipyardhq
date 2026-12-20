@@ -1,409 +1,221 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState, useTransition } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { ArrowLeft, ArrowRight, Rocket } from "lucide-react"
-import { FormProvider, useForm } from "react-hook-form"
+import { FormProvider, useForm, type FieldPath } from "react-hook-form"
+import { ExternalLink } from "lucide-react"
 import { toast } from "sonner"
-
 import { updateProductAction } from "@/actions/products/actions"
-import { Button } from "@/components/atoms/button"
 import Step1 from "@/app/(member)/member/products/shared/step1"
 import Step2 from "@/app/(member)/member/products/shared/step2"
 import Step3 from "@/app/(member)/member/products/shared/step3"
 import Step4 from "@/app/(member)/member/products/shared/step4"
 import Step5 from "@/app/(member)/member/products/shared/step5"
-import {
-  getNextProductDraftStep,
-  getPreviousProductDraftStep,
-  PRODUCT_DRAFT_STEP_META,
-  PRODUCT_DRAFT_STEPS,
-  productDraftStepSchemas,
-  type ProductDraftStep,
-} from "@/lib/productWizard/draft"
+import { Button } from "@/components/atoms/button"
+import { ProductStepNav } from "@/components/molecules/ProductStepNav"
+import { UnsavedChangesDialog } from "@/components/molecules/UnsavedChangesDialog"
 import { PLATFORMS } from "@/lib/productWizard/constants"
+import type { ProductDraftStep } from "@/lib/productWizard/draft"
+import { panelForField, pendingListingInput } from "@/lib/productWizard/listing"
+import { getInitialValuesFromProduct } from "@/lib/productWizard/mappers"
 import {
-  getInitialValuesFromProduct,
-  toUpdatePayload,
-} from "@/lib/productWizard/mappers"
-import {
-  editProductSchema,
+  fieldErrors,
+  schemaForProductEdit,
   type ProductWizardInputEdit,
 } from "@/lib/productWizard/schema"
-import { memberProductPath } from "@/lib/routes"
-import { cn } from "@/lib/utils"
-import type {
-  ProductForEditWizard,
-  ProductWizardAlternativeOption,
-  ProductWizardCategoryOption,
-} from "@/types/product-wizard"
+import {
+  memberProductEditPath,
+  memberProductPath,
+  productPath,
+} from "@/lib/routes"
+import type { ProductForEditWizard } from "@/types/product-wizard"
+import { EditListingPreview } from "./_components/EditListingPreview"
 
-type EditProductValues = ProductWizardInputEdit
-
-const PRODUCT_DRAFT_STEP_FIELDS: Record<ProductDraftStep, readonly string[]> = {
-  configuration: [
-    "websiteUrl",
-    "name",
-    "tagline",
-    "description",
-    "categoryId",
-    "categoryIds",
-    "type",
-    "platforms",
-    "keywordsText",
-  ],
-  assets: ["logo", "bannerImage", "videoUrl", "galleryMedia"],
-  commercial: ["pricingModel", "startingPriceCents", "currencyCode"],
-  validation: [
-    "verificationExpectedTxt",
-    "verificationChecked",
-    "verificationSuccess",
-  ],
-  positioning: [
-    "githubUrl",
-    "twitterUrl",
-    "contactEmail",
-    "utmCampaign",
-    "alternativeIds",
-  ],
-}
-
-export type EditProductWizardProps = {
+type Props = {
   product: ProductForEditWizard
-  categories: ProductWizardCategoryOption[]
   step: ProductDraftStep
-  mode: "member"
-  alternatives: ProductWizardAlternativeOption[]
 }
 
-function productEditStepPath(
-  product: ProductForEditWizard,
-  step: ProductDraftStep,
-) {
-  return `${memberProductPath(product.slug)}/edit/${step}`
+function sectionForField(key: string) {
+  const panel = panelForField(key)
+  return panel === "category" ? "configuration" : panel
 }
 
-function getStepForField(field: string): ProductDraftStep {
-  for (const step of PRODUCT_DRAFT_STEPS) {
-    if (PRODUCT_DRAFT_STEP_FIELDS[step].includes(field)) {
-      return step
-    }
-  }
-
-  return "configuration"
-}
-
-export default function EditProductWizard(props: EditProductWizardProps) {
+export default function EditProductWizard({ product, step }: Props) {
   const router = useRouter()
-  const [pendingAction, setPendingAction] = useState<
-    null | "navigate" | "continue" | "save"
-  >(null)
-  const schema = editProductSchema
-  const productAlreadyVerified = Boolean(
-    props.product?.verification?.isVerified,
-  )
-  const initialValues = {
-    ...getInitialValuesFromProduct(props.product),
-    verificationChecked: productAlreadyVerified,
-    verificationSuccess: productAlreadyVerified,
-  }
-  const form = useForm<EditProductValues>({
-    resolver: zodResolver(schema) as any,
-    defaultValues: initialValues,
-    mode: "onBlur",
-  })
-  const currentIndex = PRODUCT_DRAFT_STEPS.indexOf(props.step)
-  const previousStep = getPreviousProductDraftStep(props.step)
-  const nextStep = getNextProductDraftStep(props.step)
-  const completionPercent = Math.round(
-    ((currentIndex + 1) / PRODUCT_DRAFT_STEPS.length) * 100,
-  )
+  const [section, setSection] = useState(step)
+  const [pending, startTransition] = useTransition()
+  const [error, setError] = useState("")
+  const [initial] = useState(() => getInitialValuesFromProduct(product))
+  const [version] = useState(() => product.updatedAt.toISOString())
+  const form = useForm<ProductWizardInputEdit>({ defaultValues: initial })
+  const content = useRef<HTMLFormElement>(null)
+  const { isDirty, dirtyFields } = form.formState
+  const changed = new Set(Object.keys(dirtyFields).map(sectionForField))
+  const [importing, setImporting] = useState(false)
+  const busy = pending || importing
+  const back = memberProductPath(product.slug)
 
-  const stepContent = (() => {
-    switch (props.step) {
-      case "configuration":
-        return (
-          <Step1
-            categories={props.categories}
-            platforms={PLATFORMS as any}
-            lockWebsiteUrl
-            enableAutofill
-          />
-        )
-      case "assets":
-        return (
-          <Step2
-            productId={props.product.id}
-            productSlug={props.product.slug}
-            galleryMedia={
-              props.product.ProductMedia?.map((media: any) => ({
-                id: media.id,
-                imageUrl: media.imageUrl,
-              })) ?? []
-            }
-            canEditGallery
-            maxGallery={6}
-          />
-        )
-      case "commercial":
-        return <Step3 />
-      case "validation":
-        return <Step4 productId={props.product.id} persistOnVerify />
-      case "positioning":
-        return <Step5 alternatives={props.alternatives} />
-    }
-  })()
-
-  function setValidationErrors(
-    issues: Array<{ path: PropertyKey[]; message: string }>,
-  ) {
-    let firstInvalidStep: ProductDraftStep | null = null
-
-    issues.forEach((issue) => {
-      const field = issue.path.join(".")
-      if (!field) return
-      firstInvalidStep ??= getStepForField(String(issue.path[0] ?? field))
-      form.setError(field as any, {
-        type: "manual",
-        message: issue.message,
-      })
-    })
-
-    return firstInvalidStep
-  }
-
-  function validateCurrentStep(values: EditProductValues) {
-    form.clearErrors()
-    const parsed = productDraftStepSchemas[props.step].safeParse(values)
-    if (parsed.success) return true
-
-    setValidationErrors(parsed.error.issues)
-    return false
-  }
-
-  async function saveProduct({
-    validateStep,
-    validateAll,
-    showSuccess = false,
-  }: {
-    validateStep: boolean
-    validateAll?: boolean
-    showSuccess?: boolean
-  }) {
-    const values = form.getValues()
-    if (validateStep && !validateCurrentStep(values)) {
-      toast.error("Fix the highlighted fields to continue.")
+  function canProceed() {
+    if (busy) return false
+    const message = pendingListingInput(content.current)
+    if (message) {
+      setError(message)
       return false
     }
-
-    let payload = values
-    if (validateAll) {
-      form.clearErrors()
-      const fullValidation = schema.safeParse(values)
-      if (!fullValidation.success) {
-        const firstInvalidStep = setValidationErrors(
-          fullValidation.error.issues,
-        )
-        if (firstInvalidStep && firstInvalidStep !== props.step) {
-          const invalidStep = firstInvalidStep as ProductDraftStep
-          toast.error(
-            `Review ${PRODUCT_DRAFT_STEP_META[invalidStep].label} to continue.`,
-          )
-          router.push(productEditStepPath(props.product, invalidStep))
-        } else {
-          toast.error("Fix the highlighted fields to continue.")
-        }
-        return false
-      }
-      payload = fullValidation.data as EditProductValues
-    }
-
-    const result = await updateProductAction(
-      props.product.id,
-      toUpdatePayload(payload as EditProductValues),
-    )
-    if ((result as any)?.error) {
-      toast.error((result as any).error)
-      return false
-    }
-
-    form.reset(values)
-    if (showSuccess) toast.success("Product updated successfully.")
     return true
   }
 
-  async function handleContinue() {
-    setPendingAction("continue")
-    try {
-      const saved = await saveProduct({ validateStep: true })
-      if (!saved) return
-      if (nextStep) {
-        router.push(productEditStepPath(props.product, nextStep))
+  function select(next: ProductDraftStep) {
+    setSection(next)
+    window.history.replaceState(
+      null,
+      "",
+      memberProductEditPath(product.slug) + "/" + next,
+    )
+    window.scrollTo({ top: 0 })
+  }
+  function highlight(fields: Record<string, string>) {
+    const first = Object.keys(fields)[0]
+    if (!first) return
+    select(sectionForField(first))
+    for (const [name, message] of Object.entries(fields))
+      form.setError(name as FieldPath<ProductWizardInputEdit>, { message })
+    setError(fields[first])
+    requestAnimationFrame(() => {
+      form.setFocus(first as FieldPath<ProductWizardInputEdit>)
+      content.current
+        ?.querySelector('[data-slot="form-message"]')
+        ?.scrollIntoView?.({ block: "center" })
+    })
+  }
+  function save() {
+    if (!isDirty || !canProceed()) return
+    setError("")
+    form.clearErrors()
+    const result = schemaForProductEdit(initial).safeParse(form.getValues())
+    if (!result.success) return highlight(fieldErrors(result.error.issues))
+    startTransition(async () => {
+      try {
+        const response = await updateProductAction(product.id, {
+          ...result.data,
+          expectedUpdatedAt: version,
+        })
+        if ("error" in response) {
+          if ("fieldErrors" in response && response.fieldErrors)
+            highlight(response.fieldErrors)
+          else setError(response.error)
+          return
+        }
+        form.reset(result.data)
+        toast.success("Listing saved")
+        router.replace(back)
+      } catch {
+        setError("Couldn’t save your changes. Please try again.")
       }
-    } finally {
-      setPendingAction(null)
-    }
+    })
   }
-
-  async function handleNavigate(href: string) {
-    setPendingAction("navigate")
-    try {
-      const saved = await saveProduct({ validateStep: true })
-      if (!saved) return
-      router.push(href)
-    } finally {
-      setPendingAction(null)
-    }
-  }
-
-  async function handleSave() {
-    setPendingAction("save")
-    try {
-      const saved = await saveProduct({
-        validateStep: true,
-        validateAll: true,
-        showSuccess: true,
-      })
-      if (!saved) return
-      router.push(memberProductPath(props.product.slug))
-    } finally {
-      setPendingAction(null)
-    }
-  }
-
   return (
-    <section className="w-full space-y-6">
-      <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="mb-1 text-[32px] font-bold leading-10 text-black">
-            Edit product
-          </h1>
-        </div>
+    <FormProvider {...form}>
+      <UnsavedChangesDialog
+        dirty={form.formState.isDirty}
+        discard={() => form.reset()}
+      />
+      <header className="member-heading mb-4!">
+        <h1>Edit {product.name}</h1>
+        {product.status === "published" && (
+          <a
+            href={productPath(product.slug)}
+            className="member-link inline-flex items-center gap-1.5"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View listing <ExternalLink size={14} aria-hidden />
+          </a>
+        )}
       </header>
-
-      <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-[0px_4px_12px_rgba(0,0,0,0.05)]">
-        <div className="overflow-x-auto">
-          <div className="flex min-w-[760px] items-center px-4 py-3">
-            {PRODUCT_DRAFT_STEPS.map((step, index) => {
-              const isActive = step === props.step
-              const isComplete = index < currentIndex
-              const href = productEditStepPath(props.product, step)
-
-              return (
-                <div key={step} className="flex flex-1 items-center">
-                  <button
-                    type="button"
-                    className={cn(
-                      "flex min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors",
-                      pendingAction
-                        ? "cursor-not-allowed opacity-70"
-                        : "cursor-pointer",
-                      isActive
-                        ? "bg-[#eff4ff] text-[#0051d5]"
-                        : "text-[#43474c] hover:bg-[#F8FAFC] hover:text-black",
-                    )}
-                    disabled={Boolean(pendingAction)}
-                    onClick={() => {
-                      if (isActive) return
-                      void handleNavigate(href)
-                    }}
-                  >
-                    <span
-                      className={cn(
-                        "flex size-6 shrink-0 items-center justify-center rounded text-[11px] font-bold",
-                        isActive
-                          ? "bg-[#0051d5] text-white"
-                          : isComplete
-                            ? "bg-black text-white"
-                            : "border border-[#E2E8F0] bg-white text-[#74777d]",
-                      )}
-                    >
-                      {index + 1}
-                    </span>
-                    <span className="truncate text-[12px] font-bold uppercase tracking-[0.05em]">
-                      {PRODUCT_DRAFT_STEP_META[step].label}
-                    </span>
-                  </button>
-                  {index < PRODUCT_DRAFT_STEPS.length - 1 ? (
-                    <div className="mx-2 h-px flex-1 bg-[#E2E8F0]" />
-                  ) : null}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        <div className="h-1 bg-[#eff4ff]">
-          <div
-            className="h-full bg-[#0051d5] transition-all duration-500"
-            style={{ width: `${completionPercent}%` }}
-          />
-        </div>
-      </div>
-
-      <FormProvider {...form}>
-        <form
-          className="space-y-6"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (nextStep) {
-              void handleContinue()
-            } else {
-              void handleSave()
-            }
+      <div className="member-panel sticky top-16 z-20 mb-5 flex flex-wrap items-center justify-between gap-2 p-2 max-[520px]:[&_nav]:basis-full">
+        <ProductStepNav
+          step={section}
+          disabled={busy}
+          changed={changed}
+          onSelect={(next) => {
+            if (!canProceed() || next === section) return
+            setError("")
+            select(next)
           }}
-        >
-          <div className="product-edit-step-content">{stepContent}</div>
-        </form>
-      </FormProvider>
-
-      <footer className="flex flex-col gap-3 border-t border-[#E2E8F0] pt-6 md:flex-row md:items-center md:justify-between">
-        <div>
-          {previousStep ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="border-[#E2E8F0] text-sm font-semibold text-[#43474c]"
-              disabled={Boolean(pendingAction)}
-              onClick={() => {
-                void handleNavigate(
-                  productEditStepPath(props.product, previousStep),
-                )
+        />
+        <div className="ml-auto flex items-center gap-2">
+          <span
+            role="status"
+            className="text-xs text-[#526964] max-[660px]:hidden min-[1120px]:max-[1290px]:hidden"
+          >
+            {isDirty && "Unsaved changes"}
+          </span>
+          <Button asChild variant="ghost" className="rounded-md">
+            <Link
+              href={back}
+              aria-disabled={pending}
+              onClick={(event) => {
+                if (pending) event.preventDefault()
               }}
             >
-              <ArrowLeft className="mr-2 size-4" aria-hidden="true" />
-              Previous
-            </Button>
-          ) : null}
+              {isDirty ? "Cancel" : "Done"}
+            </Link>
+          </Button>
+          <Button
+            type="submit"
+            form="listing-edits"
+            pending={pending}
+            pendingLabel="Saving…"
+            disabled={!isDirty || busy}
+            className="member-primary h-10 rounded-md bg-primary px-4 shadow-none"
+          >
+            Save changes
+          </Button>
         </div>
-
-        <div className="flex flex-col gap-3 md:flex-row">
-          {nextStep ? (
-            <Button
-              type="button"
-              className="bg-black text-sm font-bold text-white hover:bg-black/90"
-              disabled={Boolean(pendingAction)}
-              onClick={handleContinue}
-            >
-              {pendingAction === "continue"
-                ? "Saving..."
-                : `Continue to ${PRODUCT_DRAFT_STEP_META[nextStep].label}`}
-              <ArrowRight className="ml-2 size-4" aria-hidden="true" />
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              className="bg-black text-sm font-bold text-white hover:bg-black/90"
-              disabled={Boolean(pendingAction)}
-              onClick={handleSave}
-            >
-              {pendingAction === "save" ? "Saving..." : "Save Changes"}
-              <Rocket className="ml-2 size-4" aria-hidden="true" />
-            </Button>
-          )}
-        </div>
-      </footer>
-    </section>
+        {error && (
+          <p role="alert" className="basis-full px-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+      </div>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,32%)]">
+        <form
+          ref={content}
+          id="listing-edits"
+          className="product-edit-step-content min-w-0"
+          noValidate
+          onChange={() => setError("")}
+          onSubmit={(event) => {
+            event.preventDefault()
+            save()
+          }}
+        >
+          <fieldset disabled={pending} className="min-w-0">
+            {section === "configuration" && (
+              <Step1
+                platforms={PLATFORMS}
+                lockWebsiteUrl
+                enableAutofill
+                onAutofillChange={setImporting}
+              />
+            )}
+            {section === "assets" && (
+              <section className="member-panel p-4 sm:p-5">
+                <Step2 productId={product.id} />
+              </section>
+            )}
+            {section === "commercial" && <Step3 />}
+            {section === "positioning" && <Step5 />}
+            {section === "validation" && (
+              <Step4 productId={product.id} persistOnVerify />
+            )}
+          </fieldset>
+        </form>
+        <EditListingPreview />
+      </div>
+    </FormProvider>
   )
 }

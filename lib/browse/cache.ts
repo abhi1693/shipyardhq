@@ -2,7 +2,7 @@ import { pluralize } from "@/lib/pluralize"
 import { cache } from "react"
 import { notFound } from "next/navigation"
 import { getProductFeedPage } from "@/actions/public/products/feedPage"
-import { getUseCasesWithCounts, getCategories } from "@/lib/server/catalog"
+import { getCategories } from "@/lib/server/catalog"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import type { Prisma } from "@/lib/vendor/prisma/client"
 import { getPlatformMeta } from "@/lib/platforms/config"
@@ -18,9 +18,68 @@ export const browseSortLabelMap: Record<BrowseSort, string> = {
   az: "A–Z",
 }
 
-export const BROWSE_INITIAL_PAGE_SIZE = 12
+export const BROWSE_INITIAL_PAGE_SIZE = 50
 
 export type BrowseSort = "new" | "trending" | "votes" | "az"
+
+export type BrowsePageFilters = {
+  tag?: string
+  alternative?: string
+  backlinkVerified?: boolean
+  category?: string
+  sort: BrowseSort
+  page: number
+  query?: string
+  platform?: string
+  pricingModel?: string
+  productType?: string
+  minPrice?: number
+  maxPrice?: number
+  badge?: string
+}
+
+const normalizePriceBound = (value: number | undefined) => {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined
+  return Math.max(0, Math.min(500, Math.round(value)))
+}
+
+export const normalizeBrowseFilters = (
+  filters: BrowsePageFilters,
+): BrowsePageFilters => {
+  const page =
+    Number.isFinite(filters.page) && filters.page > 0 ? filters.page : 1
+  const query = filters.query?.trim()
+  let minPrice = normalizePriceBound(filters.minPrice)
+  let maxPrice = normalizePriceBound(filters.maxPrice)
+  const pricingModel = getPricingModelMeta(filters.pricingModel)?.slug
+  if (
+    typeof minPrice === "number" &&
+    typeof maxPrice === "number" &&
+    minPrice > maxPrice
+  ) {
+    const previousMin = minPrice
+    minPrice = maxPrice
+    maxPrice = previousMin
+  }
+  return {
+    category: filters.category || undefined,
+    sort: filters.sort,
+    page,
+    query: query && query.length ? query : undefined,
+    platform: getPlatformMeta(filters.platform)?.slug,
+    pricingModel,
+    productType: getProductTypeMeta(filters.productType)?.slug,
+    minPrice:
+      pricingModel !== "free" && typeof minPrice === "number" && minPrice > 0
+        ? minPrice
+        : undefined,
+    maxPrice:
+      pricingModel !== "free" && typeof maxPrice === "number" && maxPrice < 500
+        ? maxPrice
+        : undefined,
+    badge: filters.badge || undefined,
+  }
+}
 
 type CategoryWithProductCount = {
   id: string
@@ -59,7 +118,9 @@ const CATEGORY_QUERY = {
   orderBy: [{ productAssignments: { _count: "desc" } }, { name: "asc" }],
 } satisfies Prisma.CategoryFindManyArgs
 
-async function getBrowseCategories(): Promise<CategoryWithProductCount[]> {
+export async function getBrowseCategories(): Promise<
+  CategoryWithProductCount[]
+> {
   "use cache"
   applyCache(
     [
@@ -107,6 +168,7 @@ function parseBrowseFilters(path: string) {
   if (
     !Number.isSafeInteger(page) ||
     page < 1 ||
+    page > Math.floor(2147483647 / BROWSE_INITIAL_PAGE_SIZE) ||
     !["new", "trending", "votes", "az"].includes(sort) ||
     (params.has("platform") && !platform) ||
     (params.has("pricingModel") && !pricingModel) ||
@@ -131,7 +193,6 @@ function parseBrowseFilters(path: string) {
     minPrice: pricingModel !== "free" && minPrice ? minPrice : undefined,
     maxPrice:
       pricingModel !== "free" && maxPrice !== 500 ? maxPrice : undefined,
-    useCase: params.get("useCase") ?? undefined,
     category: params.get("category") ?? undefined,
     query: params.get("q") ?? undefined,
     tag: params.get("tag") ?? undefined,
@@ -146,14 +207,13 @@ export const getBrowseResult = cache(async (path: string) => {
   const filters = parseBrowseFilters(path)
   const { query, page, ...facets } = filters
   const feedFilters = { ...facets, q: query }
-  const [result, useCases, categories] = await Promise.all([
+  const [result, categories] = await Promise.all([
     getProductFeedPage({
       kind: "browse",
       ...feedFilters,
       page,
       pageSize: BROWSE_INITIAL_PAGE_SIZE,
     }),
-    getUseCasesWithCounts(),
     getBrowseCategories(),
   ])
   const products = result.items
@@ -161,12 +221,6 @@ export const getBrowseResult = cache(async (path: string) => {
   if (page > 1 && !products.length) notFound()
 
   const sortLabel = browseSortLabelMap[filters.sort] ?? browseSortLabelMap.new
-
-  const selectedUseCaseLabel = filters.useCase
-    ? useCases.find(
-        (entry: (typeof useCases)[number]) => entry.slug === filters.useCase,
-      )?.label
-    : undefined
 
   const selectedCategoryLabel = filters.category
     ? categories.find(
@@ -179,7 +233,6 @@ export const getBrowseResult = cache(async (path: string) => {
     filters.alternative ||
     filters.verified ||
     filters.backlinkVerified ||
-    filters.useCase ||
     filters.category ||
     filters.platform ||
     filters.pricingModel ||
@@ -195,10 +248,6 @@ export const getBrowseResult = cache(async (path: string) => {
     `Showing ${products.length} ${pluralize(products.length, "result")}`,
     `Sorted by ${sortLabel}`,
   ]
-
-  if (selectedUseCaseLabel) {
-    filterSummary.push(`Use case: ${selectedUseCaseLabel}`)
-  }
 
   if (selectedCategoryLabel) {
     filterSummary.push(`Category: ${selectedCategoryLabel}`)
@@ -254,7 +303,6 @@ export const getBrowseResult = cache(async (path: string) => {
     products,
     hasMore: result.hasMore,
     total,
-    useCases,
     categories,
     filterSummary,
     hasActiveFilters,

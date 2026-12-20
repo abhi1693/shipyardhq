@@ -6,8 +6,6 @@ import {
 } from "@/lib/routes"
 import { siteConfig } from "@/lib/siteConfig"
 import { ensureUrlHasSchema } from "@/lib/utils"
-import { AI_SEARCH_READY_PLAN_FEATURE_KEY } from "@/lib/constants"
-import { hasPlanFeature } from "@/lib/features"
 import { resolveProductCategories } from "@/lib/products/categories"
 
 const PRODUCT_TYPE_BY_VALUE: Record<string, { slug: string; label: string }> = {
@@ -98,14 +96,6 @@ export type ProductMarkdownDetail = {
       status?: string | null
     } | null
   }> | null
-  plan?: {
-    assignments?: Array<{
-      enabled: boolean
-      feature?: {
-        key?: string | null
-      } | null
-    }> | null
-  } | null
 }
 
 export type ProductMarkdownMeta = {
@@ -284,10 +274,6 @@ function factItems(product: ProductMarkdownDetail, meta: ProductMarkdownMeta) {
   const publishedDate = formatDate(product.publishedAt ?? product.createdAt)
   const updatedDate = formatDate(product.updatedAt)
   const verifiedAt = formatDate(product.verification?.verifiedAt)
-  const upvotes =
-    typeof product._count?.ProductUpvote === "number"
-      ? product._count.ProductUpvote
-      : product.analytics?.upvotes
   const categories = productCategories(product, meta)
 
   return [
@@ -308,7 +294,6 @@ function factItems(product: ProductMarkdownDetail, meta: ProductMarkdownMeta) {
     ownerName ? `Maker: ${ownerName}` : null,
     `Verified product: ${product.verification?.isVerified ? "yes" : "no"}`,
     verifiedAt ? `Verified at: ${verifiedAt}` : null,
-    typeof upvotes === "number" ? `Upvotes: ${upvotes}` : null,
   ].filter((item): item is string => Boolean(item))
 }
 
@@ -342,12 +327,6 @@ function rankHistoryRows(product: ProductMarkdownDetail) {
       return [
         `${periodStart} to ${periodEnd}`,
         typeof entry.rank === "number" ? `#${entry.rank}` : "Unranked",
-        typeof entry.score === "number" ? String(entry.score) : "",
-        typeof entry.views === "number" ? String(entry.views) : "",
-        typeof entry.uniqueVisitors === "number"
-          ? String(entry.uniqueVisitors)
-          : "",
-        typeof entry.upvotes === "number" ? String(entry.upvotes) : "",
       ].map(escapeTableCell)
     })
     .filter((row): row is string[] => Boolean(row))
@@ -365,11 +344,6 @@ export function buildProductMarkdownDocument(
   const alternatives = alternativeItems(product)
   const activeBadges = uniqueValues(product.badges ?? [])
   const rankRows = rankHistoryRows(product)
-  const hasAiSearchReadyProfile = hasPlanFeature(
-    product.plan ?? null,
-    AI_SEARCH_READY_PLAN_FEATURE_KEY,
-  )
-
   sections.push(`# ${title}`)
 
   const tagline = cleanText(product.tagline ?? meta.tagline)
@@ -392,31 +366,19 @@ export function buildProductMarkdownDocument(
 
   if (rankRows.length) {
     sections.push(
-      `## Rank History\n\n${markdownTable(
-        [
-          "Period",
-          "Rank",
-          "Score",
-          "Browser requests",
-          "Browser visits",
-          "Upvotes",
-        ],
-        rankRows,
-      )}`,
+      `## Rank History\n\n${markdownTable(["Period", "Rank"], rankRows)}`,
     )
   }
 
-  if (hasAiSearchReadyProfile) {
-    sections.push(
-      `## AI Search Profile\n\n${markdownList([
-        "Structured product facts: enabled",
-        "Markdown retrieval: enabled",
-        "Product schema: enabled",
-        "Sitemap inclusion: enabled",
-        "Internal discovery links: category, pricing model, product type, and tags when available",
-      ])}`,
-    )
-  }
+  sections.push(
+    `## AI Search Profile\n\n${markdownList([
+      "Structured product facts: enabled",
+      "Markdown retrieval: enabled",
+      "Product schema: enabled",
+      "Sitemap inclusion: enabled",
+      "Internal discovery links: category, pricing model, product type, and tags when available",
+    ])}`,
+  )
 
   if (tags.length) {
     sections.push(`## Tags\n\n${markdownList(tags)}`)

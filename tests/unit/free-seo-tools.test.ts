@@ -27,7 +27,7 @@ describe("free SEO tool catalog", () => {
   const titleSuffix = " | Free SEO Tools | Shipyard HQ"
 
   it("defines exactly one complete catalog entry for every supported slug", () => {
-    expect(FREE_TOOL_SLUGS).toHaveLength(23)
+    expect(FREE_TOOL_SLUGS).toHaveLength(55)
     expect(FREE_SEO_TOOLS).toHaveLength(FREE_TOOL_SLUGS.length)
     expect(new Set(FREE_TOOL_SLUGS).size).toBe(FREE_TOOL_SLUGS.length)
     expect(new Set(FREE_SEO_TOOLS.map((tool) => tool.slug)).size).toBe(

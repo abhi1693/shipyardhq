@@ -8,6 +8,8 @@ datasource db {
 }
 
 model Product {
+  adCampaigns        AdCampaign[]
+  blogPosts          BlogPost[]
   id                 String        @id @default(cuid())
   name               String
   slug               String        @unique
@@ -17,9 +19,6 @@ model Product {
   logo               String
   userId             String
   categoryId         String
-  planId             String?
-  subscriptionId     String?       @unique
-  planAssignedAt     DateTime?
   type               ProductType
   pricingModel       PricingModel
   status             ProductStatus @default(published)
@@ -36,7 +35,6 @@ model Product {
   user                    User                                 @relation(fields: [userId], references: [id])
   category                Category                             @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   categories              ProductCategory[]
-  plan                    Plan?                                @relation(fields: [planId], references: [id], onDelete: SetNull)
   metadata                ProductMetadata?
   analytics               ProductAnalytics?
   trafficDaily            ProductTrafficDaily[]
@@ -51,20 +49,47 @@ model Product {
   ProductUpvote           ProductUpvote[]
   placementSchedules      PlacementSchedule[]
   leaderboardScores       ProductLeaderboardScore[]
+  launches                ProductLaunch[]
   keywordIndex            ProductKeyword[]
   rewardTransactions      RewardTransaction[]
   redemptions             Redemption[]
   featureEntitlements     FeatureEntitlement[]
-  planGrants              ProductPlanGrant[]
+  submissionCampaigns     SubmissionCampaign[]
   alternatives            AlternativeProduct[]                 @relation("ProductAlternativeProducts")
 
+  @@index([userId, updatedAt, id])
   @@index([categoryId, createdAt])
   @@index([categoryId, status, createdAt])
   @@index([categoryId, status, publishedAt])
-  @@index([planId, status, createdAt])
   @@index([status, publishedAt])
   @@index([createdAt])
   @@index([updatedAt])
+}
+
+enum ProductLaunchState {
+  scheduled
+  launched
+}
+
+// A listing keeps its original publication date. Each appearance in a weekly
+// edition has a separate launch, with free scheduling independent of purchases.
+model ProductLaunch {
+  isRepeat   Boolean            @default(false)
+  id         String             @id @default(cuid())
+  productId  String?
+  product    Product?           @relation(fields: [productId], references: [id], onDelete: SetNull)
+  siteKey    String
+  state      ProductLaunchState
+  launchDate DateTime           @db.Date
+  launchedAt DateTime?
+  createdAt  DateTime           @default(now())
+
+  // Partial unique indexes enforce one initial launch per site, one future booking
+  // and one scheduled or launched appearance per product and UTC date.
+  @@unique([productId, launchDate], map: "ProductLaunch_day")
+  @@index([productId, state, launchDate])
+  @@index([state, launchDate, productId])
+  @@index([siteKey, state, launchDate])
 }
 
 model ProductKeyword {
@@ -128,12 +153,14 @@ enum LeaderboardRunStatus {
 }
 
 model LeaderboardRun {
-  id          String               @id @default(cuid())
-  periodStart DateTime
-  periodEnd   DateTime
-  status      LeaderboardRunStatus @default(pending)
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
+  id             String               @id @default(cuid())
+  periodStart    DateTime
+  periodEnd      DateTime
+  status         LeaderboardRunStatus @default(pending)
+  // Null until the complete snapshot has been ranked under a known rule set.
+  scoringVersion Int?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
 
   scores ProductLeaderboardScore[]
 
@@ -211,6 +238,7 @@ model ProductMedia {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([productId, createdAt, id])
   @@index([createdAt])
   @@index([updatedAt])
 }
@@ -284,6 +312,8 @@ enum AnalyticsIngestionJob {
   product_traffic_breakdowns
   site_traffic_daily
   site_traffic_breakdowns
+  category_page_traffic_daily
+  tag_page_traffic_daily
 }
 
 model AnalyticsIngestionRun {
@@ -450,6 +480,17 @@ model ProductTrafficCityDaily {
   @@unique([productId, date, source, city, region, country, countryCode])
   @@index([productId, date])
   @@index([city])
+}
+
+model CategoryPageTrafficDaily {
+  path           String
+  date           DateTime @db.Date
+  pageLoads      Int
+  visits         Int
+  weeklyVisitors Int?
+  visitors30d    Int?
+
+  @@id([path, date])
 }
 
 model SiteTrafficDaily {
@@ -678,29 +719,32 @@ model ProductUpvote {
 }
 
 model User {
-  id           String     @id @default(cuid())
-  clerkId      String     @unique
-  email        String     @unique
-  firstName    String
-  lastName     String
-  role         String     @default("member")
-  roleIntent   String? // Why they signed up
-  heardFrom    String? // How they heard about us
-  status       UserStatus @default(active)
-  onboardedAt  DateTime?
-  suspendedAt  DateTime?
-  terminatedAt DateTime?
+  commerceOrders CommerceOrder[]
+  id             String          @id @default(cuid())
+  clerkId        String          @unique
+  email          String          @unique
+  firstName      String
+  lastName       String
+  role           String          @default("member")
+  roleIntent     String? // Why they signed up
+  heardFrom      String? // How they heard about us
+  status         UserStatus      @default(active)
+  onboardedAt    DateTime?
+  suspendedAt    DateTime?
+  terminatedAt   DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  submissionCampaigns     SubmissionCampaign[]
+  submissionAccounts      SubmissionDirectoryAccount[]
+  submissionMailboxes     SubmissionMailbox[]
   products                Product[]
   productDrafts           ProductDraft[]
   ProductUpvote           ProductUpvote[]
-  purchases               UserPlanPurchase[]
   rewardBalance           RewardBalance?
-  rewardTransactions      RewardTransaction[]  @relation("RewardUserTransactions")
-  rewardTransactionsActed RewardTransaction[]  @relation("RewardTransactionActor")
+  rewardTransactions      RewardTransaction[]          @relation("RewardUserTransactions")
+  rewardTransactionsActed RewardTransaction[]          @relation("RewardTransactionActor")
   redemptions             Redemption[]
   featureEntitlements     FeatureEntitlement[]
 
@@ -807,146 +851,6 @@ model ProductCategory {
   @@index([createdAt])
 }
 
-model Plan {
-  id                         String        @id @default(cuid())
-  externalId                 String?       @unique
-  name                       String
-  slug                       String        @unique
-  description                String?
-  type                       PlanType
-  price                      Int // in cents
-  discount                   Float? // percentage
-  boostForDays               Int           @default(1) // how long the boost applies (1-30 days)
-  isDefault                  Boolean       @default(false)
-  // Recurring pricing fields (used when type = recurring_price)
-  paymentFrequencyCount      Int?
-  paymentFrequencyInterval   TimeInterval?
-  subscriptionPeriodCount    Int?
-  subscriptionPeriodInterval TimeInterval?
-  createdAt                  DateTime      @default(now())
-  updatedAt                  DateTime      @updatedAt
-
-  products    Product[]
-  assignments PlanFeatureAssignment[]
-  purchases   UserPlanPurchase[]
-  grants      ProductPlanGrant[]
-
-  @@index([type])
-  @@index([createdAt])
-  @@index([updatedAt])
-}
-
-model PlanFeature {
-  id          String   @id @default(cuid())
-  name        String
-  displayName String?
-  key         String   @unique
-  description String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  assignments       PlanFeatureAssignment[]
-  RewardCatalogItem RewardCatalogItem[]
-
-  @@index([createdAt])
-  @@index([updatedAt])
-}
-
-model PlanFeatureAssignment {
-  id             String   @id @default(cuid())
-  planId         String
-  featureId      String
-  enabled        Boolean
-  isExperimental Boolean  @default(false)
-  config         Json?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  plan    Plan        @relation(fields: [planId], references: [id], onDelete: Cascade)
-  feature PlanFeature @relation(fields: [featureId], references: [id], onDelete: Cascade)
-
-  @@unique([planId, featureId]) // Prevent duplicate assignments
-  @@index([enabled])
-  @@index([createdAt])
-  @@index([updatedAt])
-}
-
-enum PlanType {
-  one_time_price
-  recurring_price
-}
-
-// Common interval units for recurring pricing and subscription periods
-enum TimeInterval {
-  day
-  week
-  month
-  year
-}
-
-model UserPlanPurchase {
-  id         String   @id @default(cuid())
-  userId     String
-  planId     String
-  // External transaction/subscription identifier from the payment provider
-  externalId String?  @unique
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, planId])
-  @@index([createdAt])
-  @@index([updatedAt])
-}
-
-enum ProductPlanGrantSource {
-  dodo_payment
-  dodo_subscription
-  leaderboard
-  migration
-  admin
-}
-
-enum ProductPlanGrantStatus {
-  active
-  expired
-  canceled
-  refunded
-  revoked
-}
-
-model ProductPlanGrant {
-  id                     String                 @id @default(cuid())
-  productId              String
-  planId                 String
-  externalPaymentId      String?                @unique
-  externalSubscriptionId String?                @unique
-  externalCustomerId     String?
-  externalRefundId       String?                @unique
-  source                 ProductPlanGrantSource
-  startsAt               DateTime
-  expiresAt              DateTime?
-  status                 ProductPlanGrantStatus
-  amountCents            Int?
-  currencyCode           String?
-  refundedAt             DateTime?
-  metadata               Json?
-  createdAt              DateTime               @default(now())
-  updatedAt              DateTime               @updatedAt
-
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  plan    Plan    @relation(fields: [planId], references: [id], onDelete: Restrict)
-
-  @@index([productId, status, startsAt, expiresAt])
-  @@index([planId, status])
-  @@index([status, expiresAt])
-  @@index([externalCustomerId])
-  @@index([createdAt])
-  @@index([updatedAt])
-}
-
 model ProductBadge {
   id        String    @id @default(cuid())
   product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
@@ -1036,7 +940,6 @@ model RewardRule {
 model RewardCatalogItem {
   id                String                @id @default(cuid())
   featureKey        String                @unique
-  planFeatureKey    String?
   name              String
   description       String?
   category          RewardFeatureCategory
@@ -1050,7 +953,6 @@ model RewardCatalogItem {
   createdAt         DateTime              @default(now())
   updatedAt         DateTime              @updatedAt
 
-  planFeature        PlanFeature?         @relation(fields: [planFeatureKey], references: [key], onDelete: SetNull)
   redemptions        Redemption[]
   entitlements       FeatureEntitlement[]
   transactions       RewardTransaction[]
@@ -1243,4 +1145,602 @@ enum EventAttemptStatus {
   succeeded
   failed
   timed_out
+}
+
+// External destinations, independent of Shipyard product listings and billing.
+enum SubmissionDirectoryStatus {
+  draft
+  published
+  paused
+  retired
+}
+
+enum SubmissionCategory {
+  launches
+  software
+  developer_tools
+  ai_tools
+  open_source
+  marketplaces
+}
+
+enum SubmissionPricing {
+  free
+  freemium
+  paid
+  unknown
+}
+
+enum SubmissionLink {
+  dofollow
+  nofollow
+  sponsored
+  conditional
+  unknown
+}
+
+enum SubmissionLinkEvidence {
+  unknown
+  example
+  policy
+  free_plan
+}
+
+enum ReciprocalLink {
+  required
+  optional
+  none
+  unknown
+}
+
+enum SubmissionMethod {
+  form
+  account
+  repository
+  email
+}
+
+model SubmissionDirectory {
+  slug              String                       @id
+  status            SubmissionDirectoryStatus    @default(draft)
+  name              String
+  domain            String                       @unique
+  logo              String?
+  cover             String?
+  category          SubmissionCategory
+  productTypes      ProductType[]
+  summary           String
+  headline          String?
+  searchDescription String?
+  article           String?
+  eligibility       String
+  submissionUrl     String
+  instructionsOnly  Boolean                      @default(false)
+  sourceUrl         String
+  method            SubmissionMethod
+  pricing           SubmissionPricing            @default(unknown)
+  priceNote         String
+  linkType          SubmissionLink               @default(unknown)
+  linkEvidence      SubmissionLinkEvidence       @default(unknown)
+  linkNote          String
+  linkSourceUrl     String?
+  reciprocal        ReciprocalLink               @default(unknown)
+  requirements      String[]
+  steps             String[]
+  review            String
+  verifiedAt        DateTime                     @db.Date
+  publishedAt       DateTime?                    @db.Timestamptz(3)
+  createdAt         DateTime                     @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime                     @default(now()) @updatedAt @db.Timestamptz(3)
+  targets           SubmissionTarget[]
+  accounts          SubmissionDirectoryAccount[]
+  ratings           SubmissionDirectoryRating[]
+
+  @@index([status, category])
+}
+
+model SubmissionDirectoryRating {
+  directorySlug String
+  measuredOn    DateTime            @db.Date
+  rating        Float
+  version       String              @default("dr3")
+  directory     SubmissionDirectory @relation(fields: [directorySlug], references: [slug], onDelete: Cascade)
+
+  @@id([directorySlug, measuredOn])
+}
+
+// Saving selections grants no permission to execute a campaign.
+// The authorizing owner must also still own the product at every access.
+enum SubmissionSelection {
+  automatic
+  manual
+}
+
+enum SubmissionCampaignState {
+  pending
+  running
+  paused
+  cancelled
+  completed
+}
+
+enum SubmissionExecution {
+  pending
+  queued
+  processing
+  blocked
+  waiting
+  finished
+  failed
+  skipped
+  cancelled
+}
+
+enum SubmissionOutcome {
+  pending
+  submitted
+  published
+  rejected
+}
+
+enum SubmissionReview {
+  pending
+  awaiting_acceptance
+  changes_requested
+  accepted
+  expired
+}
+
+enum SubmissionRequirement {
+  badge
+  backlink
+  dns
+  meta_tag
+  file
+  email
+  human_check
+  payment
+  information
+  reconnect
+}
+
+enum SubmissionActionState {
+  open
+  verifying
+  verified
+  dismissed
+}
+
+enum SubmissionDecision {
+  changes_requested
+  accepted
+}
+
+model SubmissionCampaign {
+  id              String                  @id @default(cuid())
+  productId       String
+  ownerId         String
+  requestId       String
+  mode            SubmissionSelection
+  state           SubmissionCampaignState @default(pending)
+  snapshot        Json
+  preferences     Json
+  snapshotVersion Int                     @default(1)
+  consentVersion  String?
+  approvedAt      DateTime?               @db.Timestamptz(3)
+  createdAt       DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime                @updatedAt @db.Timestamptz(3)
+  closedAt        DateTime?               @db.Timestamptz(3)
+  mailboxId       String?
+  product         Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
+  owner           User                    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  mailbox         SubmissionMailbox?      @relation(fields: [mailboxId, ownerId], references: [id, ownerId], onDelete: Restrict, onUpdate: NoAction)
+  targets         SubmissionTarget[]
+
+  @@unique([ownerId, requestId])
+  @@unique([id, productId, ownerId])
+  @@unique([mailboxId, ownerId])
+  @@index([productId, ownerId, createdAt])
+}
+
+model SubmissionTarget {
+  commerceUseId String?                     @unique
+  commerceUse   CommerceUse?                @relation(fields: [commerceUseId], references: [id], onDelete: Restrict)
+  id            String                      @id @default(cuid())
+  campaignId    String
+  productId     String
+  ownerId       String
+  directorySlug String
+  terms         Json
+  execution     SubmissionExecution         @default(pending)
+  outcome       SubmissionOutcome           @default(pending)
+  review        SubmissionReview            @default(pending)
+  revision      Int                         @default(0)
+  listingUrl    String?
+  receiptUrl    String?
+  nextCheckAt   DateTime?                   @db.Timestamptz(3)
+  submittedAt   DateTime?                   @db.Timestamptz(3)
+  publishedAt   DateTime?                   @db.Timestamptz(3)
+  reviewDueAt   DateTime?                   @db.Timestamptz(3)
+  updatedAt     DateTime                    @updatedAt @db.Timestamptz(3)
+  accountId     String?
+  campaign      SubmissionCampaign          @relation(fields: [campaignId, productId, ownerId], references: [id, productId, ownerId], onDelete: Cascade)
+  directory     SubmissionDirectory         @relation(fields: [directorySlug], references: [slug], onDelete: Restrict)
+  account       SubmissionDirectoryAccount? @relation(fields: [accountId, ownerId, directorySlug], references: [id, ownerId, directorySlug], onDelete: Restrict, onUpdate: NoAction)
+  attempts      SubmissionAttempt[]
+  actions       SubmissionAction[]
+  proofs        SubmissionProof[]
+  decisions     SubmissionAcceptance[]
+  events        SubmissionEvent[]
+  reminders     SubmissionReminder[]
+
+  // SQL also prevents duplicate active or published listings across campaigns.
+  @@unique([campaignId, directorySlug])
+  @@index([directorySlug])
+  @@index([accountId])
+  @@index([execution, nextCheckAt])
+  @@index([ownerId, review, reviewDueAt])
+}
+
+model SubmissionAttempt {
+  id         String            @id @default(cuid())
+  targetId   String
+  number     Int
+  requestId  String            @unique
+  workerId   String
+  leaseUntil DateTime          @db.Timestamptz(3)
+  startedAt  DateTime          @default(now()) @db.Timestamptz(3)
+  finishedAt DateTime?         @db.Timestamptz(3)
+  resultCode String?
+  receiptRef String?
+  target     SubmissionTarget  @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  proofs     SubmissionProof[]
+
+  @@unique([targetId, number])
+  @@unique([id, targetId])
+  @@index([finishedAt, leaseUntil])
+}
+
+model SubmissionAction {
+  id           String                         @id @default(cuid())
+  targetId     String
+  kind         SubmissionRequirement
+  state        SubmissionActionState          @default(open)
+  instructions String
+  snippet      String?
+  placementUrl String?
+  createdAt    DateTime                       @default(now()) @db.Timestamptz(3)
+  dueAt        DateTime?                      @db.Timestamptz(3)
+  resolvedAt   DateTime?                      @db.Timestamptz(3)
+  target       SubmissionTarget               @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  checks       SubmissionActionVerification[]
+
+  @@index([targetId, state])
+}
+
+model SubmissionActionVerification {
+  id         String           @id @default(cuid())
+  actionId   String
+  number     Int
+  passed     Boolean
+  reasonCode String?
+  checkedAt  DateTime         @default(now()) @db.Timestamptz(3)
+  action     SubmissionAction @relation(fields: [actionId], references: [id], onDelete: Cascade)
+
+  @@unique([actionId, number])
+}
+
+model SubmissionProof {
+  id         String             @id @default(cuid())
+  targetId   String
+  attemptId  String?
+  kind       String
+  objectKey  String             @unique
+  digest     String
+  redactedAt DateTime?          @db.Timestamptz(3)
+  createdAt  DateTime           @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime           @db.Timestamptz(3)
+  removedAt  DateTime?          @db.Timestamptz(3)
+  target     SubmissionTarget   @relation(fields: [targetId], references: [id], onDelete: Restrict)
+  attempt    SubmissionAttempt? @relation(fields: [attemptId, targetId], references: [id, targetId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([targetId, createdAt])
+  @@index([removedAt, expiresAt])
+}
+
+model SubmissionMailbox {
+  id             String                 @id @default(cuid())
+  ownerId        String
+  provider       String
+  addressHint    String?
+  scopes         String[]
+  createdAt      DateTime               @default(now()) @db.Timestamptz(3)
+  expiresAt      DateTime               @db.Timestamptz(3)
+  disconnectedAt DateTime?              @db.Timestamptz(3)
+  owner          User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  campaign       SubmissionCampaign?
+  credentials    SubmissionCredential[]
+
+  @@unique([id, ownerId])
+  @@index([ownerId, disconnectedAt])
+  @@index([expiresAt])
+}
+
+model SubmissionDirectoryAccount {
+  id            String                 @id @default(cuid())
+  ownerId       String
+  directorySlug String
+  loginUrl      String
+  method        String
+  createdAt     DateTime               @default(now()) @db.Timestamptz(3)
+  handedOverAt  DateTime?              @db.Timestamptz(3)
+  owner         User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  directory     SubmissionDirectory    @relation(fields: [directorySlug], references: [slug], onDelete: Restrict)
+  targets       SubmissionTarget[]
+  credentials   SubmissionCredential[]
+
+  @@unique([id, ownerId, directorySlug])
+  @@index([ownerId, directorySlug])
+  @@index([directorySlug])
+}
+
+// Temporary encrypted identifiers and secrets only. Key material stays outside
+// this database. SQL enforces one parent and erasure of the entire envelope.
+model SubmissionCredential {
+  id         String                       @id @default(cuid())
+  accountId  String?
+  mailboxId  String?
+  ciphertext Bytes?
+  keyRef     String?                      @unique
+  keyVersion Int?
+  nonce      Bytes?
+  authTag    Bytes?
+  createdAt  DateTime                     @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime                     @db.Timestamptz(3)
+  revokedAt  DateTime?                    @db.Timestamptz(3)
+  deletedAt  DateTime?                    @db.Timestamptz(3)
+  account    SubmissionDirectoryAccount?  @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  mailbox    SubmissionMailbox?           @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  accesses   SubmissionCredentialAccess[]
+
+  @@index([accountId])
+  @@index([mailboxId])
+  @@index([deletedAt, expiresAt])
+}
+
+model SubmissionCredentialAccess {
+  id           String               @id @default(cuid())
+  credentialId String
+  actorId      String
+  purpose      String
+  allowed      Boolean
+  createdAt    DateTime             @default(now()) @db.Timestamptz(3)
+  credential   SubmissionCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+
+  @@index([credentialId, createdAt])
+}
+
+model SubmissionAcceptance {
+  id              String             @id @default(cuid())
+  targetId        String
+  reviewerId      String
+  revision        Int
+  decision        SubmissionDecision
+  reason          String?
+  acknowledgement String?
+  createdAt       DateTime           @default(now()) @db.Timestamptz(3)
+  target          SubmissionTarget   @relation(fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([targetId, revision])
+}
+
+model SubmissionEvent {
+  id        String           @id @default(cuid())
+  targetId  String
+  sequence  Int
+  actor     String
+  kind      String
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  target    SubmissionTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([targetId, sequence])
+}
+
+model SubmissionReminder {
+  id          String           @id @default(cuid())
+  targetId    String
+  kind        String
+  scheduledAt DateTime         @db.Timestamptz(3)
+  deliveredAt DateTime?        @db.Timestamptz(3)
+  cancelledAt DateTime?        @db.Timestamptz(3)
+  attempts    Int              @default(0)
+  target      SubmissionTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([targetId, kind, scheduledAt])
+  @@index([deliveredAt, cancelledAt, scheduledAt])
+}
+
+enum BlogStage {
+  research
+  interview
+  drafting
+  editing
+  reviewing
+  human
+  approved
+}
+
+model BlogPost {
+  commerceUseId String?      @unique
+  commerceUse   CommerceUse? @relation(fields: [commerceUseId], references: [id], onDelete: Restrict)
+  byline        String
+  original      String?
+  id            String       @id @default(cuid())
+  productId     String
+  authorId      String
+  product       Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  topic         String
+  stage         BlogStage    @default(research)
+  version       Int          @default(1)
+  brief         Json?
+  answers       String[]
+  draft         Json?
+  published     Json?
+  publishedAt   DateTime?
+  revisedAt     DateTime?
+  reviewerId    String?
+  feedback      String?
+  leaseUntil    DateTime?
+  requestedAt   DateTime     @default(now())
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([productId, createdAt])
+  @@index([stage, leaseUntil])
+  @@index([publishedAt])
+}
+
+// A catalog change only affects future orders. Existing purchases retain
+// their unit count, duration and original provider product.
+model CommerceOffer {
+  sku        String         @id
+  priceCents Int
+  units      Int            @default(1)
+  days       Int            @default(0)
+  capacity   Int            @default(0)
+  externalId String?        @unique
+  enabled    Boolean        @default(false)
+  version    Int            @default(1)
+  updatedAt  DateTime       @updatedAt
+  lines      CommerceLine[]
+}
+
+enum CommerceOrderState {
+  pending
+  paid
+  held
+  reversed
+}
+
+model CommerceOrder {
+  gaClient     String?
+  gaSession    String?
+  id           String             @id @default(cuid())
+  userId       String
+  user         User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  attempt      String
+  state        CommerceOrderState @default(pending)
+  totalCents   Int
+  sessionId    String?            @unique
+  paymentId    String?            @unique
+  providerMode String
+  createdAt    DateTime           @default(now())
+  paidAt       DateTime?
+  updatedAt    DateTime           @updatedAt
+  lines        CommerceLine[]
+
+  @@unique([userId, attempt])
+  @@index([userId, state, createdAt])
+}
+
+model CommerceLine {
+  id         String        @id @default(cuid())
+  orderId    String
+  order      CommerceOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  sku        String
+  offer      CommerceOffer @relation(fields: [sku], references: [sku], onDelete: Restrict)
+  version    Int
+  externalId String
+  quantity   Int
+  priceCents Int
+  units      Int
+  days       Int
+  uses       CommerceUse[]
+
+  @@unique([orderId, sku])
+  @@index([sku])
+}
+
+// One use per individual service, including per destination for submissions.
+// A partial unique index prevents reuse of a slot until it is returned.
+model CommerceUse {
+  id         String            @id @default(cuid())
+  lineId     String
+  line       CommerceLine      @relation(fields: [lineId], references: [id], onDelete: Restrict)
+  slot       Int
+  productId  String
+  reference  String            @unique
+  createdAt  DateTime          @default(now())
+  returnedAt DateTime?
+  reason     String?
+  campaign   AdCampaign?
+  article    BlogPost?
+  target     SubmissionTarget?
+
+  @@index([lineId, returnedAt])
+  @@index([productId])
+}
+
+enum AdReview {
+  pending
+  approved
+  declined
+  cancelled
+}
+
+model AdCampaign {
+  displayKey String      @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id         String      @id @default(cuid())
+  useId      String      @unique
+  use        CommerceUse @relation(fields: [useId], references: [id], onDelete: Restrict)
+  productId  String?
+  product    Product?    @relation(fields: [productId], references: [id], onDelete: SetNull)
+  sku        String
+  target     String      @default("")
+  position   Int
+  startsAt   DateTime
+  endsAt     DateTime
+  creative   Json
+  status     AdReview    @default(pending)
+  reviewedBy String?
+  feedback   String?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  metrics    AdMetric[]
+
+  @@index([sku, target, startsAt, endsAt])
+  @@index([productId, endsAt])
+  @@index([status, startsAt])
+}
+
+model AdMetric {
+  campaignId String
+  campaign   AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  day        DateTime   @db.Date
+  visitor    String
+  viewed     Boolean    @default(false)
+  clicked    Boolean    @default(false)
+
+  @@id([campaignId, day, visitor])
+}
+
+model CommerceAudit {
+  id        String   @id @default(cuid())
+  subject   String
+  event     String
+  actor     String
+  detail    Json
+  createdAt DateTime @default(now())
+
+  @@index([subject, createdAt])
+}
+
+model CommerceAnalytics {
+  id          String   @id
+  payload     Json?
+  nextAttempt DateTime @default(now())
+  attempts    Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([nextAttempt])
 }

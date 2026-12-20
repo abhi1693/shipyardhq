@@ -1,5 +1,7 @@
+import { mode } from "@/lib/server/commerce/ledger"
 import { addDays, format, startOfDay, subDays } from "date-fns"
 
+import { HEARD_FROM_LABELS } from "@/lib/onboardingSources"
 import prisma from "@/lib/prisma"
 import { buildCacheKey, cacheHit, cacheMiss } from "@/lib/server/cache"
 import type { Prisma } from "@/lib/vendor/prisma/client"
@@ -15,17 +17,6 @@ const ROLE_INTENT_LABELS: Record<string, string> = {
   "launch-product": "Launch a product",
   "manage-team": "Manage a team",
   explore: "Just exploring",
-}
-
-const HEARD_FROM_LABELS: Record<string, string> = {
-  twitter: "Twitter / X",
-  reddit: "Reddit",
-  producthunt: "Product Hunt",
-  hackernews: "Hacker News",
-  google: "Google",
-  discord: "Discord",
-  friend: "Friend or colleague",
-  other: "Other",
 }
 
 const SIGNUP_TIMELINE_LABEL_FORMAT = "MMM d"
@@ -336,8 +327,10 @@ export async function getOnboardingAnswersSummary(
         select: { userId: true },
         distinct: ["userId"],
       }) as Promise<DistinctUserSelection[]>,
-      prisma.userPlanPurchase.findMany({
+      prisma.commerceOrder.findMany({
         where: {
+          state: "paid",
+          providerMode: mode(),
           userId: { in: completedUserIds },
         },
         select: { userId: true },

@@ -20,17 +20,14 @@ export const toProductCardItem = (
   const {
     categoryName = base.category?.name ?? null,
     categorySlug = base.category?.slug ?? null,
-    isSponsored = Boolean(base.sponsored),
     isVerified = base.isVerified,
-    scoreCount = base.scoreCount,
-    variant = isSponsored ? "sponsored" : "default",
+    variant = "default",
   } = overrides
 
   return {
     ...base,
     ...overrides,
     badges: overrides.badges ?? base.badges ?? [],
-    scoreCount,
     categoryName,
     categorySlug,
     categories: resolveProductCategories(
@@ -39,7 +36,6 @@ export const toProductCardItem = (
     ),
     createdAt: overrides.createdAt ?? coerceDate(base.createdAt),
     updatedAt: overrides.updatedAt ?? coerceDate(base.updatedAt),
-    isSponsored,
     variant,
     isVerified: Boolean(isVerified),
   }
@@ -53,11 +49,12 @@ export function toProductFeedItem(
     categoryName = product.category?.name ?? null,
     categorySlug = product.category?.slug ?? null,
   } = product
-  const sponsored = Boolean(product.sponsored ?? product.isSponsored)
   return {
     id: product.id,
     slug: product.slug,
-    sponsoredWebsiteUrl: product.sponsoredWebsiteUrl,
+    pricingModel: product.pricingModel,
+    startingPriceCents: product.startingPriceCents,
+    currencyCode: product.currencyCode,
     name: product.name,
     logo: product.logo,
     tagline:
@@ -69,13 +66,9 @@ export function toProductFeedItem(
     category: categoryName,
     categorySlug,
     categories: product.categories ?? [],
-    upvoteCount: product.analytics?.upvotes ?? 0,
-    scoreCount: product.scoreCount,
     updatesCount: product.updatesCount,
-    isSponsored: sponsored,
-    isVoted: Boolean(product.isVoted),
     isVerified: Boolean(product.isVerified),
-    variant: product.variant ?? (sponsored ? "sponsored" : "default"),
+    variant: product.variant ?? "default",
     interest: product.interest ?? null,
     shuffleRank,
   }
@@ -86,7 +79,7 @@ export function toDiscoveryFeedItem(
   interest?: ProductInterestSignals,
 ) {
   const item = toProductFeedItem(product, Math.random())
-  if (!item.isSponsored && hasEditorPickBadge(item.badges)) {
+  if (hasEditorPickBadge(item.badges)) {
     item.variant = "promoted"
   }
   item.interest = interest ?? null

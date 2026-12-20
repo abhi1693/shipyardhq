@@ -1,64 +1,41 @@
+import prisma from "@/lib/prisma"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
-import { getCategoriesWithCounts } from "@/actions/public/categories/actions"
-import { getTopCategories } from "@/actions/public/products/featured"
+import {
+  buildPublicDiscoveryProductWhere,
+  buildPublicDiscoverySqlFilter,
+} from "@/lib/products/public-discovery"
 
-type CategoriesWithCounts = Awaited<ReturnType<typeof getCategoriesWithCounts>>
-
-const HIGHLIGHT_CATEGORY_LIMIT = 4
-
-export type CategoriesPagePayload = {
-  categories: CategoriesWithCounts
-  totalProducts: number
-  averagePerCategory: number
-  highlightCategories: CategoriesWithCounts
-  busiestCategory: CategoriesWithCounts[number] | null
-  categoryCount: number
+type DirectoryCategory = {
+  slug: string
+  name: string
+  icon: string
+  description: string
+  count: number
 }
 
-export async function getCategoriesPagePayload(): Promise<CategoriesPagePayload> {
+export async function getCategoriesPagePayload() {
   "use cache"
   applyCache(
-    [
-      "categories:page:payload",
-      TAGS.categoryDirectory,
-      TAGS.categories,
-      TAGS.products,
-    ],
+    [TAGS.categoryDirectory, TAGS.categories, TAGS.products],
     DEFAULT_TTL.slow,
   )
 
-  const [categories, highlightSource] = await Promise.all([
-    getCategoriesWithCounts(),
-    getTopCategories(HIGHLIGHT_CATEGORY_LIMIT),
+  const [categories, totalProducts] = await Promise.all([
+    prisma.$queryRaw<DirectoryCategory[]>`
+      WITH published AS (
+        SELECT p.id, p."categoryId" FROM "Product" p
+        WHERE p.status = 'published' ${buildPublicDiscoverySqlFilter("p")}
+      ), memberships AS (
+        SELECT id AS "productId", "categoryId" FROM published
+        UNION
+        SELECT pc."productId", pc."categoryId" FROM "ProductCategory" pc
+        JOIN published p ON p.id = pc."productId"
+      )
+      SELECT c.slug, c.name, c.icon, c.description, COUNT(m."productId")::int AS count
+      FROM "Category" c LEFT JOIN memberships m ON m."categoryId" = c.id
+      GROUP BY c.id ORDER BY c.name
+    `,
+    prisma.product.count({ where: buildPublicDiscoveryProductWhere() }),
   ])
-  const totalProducts = categories.reduce(
-    (sum: number, category: (typeof categories)[number]) =>
-      sum + (category.count ?? 0),
-    0,
-  )
-  const categoryCount = categories.length
-  const averagePerCategory =
-    categoryCount > 0
-      ? Math.max(1, Math.round(totalProducts / categoryCount))
-      : 0
-  const highlightCategories: CategoriesWithCounts = highlightSource.map(
-    (category: (typeof highlightSource)[number]) => ({
-      id: category.id,
-      name: category.name,
-      slug: category.slug,
-      description: category.description,
-      icon: category.icon,
-      count: category._count.products,
-    }),
-  )
-  const busiestCategory = highlightCategories[0] ?? null
-
-  return {
-    categories,
-    totalProducts,
-    averagePerCategory,
-    highlightCategories,
-    busiestCategory,
-    categoryCount,
-  }
+  return { categories, totalProducts }
 }

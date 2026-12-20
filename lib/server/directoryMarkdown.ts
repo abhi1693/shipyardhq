@@ -1,5 +1,6 @@
 import { getCategoryMeta } from "@/actions/public/categories/actions"
 import { getCategoryDetailPayload } from "@/lib/categories/page-cache"
+import { submissionMarkdown } from "@/lib/directories/markdown"
 import { getPlatformMeta } from "@/lib/platforms/config"
 import { getPricingModelMeta } from "@/lib/pricing/models"
 import { getProductTypeMeta } from "@/lib/product-types/models"
@@ -12,8 +13,10 @@ import {
   categoryPlatformPath,
   categoryPricingPath,
   categoryProductTypePath,
+  isSubmissionDirectoryPath,
 } from "@/lib/routes"
 import { buildDirectoryMarkdownDocument } from "@/lib/server/directoryMarkdownDocument"
+import { getSubmissionDirectories } from "@/lib/server/submissionDirectories"
 
 async function renderCategoryMarkdown(slug: string) {
   const payload = await getCategoryDetailPayload(slug)
@@ -22,7 +25,7 @@ async function renderCategoryMarkdown(slug: string) {
   const { category, productsPage, metrics } = payload
   const title = `${category.name} Products`
   const description = category.description?.trim()
-    ? `${category.description.trim()} This Shipyard category page lists public launches, makers, verification signals, upvotes, and promoted placements for ${category.name.toLowerCase()} products.`
+    ? `${category.description.trim()} This Shipyard category page lists public launches, makers, verification signals, and promoted placements for ${category.name.toLowerCase()} products.`
     : `Shipyard lists launch-ready ${category.name.toLowerCase()} products from makers shipping apps, SaaS tools, APIs, and startup software.`
 
   return buildDirectoryMarkdownDocument({
@@ -32,12 +35,11 @@ async function renderCategoryMarkdown(slug: string) {
     total: productsPage.total,
     facts: [
       `Category: ${category.name}`,
-      `Featured or priority products: ${metrics.totalFeatured + metrics.totalPriority}`,
+      `Featured products: ${metrics.totalFeatured}`,
       `Latest launch: ${metrics.latestLaunchName ?? "None"}`,
       metrics.latestLaunchDate
         ? `Latest launch date: ${metrics.latestLaunchDate}`
         : "",
-      `Total upvotes: ${metrics.totalUpvotes}`,
     ],
     products: productsPage.products,
   })
@@ -104,6 +106,10 @@ async function renderCategorySliceMarkdown({
 }
 
 export async function renderDirectoryMarkdownForPath(pathname: string) {
+  if (isSubmissionDirectoryPath(pathname)) {
+    return submissionMarkdown(pathname, await getSubmissionDirectories())
+  }
+
   const categoryMatch = pathname.match(/^\/categories\/([^/]+)\/?$/)
   if (categoryMatch?.[1]) {
     return renderCategoryMarkdown(decodeURIComponent(categoryMatch[1]))

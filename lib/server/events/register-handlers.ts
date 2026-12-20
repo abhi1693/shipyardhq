@@ -2,15 +2,10 @@
 // initialization issues when listeners depend on the events module itself.
 export async function registerEventHandlers(): Promise<void> {
   const modules: Array<{ path: string; load: () => Promise<unknown> }> = [
-    { path: "@/lib/server/plans", load: () => import("@/lib/server/plans") },
     { path: "@/lib/server/badges", load: () => import("@/lib/server/badges") },
     {
       path: "@/lib/server/leaderboard/listeners",
       load: () => import("@/lib/server/leaderboard/listeners"),
-    },
-    {
-      path: "@/lib/server/productPlanGrantBoundaryListener",
-      load: () => import("@/lib/server/productPlanGrantBoundaryListener"),
     },
   ]
 

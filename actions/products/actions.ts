@@ -1,14 +1,19 @@
 "use server"
 
+import { launchDay } from "@/lib/products/launch"
+import { scheduleFirstLaunch } from "@/lib/server/productLaunches"
+import { productRemovalBlock } from "@/lib/server/commerce/ledger"
 import { auth } from "@clerk/nextjs/server"
 import prisma from "@/lib/prisma"
 import { dispatchEventAsync } from "@/lib/server/events"
 import "@/lib/server/badges" // register badge listeners
-import { deleteBlob, deleteBlobPrefix, isManagedBlobUrl } from "@/lib/blob"
-import "@/lib/server/plans" // register default-plan listeners
-import { Prisma, PricingModel, ProductType } from "@/lib/vendor/prisma/client"
+import { deleteBlobPrefix } from "@/lib/blob"
+import { Prisma } from "@/lib/vendor/prisma/client"
 import { slugify } from "@/lib/utils"
-import { generateVerificationTxtFromWebsite } from "@/lib/products/verification"
+import {
+  draftVerificationTxt,
+  generateVerificationTxtFromWebsite,
+} from "@/lib/products/verification"
 import {
   revalidateCategory,
   revalidateCategories,
@@ -19,7 +24,6 @@ import {
   revalidateAlternativeProduct,
   revalidateAlternativeProducts,
 } from "@/lib/cache/revalidate"
-import { getDefaultPlanWithFeatures } from "@/lib/server/planDefaults"
 import {
   getActiveUserByClerkId,
   INACTIVE_ACCOUNT_MESSAGE,
@@ -31,7 +35,31 @@ import { refreshHomepageFeedCache } from "@/lib/server/homepage/feed"
 import { invalidateSearchSuggestionsCache } from "@/lib/server/search/suggestions-cache"
 import { invalidateProductAnalyticsRecordCache } from "@/lib/server/analytics/productAnalytics"
 import { resolveTxtRecords } from "@/lib/server/dns"
-import { resolveEffectivePlanGrant } from "@/lib/products/effective-plan-grants"
+import {
+  cleanWebsiteUrlInput,
+  parseKeywords,
+  coercePricing,
+} from "@/lib/productWizard/transform"
+import { removeUnusedProductImages } from "@/lib/server/productImages"
+import { getInitialValuesFromProduct } from "@/lib/productWizard/mappers"
+import { readProductForm } from "@/lib/productWizard/submission"
+import {
+  mergeDraftPayload,
+  draftChangedMessage,
+} from "@/lib/productWizard/draft"
+import {
+  addProductSchema,
+  fieldErrors,
+  schemaForProductEdit,
+  type ProductWizardInputEdit,
+  type ProductWizardInputAdd,
+} from "@/lib/productWizard/schema"
+import {
+  conflictingMemberDraft,
+  duplicateWebsiteError,
+  parseProductWebsite,
+  withAvailableProductWebsite,
+} from "@/lib/server/productWebsite"
 
 async function refreshHomepageFeedCacheAfterProductChange(
   reason: string,
@@ -102,89 +130,71 @@ async function generateUniqueSlug(base: string): Promise<string> {
   while (true) {
     const existing = await prisma.product.findUnique({
       where: { slug: candidate },
+      select: { id: true },
     })
     if (!existing) return candidate
     candidate = `${clean}-${i++}`
   }
 }
 
-export async function getProductById(id: string) {
+export async function getProductById(id: string, by: "id" | "slug" = "id") {
   const { userId } = await auth.protect()
   const currentUser = await getActiveUserByClerkId(userId)
   if (!currentUser) return null
 
   try {
-    const now = new Date()
     const product = await prisma.product.findUnique({
-      where: { id, userId: currentUser.id },
-      include: {
-        category: true,
-        user: true,
-        metadata: true,
-        analytics: true,
-        verification: true,
-        ProductMedia: true,
-        ProductBadge: true,
-        planGrants: {
-          where: {
-            status: "active",
-            startsAt: { lte: now },
-            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-          },
-          select: {
-            id: true,
-            source: true,
-            startsAt: true,
-            createdAt: true,
-            plan: {
-              select: {
-                id: true,
-                name: true,
-                price: true,
-                type: true,
-                boostForDays: true,
-                isDefault: true,
-                assignments: {
-                  include: {
-                    feature: true,
-                  },
-                },
-              },
-            },
-          },
+      where: {
+        ...(by === "slug" ? { slug: id } : { id }),
+        userId: currentUser.id,
+      },
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        tagline: true,
+        description: true,
+        websiteUrl: true,
+        type: true,
+        platforms: true,
+        pricingModel: true,
+        keywords: true,
+        status: true,
+        publishedAt: true,
+        logo: true,
+        bannerImage: true,
+        category: { select: { name: true } },
+        analytics: { select: { websiteClicks: true } },
+        verification: {
+          select: { isVerified: true, verificationTxt: true, verifiedAt: true },
         },
-        alternatives: {
-          include: {
-            categories: true,
-          },
+        ProductMedia: {
+          select: { id: true, imageUrl: true, altText: true },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         },
       },
     })
-    if (!product) return null
-
-    const { planGrants, ...productRecord } = product
-    const effectiveGrant = resolveEffectivePlanGrant(planGrants)
-    const defaultPlan = effectiveGrant
-      ? null
-      : await getDefaultPlanWithFeatures()
-    return {
-      ...productRecord,
-      plan: effectiveGrant?.plan ?? defaultPlan ?? null,
-    }
+    return product
   } catch (error) {
     console.error("Error fetching product by ID:", error)
     throw new Error("Failed to fetch product")
   }
 }
 
-export async function getProductForEditWizard(id: string) {
+export async function getProductForEditWizard(
+  id: string,
+  by: "id" | "slug" = "id",
+) {
   const { userId } = await auth.protect()
   const currentUser = await getActiveUserByClerkId(userId)
   if (!currentUser) return null
 
   try {
     return await prisma.product.findUnique({
-      where: { id, userId: currentUser.id },
+      where: {
+        ...(by === "slug" ? { slug: id } : { id }),
+        userId: currentUser.id,
+      },
       select: productForEditWizardSelect,
     })
   } catch (error) {
@@ -193,156 +203,134 @@ export async function getProductForEditWizard(id: string) {
   }
 }
 
-export async function createProductAction(formData: FormData) {
+type NewProduct =
+  | FormData
+  | {
+      draftId: string
+      expectedUpdatedAt: string
+      values: Record<string, unknown>
+    }
+type CreateResult =
+  | { success: true; productId: string; slug: string }
+  | {
+      error: string
+      fieldErrors?: Record<string, string>
+      existingDraftId?: string
+    }
+
+export async function createProductAction(
+  input: NewProduct,
+): Promise<CreateResult> {
   const { userId: clerkId } = await auth()
   if (!clerkId) return { error: "Unauthenticated" }
-
   const currentUser = await getActiveUserByClerkId(clerkId)
   if (!currentUser) return { error: INACTIVE_ACCOUNT_MESSAGE }
-
-  const providedId = formData.get("id")?.toString().trim()
-  const name = formData.get("name")!.toString().trim()
-  const tagline = formData.get("tagline")!.toString().trim()
-  const description = formData.get("description")!.toString().trim()
-  const websiteUrl = formData.get("websiteUrl")!.toString().trim()
-  const logo = formData.get("logo")!.toString().trim()
-  const categoryId = formData.get("categoryId")!.toString()
   const userId = currentUser.id
-  const requestedUserId = formData.get("userId")?.toString()
-  if (requestedUserId && requestedUserId !== currentUser.id) {
-    return { error: "Not authorized to create products for this user." }
-  }
-  const slug = formData.get("slug")?.toString().trim()
-  const type =
-    ProductType[formData.get("type")!.toString() as keyof typeof ProductType]
-  const pricingModel =
-    PricingModel[
-      formData.get("pricingModel")!.toString() as keyof typeof PricingModel
-    ]
+  let draft: { id: string; productId: string; updatedAt: Date } | null = null
+  let previousWebsiteUrl: string | undefined
+  let listing: ProductWizardInputAdd
 
-  const githubUrl = formData.get("githubUrl")?.toString().trim()
-  const twitterUrl = formData.get("twitterUrl")?.toString().trim()
-  const videoUrl = formData.get("videoUrl")?.toString().trim()
-  const contactEmail = formData.get("contactEmail")?.toString().trim()
-  const utmCampaign = formData.get("utmCampaign")?.toString().trim()
-
-  const startingPriceCentsRaw = formData.get("startingPriceCents")?.toString()
-  const startingPriceCents = startingPriceCentsRaw
-    ? Number(startingPriceCentsRaw)
-    : undefined
-  const currencyCode =
-    formData.get("currencyCode")?.toString().trim() || undefined
-  const bannerImage =
-    formData.get("bannerImage")?.toString().trim() || undefined
-
-  let keywords: string[] | undefined
-  let platforms: string[] | undefined
-  let categoryIds: string[] = []
-  try {
-    const kw = formData.get("keywords")?.toString()
-    if (kw) keywords = JSON.parse(kw)
-  } catch {}
-  try {
-    const rawCategoryIds = formData.get("categoryIds")?.toString()
-    if (rawCategoryIds) {
-      const parsed = JSON.parse(rawCategoryIds)
-      if (Array.isArray(parsed)) {
-        categoryIds = parsed
-          .filter((value) => typeof value === "string" && value.length > 0)
-          .map((value) => value as string)
-      }
-    }
-  } catch {}
-  try {
-    const pf = formData.get("platforms")?.toString()
-    if (pf) platforms = JSON.parse(pf)
-  } catch {}
-
-  let alternativeIds: string[] = []
-  try {
-    const rawAlternatives = formData.get("alternativeIds")?.toString()
-    if (rawAlternatives) {
-      const parsed = JSON.parse(rawAlternatives)
-      if (Array.isArray(parsed)) {
-        alternativeIds = parsed
-          .filter((value) => typeof value === "string" && value.length > 0)
-          .map((value) => value as string)
-      }
-    }
-  } catch {}
-
-  let galleryMediaUrls: string[] = []
-  try {
-    const rawGallery = formData.get("galleryMedia")?.toString()
-    if (rawGallery) {
-      const parsed = JSON.parse(rawGallery)
-      if (Array.isArray(parsed)) {
-        galleryMediaUrls = parsed
-          .filter((value) => typeof value === "string" && value.length > 0)
-          .map((value) => value as string)
-      }
-    }
-  } catch {}
-
-  try {
-    // Uniqueness: websiteUrl must be unique
-    const existingWebsite = await prisma.product.findFirst({
-      where: { websiteUrl },
+  if (input instanceof FormData) {
+    const requestedId = input.get("userId")
+    if (requestedId && requestedId !== userId)
+      return { error: "You can only create products for your own account." }
+    const parsed = readProductForm(input)
+    if (!parsed.values) return parsed
+    listing = parsed.values
+  } else {
+    if (
+      !input ||
+      typeof input.draftId !== "string" ||
+      !input.draftId ||
+      !input.values ||
+      typeof input.values !== "object" ||
+      Array.isArray(input.values)
+    )
+      return { error: "Choose an existing draft to continue." }
+    const owned = await prisma.productDraft.findUnique({
+      where: { id: input.draftId, userId, mode: "member" },
+      select: { id: true, productId: true, payload: true, updatedAt: true },
     })
-    if (existingWebsite) {
-      return { error: "A product with this website URL already exists." }
-    }
-
-    // Slug: auto-generate if missing, ensure unique
-    const finalSlug = await generateUniqueSlug(
-      slug && slug.length ? slug : name || new URL(websiteUrl).hostname,
-    )
-
-    const verificationTxt = generateVerificationTxtFromWebsite(websiteUrl)
-    // Attempt live DNS check so new products can start verified if TXT already set
-    let initialVerified = false
-    try {
-      const domain = getRootDomain(websiteUrl)
-      if (domain) {
-        const txtRecords = await resolveTxtRecords(domain)
-        const flattened = txtRecords.flat().map((t) => t.trim())
-        initialVerified = flattened.some(
-          (txt) => txt === verificationTxt.trim(),
-        )
+    if (!owned) return { error: "This draft is no longer available." }
+    if (input.expectedUpdatedAt !== owned.updatedAt.toISOString())
+      return { error: draftChangedMessage }
+    draft = owned
+    const previous = mergeDraftPayload(owned.payload)
+    previousWebsiteUrl = previous.websiteUrl
+    const parsed = addProductSchema.safeParse({
+      ...previous,
+      ...input.values,
+      status: "draft",
+    })
+    if (!parsed.success)
+      return {
+        error: "Check the highlighted fields.",
+        fieldErrors: fieldErrors(parsed.error.issues),
       }
-    } catch {
-      // Ignore DNS errors during creation; user can verify later
-    }
+    listing = parsed.data
+  }
 
-    const uniqueAlternativeIds = Array.from(new Set(alternativeIds))
-    const uniqueCategoryIds = Array.from(
-      new Set(categoryIds.length ? categoryIds : [categoryId]),
-    ).slice(0, 3)
-    const uniqueGalleryMediaUrls = Array.from(new Set(galleryMediaUrls)).slice(
-      0,
-      6,
+  const { website, error } = parseProductWebsite(listing.websiteUrl)
+  if (!website) return { error, fieldErrors: { websiteUrl: error } }
+  const websiteUrl = cleanWebsiteUrlInput(website.href)
+  const {
+    name,
+    tagline,
+    description,
+    logo,
+    categoryIds: uniqueCategoryIds,
+    type,
+    pricingModel,
+    startingPriceCents,
+    currencyCode,
+    platforms,
+    bannerImage,
+    githubUrl,
+    twitterUrl,
+    videoUrl,
+    contactEmail,
+    utmCampaign,
+    alternativeIds: uniqueAlternativeIds,
+    galleryMedia: uniqueGalleryMediaUrls,
+  } = coercePricing(listing)
+  const keywords = parseKeywords(listing.keywordsText)
+  try {
+    const finalSlug = await generateUniqueSlug(name)
+    const verificationTxt = draftVerificationTxt(
+      websiteUrl,
+      listing.verificationExpectedTxt,
     )
+    const domain = getRootDomain(websiteUrl)
+    // Verification is optional. A DNS outage must not prevent publication.
+    const initialVerified = domain
+      ? await hasVerificationRecord(domain, verificationTxt).catch(() => false)
+      : false
 
-    const created = await prisma.product.create({
+    const now = new Date()
+    const day = listing.launchDate ?? launchDay(now)
+    if (day < launchDay(now))
+      return { error: "Choose today or a future launch date." }
+    const publishNow = !!draft && day === launchDay(now)
+    const createArgs = {
       data: {
-        id: providedId || undefined,
+        id: draft?.productId,
         name,
         slug: finalSlug,
         tagline,
         description,
         websiteUrl,
         logo,
-        categoryId: uniqueCategoryIds[0] ?? categoryId,
+        categoryId: uniqueCategoryIds[0],
         userId,
         type,
         pricingModel,
-        status: "draft",
-        publishedAt: null,
+        status: publishNow ? "published" : "draft",
+        publishedAt: publishNow ? now : null,
         startingPriceCents,
         currencyCode,
-        bannerImage,
+        bannerImage: bannerImage || null,
         keywords,
-        platforms: (platforms as any) ?? undefined,
+        platforms,
         categories: {
           create: uniqueCategoryIds.map((nextCategoryId) => ({
             categoryId: nextCategoryId,
@@ -380,7 +368,39 @@ export async function createProductAction(formData: FormData) {
             }
           : undefined,
       },
+    } satisfies Prisma.ProductCreateArgs
+    const created = await withAvailableProductWebsite(website, async (tx) => {
+      const conflict = await conflictingMemberDraft(
+        tx,
+        userId,
+        website,
+        previousWebsiteUrl,
+      )
+      if (conflict) return conflict
+      // Leave a recoverable draft if either half of the conversion fails.
+      if (draft)
+        await tx.productDraft.delete({
+          where: {
+            id: draft.id,
+            userId,
+            mode: "member",
+            updatedAt: draft.updatedAt,
+          },
+          select: { id: true },
+        })
+      const created = await tx.product.create({
+        ...createArgs,
+        select: { id: true, slug: true },
+      })
+      // Keep conversion, publication and any future reservation atomic.
+      if (draft && !publishNow) {
+        const slot = await scheduleFirstLaunch(tx, created.id, userId, day, now)
+        if ("error" in slot) throw new Error(slot.error)
+      }
+      return created
     })
+    if (!created) return duplicateWebsiteError
+    if ("error" in created) return created
     // Fire domain event for listeners (e.g., auto badges) without blocking the response
     dispatchEventAsync(
       "product.created",
@@ -433,263 +453,221 @@ export async function createProductAction(formData: FormData) {
 
     return { success: true, productId: created.id, slug: created.slug }
   } catch (error) {
-    console.error("Error creating product:", error)
-    const code = (error as any)?.code
-    if (code === "P2002") {
-      return {
-        error: "Duplicate unique field (likely slug). Choose a different slug.",
-      }
-    }
-    const message = error instanceof Error ? error.message : null
-    return {
-      error: message || "Failed to create product",
-    }
+    return productSaveError(error)
   }
 }
 
-export async function updateProductAction(
-  id: string,
-  data: {
-    name: string
-    categoryId: string
-    categoryIds?: string[]
-    description: string
-    tagline: string
-    websiteUrl: string
-    logo: string
-    type: Prisma.ProductUpdateInput["type"]
-    pricingModel: Prisma.ProductUpdateInput["pricingModel"]
+function productSaveError(error: unknown) {
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === "P2002")
+      return { error: "This listing already exists. Open it from Products." }
+    if (
+      error.code === "P2003" ||
+      error.code === "P2025" ||
+      error.code === "P2018"
+    )
+      return {
+        error:
+          "This listing or one of its choices changed. Refresh the page and check your selections.",
+      }
+  }
+  console.error("Could not save product", error)
+  return { error: "Couldn’t save your product. Please try again." }
+}
+
+type ProductChanges = Pick<
+  ProductWizardInputEdit,
+  | "name"
+  | "categoryId"
+  | "tagline"
+  | "description"
+  | "websiteUrl"
+  | "logo"
+  | "type"
+  | "pricingModel"
+> &
+  Partial<Omit<ProductWizardInputEdit, "utmCampaign">> & {
     slug?: string
-    status?: "draft" | "published" | "archived"
-    publishedAt?: string | null
-    startingPriceCents?: number | null
-    currencyCode?: string | null
-    bannerImage?: string | null
-    keywords?: string[]
-    platforms?: (
-      | "web"
-      | "ios"
-      | "android"
-      | "mac"
-      | "windows"
-      | "linux"
-      | "chrome_extension"
-      | "firefox_extension"
-    )[]
-    githubUrl?: string | null
-    twitterUrl?: string | null
-    videoUrl?: string | null
-    contactEmail?: string | null
     utmCampaign?: string | null
-    alternativeIds?: string[]
-  },
-) {
+    expectedUpdatedAt?: string
+  }
+
+function sameChoices(a: string[], b: string[]) {
+  return a.length === b.length && a.every((id) => b.includes(id))
+}
+
+export async function updateProductAction(id: string, data: ProductChanges) {
   const { userId: clerkId } = await auth()
   if (!clerkId) return { error: "Unauthenticated" }
-
   const currentUser = await getActiveUserByClerkId(clerkId)
   if (!currentUser) return { error: INACTIVE_ACCOUNT_MESSAGE }
+  if (
+    typeof id !== "string" ||
+    !id ||
+    !data ||
+    typeof data !== "object" ||
+    Array.isArray(data)
+  )
+    return { error: "Enter valid listing details." }
 
+  const owner = { id, userId: currentUser.id }
+  const current = await prisma.product.findUnique({
+    where: owner,
+    select: productForEditWizardSelect,
+  })
+  if (!current) return { error: "Product not found." }
+  if (
+    data.expectedUpdatedAt !== undefined &&
+    data.expectedUpdatedAt !== current.updatedAt.toISOString()
+  )
+    return {
+      error:
+        "Someone else saved this listing. Refresh to see their changes before editing.",
+    }
+  if (
+    data.websiteUrl !== current.websiteUrl ||
+    (data.slug !== undefined && data.slug !== current.slug)
+  )
+    return {
+      error: "The website and listing address can’t be changed after creation.",
+    }
+  if (data.status !== undefined && data.status !== current.status)
+    return { error: "Members cannot change product status." }
+
+  const previous = getInitialValuesFromProduct(current)
+  const parsed = schemaForProductEdit(previous).safeParse({
+    ...previous,
+    ...data,
+    categoryIds:
+      data.categoryIds === undefined
+        ? data.categoryId === current.categoryId
+          ? previous.categoryIds
+          : [data.categoryId]
+        : data.categoryIds,
+    utmCampaign:
+      data.utmCampaign === undefined
+        ? previous.utmCampaign
+        : (data.utmCampaign ?? ""),
+  })
+  if (!parsed.success)
+    return {
+      error: "Review the highlighted fields.",
+      fieldErrors: fieldErrors(parsed.error.issues),
+    }
+  const values = coercePricing(parsed.data)
   const {
     name,
-    categoryId,
-    description,
-    videoUrl,
-    contactEmail,
-    githubUrl,
-    twitterUrl,
-    logo,
     tagline,
+    description,
+    logo,
+    bannerImage,
     type,
     pricingModel,
-  } = data
-
-  // Load current product for comparisons
-  const current = await prisma.product.findUnique({
-    where: { id },
-    include: {
-      verification: true,
-      metadata: { select: { utmCampaign: true } },
-      alternatives: { select: { id: true } },
-      categories: { select: { categoryId: true } },
-    },
-  })
-
-  if (!current) {
-    return { error: "Product not found" }
-  }
-
-  const ownsProduct = current.userId === currentUser.id
-  if (!ownsProduct) {
-    return { error: "Not authorized to edit this product" }
-  }
-
-  if (typeof data.websiteUrl === "string" && data.websiteUrl.trim().length) {
-    const normalizedIncoming = data.websiteUrl.trim()
-    if (normalizedIncoming && normalizedIncoming !== current.websiteUrl) {
-      return { error: "Members cannot change Website URL after creation." }
-    }
-  }
-  if (typeof data.slug === "string" && data.slug.trim().length) {
-    const incomingSlug = data.slug.trim()
-    if (incomingSlug && incomingSlug !== current.slug) {
-      return {
-        error: "Members cannot change product URL/slug after creation.",
-      }
-    }
-  }
-  if (data.status && data.status !== current.status) {
-    return { error: "Members cannot change product status." }
+    startingPriceCents,
+    currencyCode,
+    keywordsText,
+    platforms,
+    categoryIds,
+    alternativeIds,
+    galleryMedia,
+  } = values
+  const categoriesChanged = !sameChoices(previous.categoryIds, categoryIds)
+  const alternativesChanged = !sameChoices(
+    previous.alternativeIds,
+    alternativeIds,
+  )
+  const added = galleryMedia.filter(
+    (url) => !previous.galleryMedia.includes(url),
+  )
+  const removed =
+    current.ProductMedia?.filter(
+      (media) => !galleryMedia.includes(media.imageUrl),
+    ) ?? []
+  const campaign = values.utmCampaign || null
+  const campaignChanged = campaign !== (current.metadata?.utmCampaign ?? null)
+  const metadata = {
+    githubUrl: values.githubUrl || null,
+    twitterUrl: values.twitterUrl || null,
+    videoUrl: values.videoUrl || null,
+    contactEmail: values.contactEmail || null,
+    utmCampaign: campaignChanged ? campaign : undefined,
   }
 
   try {
-    const prev = await prisma.product.findUnique({
-      where: { id },
-      select: { logo: true, bannerImage: true },
-    })
-
-    const previousAlternativeIds = current.alternatives
-      ? current.alternatives.map((alt: { id: string }) => alt.id)
-      : []
-    const nextAlternativeIds = Array.isArray(data.alternativeIds)
-      ? Array.from(
-          new Set(
-            data.alternativeIds.filter(
-              (value): value is string =>
-                typeof value === "string" && value.length > 0,
-            ),
-          ),
-        )
-      : undefined
-    const previousCategoryIds = current.categories?.length
-      ? current.categories.map(
-          (entry: { categoryId: string }) => entry.categoryId,
-        )
-      : [current.categoryId]
-    const nextCategoryIds = Array.from(
-      new Set(
-        Array.isArray(data.categoryIds) && data.categoryIds.length
-          ? data.categoryIds.filter(
-              (value): value is string =>
-                typeof value === "string" && value.length > 0,
-            )
-          : [categoryId],
-      ),
-    ).slice(0, 3)
-    const primaryCategoryId = nextCategoryIds[0] ?? categoryId
-
-    const campaign =
-      data.utmCampaign === undefined
-        ? undefined
-        : data.utmCampaign?.trim() || null
-    const campaignChanged =
-      campaign !== undefined &&
-      campaign !== (current.metadata?.utmCampaign ?? null)
-    const metadata = {
-      githubUrl: githubUrl?.trim() || null,
-      twitterUrl: twitterUrl?.trim() || null,
-      videoUrl: videoUrl?.trim() || null,
-      contactEmail: contactEmail?.trim() || null,
-      utmCampaign: campaignChanged ? campaign : undefined,
-    }
-
     const updated = await prisma.product.update({
-      where: { id },
+      where: { ...owner, updatedAt: current.updatedAt },
       data: {
-        name: name.trim(),
-        categoryId: primaryCategoryId,
-        tagline: tagline?.trim(),
-        description: description?.trim(),
-        logo: logo?.trim(),
+        name,
+        tagline,
+        description,
+        logo,
         type,
         pricingModel,
+        platforms,
+        startingPriceCents: startingPriceCents ?? null,
+        currencyCode: currencyCode ?? null,
+        bannerImage: bannerImage || null,
+        keywords:
+          keywordsText === previous.keywordsText
+            ? undefined
+            : parseKeywords(keywordsText),
         metadata: { upsert: { create: metadata, update: metadata } },
-        startingPriceCents: data.startingPriceCents ?? undefined,
-        currencyCode: data.currencyCode ?? undefined,
-        bannerImage: data.bannerImage ?? undefined,
-        keywords: data.keywords as any,
-        platforms: data.platforms as any,
-        alternatives:
-          nextAlternativeIds !== undefined
+        categoryId:
+          previous.categoryIds[0] !== categoryIds[0]
+            ? categoryIds[0]
+            : undefined,
+        categories: categoriesChanged
+          ? {
+              deleteMany: {},
+              create: categoryIds.map((categoryId) => ({ categoryId })),
+            }
+          : undefined,
+        alternatives: alternativesChanged
+          ? { set: alternativeIds.map((id) => ({ id })) }
+          : undefined,
+        ProductMedia:
+          added.length || removed.length
             ? {
-                set: nextAlternativeIds.map((altId) => ({ id: altId })),
+                deleteMany: removed.length
+                  ? { id: { in: removed.map((row) => row.id) } }
+                  : undefined,
+                create: added.map((imageUrl) => ({ imageUrl })),
               }
             : undefined,
-        categories: {
-          deleteMany: {},
-          create: nextCategoryIds.map((nextCategoryId) => ({
-            categoryId: nextCategoryId,
-          })),
-        },
       },
+      select: { id: true, slug: true },
     })
 
-    // Expire the Redis snapshot before any Next.js page can refill from it.
+    // Expire the archived referral URL before public pages can refill it.
     if (campaignChanged) {
       await invalidateHistoricalPeriodicLeaderboardCache(
         "product.referral-updated",
       )
       revalidateMonthlyLeaderboard()
     }
-
-    // Fire update event (available for future listeners)
     dispatchEventAsync(
       "product.updated",
       { productId: id },
       { context: { productId: id } },
     )
-
-    // Cleanup old blobs if logo/banner changed and are hosted in managed R2.
-    const deletions: Promise<any>[] = []
-    if (
-      prev?.logo &&
-      prev.logo !== updated.logo &&
-      isManagedBlobUrl(prev.logo)
-    ) {
-      deletions.push(deleteBlob(prev.logo).catch(() => {}))
-    }
-    if (
-      prev?.bannerImage &&
-      prev.bannerImage !== updated.bannerImage &&
-      isManagedBlobUrl(prev.bannerImage)
-    ) {
-      deletions.push(deleteBlob(prev.bannerImage).catch(() => {}))
-    }
-    if (deletions.length) await Promise.all(deletions)
-
-    // Invalidate caches for updated product
-    if (typeof id === "string" && id) revalidateProduct(id)
-    Array.from(new Set([...previousCategoryIds, ...nextCategoryIds])).forEach(
-      (nextCategoryId) => revalidateCategory(nextCategoryId),
+    revalidateProduct(id)
+    new Set([...previous.categoryIds, ...categoryIds]).forEach((categoryId) =>
+      revalidateCategory(categoryId),
     )
+    new Set([...previous.alternativeIds, ...alternativeIds]).forEach((altId) =>
+      revalidateAlternativeProduct(altId),
+    )
+    if (alternativesChanged) revalidateAlternativeProducts()
     revalidateLeaderboard()
-    await refreshHomepageFeedCacheAfterProductChange("product.updated", id)
-    await invalidateSearchSuggestionsAfterProductChange("product.updated", id)
-    await invalidateProductAnalyticsAfterProductChange("product.updated", id)
-    if (nextAlternativeIds !== undefined || previousAlternativeIds.length) {
-      const idsToRevalidate = new Set<string>(previousAlternativeIds)
-      if (nextAlternativeIds) {
-        nextAlternativeIds.forEach((altId) => idsToRevalidate.add(altId))
-      }
-      idsToRevalidate.forEach((altId) => revalidateAlternativeProduct(altId))
-      if (nextAlternativeIds !== undefined) {
-        revalidateAlternativeProducts()
-      }
-    }
-
-    if (updated.status === "published" && current.status !== "published") {
-      dispatchEventAsync(
-        "product.published",
-        { productId: updated.id },
-        { context: { productId: updated.id } },
-      )
-    }
-
+    await Promise.all([
+      removeUnusedProductImages(clerkId, id, previous, values),
+      refreshHomepageFeedCacheAfterProductChange("product.updated", id),
+      invalidateSearchSuggestionsAfterProductChange("product.updated", id),
+      invalidateProductAnalyticsAfterProductChange("product.updated", id),
+    ])
     return updated
   } catch (error) {
-    console.error("Error updating product:", error)
-    const message = error instanceof Error ? error.message : null
-    return { error: message || "Failed to update product" }
+    return productSaveError(error)
   }
 }
 
@@ -700,32 +678,21 @@ export async function deleteProductAction(id: string) {
     const currentUser = await getActiveUserByClerkId(clerkId)
     if (!currentUser) return { error: INACTIVE_ACCOUNT_MESSAGE }
 
-    // Fetch user to compute blob prefix, then delete entire folder
-    const product = await prisma.product.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        userId: true,
-        user: { select: { clerkId: true } },
-      },
+    if (typeof id !== "string" || !id) return { error: "Product not found" }
+    const result = await prisma.$transaction(async (tx) => {
+      const reason = await productRemovalBlock(tx, id, currentUser.id)
+      if (reason) return { error: reason }
+      return tx.product.delete({
+        where: { id, userId: currentUser.id },
+        select: { id: true },
+      })
     })
-    if (!product) return { error: "Product not found" }
-
-    if (product.userId !== currentUser.id) {
-      return { error: "Only the owner can delete this product" }
+    if ("error" in result) return result
+    try {
+      await deleteBlobPrefix(`${clerkId}/products/${result.id}/`)
+    } catch {
+      console.warn("Product media cleanup failed", result.id)
     }
-
-    const userClerkId = product.user?.clerkId
-    if (userClerkId) {
-      const prefix = `${userClerkId}/products/${product.id}/`
-      try {
-        await deleteBlobPrefix(prefix)
-      } catch (e) {
-        console.warn("Failed to delete blob prefix (continuing):", prefix, e)
-      }
-    }
-
-    const result = await prisma.product.delete({ where: { id } })
     // Fire delete event (badges are cascaded in DB, but listeners may react)
     dispatchEventAsync(
       "product.deleted",
@@ -736,31 +703,17 @@ export async function deleteProductAction(id: string) {
     revalidateProducts()
     revalidateCategories()
     revalidateLeaderboard()
-    await refreshHomepageFeedCacheAfterProductChange("product.deleted", id)
-    await invalidateSearchSuggestionsAfterProductChange("product.deleted", id)
-    await invalidateProductAnalyticsAfterProductChange("product.deleted", id)
+    await Promise.allSettled([
+      refreshHomepageFeedCacheAfterProductChange("product.deleted", id),
+      invalidateSearchSuggestionsAfterProductChange("product.deleted", id),
+      invalidateProductAnalyticsAfterProductChange("product.deleted", id),
+    ])
     return result
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2025"
     ) {
-      console.warn("Delete skipped, product already removed:", id)
-      revalidateProducts()
-      revalidateCategories()
-      revalidateLeaderboard()
-      await refreshHomepageFeedCacheAfterProductChange(
-        "product.delete.missing",
-        id,
-      )
-      await invalidateSearchSuggestionsAfterProductChange(
-        "product.delete.missing",
-        id,
-      )
-      await invalidateProductAnalyticsAfterProductChange(
-        "product.delete.missing",
-        id,
-      )
       return { error: "Product not found" }
     }
     console.error("Error deleting product:", error)
@@ -774,74 +727,82 @@ export async function verifyProductDomainAction(productId: string) {
   const currentUser = await getActiveUserByClerkId(clerkId)
   if (!currentUser) return { error: INACTIVE_ACCOUNT_MESSAGE }
 
+  if (typeof productId !== "string" || !productId)
+    return { error: "Product not found." }
   const product = await prisma.product.findUnique({
-    where: { id: productId },
-    include: {
-      verification: true,
+    where: { id: productId, userId: currentUser.id },
+    select: {
+      websiteUrl: true,
+      verification: { select: { verificationTxt: true, isVerified: true } },
     },
   })
-
-  if (product && product.userId !== currentUser.id) {
-    return { error: "Only the owner can verify this product." }
-  }
-
-  if (!product || !product.verification || !product.websiteUrl) {
-    return { error: "Invalid product or missing verification info." }
-  }
+  if (!product) return { error: "Product not found." }
+  const domain = getRootDomain(product.websiteUrl)
+  if (!domain) return { error: "Enter a valid product website first." }
 
   try {
-    const domain = getRootDomain(product.websiteUrl)
-    if (!domain) {
-      return { error: "Unable to derive root domain for verification." }
-    }
-
-    const txtRecords = await resolveTxtRecords(domain)
-    const flattened = txtRecords.flat()
-    const expected = product.verification.verificationTxt
-
-    const matched = flattened.some((txt) => txt.trim() === expected.trim())
-
-    await prisma.productVerification.update({
-      where: { productId },
-      data: {
+    const verificationTxt =
+      product.verification?.verificationTxt ||
+      generateVerificationTxtFromWebsite(product.websiteUrl)
+    const matched = await hasVerificationRecord(domain, verificationTxt)
+    if (matched || product.verification?.isVerified) {
+      const status = {
         isVerified: matched,
         verifiedAt: matched ? new Date() : null,
-      },
-    })
-
-    return matched
-      ? { success: true }
-      : { error: "Verification TXT record not found in DNS." }
+      }
+      await prisma.productVerification.upsert({
+        where: { productId },
+        create: { productId, verificationTxt, ...status },
+        update: status,
+        select: { productId: true },
+      })
+      if (matched !== product.verification?.isVerified)
+        revalidateProduct(productId)
+    }
+    return { success: matched }
   } catch (error: unknown) {
     console.error("DNS verification failed:", error)
-    await prisma.productVerification.update({
-      where: { productId },
-      data: {
-        isVerified: false,
-        verifiedAt: null,
-      },
-    })
-
-    const code = (error as { code?: string })?.code ?? "UNKNOWN"
-    return { error: `DNS check failed: ${code}` }
+    return {
+      error:
+        "We couldn’t confirm and save the domain status. Try again in a few minutes.",
+    }
   }
 }
 
-export async function checkDomainTxtAction(websiteUrl: string) {
-  // Stateless DNS check for add-flow verification
-  if (!websiteUrl) return { error: "Missing website URL" }
+async function hasVerificationRecord(domain: string, expected: string) {
   try {
-    const domain = getRootDomain(websiteUrl)
-    if (!domain)
-      return { error: "Unable to derive root domain for verification." }
+    const records = await resolveTxtRecords(domain)
+    return records.some((parts) => parts.join("").trim() === expected.trim())
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENODATA") return false
+    throw error
+  }
+}
 
-    const txtRecords = await resolveTxtRecords(domain)
-    const flattened = txtRecords.flat().map((t) => t.trim())
-    const expected = generateVerificationTxtFromWebsite(websiteUrl)
-    const matched = flattened.some((txt) => txt === expected.trim())
-    return { success: matched, expected }
-  } catch (error: unknown) {
-    const code = (error as { code?: string })?.code ?? "UNKNOWN"
-    return { error: `DNS check failed: ${code}` }
+// Only needed when a member changes the website before saving the draft.
+export async function getVerificationRecordAction(websiteUrl: string) {
+  const { userId } = await auth()
+  if (!userId) return null
+  const { website } = parseProductWebsite(websiteUrl)
+  return website ? draftVerificationTxt(website.href) : null
+}
+
+export async function checkDomainTxtAction(
+  websiteUrl: string,
+  previous?: string,
+) {
+  const { userId } = await auth()
+  if (!userId) return { error: "Sign in to check DNS." }
+  const { website, error } = parseProductWebsite(websiteUrl)
+  if (!website) return { error }
+  const domain = getRootDomain(website.href)
+  if (!domain) return { error: "Enter a valid product website first." }
+  if (!(await getActiveUserByClerkId(userId)))
+    return { error: INACTIVE_ACCOUNT_MESSAGE }
+  try {
+    const expected = draftVerificationTxt(website.href, previous)
+    return { success: await hasVerificationRecord(domain, expected), expected }
+  } catch {
+    return { error: "We couldn’t reach DNS. Try again in a few minutes." }
   }
 }

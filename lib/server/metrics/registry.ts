@@ -22,6 +22,12 @@ const staticRoutes = new Set([
   "/metrics",
   "/platforms",
   "/pricing",
+  "/advertise",
+  "/member/purchases",
+  "/member/campaigns",
+  "/member/admin/commerce",
+  "/api/advertising/cart",
+  "/api/advertising/placements",
   "/product-types",
   "/register",
   "/robots.txt",
@@ -85,12 +91,6 @@ export function normalizeMetricRoute(url: string | undefined) {
     pathname.endsWith("/analytics")
   ) {
     return "/member/products/:slug/analytics"
-  }
-  if (
-    pathname.startsWith("/member/products/") &&
-    pathname.endsWith("/upgrade")
-  ) {
-    return "/member/products/:slug/upgrade"
   }
   if (pathname.startsWith("/member/products/")) return "/member/products/:slug"
   if (pathname.startsWith("/member/")) return "/member/:path"

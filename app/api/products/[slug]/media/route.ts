@@ -2,16 +2,17 @@ import type { NextRequest } from "next/server"
 
 import { auth } from "@clerk/nextjs/server"
 import prisma from "@/lib/prisma"
-import { putBlob } from "@/lib/blob"
-import { toWebpIfPossible } from "@/lib/server/image"
+import { deleteBlob } from "@/lib/blob"
+import {
+  imageError,
+  IMAGE_SIZE_LIMIT,
+  MAX_SCREENSHOTS,
+} from "@/lib/productWizard/images"
+import { prepareListingImage, storeListingImage } from "@/lib/server/image"
 import { getActiveUserByClerkId } from "@/lib/server/userStatus"
 
 type RouteContext = {
   params: Promise<{ slug: string }>
-}
-
-function sanitizeFilename(name: string) {
-  return name.replace(/[^a-zA-Z0-9._-]/g, "_")
 }
 
 export async function POST(req: NextRequest, { params }: RouteContext) {
@@ -24,35 +25,33 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     if (!user) return new Response("Account inactive", { status: 403 })
 
     const product = await prisma.product.findUnique({
-      where: { slug },
-      select: { id: true, userId: true, user: { select: { clerkId: true } } },
+      where: { slug, userId: user.id },
+      select: {
+        id: true,
+        updatedAt: true,
+        _count: { select: { ProductMedia: true } },
+      },
     })
     if (!product) return new Response("Not Found", { status: 404 })
-    if (product.userId !== user.id)
-      return new Response("Forbidden", { status: 403 })
-    const ownerClerkId =
-      typeof product.user?.clerkId === "string" && product.user.clerkId.length
-        ? product.user.clerkId
-        : userId
-
-    const form = await req.formData()
-    const altText = (form.get("altText") as string | null) || undefined
-    const filesA = form
-      .getAll("file")
-      .filter((f) => f instanceof File) as File[]
-    const filesB = form
-      .getAll("files")
-      .filter((f) => f instanceof File) as File[]
-    const files = (filesA.length ? filesA : filesB).filter(Boolean)
-
-    if (!files.length) {
-      return Response.json({ error: "Missing file(s)" }, { status: 400 })
-    }
-
-    const existingCount = await prisma.productMedia.count({
-      where: { productId: product.id },
-    })
-    const remaining = Math.max(0, 6 - existingCount)
+    const form = await req.formData().catch(() => null)
+    if (!form) return new Response("Choose an image.", { status: 400 })
+    const alt = form.get("altText") ?? ""
+    if (
+      typeof alt !== "string" ||
+      alt.length > 512 ||
+      form.getAll("altText").length > 1
+    )
+      return Response.json(
+        { error: "Use up to 512 characters for the image description." },
+        { status: 400 },
+      )
+    const files = [...form.getAll("file"), ...form.getAll("files")]
+    if (!files.length || !files.every((file) => file instanceof File))
+      return Response.json(
+        { error: "Choose at least one image." },
+        { status: 400 },
+      )
+    const remaining = Math.max(0, MAX_SCREENSHOTS - product._count.ProductMedia)
     if (files.length > remaining) {
       return Response.json(
         {
@@ -63,44 +62,60 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       )
     }
 
-    const maxBytes = 5 * 1024 * 1024 // 5MB
     for (const file of files) {
-      if (!file.type?.startsWith("image/"))
-        return Response.json({ error: "Only images allowed" }, { status: 415 })
-      if (file.size > maxBytes)
+      const error = imageError(file)
+      if (error)
         return Response.json(
-          { error: "File too large (max 5MB)" },
-          { status: 413 },
+          { error },
+          { status: file.size > IMAGE_SIZE_LIMIT ? 413 : 415 },
         )
     }
-
-    const uploaded = await Promise.all(
-      files.map(async (file) => {
-        const arrayBuf = await file.arrayBuffer()
-        const processed = await toWebpIfPossible(arrayBuf, file.type)
-        const base = sanitizeFilename(
-          (file.name || "image").replace(/\.[^.]+$/, ""),
-        )
-        const key = `${ownerClerkId}/products/${product.id}/media/${Date.now()}-${base}.${processed.extension}`
-        return await putBlob(key, processed.buffer, {
-          access: "public",
-          contentType: processed.contentType,
-        })
-      }),
+    const images = await Promise.all(files.map(prepareListingImage))
+    if (!images.every((image) => image !== null))
+      return Response.json({ error: "Invalid image." }, { status: 415 })
+    const prefix = `${userId}/products/${product.id}/media`
+    const results = await Promise.allSettled(
+      images.map((image) => storeListingImage(prefix, image)),
     )
-
-    const created = await prisma.$transaction(
-      uploaded.map((u) =>
-        prisma.productMedia.create({
-          data: { productId: product.id, imageUrl: u.url, altText },
-        }),
-      ),
+    const uploads = results.flatMap((result) =>
+      result.status === "fulfilled" ? [result.value.url] : [],
     )
+    const cleanup = () =>
+      Promise.allSettled(uploads.map((url) => deleteBlob(url)))
+    if (uploads.length !== images.length) {
+      await cleanup()
+      return new Response("Upload failed", { status: 500 })
+    }
 
-    return Response.json({ media: created })
-  } catch (err: any) {
-    const message = err?.message || "Upload failed"
+    // Concurrent gallery edits must not both take the same remaining slots.
+    const media = await prisma.$transaction(async (tx) => {
+      const { count } = await tx.product.updateMany({
+        where: {
+          id: product.id,
+          userId: user.id,
+          updatedAt: product.updatedAt,
+        },
+        data: { updatedAt: new Date() },
+      })
+      if (!count) return null
+      return tx.productMedia.createManyAndReturn({
+        data: uploads.map((imageUrl) => ({
+          productId: product.id,
+          imageUrl,
+          altText: alt.trim() || null,
+        })),
+      })
+    })
+    if (!media) {
+      await cleanup()
+      return Response.json(
+        { error: "The gallery changed. Refresh and try again." },
+        { status: 409 },
+      )
+    }
+    return Response.json({ media })
+  } catch (err) {
     console.error("Upload error:", err)
-    return new Response(message, { status: 500 })
+    return new Response("Upload failed", { status: 500 })
   }
 }

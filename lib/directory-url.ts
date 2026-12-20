@@ -15,6 +15,12 @@ export function directoryPath(
   path: string,
   filters: {
     page?: number
+    platform?: string
+    pricingModel?: string
+    productType?: string
+    minPrice?: number
+    maxPrice?: number
+    badge?: string
     sort?: string
     query?: string
     verified?: boolean
@@ -23,6 +29,17 @@ export function directoryPath(
 ) {
   const params = new URLSearchParams()
   if (filters.category) params.set("category", filters.category)
+  for (const key of [
+    "platform",
+    "pricingModel",
+    "productType",
+    "minPrice",
+    "maxPrice",
+    "badge",
+  ] as const) {
+    const value = filters[key]
+    if (value != null) params.set(key, String(value))
+  }
   if (filters.page && filters.page > 1) params.set("page", String(filters.page))
   if (filters.query) params.set("q", filters.query)
   if (filters.sort && filters.sort !== "new") params.set("sort", filters.sort)

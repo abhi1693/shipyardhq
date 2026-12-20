@@ -1,14 +1,15 @@
+import { TaxonomyDetailSkeleton } from "@/components/templates/public/common/TaxonomyDetailSkeleton"
 import { notFound } from "next/navigation"
 import { directoryPath } from "@/lib/directory-url"
-import { parsePseoSearchParams } from "@/lib/pseo/product-slices"
+import {
+  getProductSlicePayload,
+  parsePseoSearchParams,
+} from "@/lib/pseo/product-slices"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
 import { PricingModelPageContent } from "@/components/templates/public/pricing/pricing-model-page-content"
-import {
-  getPricingModelPagePayload,
-  getPricingModelStaticParams,
-} from "@/lib/pricing/page-cache"
+import { getPricingModelStaticParams } from "@/lib/pricing/page-cache"
 import { getPricingModelMeta } from "@/lib/pricing/models"
 import { buildPageMetadata } from "@/lib/metadata"
 import {
@@ -28,7 +29,10 @@ export async function generateMetadata(
   if (!meta) notFound()
 
   const parsed = parsePseoSearchParams(await props.searchParams)
-  const payload = await getPricingModelPagePayload(meta.slug, parsed)
+  const payload = await getProductSlicePayload({
+    filters: { pricingModel: meta.value },
+    parsed,
+  })
 
   const description = payload?.total
     ? `${payload.total} ${meta.label.toLowerCase()} ${pluralize(payload.total, "product")} to explore. ${meta.description}`
@@ -56,7 +60,7 @@ export default function PricingModelPage(
   props: Parameters<typeof PricingModelPageContent>[0],
 ) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<TaxonomyDetailSkeleton />}>
       <PricingModelPageContent {...props} />
     </Suspense>
   )

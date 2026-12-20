@@ -1,9 +1,10 @@
 "use client"
 
-import { ProductPlacementLink } from "@/components/molecules/ProductPlacementLink"
+import { productPath } from "@/lib/routes"
+import Link from "next/link"
 import { type ReactNode } from "react"
 
-import { ArrowUpRight, BadgeCheck, Flame } from "lucide-react"
+import { ArrowUpRight, BadgeCheck } from "lucide-react"
 
 import { Badge } from "@/components/atoms/badge"
 import { SquareImage } from "@/components/molecules/SquareImage"
@@ -12,7 +13,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/atoms/tooltip"
-import { ProductScore } from "@/components/molecules/ProductScore"
 import { ProductCategoryPills } from "@/components/molecules/ProductCategoryPills"
 import type { HomepageFeedItem } from "@/lib/server/homepage/feed"
 import { cn } from "@/lib/utils"
@@ -26,24 +26,8 @@ const LOGO_SIZE = 60
 const CARD_VARIANT_CLASSES: Record<ProductCardVariant, string> = {
   default:
     "border-2 border-border/70 bg-card shadow-[4px_12px_28px_-20px_rgba(7,68,134,0.26)] hover:shadow-[14px_30px_60px_-34px_rgba(7,68,134,0.45)]",
-  sponsored:
-    "border-2 border-[#F59E0B]/45 bg-[#FFF7ED] shadow-[4px_12px_28px_-20px_rgba(226,120,34,0.26)] hover:shadow-[14px_30px_60px_-34px_rgba(226,120,34,0.45)]",
   promoted:
     "border-2 border-[#FCD34D]/60 bg-[#FEF3C7] shadow-[4px_12px_28px_-20px_rgba(217,119,6,0.26)] hover:shadow-[14px_30px_60px_-34px_rgba(217,119,6,0.45)]",
-}
-
-const resolveVariant = ({
-  variant,
-  itemVariant,
-  isSponsored,
-}: {
-  variant?: ProductCardVariant
-  itemVariant?: ProductCardVariant
-  isSponsored: boolean
-}): ProductCardVariant => {
-  if (variant) return variant
-  if (itemVariant) return itemVariant
-  return isSponsored ? "sponsored" : "default"
 }
 
 interface ProductFeedCardProps {
@@ -59,33 +43,13 @@ export function ProductFeedCard({
   meta,
   variant,
 }: ProductFeedCardProps) {
-  const cardVariant = resolveVariant({
-    variant,
-    itemVariant: item.variant,
-    isSponsored: item.isSponsored,
-  })
+  const cardVariant = variant ?? item.variant ?? "default"
 
   const cardClasses = cn(
     "group relative flex h-full min-h-[184px] flex-col rounded-2xl p-5 text-left transition-shadow duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-1)/0.18] sm:min-h-[164px]",
     CARD_VARIANT_CLASSES[cardVariant],
     className,
   )
-
-  const badgePresentation = (() => {
-    switch (cardVariant) {
-      case "sponsored":
-        return {
-          label: "Sponsored",
-          className:
-            "rounded-full border border-[#F97316]/40 bg-[#FDEADF] px-2 py-0.5 text-[11px] font-semibold text-[#A33105]",
-          Icon: Flame,
-        }
-      case "promoted":
-        return null
-      default:
-        return null
-    }
-  })()
 
   const verifiedBadge = item.isVerified ? (
     <Tooltip>
@@ -154,11 +118,6 @@ export function ProductFeedCard({
   })
   const hasBadges = resolvedBadges.length > 0
 
-  const scoreCount =
-    typeof item.scoreCount === "number" && Number.isFinite(item.scoreCount)
-      ? item.scoreCount
-      : null
-  const scoreLabel = "points"
   const logoSrc = isOptimizedImageSrc(item.logo) ? item.logo : null
   const logoFallback = item.name.slice(0, 1).toUpperCase()
   const cardContent = (
@@ -185,15 +144,6 @@ export function ProductFeedCard({
                 {item.name}
               </h2>
               {verifiedBadge}
-              {badgePresentation ? (
-                <Badge className={badgePresentation.className}>
-                  <badgePresentation.Icon
-                    className="h-3 w-3"
-                    aria-hidden="true"
-                  />{" "}
-                  {badgePresentation.label}
-                </Badge>
-              ) : null}
             </div>
             <p className="line-clamp-2 text-sm text-muted-foreground">
               {tagline}
@@ -202,14 +152,6 @@ export function ProductFeedCard({
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:flex-nowrap sm:justify-end">
           {meta ? <span className="shrink-0">{meta}</span> : null}
-          {scoreCount !== null ? (
-            <ProductScore
-              count={scoreCount}
-              label={scoreLabel}
-              compact
-              className="border-border/50 bg-background px-3 py-1.5 text-xs shadow-none transition-colors"
-            />
-          ) : null}
         </div>
       </div>
       <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-2">
@@ -270,14 +212,13 @@ export function ProductFeedCard({
   )
 
   return (
-    <ProductPlacementLink
-      product={item}
-      sponsored={cardVariant === "sponsored" || item.isSponsored}
+    <Link
+      href={productPath(item.slug)}
       className={cardClasses}
       data-testid="homepage-feed-card"
     >
       {cardContent}
-    </ProductPlacementLink>
+    </Link>
   )
 }
 

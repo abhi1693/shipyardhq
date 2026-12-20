@@ -47,6 +47,11 @@ export { Prisma }
  */
 export type Product = Prisma.ProductModel
 /**
+ * Model ProductLaunch
+ * 
+ */
+export type ProductLaunch = Prisma.ProductLaunchModel
+/**
  * Model ProductKeyword
  * 
  */
@@ -127,6 +132,11 @@ export type ProductTrafficCountryDaily = Prisma.ProductTrafficCountryDailyModel
  */
 export type ProductTrafficCityDaily = Prisma.ProductTrafficCityDailyModel
 /**
+ * Model CategoryPageTrafficDaily
+ * 
+ */
+export type CategoryPageTrafficDaily = Prisma.CategoryPageTrafficDailyModel
+/**
  * Model SiteTrafficDaily
  * 
  */
@@ -202,31 +212,6 @@ export type Category = Prisma.CategoryModel
  */
 export type ProductCategory = Prisma.ProductCategoryModel
 /**
- * Model Plan
- * 
- */
-export type Plan = Prisma.PlanModel
-/**
- * Model PlanFeature
- * 
- */
-export type PlanFeature = Prisma.PlanFeatureModel
-/**
- * Model PlanFeatureAssignment
- * 
- */
-export type PlanFeatureAssignment = Prisma.PlanFeatureAssignmentModel
-/**
- * Model UserPlanPurchase
- * 
- */
-export type UserPlanPurchase = Prisma.UserPlanPurchaseModel
-/**
- * Model ProductPlanGrant
- * 
- */
-export type ProductPlanGrant = Prisma.ProductPlanGrantModel
-/**
  * Model ProductBadge
  * 
  */
@@ -286,3 +271,123 @@ export type EventEnvelope = Prisma.EventEnvelopeModel
  * 
  */
 export type EventAttempt = Prisma.EventAttemptModel
+/**
+ * Model SubmissionDirectory
+ * 
+ */
+export type SubmissionDirectory = Prisma.SubmissionDirectoryModel
+/**
+ * Model SubmissionDirectoryRating
+ * 
+ */
+export type SubmissionDirectoryRating = Prisma.SubmissionDirectoryRatingModel
+/**
+ * Model SubmissionCampaign
+ * 
+ */
+export type SubmissionCampaign = Prisma.SubmissionCampaignModel
+/**
+ * Model SubmissionTarget
+ * 
+ */
+export type SubmissionTarget = Prisma.SubmissionTargetModel
+/**
+ * Model SubmissionAttempt
+ * 
+ */
+export type SubmissionAttempt = Prisma.SubmissionAttemptModel
+/**
+ * Model SubmissionAction
+ * 
+ */
+export type SubmissionAction = Prisma.SubmissionActionModel
+/**
+ * Model SubmissionActionVerification
+ * 
+ */
+export type SubmissionActionVerification = Prisma.SubmissionActionVerificationModel
+/**
+ * Model SubmissionProof
+ * 
+ */
+export type SubmissionProof = Prisma.SubmissionProofModel
+/**
+ * Model SubmissionMailbox
+ * 
+ */
+export type SubmissionMailbox = Prisma.SubmissionMailboxModel
+/**
+ * Model SubmissionDirectoryAccount
+ * 
+ */
+export type SubmissionDirectoryAccount = Prisma.SubmissionDirectoryAccountModel
+/**
+ * Model SubmissionCredential
+ * 
+ */
+export type SubmissionCredential = Prisma.SubmissionCredentialModel
+/**
+ * Model SubmissionCredentialAccess
+ * 
+ */
+export type SubmissionCredentialAccess = Prisma.SubmissionCredentialAccessModel
+/**
+ * Model SubmissionAcceptance
+ * 
+ */
+export type SubmissionAcceptance = Prisma.SubmissionAcceptanceModel
+/**
+ * Model SubmissionEvent
+ * 
+ */
+export type SubmissionEvent = Prisma.SubmissionEventModel
+/**
+ * Model SubmissionReminder
+ * 
+ */
+export type SubmissionReminder = Prisma.SubmissionReminderModel
+/**
+ * Model BlogPost
+ * 
+ */
+export type BlogPost = Prisma.BlogPostModel
+/**
+ * Model CommerceOffer
+ * 
+ */
+export type CommerceOffer = Prisma.CommerceOfferModel
+/**
+ * Model CommerceOrder
+ * 
+ */
+export type CommerceOrder = Prisma.CommerceOrderModel
+/**
+ * Model CommerceLine
+ * 
+ */
+export type CommerceLine = Prisma.CommerceLineModel
+/**
+ * Model CommerceUse
+ * 
+ */
+export type CommerceUse = Prisma.CommerceUseModel
+/**
+ * Model AdCampaign
+ * 
+ */
+export type AdCampaign = Prisma.AdCampaignModel
+/**
+ * Model AdMetric
+ * 
+ */
+export type AdMetric = Prisma.AdMetricModel
+/**
+ * Model CommerceAudit
+ * 
+ */
+export type CommerceAudit = Prisma.CommerceAuditModel
+/**
+ * Model CommerceAnalytics
+ * 
+ */
+export type CommerceAnalytics = Prisma.CommerceAnalyticsModel

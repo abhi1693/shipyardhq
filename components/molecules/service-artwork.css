@@ -1,0 +1,223 @@
+.promo-frame {
+  container-type: inline-size;
+  display: block;
+  min-width: 0;
+  font-family: inherit;
+  text-align: left;
+}
+.promo-creative {
+  display: flex;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  align-items: center;
+  min-height: clamp(230px, 45cqw, 430px);
+  color: #fff;
+  line-height: 1.35;
+  letter-spacing: normal;
+  white-space: normal;
+}
+.promo-creative[data-light] {
+  color: #08191e;
+}
+.promo-visual {
+  position: absolute;
+  inset: 0 0 0 22%;
+  z-index: -1;
+  display: block;
+}
+.promo-visual img {
+  object-fit: cover;
+  object-position: 80% 22%;
+}
+.promo-visual::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    currentColor 0%,
+    color-mix(in srgb, currentColor 83%, transparent) 24%,
+    transparent 52%
+  );
+}
+.promo-creative[data-look="showcase"] .promo-visual {
+  inset: 13% -6% -4% 56%;
+  border: 5px solid #ffffff94;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 16px 55px #0005;
+  transform: rotate(-4deg);
+}
+.promo-creative[data-look="showcase"] .promo-visual img {
+  object-position: 0 top;
+}
+.promo-creative[data-look="showcase"] .promo-visual::after {
+  display: none;
+}
+.promo-creative[data-look="minimal"] {
+  background-image: repeating-radial-gradient(
+    circle at 112% 120%,
+    transparent 0 20px,
+    #ffffff21 21px 22px
+  );
+  min-height: clamp(220px, 36cqw, 310px);
+}
+.promo-copy {
+  width: 55%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(8px, 1.4cqw, 16px);
+  overflow-wrap: anywhere;
+  padding: clamp(18px, 4.5cqw, 50px);
+}
+.promo-creative[data-look="minimal"] .promo-copy {
+  width: 85%;
+}
+.promo-identity {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  min-width: 0;
+  max-width: 100%;
+}
+.promo-creative .promo-identity {
+  font-size: clamp(15px, 2.6cqw, 26px);
+  margin-bottom: 1.4cqw;
+}
+.promo-logo,
+.promo-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #fff;
+  flex-shrink: 0;
+  color: #123445;
+}
+.promo-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.promo-mark {
+  background: #ff8749;
+  color: #092b37;
+}
+.promo-copy strong {
+  font-size: clamp(24px, 5.1cqw, 52px);
+  letter-spacing: -0.044em;
+  line-height: 1.04;
+  text-wrap: balance;
+  font-weight: 660;
+  color: inherit;
+}
+.promo-description {
+  font-size: clamp(14px, 1.95cqw, 18px);
+  line-height: 1.5;
+}
+.promo-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 10px 16px;
+  background: #fff;
+  color: #0c2d39;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  border-radius: 7px;
+  margin-top: 1.7cqw;
+}
+[data-light] .promo-cta {
+  background: #08191e;
+  color: #fff;
+}
+.promo-disclosure {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  font-size: 11px;
+  color: white;
+  background: #021827ac;
+  border-radius: 5px;
+  line-height: 1.65;
+  padding: 2px 7px;
+}
+.promo-listing {
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  text-align: left;
+  padding: 16px;
+  background: #f2f6f5;
+  border: 1px solid #d8e4df;
+  overflow-wrap: anywhere;
+  color: #143932;
+  font-size: 15px;
+}
+.promo-listing .promo-identity {
+  grid-area: 1/1;
+}
+.promo-short {
+  grid-area: 2/1/3/-1;
+  line-height: 1.45;
+  font-size: 14px;
+  color: #425d5a;
+}
+.promo-tag {
+  grid-area: 1/2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #476156;
+  font-size: 11px;
+  font-weight: 500;
+}
+@container (max-width:520px) {
+  .promo-creative {
+    min-height: 0;
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+  .promo-creative:not([data-look="minimal"]) .promo-visual {
+    position: relative;
+    inset: auto;
+    aspect-ratio: 2.1;
+    transform: none;
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .promo-creative .promo-visual::after {
+    background: linear-gradient(0deg, currentColor, transparent 25%);
+  }
+  .promo-copy,
+  .promo-creative[data-look="minimal"] .promo-copy {
+    width: 100%;
+    padding: 22px;
+  }
+  .promo-copy strong {
+    font-size: clamp(24px, 8cqw, 34px);
+  }
+  .promo-identity {
+    font-size: 16px;
+  }
+  .promo-copy .promo-identity {
+    max-width: calc(100% - 80px);
+  }
+  .promo-disclosure {
+    top: 22px;
+  }
+}

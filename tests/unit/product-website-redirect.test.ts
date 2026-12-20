@@ -3,7 +3,6 @@ import { NextRequest } from "next/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { GET as redirectProduct } from "@/app/(public)/r/[slug]/route"
-import { GET as redirectSponsor } from "@/app/(public)/r/sponsored/[slug]/route"
 
 const { findFirst, recordClick } = vi.hoisted(() => ({
   findFirst: vi.fn(),
@@ -16,11 +15,6 @@ vi.mock("@/lib/server/analytics/productWebsiteClicks", () => ({
 
 describe.each([
   { path: "/r/maker", handler: redirectProduct, content: "product-redirect" },
-  {
-    path: "/r/sponsored/maker",
-    handler: redirectSponsor,
-    content: "sponsored-card",
-  },
 ])("existing $path links", ({ path, handler, content }) => {
   const request = new NextRequest(new URL(path, "https://shipyard.example"))
   const params = Promise.resolve({ slug: "maker" })

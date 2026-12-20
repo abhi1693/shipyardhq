@@ -80,20 +80,3 @@ export const BADGE_OPTIONS = [
     color: "purple",
   },
 ]
-
-export const AI_SEARCH_READY_PLAN_FEATURE_KEY = "product.aiSearchReady"
-export const BACKLINK_PLAN_FEATURE_KEY = "backlink"
-
-export const PLAN_FEATURE_KEYS = [
-  "analytics.basic",
-  BACKLINK_PLAN_FEATURE_KEY,
-  "product.sitemap",
-  AI_SEARCH_READY_PLAN_FEATURE_KEY,
-  "featured",
-  "priorityPlacement",
-  "sponsoredProducts",
-  "partnerSpotlight",
-  "homepageLaunch",
-] as const
-
-export type PlanFeatureKey = (typeof PLAN_FEATURE_KEYS)[number]
