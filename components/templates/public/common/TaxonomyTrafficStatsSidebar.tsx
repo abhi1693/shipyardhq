@@ -36,6 +36,7 @@ function StaticMetricCard({
 
 export async function TaxonomyTrafficStatsSidebar() {
   const stats = await getLeaderboardStats()
+  if (!stats.trafficSeries.length) return <p>Traffic data unavailable</p>
   const windowDays = Math.max(
     1,
     stats.analyticsWindowDays ?? ANALYTICS_REPORTING_WINDOW_DAYS,
@@ -57,6 +58,9 @@ export async function TaxonomyTrafficStatsSidebar() {
           Icon={Users}
         />
       </div>
+      <p className="mt-2 text-xs text-slate-600">
+        Sitewide Cloudflare totals. Returning visitors count again each day.
+      </p>
     </section>
   )
 }

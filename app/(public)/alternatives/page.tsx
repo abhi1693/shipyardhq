@@ -113,7 +113,7 @@ export default async function AlternativesPage() {
           label: "Active alternatives",
           value: alternativeCount.toLocaleString(),
         },
-        { label: "Mapped products", value: totalProducts.toLocaleString() },
+        { label: "Product assignments", value: totalProducts.toLocaleString() },
         {
           label: "Average per alternative",
           value: averagePerAlternative.toLocaleString(),

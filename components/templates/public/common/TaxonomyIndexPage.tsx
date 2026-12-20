@@ -227,7 +227,7 @@ function PulsePanel({
 }) {
   const maxCount = Math.max(...topItems.map((item) => item.count), 1)
   const hasMappedProductsStat = stats.some(
-    (stat) => stat.label.toLowerCase() === "mapped products",
+    (stat) => stat.label.toLowerCase() === "product assignments",
   )
 
   return (
@@ -262,7 +262,7 @@ function PulsePanel({
         ))}
         {!hasMappedProductsStat ? (
           <div className="flex justify-between gap-4 text-sm leading-5">
-            <span className="text-[#43474c]">Mapped products</span>
+            <span className="text-[#43474c]">Product assignments</span>
             <span className="font-semibold text-[#0b1c30]">
               {formatCount(totalProducts)}
             </span>

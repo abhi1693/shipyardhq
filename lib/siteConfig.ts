@@ -17,10 +17,6 @@ const ADMIN_EMAIL = "support@shipyardhq.dev"
 
 export const resolveSiteUrl = () => SITE_URL
 
-export const siteGrowthMetrics = {
-  builderCount: 1600,
-} as const
-
 export const siteSeoKeywords = [
   "app directory",
   "product launch directory",

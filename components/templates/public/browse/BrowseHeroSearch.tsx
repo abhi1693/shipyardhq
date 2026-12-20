@@ -23,7 +23,7 @@ interface BrowseHeroSearchProps {
   query?: string
   categories: BrowseHeroCategory[]
   useCases: BrowseHeroUseCase[]
-  launchedCount: number
+  resultCount: number
 }
 
 export function BrowseHeroSearch({
@@ -31,7 +31,7 @@ export function BrowseHeroSearch({
   query,
   categories,
   useCases,
-  launchedCount,
+  resultCount,
 }: BrowseHeroSearchProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -69,7 +69,8 @@ export function BrowseHeroSearch({
               Global Discovery
             </span>
             <span className="text-sm font-medium text-white/65">
-              {launchedCount.toLocaleString("en-US")} products ready to explore
+              {resultCount.toLocaleString("en-US")}{" "}
+              {resultCount === 1 ? "product" : "products"} found
             </span>
           </div>
           <h1 className="max-w-2xl text-4xl font-black leading-tight text-white md:text-5xl">

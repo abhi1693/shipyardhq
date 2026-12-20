@@ -55,10 +55,7 @@ import {
 
 const HOMEPAGE_TITLE = "Product Discovery and Launch Platform"
 const PRICING_PLANS_PATH = `${PRICING_PATH}#plans` as const
-const compactNumberFormatter = new Intl.NumberFormat("en-US", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-})
+const countFormatter = new Intl.NumberFormat("en-US")
 
 export const metadata = buildPageMetadata({
   title: HOMEPAGE_TITLE,
@@ -114,7 +111,7 @@ function formatPercent(value: number) {
 
 function formatPlatformMetric(value?: number | null) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—"
-  return compactNumberFormatter.format(Math.max(0, value))
+  return countFormatter.format(Math.max(0, value))
 }
 
 function toDropListItem(item: HomepageFeedItem): HomepageDropListItem {
@@ -342,7 +339,7 @@ async function HomepageDataSections() {
       value: homepageStats.totalCreators,
     },
     {
-      label: "Tracked clicks",
+      label: "Lifetime clicks",
       value: homepageStats.websiteClicks,
     },
   ] as const
@@ -491,9 +488,10 @@ async function HomepageDataSections() {
                   Across Shipyard
                 </h3>
                 <p className="mb-4 text-xs leading-5 text-[#43474c]">
-                  Visitors and tracked website clicks across Shipyard over{" "}
-                  {trafficWindowLabel.toLowerCase()}. Products and builders are
-                  platform totals, not this launch’s results.
+                  Published products, active builders with a published product
+                  and all tracked website clicks on those products since
+                  tracking began. Visitor totals count each visitor once per day
+                  across Shipyard.
                 </p>
                 {/* TODO: Add a verified Pro launch case study with product-level
                     visitors, website clicks, reporting dates, and a listing link.
@@ -502,7 +500,7 @@ async function HomepageDataSections() {
                   {platformMetrics.map((metric) => (
                     <div
                       key={metric.label}
-                      className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-baseline sm:gap-2"
+                      className="flex min-w-0 flex-col items-start gap-1 sm:gap-2"
                     >
                       <span className="text-lg font-bold leading-none text-black">
                         {formatPlatformMetric(metric.value)}

@@ -38,9 +38,7 @@ export async function getCategoriesPagePayload(): Promise<CategoriesPagePayload>
   )
   const categoryCount = categories.length
   const averagePerCategory =
-    categoryCount > 0
-      ? Math.max(1, Math.round(totalProducts / categoryCount))
-      : 0
+    categoryCount > 0 ? Math.round(totalProducts / categoryCount) : 0
   const highlightCategories: CategoriesWithCounts = highlightSource.map(
     (category: (typeof highlightSource)[number]) => ({
       id: category.id,

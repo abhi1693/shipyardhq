@@ -129,6 +129,7 @@ export function VisitorSparkline({
     )
   }
 
+  if (!points.length) return <p>Traffic data unavailable</p>
   return (
     <div className="w-full">
       <div className="flex items-end justify-between gap-6">

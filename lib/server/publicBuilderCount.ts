@@ -10,7 +10,7 @@ const publicBuilderWhere: Prisma.UserWhereInput = {
 
 export async function getPublicBuilderCount(): Promise<number> {
   "use cache"
-  applyCache([TAGS.homepage, TAGS.users, TAGS.products], DEFAULT_TTL.slow)
+  applyCache([TAGS.homepage, TAGS.users, TAGS.products], DEFAULT_TTL.fast)
 
   return prisma.user.count({ where: publicBuilderWhere })
 }

@@ -83,7 +83,7 @@ export default async function PlatformsPage() {
       pulseTitle="Platform Pulse"
       pulseStats={[
         { label: "Active platforms", value: items.length.toLocaleString() },
-        { label: "Mapped products", value: totalProducts.toLocaleString() },
+        { label: "Product assignments", value: totalProducts.toLocaleString() },
         {
           label: "Largest platform",
           value:

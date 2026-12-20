@@ -35,10 +35,6 @@ export async function BrowsePageContent({
   } = await getBrowseResult(canonical)
   const page = normalizedFilters.page
 
-  const launchedCount = categories.reduce(
-    (total, category) => total + (category._count?.products ?? 0),
-    0,
-  )
   const siteUrl = resolveSiteUrl()
   const itemList = {
     "@context": "https://schema.org",
@@ -88,7 +84,7 @@ export async function BrowsePageContent({
         query={normalizedFilters.query}
         categories={categories}
         useCases={useCases}
-        launchedCount={launchedCount}
+        resultCount={total}
       />
 
       <PublicAdLayout pathname={BROWSE_PATH}>

@@ -54,7 +54,7 @@ export default async function UseCasesPage() {
       pulseTitle="Use Case Pulse"
       pulseStats={[
         { label: "Active use cases", value: useCaseCount.toLocaleString() },
-        { label: "Mapped products", value: totalProducts.toLocaleString() },
+        { label: "Product assignments", value: totalProducts.toLocaleString() },
         {
           label: "Average per use case",
           value: averagePerUseCase.toLocaleString(),

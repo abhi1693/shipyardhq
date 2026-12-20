@@ -68,7 +68,7 @@ async function CategoriesPageContent() {
       pulseTitle="Category Pulse"
       pulseStats={[
         { label: "Active categories", value: categoryCount.toLocaleString() },
-        { label: "Mapped products", value: totalProducts.toLocaleString() },
+        { label: "Product assignments", value: totalProducts.toLocaleString() },
         {
           label: "Average per category",
           value: averagePerCategory.toLocaleString(),

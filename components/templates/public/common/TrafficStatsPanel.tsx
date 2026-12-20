@@ -69,17 +69,17 @@ function calculateSeriesDelta(
     .slice(0, midpoint)
     .reduce((sum, point) => sum + point[key], 0)
   const current = points
-    .slice(midpoint)
+    .slice(-midpoint)
     .reduce((sum, point) => sum + point[key], 0)
 
-  if (previous <= 0) return current > 0 ? 100 : 0
+  if (previous <= 0) return null
   return ((current - previous) / previous) * 100
 }
 
 function formatDelta(value: number | null, windowDays: number) {
   if (value == null) return `Last ${windowDays}d`
   const sign = value > 0 ? "+" : ""
-  return `${sign}${value.toFixed(1)}%`
+  return `Last ${windowDays}d · ${sign}${value.toFixed(1)}% (${Math.floor(windowDays / 2)}d vs preceding ${Math.floor(windowDays / 2)}d)`
 }
 
 function TrafficSparklineTooltip({
@@ -235,21 +235,8 @@ export function TrafficStatsPanel({
   const views = initialStats.pageViews ?? 0
   const visitors = initialStats.visitors ?? 0
   const metricSeries = normalizeMetricSeries(initialStats.trafficSeries)
-  const fallbackSeries: TrafficMetricPoint[] = [
-    {
-      label: "Start",
-      date: "start",
-      pageViews: views,
-      visitors,
-    },
-    {
-      label: `Last ${windowDays}d`,
-      date: `last-${windowDays}d`,
-      pageViews: views,
-      visitors,
-    },
-  ]
-  const chartSeries = metricSeries.length > 0 ? metricSeries : fallbackSeries
+  if (!metricSeries.length) return <p>Traffic data unavailable</p>
+  const chartSeries = metricSeries
   const viewsDelta = calculateSeriesDelta(chartSeries, "pageViews")
   const visitorsDelta = calculateSeriesDelta(chartSeries, "visitors")
 
@@ -277,6 +264,9 @@ export function TrafficStatsPanel({
           Icon={Users}
         />
       </div>
+      <p className="mt-2 text-xs text-slate-600">
+        Sitewide Cloudflare totals. Returning visitors count again each day.
+      </p>
     </div>
   )
 }

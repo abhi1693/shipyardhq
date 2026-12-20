@@ -1,4 +1,5 @@
 import { io } from "next/cache"
+import { getPublicBuilderCount } from "@/lib/server/publicBuilderCount"
 import prisma from "@/lib/prisma"
 import {
   currentMonthlyLeaderboardPath,
@@ -411,7 +412,13 @@ async function getPeriodicArchive() {
 export async function getLeaderboardStats() {
   "use cache"
   applyCache(
-    [TAGS.leaderboard, TAGS.analytics, TAGS.products],
+    [
+      TAGS.leaderboard,
+      TAGS.analytics,
+      TAGS.products,
+      TAGS.users,
+      TAGS.homepage,
+    ],
     DEFAULT_TTL.fast,
   )
 
@@ -424,10 +431,11 @@ export async function getLeaderboardStats() {
     scoreAgg,
     homepageTraffic,
   ] = await Promise.all([
-    prisma.product.count({}),
-    prisma.user.count({}),
+    prisma.product.count({ where: buildPublicDiscoveryProductWhere() }),
+    getPublicBuilderCount(),
     prisma.productAnalytics
       .aggregate({
+        where: { product: { is: buildPublicDiscoveryProductWhere() } },
         _sum: { upvotes: true, websiteClicks: true },
       })
       .catch((error) => {
@@ -440,7 +448,7 @@ export async function getLeaderboardStats() {
             error,
           })
         }
-        return { _sum: { upvotes: null, websiteClicks: null } }
+        return null
       }),
     prisma.productLeaderboardScore.aggregate({
       where: {
@@ -456,8 +464,10 @@ export async function getLeaderboardStats() {
   return {
     totalProducts,
     totalCreators,
-    totalUpvotes: engagementAgg._sum.upvotes ?? 0,
-    websiteClicks: engagementAgg._sum.websiteClicks ?? 0,
+    totalUpvotes: engagementAgg ? (engagementAgg._sum.upvotes ?? 0) : null,
+    websiteClicks: engagementAgg
+      ? (engagementAgg._sum.websiteClicks ?? 0)
+      : null,
     totalScore: scoreAgg._sum.score ?? 0,
     topScore: scoreAgg._max.score ?? 0,
     analyticsWindowDays: homepageTraffic.windowDays,

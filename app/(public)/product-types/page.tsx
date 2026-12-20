@@ -84,7 +84,7 @@ export default async function ProductTypesPage() {
       pulseTitle="Product Type Pulse"
       pulseStats={[
         { label: "Active product types", value: items.length.toLocaleString() },
-        { label: "Mapped products", value: totalProducts.toLocaleString() },
+        { label: "Product assignments", value: totalProducts.toLocaleString() },
         {
           label: "Largest product type",
           value:
