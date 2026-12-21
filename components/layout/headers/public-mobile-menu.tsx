@@ -29,7 +29,11 @@ function buildBrowseHref(query: string): string {
   return `${BROWSE_PATH}?${params.toString()}`
 }
 
-export default function PublicMobileMenu() {
+export default function PublicMobileMenu({
+  showLogin,
+}: {
+  showLogin: boolean
+}) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
@@ -120,19 +124,21 @@ export default function PublicMobileMenu() {
             </Button>
           </SheetClose>
 
-          <SheetClose asChild>
-            <Button
-              asChild
-              type="button"
-              variant="outline"
-              className="h-10 w-full rounded-[6px] border-[#D8E0EA] bg-white text-[#28384d] shadow-none"
-            >
-              <Link href="/login" prefetch={false}>
-                <LogIn className="size-4" aria-hidden />
-                Login
-              </Link>
-            </Button>
-          </SheetClose>
+          {showLogin && (
+            <SheetClose asChild>
+              <Button
+                asChild
+                type="button"
+                variant="outline"
+                className="h-10 w-full rounded-[6px] border-[#D8E0EA] bg-white text-[#28384d] shadow-none"
+              >
+                <Link href="/login" prefetch={false}>
+                  <LogIn className="size-4" aria-hidden />
+                  Login
+                </Link>
+              </Button>
+            </SheetClose>
+          )}
         </SheetFooter>
       </SheetContent>
     </Sheet>

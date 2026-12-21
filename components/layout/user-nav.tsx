@@ -64,6 +64,7 @@ export function UserNav() {
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
+            aria-label="Open account menu"
             className="relative h-[30px] w-[30px] rounded-full p-0"
             style={{ width: 30, height: 30 }}
           >
