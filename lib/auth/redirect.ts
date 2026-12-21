@@ -29,6 +29,8 @@ export const sanitizeRedirectUrl = (
   if (!trimmedUrl) return undefined
 
   if (trimmedUrl.startsWith("/")) {
+    // Reject network paths, including backslashes and browser-stripped whitespace.
+    if (/^\/[\/\\]/.test(trimmedUrl.replace(/[\t\n\r]/g, ""))) return undefined
     return trimmedUrl
   }
 
@@ -48,6 +50,7 @@ export const sanitizeRedirectUrl = (
       return undefined
     }
 
+    if (parsed.pathname.startsWith("//")) return undefined
     return `${parsed.pathname}${parsed.search}${parsed.hash}`
   } catch {
     return undefined

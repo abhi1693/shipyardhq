@@ -375,17 +375,36 @@ describe("crawler directives", () => {
     )
   })
 
-  it("allows the production Clerk frontend domain in the content security policy", async () => {
+  it("allows Clerk authentication and challenges in each CSP directive", async () => {
     const headers = await nextConfig.headers?.()
     const globalHeaders = headers?.find((entry) => entry.source === "/(.*)")
     const csp = globalHeaders?.headers.find(
       (header) => header.key === "Content-Security-Policy",
     )?.value
 
-    expect(csp).toContain("script-src")
-    expect(csp).toContain("connect-src")
-    expect(csp).toContain("frame-src")
-    expect(csp).toContain("https://clerk.shipyardhq.dev")
+    const sources = (name: string) =>
+      csp
+        ?.split(";")
+        .map((rule) => rule.trim().split(/\s+/))
+        .find(([key]) => key === name)
+        ?.slice(1)
+    const frontend = "https://clerk.shipyardhq.dev"
+    const challenge = "https://challenges.cloudflare.com"
+    const protect = "https://*.protect.clerk.com"
+    expect(sources("script-src")).toEqual(
+      expect.arrayContaining([frontend, challenge, protect]),
+    )
+    expect(sources("connect-src")).toEqual(
+      expect.arrayContaining([frontend, protect + ":*"]),
+    )
+    expect(sources("frame-src")).toEqual(
+      expect.arrayContaining([frontend, challenge, protect]),
+    )
+    expect(sources("worker-src")).toEqual(
+      expect.arrayContaining(["'self'", "blob:"]),
+    )
+    expect(sources("img-src")).toContain("https:")
+    expect(sources("style-src")).toContain("'unsafe-inline'")
   })
 
   it("blocks crawling and indexing throughout the member area", async () => {

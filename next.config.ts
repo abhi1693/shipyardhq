@@ -48,6 +48,7 @@ const configuredClerkFrontendOrigins = [
   return Boolean(source) && sources.indexOf(source) === index
 })
 
+const clerkProtectHost = "https://*.protect.clerk.com"
 const clerkScriptHosts = [
   "https://*.clerk.accounts.dev",
   "https://*.clerk.com",
@@ -56,10 +57,12 @@ const clerkScriptHosts = [
 ] as string[]
 const clerkConnectHosts = [
   ...clerkScriptHosts,
+  `${clerkProtectHost}:*`,
   "https://clerk-telemetry.com",
   "https://*.clerk-telemetry.com",
 ] as string[]
 const clerkFrameHosts = [
+  clerkProtectHost,
   "https://challenges.cloudflare.com",
   ...configuredClerkFrontendOrigins,
 ] as string[]
@@ -80,6 +83,7 @@ function buildContentSecurityPolicy() {
       ...carbonScriptHosts,
       ...cloudflareInsightsHosts,
       ...clerkScriptHosts,
+      clerkProtectHost,
     ],
     [
       "connect-src",

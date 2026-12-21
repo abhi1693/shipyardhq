@@ -246,7 +246,7 @@ export default function AuthRegisterPanel({
       const { error: authError } = await signUp.sso({
         strategy,
         legalAccepted: true,
-        redirectCallbackUrl: "/sso-callback",
+        redirectCallbackUrl: `/sso-callback?intent=signUp&redirect_url=${encodeURIComponent(finalRedirectUrl)}`,
         redirectUrl: finalRedirectUrl,
       })
 

@@ -12,6 +12,7 @@ const sdk = vi.hoisted(() => ({
     missingFields: [] as string[],
     unverifiedFields: [] as string[],
     password: vi.fn(),
+    sso: vi.fn(),
     verifications: { sendEmailCode: vi.fn(), verifyEmailCode: vi.fn() },
     finalize: vi.fn(),
     reset: vi.fn(),
@@ -20,7 +21,12 @@ const sdk = vi.hoisted(() => ({
   errors: { fields: {}, global: null as null | { message: string }[] },
 }))
 vi.mock("@clerk/nextjs", () => ({
-  useClerk: () => ({ loaded: true }),
+  useClerk: () => ({
+    loaded: true,
+    __internal_environment: {
+      userSettings: { socialProviderStrategies: ["oauth_github"] },
+    },
+  }),
   useSignUp: () => sdk,
 }))
 vi.mock("@/components/atoms/brand-logo", () => ({ BrandLogo: () => null }))
@@ -228,5 +234,24 @@ describe("email registration", () => {
     expect(verifyEmailCode).toHaveBeenCalledWith({ code: "123456" })
     expect(signUp.finalize).toHaveBeenCalledOnce()
     expect(window.location.hash).toBe("#dashboard")
+  })
+})
+
+it("carries the signup intent and return path through OAuth", async () => {
+  const redirectUrl = "/member/products?tab=new&draft=1#details"
+  signUp.sso.mockResolvedValueOnce(ok)
+  act(() => root.render(<AuthRegisterPanel redirectUrl={redirectUrl} />))
+  await act(async () => {
+    fireEvent.click(
+      screen.getByRole("button", { name: /continue with github/i }),
+    )
+  })
+  expect(signUp.sso).toHaveBeenCalledWith({
+    strategy: "oauth_github",
+    legalAccepted: true,
+    redirectUrl,
+    redirectCallbackUrl:
+      "/sso-callback?intent=signUp&redirect_url=" +
+      encodeURIComponent(redirectUrl),
   })
 })
