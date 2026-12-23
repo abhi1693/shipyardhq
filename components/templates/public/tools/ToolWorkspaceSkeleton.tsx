@@ -135,10 +135,10 @@ function Inputs({ slug }: { slug: FreeToolSlug }) {
       </div>
     )
   }
-  if (slug === "bulk-seo-audit" || slug === "seo-comparison") {
+  if (slug === "seo-comparison") {
     return (
       <div className="space-y-4">
-        <Field height={slug === "bulk-seo-audit" ? "h-48" : "h-40"} />
+        <Field height="h-40" />
         <Skeleton className="h-9 w-36" />
       </div>
     )
@@ -182,6 +182,19 @@ function Inputs({ slug }: { slug: FreeToolSlug }) {
 }
 
 export function ToolWorkspaceSkeleton({ slug }: { slug: FreeToolSlug }) {
+  if (slug === "bulk-seo-audit")
+    return (
+      <SkeletonRegion label="Loading tool">
+        <div id="tool">
+          <div className="audit-form space-y-3" data-tool-input>
+            <SkeletonLine className="w-40" />
+            <Skeleton tone="soft" border="subtle" className="h-28" />
+            <SkeletonLine className="w-3/4" />
+            <Skeleton tone="brand" className="h-11 w-40" />
+          </div>
+        </div>
+      </SkeletonRegion>
+    )
   if (slug === "seo-audit")
     return (
       <SkeletonRegion label="Loading tool">
@@ -199,10 +212,7 @@ export function ToolWorkspaceSkeleton({ slug }: { slug: FreeToolSlug }) {
       </SkeletonRegion>
     )
   return (
-    <SkeletonRegion
-      label="Loading tool"
-      className="tool-main content-start max-[970px]:min-h-svh"
-    >
+    <SkeletonRegion label="Loading tool">
       <div id="tool">
         <ToolInputPanel
           action={
@@ -213,26 +223,6 @@ export function ToolWorkspaceSkeleton({ slug }: { slug: FreeToolSlug }) {
         >
           <Inputs slug={slug} />
         </ToolInputPanel>
-      </div>
-      <div className="tool-launch">
-        <div className="w-full max-w-96">
-          <SkeletonLine className="w-1/2 text-xl" />
-          <SkeletonLine className="mt-1.5 w-full text-sm" />
-        </div>
-        <div>
-          <Skeleton className="h-[42px] w-44" tone="brand" />
-          <SkeletonLine className="w-28 text-sm" />
-        </div>
-      </div>
-      <div className="space-y-5">
-        <SkeletonLine className="w-48 text-xl" />
-        {[0, 1, 2].map((index) => (
-          <div key={index}>
-            <SkeletonLine className="mb-1.5 w-1/3 text-lg" />
-            <SkeletonLine className="w-full" />
-            <SkeletonLine className="w-4/5" />
-          </div>
-        ))}
       </div>
     </SkeletonRegion>
   )

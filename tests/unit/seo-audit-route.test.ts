@@ -66,3 +66,26 @@ it("scores the working page and reports a redirect ending at a missing page", as
   expect(valid.audit.score).toEqual(expect.any(Number))
   expect(invalid).toEqual({ url: missing, error: "Page not found (HTTP 404)." })
 })
+
+it("isolates rejected URLs in bulk mode and skips host files even for one valid URL", async () => {
+  fetchMock.mockResolvedValueOnce(
+    new Response("<html><title>Home</title></html>", {
+      headers: { "Content-Type": "text/html" },
+    }),
+  )
+  const response = await POST(
+    new Request("http://localhost/api/tools/seo-audit", {
+      method: "POST",
+      body: JSON.stringify({
+        bulk: true,
+        urls: [home, "not a url"],
+        includeSiteFiles: true,
+      }),
+    }),
+  )
+  const { results } = await response.json()
+  expect(results).toHaveLength(2)
+  expect(results[0].audit.findings).toHaveLength(28)
+  expect(results[1].error).toBeTruthy()
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+})

@@ -3,7 +3,6 @@ import { notFound } from "next/navigation"
 import { JsonLdScript } from "next-seo"
 
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
-import { ToolPageShell } from "@/components/templates/public/tools"
 import { ToolWorkspace } from "@/components/templates/public/tools/ToolWorkspace"
 import { BRAND_NAME } from "@/lib/brand"
 import { buildPageMetadata } from "@/lib/metadata"
@@ -60,44 +59,38 @@ export default async function ToolPage({ params }: ToolPageProps) {
   const faq = buildFaqStructuredData([...tool.faqs], { pageUrl: path })
 
   return (
-    <ToolPageShell
-      tool={tool}
-      structuredData={
-        <>
-          <CoreStructuredData
-            scriptKeyPrefix={`tool-${tool.slug}`}
-            webPage={{
-              path,
-              name: tool.name,
-              description: tool.metaDescription,
-              keywords: [
-                tool.shortName,
-                `free ${tool.shortName}`,
-                tool.category,
-                ...tool.features,
-              ],
-              mainEntity: {
-                type: "WebApplication",
-                id: webApplication["@id"],
-              },
-            }}
-            breadcrumbs={{
-              items: [
-                { name: "Home", path: HOME_PATH },
-                { name: "Free SEO Tools", path: TOOLS_PATH },
-                { name: tool.name, path },
-              ],
-            }}
-          />
-          <JsonLdScript
-            data={webApplication}
-            scriptKey={`tool-${tool.slug}-webapplication-jsonld`}
-          />
-          <JsonLdScript data={faq} scriptKey={`tool-${tool.slug}-faq-jsonld`} />
-        </>
-      }
-    >
+    <>
+      <CoreStructuredData
+        scriptKeyPrefix={`tool-${tool.slug}`}
+        webPage={{
+          path,
+          name: tool.name,
+          description: tool.metaDescription,
+          keywords: [
+            tool.shortName,
+            `free ${tool.shortName}`,
+            tool.category,
+            ...tool.features,
+          ],
+          mainEntity: {
+            type: "WebApplication",
+            id: webApplication["@id"],
+          },
+        }}
+        breadcrumbs={{
+          items: [
+            { name: "Home", path: HOME_PATH },
+            { name: "Free SEO Tools", path: TOOLS_PATH },
+            { name: tool.name, path },
+          ],
+        }}
+      />
+      <JsonLdScript
+        data={webApplication}
+        scriptKey={`tool-${tool.slug}-webapplication-jsonld`}
+      />
+      <JsonLdScript data={faq} scriptKey={`tool-${tool.slug}-faq-jsonld`} />
       <ToolWorkspace slug={tool.slug} />
-    </ToolPageShell>
+    </>
   )
 }

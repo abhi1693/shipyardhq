@@ -1,7 +1,9 @@
 "use client"
 
 import { AuditExample, AuditScope } from "./AuditIntro"
-import { SeoAuditReport, BulkAuditReport, auditSummary } from "./SeoAuditReport"
+import { BulkAuditReport } from "./BulkAuditReport"
+import { parseBatch, type ScanResult } from "@/lib/tools/bulk-seo-audit"
+import { SeoAuditReport, auditSummary } from "./SeoAuditReport"
 import { useRef, useState } from "react"
 import { AlertCircle, LoaderCircle, ScanSearch } from "lucide-react"
 
@@ -23,7 +25,7 @@ import {
 import { AuditSkeleton } from "./ToolResultSkeleton"
 
 type ScanResponse = {
-  results?: Array<{ url: string; audit?: SeoAuditResult; error?: string }>
+  results?: ScanResult[]
   error?: string
 }
 
@@ -38,23 +40,45 @@ function useAuditScan() {
   const [error, setError] = useState("")
   const [retryable, setRetryable] = useState(false)
   const [loading, setLoading] = useState(false)
-  async function scan(urls: string[], includeSiteFiles = false) {
+  function clear() {
+    setResults([])
+    setError("")
+  }
+  async function scan(
+    urls: string[],
+    {
+      includeSiteFiles = false,
+      bulk,
+      retryFailed = false,
+    }: {
+      includeSiteFiles?: boolean
+      bulk?: boolean
+      retryFailed?: boolean
+    } = {},
+  ) {
     setLoading(true)
     setRetryable(false)
     setError("")
-    setResults([])
+    if (!retryFailed) setResults([])
     try {
       const response = await fetch("/api/tools/seo-audit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ urls, includeSiteFiles }),
+        body: JSON.stringify({ urls, includeSiteFiles, bulk }),
       })
       setRetryable(response.status >= 500)
       const data = (await response.json().catch(() => ({}))) as ScanResponse
       if (!response.ok) throw new Error(data.error || "The scan failed.")
       if (!data.results?.length)
         throw new Error("No results returned. Try again.")
-      setResults(data.results)
+      const incoming = data.results
+      setResults((previous) =>
+        retryFailed
+          ? previous.map(
+              (old) => incoming.find((item) => item.url === old.url) ?? old,
+            )
+          : incoming,
+      )
     } catch (caught) {
       if (caught instanceof TypeError) {
         setRetryable(true)
@@ -67,7 +91,7 @@ function useAuditScan() {
       setLoading(false)
     }
   }
-  return { results, error, loading, scan, retryable }
+  return { results, error, loading, scan, retryable, clear }
 }
 
 function ScanError({ message }: { message: string }) {
@@ -128,7 +152,7 @@ export function SeoAuditTool() {
           }
           if (audit || !current) setPrevious(audit)
           setSubmitted(url.trim())
-          void scan([url.trim()], true)
+          void scan([url.trim()], { includeSiteFiles: true })
         }}
       >
         <label htmlFor="audit-url">Page URL</label>
@@ -198,68 +222,99 @@ function parseUrls(value: string, max: number) {
 
 export function BulkSeoAuditTool() {
   const [raw, setRaw] = useState("")
-  const urls = parseUrls(raw, 10)
-  const { results, error, loading, scan } = useAuditScan()
+  const { urls, invalid, duplicates } = parseBatch(raw)
+  const { results, error, loading, scan, clear } = useAuditScan()
+  const excess = urls.length - 10
+  const blocked = excess > 0 || !urls.length
+  const count = urls.length
+  let action = `Audit ${count}${invalid.length ? " valid" : ""} ${count === 1 ? "page" : "pages"}`
+  if (blocked) action = "Run bulk audit"
+  if (results.length) action = "Run again"
+  if (loading) action = results.length ? "Retrying…" : "Scanning…"
   return (
-    <div className="tool-report-workspace space-y-6">
-      <ToolInputPanel>
-        <form
-          id="bulk-form"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void scan(urls)
+    <>
+      <form
+        id="bulk-form"
+        className="audit-form bulk-form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!loading && !blocked) void scan(urls, { bulk: true })
+        }}
+      >
+        <label htmlFor="bulk-audit-urls">
+          Page URLs <span>{urls.length}/10 unique</span>
+        </label>
+        <Textarea
+          id="bulk-audit-urls"
+          aria-describedby="batch-help batch-validation"
+          aria-invalid={!!invalid.length || excess > 0}
+          autoComplete="off"
+          spellCheck={false}
+          autoCapitalize="none"
+          readOnly={loading}
+          rows={4}
+          className="mt-2 min-h-28 max-h-72 bg-white leading-6"
+          placeholder={"https://example.com/\nhttps://example.com/pricing"}
+          value={raw}
+          onChange={(e) => {
+            setRaw(e.target.value)
+            clear()
           }}
-          className="space-y-4"
+        />
+        <p id="batch-help">
+          One public URL per line. Each page gets 28 checks.
+        </p>
+        <section id="batch-validation" aria-live="polite">
+          {!!duplicates.length && (
+            <p>
+              Duplicates skipped on {duplicates.length === 1 ? "line" : "lines"}{" "}
+              {duplicates.join(", ")}.
+            </p>
+          )}
+          {!!invalid.length && (
+            <p className="bulk-error">
+              Check {invalid.length === 1 ? "line" : "lines"}{" "}
+              {invalid.join(", ")}. Only valid HTTP or HTTPS URLs will be
+              scanned.
+            </p>
+          )}
+          {excess > 0 && (
+            <p className="bulk-error">
+              Remove {excess} {excess === 1 ? "URL" : "URLs"} to scan up to 10
+              unique pages.
+            </p>
+          )}
+        </section>
+        <Button
+          type="submit"
+          disabled={blocked || loading}
+          className="mt-4 h-11 max-sm:w-full"
         >
-          <ToolField
-            htmlFor="bulk-audit-urls"
-            label="Page URLs"
-            hint={`One per line · ${urls.length}/10 unique`}
-          >
-            <Textarea
-              id="bulk-audit-urls"
-              readOnly={loading}
-              placeholder={"https://example.com/\nhttps://example.com/product"}
-              value={raw}
-              onChange={(event) => setRaw(event.target.value)}
-              className="min-h-48 border-slate-300 bg-white font-mono text-xs leading-6"
-            />
-          </ToolField>
-          <Button
-            type="submit"
-            pending={loading}
-            disabled={!urls.length}
-            className="bg-[#285e4e] text-white hover:bg-[#204939]"
-          >
-            {loading ? (
-              <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
-            ) : (
-              <ScanSearch aria-hidden />
-            )}
-            Audit {urls.length} {urls.length === 1 ? "page" : "pages"}
-          </Button>
-        </form>
-      </ToolInputPanel>
-      {error && (
-        <ToolRetry form="bulk-form" disabled={!urls.length} message={error} />
+          {loading ? (
+            <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
+          ) : (
+            <ScanSearch aria-hidden />
+          )}
+          {action}
+        </Button>
+      </form>
+      {error &&
+        (!results.length ? (
+          <ToolRetry form="bulk-form" message={error} />
+        ) : (
+          <ScanError message={error} />
+        ))}
+      {loading && !results.length && <AuditSkeleton pages={urls.length} />}
+      {!!results.length && (
+        <BulkAuditReport
+          results={results}
+          loading={loading}
+          retry={(subset) =>
+            void scan(subset, { bulk: true, retryFailed: true })
+          }
+        />
       )}
-      {loading && <AuditSkeleton pages={urls.length} />}
-      {results.length ? (
-        <div className="space-y-5">
-          {results.map((result) => (
-            <article key={result.url} className="tool-bulk-report">
-              {result.audit ? (
-                <BulkAuditReport audit={result.audit} />
-              ) : (
-                <ScanError
-                  message={`${result.url} · ${result.error || "The page could not be scanned."}`}
-                />
-              )}
-            </article>
-          ))}
-        </div>
-      ) : null}
-    </div>
+    </>
   )
 }
 

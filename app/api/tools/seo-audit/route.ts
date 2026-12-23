@@ -25,6 +25,7 @@ const documentTypes = {
 const BodySchema = z.object({
   urls: z.array(z.string().trim().min(1).max(2048)).min(1).max(10),
   documentType: z.enum(["html", "xml", "markdown", "schema"]).optional(),
+  bulk: z.boolean().optional(),
   includeSiteFiles: z.boolean().optional().default(false),
 })
 
@@ -100,26 +101,25 @@ export async function POST(request: Request) {
       )
     }
   }
-  let unique: string[]
-  try {
-    unique = [
-      ...new Set(
-        parsed.data.urls.map((url) => normalizePublicUrl(url).toString()),
-      ),
-    ]
-  } catch (error) {
-    return NextResponse.json(
-      {
-        error: error instanceof Error ? error.message : "Enter a public URL.",
-      },
-      { status: 400 },
-    )
+  const valid = new Set<string>()
+  const rejected: { url: string; error: string }[] = []
+  for (const input of parsed.data.urls) {
+    try {
+      valid.add(normalizePublicUrl(input).toString())
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Enter a public URL."
+      if (!parsed.data.bulk)
+        return NextResponse.json({ error: message }, { status: 400 })
+      rejected.push({ url: input, error: message })
+    }
   }
+  const unique = [...valid]
   const settled = await Promise.allSettled(
     unique.map(async (url) => {
       const page = await fetchPublicHtml(url)
       const siteFiles =
-        parsed.data.includeSiteFiles && unique.length === 1
+        !parsed.data.bulk && parsed.data.includeSiteFiles && unique.length === 1
           ? await inspectSiteFiles(page.finalUrl)
           : {}
       return analyzeSeoHtml({ ...page, html: page.body, ...siteFiles })
@@ -137,7 +137,7 @@ export async function POST(request: Request) {
         },
   )
   return NextResponse.json(
-    { results },
+    { results: [...results, ...rejected] },
     { headers: { "Cache-Control": "no-store" } },
   )
 }

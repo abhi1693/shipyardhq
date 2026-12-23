@@ -9,6 +9,7 @@ import { ImageExportPanel } from "@/components/organisms/tools/ImageExportPanel"
 import { CoreWebVitalsTool } from "@/components/organisms/tools/CoreWebVitalsTool"
 import {
   ComparisonSkeleton,
+  BulkSeoAuditTool,
   SeoAuditTool,
 } from "@/components/organisms/tools/SeoAuditTools"
 import { resultCardSize } from "@/components/organisms/tools/ToolWorkspaceUi"
@@ -31,18 +32,17 @@ it("reserves an input panel for every tool without exposing fake controls", () =
     expect(host.querySelector("button, input, textarea")).toBeNull()
     expect(host.querySelectorAll('[role="status"]')).toHaveLength(1)
     expect(host.querySelector("[inert] #tool")).not.toBeNull()
-    if (slug === "seo-audit") {
+    expect(
+      host.querySelector(".tool-launch, .tools-listing, .tool-faq"),
+    ).toBeNull()
+    if (slug === "bulk-seo-audit" || slug === "seo-audit") {
       expect(host.querySelector(".audit-form [data-shimmer]")).not.toBeNull()
+    }
+    if (slug === "seo-audit") {
       expect(host.querySelector(".audit-example")).toHaveTextContent(
         "Example finding",
       )
-      expect(host.querySelector(".tool-launch")).toBeNull()
-      continue
     }
-    expect(host.querySelector("[inert] .tool-launch a")).toBeNull()
-    expect(
-      host.querySelector("[inert] .tool-launch [data-shimmer]"),
-    ).not.toBeNull()
   }
 })
 
@@ -445,6 +445,97 @@ it("keeps drafts local across filters and compares only repeat scans of the same
     )
     await run("https://example.org")
     expect(view.queryByText(/Previous score/)).toBeNull()
+  } finally {
+    act(() => root.unmount())
+    host.remove()
+    vi.unstubAllGlobals()
+  }
+})
+
+it("normalizes batch input, sorts results and retries only failed pages", async () => {
+  const { analyzeSeoHtml } = await import("@/lib/tools/seo-audit")
+  const rootUrl = "https://example.com/"
+  const second = rootUrl + "b"
+  const third = rootUrl + "c"
+  const result = (url: string, score: number) => ({
+    url,
+    audit: {
+      ...analyzeSeoHtml({
+        requestedUrl: url,
+        finalUrl: url,
+        status: 200,
+        sizeBytes: 100,
+        responseTimeMs: 20,
+        html: "<html></html>",
+      }),
+      score,
+    },
+  })
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({
+        results: [
+          result(rootUrl, 70),
+          result(second, 60),
+          { url: third, error: "Timeout" },
+        ],
+      }),
+    )
+    .mockRejectedValueOnce(new TypeError("offline"))
+    .mockResolvedValueOnce(Response.json({ results: [result(third, 80)] }))
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  vi.stubGlobal("fetch", fetcher)
+  const host = document.createElement("div")
+  document.body.append(host)
+  const root = createRoot(host)
+  try {
+    act(() => root.render(<BulkSeoAuditTool />))
+    const view = within(host)
+    const field = view.getByRole("textbox")
+    const input = (value: string) =>
+      act(() => {
+        fireEvent.change(field, { target: { value } })
+      })
+    input(Array.from({ length: 11 }, (_, i) => rootUrl + i).join("\n"))
+    expect(view.getByText("Run bulk audit")).toBeDisabled()
+    expect(host).toHaveTextContent("Remove 1 URL")
+    input(
+      ["example.com", rootUrl + "#test", "bad url", second, third].join("\r\n"),
+    )
+    expect(host).toHaveTextContent("Duplicates skipped on line 2")
+    expect(host).toHaveTextContent("Check line 3")
+    const click = async (name: string) =>
+      act(async () => {
+        fireEvent.click(view.getByRole("button", { name }))
+      })
+    await click("Audit 3 valid pages")
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toMatchObject({
+      bulk: true,
+      urls: [rootUrl, second, third],
+    })
+    expect(host.querySelector(".bulk-issues details")).toBeNull()
+    expect(view.getAllByText("Page title is missing")).toHaveLength(1)
+    const repeated = view.getByText("Page title is missing").closest("article")
+    expect(repeated).toHaveTextContent("All 2 scanned pages")
+    expect(repeated?.querySelector("ul")).toBeNull()
+    expect(host.querySelector("tbody th")).toHaveTextContent(second)
+    await click("Page")
+    expect(host.querySelector("tbody th")).toHaveTextContent(rootUrl)
+    await click("Retry " + third)
+    expect(view.getByRole("alert")).toHaveTextContent("scanner")
+    expect(host.querySelectorAll("tbody tr")).toHaveLength(2)
+    await click("Retry " + third)
+    expect(JSON.parse(fetcher.mock.calls[2][1].body).urls).toEqual([third])
+    expect(host.querySelectorAll("tbody tr")).toHaveLength(3)
+    expect(host).toHaveTextContent("3 of 3 scanned")
+    act(() => {
+      fireEvent.click(host.querySelector("tbody button")!)
+    })
+    expect(host.querySelector(".audit-issues article")).toBeVisible()
+    await click("Back to all pages")
+    input("new.example.com")
+    expect(view.queryByRole("table")).toBeNull()
   } finally {
     act(() => root.unmount())
     host.remove()

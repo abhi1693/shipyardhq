@@ -571,25 +571,25 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     name: "Bulk SEO Audit",
     shortName: "Bulk Audit",
     description:
-      "Audit up to ten public URLs in one run and spot pages with missing metadata, weak structure, or crawl problems.",
+      "Compare up to 10 pages and find SEO issues you can fix across your site.",
     metaDescription:
       "Audit up to ten URLs for free and compare page scores, metadata, headings, images, links, schema, and crawlability in one report.",
     category: "SEO auditing",
     icon: "audit",
-    resultLabel: "A sortable page-by-page audit summary and full findings",
+    resultLabel: "What you can compare",
     features: [
-      "Up to 10 URLs per run",
-      "Parallel page analysis",
-      "Per-page exportable findings",
+      "Scores and issue counts",
+      "Issues shared across pages",
+      "Evidence and fixes for each URL",
     ],
     guide: [
       {
-        title: "Audit a representative set",
-        body: "Include the homepage plus one product, category, article, and conversion page. Different templates often fail in different ways.",
+        title: "Fix shared templates first",
+        body: "If several product pages lack a main heading, check the product template. One change there may fix every affected page.",
       },
       {
-        title: "Look for repeated failures",
-        body: "The most valuable bulk finding is usually a problem shared by a template. Fixing it once can improve many pages at the same time.",
+        title: "Verify the fix",
+        body: "Export the batch before publishing changes. Run the same list again and check that the issue is gone from every affected URL.",
       },
     ],
     faqs: [
@@ -603,9 +603,9 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
           "The tool does not require an account and the interface does not save a scan history.",
       },
       {
-        question: "Should every page have the same score?",
+        question: "Why can the single-page score differ?",
         answer:
-          "No. Page purposes differ. Use the individual evidence instead of forcing every template into identical markup.",
+          "Bulk scans run 28 checks on the initial HTML and response. The single-page audit also checks robots.txt and sitemap discovery. Those two checks can change the score.",
       },
     ],
     relatedTools: ["seo-audit", "seo-comparison", "seo-audit-checklist"],

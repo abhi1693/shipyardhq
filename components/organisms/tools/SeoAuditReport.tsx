@@ -3,13 +3,11 @@ import { CircleAlert, TriangleAlert } from "lucide-react"
 import CopyButton from "@/components/molecules/CopyButton"
 import { Textarea } from "@/components/atoms/textarea"
 import Link from "next/link"
-import { Disclosure } from "@/components/atoms/disclosure"
 import { toolPath } from "@/lib/routes"
 import type { FreeToolSlug } from "@/lib/tools/types"
 import {
   auditToMarkdown,
   auditLabels,
-  groupedFindings,
   type AuditFinding,
   type SeoAuditResult,
 } from "@/lib/tools/seo-audit"
@@ -104,11 +102,11 @@ function Finding({
   audit,
 }: {
   finding: AuditFinding
-  audit?: SeoAuditResult
+  audit: SeoAuditResult
 }) {
   const { tone, label, evidence, recommendation, id } = finding
   const field = id.replace(/-length$/, "")
-  const editable = audit && (field === "title" || field === "description")
+  const editable = field === "title" || field === "description"
   const next = nextTools[field]
   const issue = tone === "error" || tone === "warning"
   const heading = (
@@ -124,9 +122,9 @@ function Finding({
       </small>
     </>
   )
-  const measurement = audit && issue && finding.measurement
+  const measurement = issue && finding.measurement
   const body = (
-    <div className={audit ? "audit-finding-body" : undefined}>
+    <div className="audit-finding-body">
       {issue && editable ? (
         <MetadataDraft original={audit[field]} title={field === "title"} />
       ) : (
@@ -152,7 +150,6 @@ function Finding({
             </div>
           ) : (
             <div>
-              {audit && !issue && <strong>What we found</strong>}
               <p>{evidence}</p>
             </div>
           )}
@@ -175,15 +172,11 @@ function Finding({
       )}
     </div>
   )
-  return audit ? (
+  return (
     <article className="audit-finding">
       <h4>{heading}</h4>
       {body}
     </article>
-  ) : (
-    <Disclosure className="audit-finding" summary={heading}>
-      {body}
-    </Disclosure>
   )
 }
 
@@ -234,8 +227,10 @@ function ScanChanges({
 export function SeoAuditReport({
   audit,
   previous,
+  filename = "seo-audit.md",
 }: {
   audit: SeoAuditResult
+  filename?: string
   previous?: SeoAuditResult
 }) {
   const issues = audit.findings.filter(
@@ -319,7 +314,7 @@ export function SeoAuditReport({
           </span>
           <DownloadTextButton
             content={auditToMarkdown(audit)}
-            filename="seo-audit.md"
+            filename={filename}
             label="Export Markdown"
             mimeType="text/markdown;charset=utf-8"
           />
@@ -357,71 +352,6 @@ export function SeoAuditReport({
             </dl>
           )}
         </div>
-      ))}
-    </div>
-  )
-}
-
-export function BulkAuditReport({ audit }: { audit: SeoAuditResult }) {
-  const issues = audit.findings.filter(
-    (f) => f.tone === "error" || f.tone === "warning",
-  )
-  const errors = issues.filter((f) => f.tone === "error").length
-  const groups = groupedFindings(audit)
-  return (
-    <div className="audit-report">
-      <header>
-        <div className="audit-headline">
-          <h3>{audit.title || audit.finalUrl}</h3>
-          <strong
-            data-tone={errors ? "error" : issues.length ? "warning" : "pass"}
-          >
-            {audit.score}/100
-          </strong>
-        </div>
-        <p>{auditSummary(audit)}</p>
-        <p>{audit.finalUrl}</p>
-        {audit.requestedUrl !== audit.finalUrl && (
-          <p>Redirected from {audit.requestedUrl}</p>
-        )}
-        <div className="audit-meta">
-          <span>
-            <time dateTime={audit.scannedAt}>
-              {new Date(audit.scannedAt).toLocaleString()}
-            </time>{" "}
-            · HTTP {audit.status} · {audit.responseTimeMs} ms
-          </span>
-          <DownloadTextButton
-            content={auditToMarkdown(audit)}
-            filename="seo-audit.md"
-            label="Export Markdown"
-            mimeType="text/markdown;charset=utf-8"
-          />
-        </div>
-        <div className="audit-counts">
-          <span>{errors} critical</span>
-          <span>
-            {issues.length - errors}{" "}
-            {issues.length - errors === 1 ? "warning" : "warnings"}
-          </span>
-          <span>
-            {audit.findings.filter((f) => f.tone === "pass").length} passed
-          </span>
-          <span>
-            {audit.findings.filter((f) => f.tone === "info").length} notes
-          </span>
-        </div>
-      </header>
-      {groups.map(([label, items]) => (
-        <Disclosure
-          key={label}
-          className="audit-fold"
-          summary={label + " (" + items.length + ")"}
-        >
-          {items.map((f) => (
-            <Finding key={f.id} finding={f} />
-          ))}
-        </Disclosure>
       ))}
     </div>
   )
