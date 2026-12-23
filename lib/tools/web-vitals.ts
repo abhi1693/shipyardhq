@@ -21,6 +21,17 @@ export const coreMetrics = [
     action:
       "Check shifting images, ads and embeds. Reserve their space before they load.",
   },
+  {
+    key: "INTERACTION_TO_NEXT_PAINT",
+    short: "INP",
+    fullName: "Interaction to Next Paint",
+    name: "Responsiveness",
+    detail: "How quickly the page reacts to a click, tap or key press.",
+    good: 200,
+    moderate: 500,
+    action:
+      "Record a slow click or tap in the browser performance panel. Split long event handlers and defer work that can wait until after the next paint.",
+  },
 ] as const
 
 export type Rating = "Good" | "Needs improvement" | "Poor" | "Unavailable"
@@ -32,6 +43,7 @@ export function scoreRating(score?: number | null): Rating {
 }
 
 function formatMetric(short: string, value: number) {
+  if (short === "INP") return value + " ms"
   return short === "CLS" ? value.toFixed(2) : `${value / 1000} s`
 }
 
@@ -65,18 +77,21 @@ export function assessVitals(
         ? bins.map((b) => b.proportion)
         : undefined
     const display = value == null ? "—" : formatMetric(metric.short, value)
-    return { ...metric, value, rating, display, target, ranges, shares }
+    const excess =
+      value != null && value > metric.good
+        ? metric.short === "CLS"
+          ? (value - metric.good).toFixed(2)
+          : Math.round(value - metric.good) + " ms"
+        : null
+    return { ...metric, value, rating, display, target, ranges, shares, excess }
   })
-  const interaction = metrics?.INTERACTION_TO_NEXT_PAINT?.percentile
   const available = values.filter((m) => m.value != null)
   // PSI can assess LCP and CLS together when INP has insufficient samples.
-  const verdict =
-    available.length < values.length
-      ? "Insufficient data"
-      : available.every((m) => m.rating === "Good") &&
-          (interaction == null || interaction <= 200)
-        ? "Passed"
-        : "Failed"
+  const verdict = values.some((m) => m.short !== "INP" && m.value == null)
+    ? "Insufficient data"
+    : available.every((m) => m.rating === "Good")
+      ? "Passed"
+      : "Failed"
   return {
     values,
     available,

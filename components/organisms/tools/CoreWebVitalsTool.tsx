@@ -53,22 +53,41 @@ function summarizeDelivery(page: DeliveryReport) {
   }
 }
 export function CoreWebVitalsTool() {
-  const [data, setData] = useState<PageSpeedReport | null>(null)
+  type Device = PageSpeedReport["strategy"]
+  const [reports, setReports] = useState<
+    Partial<Record<Device, PageSpeedReport>>
+  >({})
   const [delivery, setDelivery] = useState<
     (ReturnType<typeof summarizeDelivery> & { agenticBrowsing: boolean }) | null
   >(null)
   const [error, setError] = useState("")
   const [checking, setChecking] = useState(false)
   const [url, setUrl] = useState("")
-  const [strategy, setStrategy] = useState("mobile")
+  const [strategy, setStrategy] = useState<Device>("mobile")
   const [agenticBrowsing, setAgenticBrowsing] = useState(false)
-  async function checkLive() {
-    setError("")
-    setData(null)
+  const data = reports[strategy]
+  const other = strategy === "mobile" ? "desktop" : "mobile"
+  function selectDevice(device: Device) {
+    setStrategy(device)
     setDelivery(null)
+    setError("")
+  }
+  function reset() {
+    setReports({})
+    selectDevice(strategy)
+  }
+  async function checkLive(device: Device = strategy) {
+    if (checking) return
+    selectDevice(device)
+    setReports((previous) => ({ ...previous, [device]: undefined }))
     setChecking(true)
     try {
-      const target = webAddress(url)
+      const value = url.trim()
+      const target = webAddress(
+        /^[a-z][a-z\d+.-]*:/i.test(value) ? value : "https://" + value,
+      )
+      if (!target.hostname.includes(".") && !target.hostname.startsWith("["))
+        throw new Error("Enter a public domain such as example.com.")
       if (target.username || target.password)
         throw new Error("Enter a public URL without credentials.")
       const [response, validators] = await Promise.all([
@@ -77,7 +96,7 @@ export function CoreWebVitalsTool() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             url: target.href,
-            strategy,
+            strategy: device,
             report: true,
             agenticBrowsing,
           }),
@@ -85,7 +104,11 @@ export function CoreWebVitalsTool() {
         }),
         import("@/lib/tools/page-speed-report"),
       ])
-      const report = await response.json()
+      const report = await response.json().catch(() => null)
+      if (!report || typeof report !== "object")
+        throw new Error(
+          "PageSpeed did not return a report. Try again in a moment.",
+        )
       if (!response.ok)
         throw new Error(report.error || "The PageSpeed check could not finish.")
       if (report.delivery) {
@@ -95,12 +118,21 @@ export function CoreWebVitalsTool() {
         })
         return
       }
-      setData(validators.parsePageSpeedReport(report))
+      const result = validators.parsePageSpeedReport(report)
+      if (result.strategy !== device)
+        throw new Error(
+          "PageSpeed returned a different device. Run the check again.",
+        )
+      setReports((previous) => ({ ...previous, [device]: result }))
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "The PageSpeed report could not be read.",
+        e instanceof Error && e.name === "TimeoutError"
+          ? "PageSpeed took too long. Try again in a moment."
+          : e instanceof TypeError
+            ? "Could not reach PageSpeed. Check your connection and try again."
+            : e instanceof Error
+              ? e.message
+              : "The PageSpeed report could not be read.",
       )
     } finally {
       setChecking(false)
@@ -111,32 +143,44 @@ export function CoreWebVitalsTool() {
       <ToolInputPanel>
         <form
           id="vitals-form"
+          autoComplete="off"
           className="flex flex-wrap items-end gap-3"
           onSubmit={(e) => {
             e.preventDefault()
             void checkLive()
           }}
         >
-          <label className="min-w-0 flex-[1_1_16rem]">
-            Page URL
+          <label className="grid min-w-0 flex-[1_1_16rem] gap-2">
+            <span className="font-semibold">Page URL</span>
             <Input
               id="vitals-url"
               name="url"
-              type="url"
+              type="text"
+              inputMode="url"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
               value={url}
               placeholder="https://example.com"
-              onChange={(e) => setUrl(e.target.value)}
+              onChange={(e) => {
+                reset()
+                setUrl(e.target.value)
+              }}
               required
               disabled={checking}
             />
           </label>
-          <div className="min-w-32">
-            <label htmlFor="vitals-device">Device</label>
+          <div className="grid min-w-32 gap-2">
+            <label className="font-semibold" htmlFor="vitals-device">
+              Device
+            </label>
             <ToolSelect
               id="vitals-device"
               value={strategy}
               disabled={checking}
-              onValueChange={setStrategy}
+              onValueChange={(value) =>
+                selectDevice(value === "desktop" ? "desktop" : "mobile")
+              }
               options={[
                 ["mobile", "Mobile"],
                 ["desktop", "Desktop"],
@@ -150,9 +194,17 @@ export function CoreWebVitalsTool() {
             <Checkbox
               checked={agenticBrowsing}
               disabled={checking}
-              onCheckedChange={(value) => setAgenticBrowsing(value === true)}
+              onCheckedChange={(value) => {
+                reset()
+                setAgenticBrowsing(value === true)
+              }}
             />
-            Include Agentic Browsing checks
+            <span>
+              Include Agentic Browsing checks{" "}
+              <span className="text-muted-foreground">
+                to test how browser agents navigate this page.
+              </span>
+            </span>
           </label>
         </form>
       </ToolInputPanel>
@@ -216,7 +268,11 @@ export function CoreWebVitalsTool() {
           <span className="sr-only" role="status">
             Results ready.
           </span>
-          <WebVitalsReport report={data} />
+          <WebVitalsReport
+            report={data}
+            comparison={reports[other]}
+            onCompare={() => void checkLive(other)}
+          />
         </Suspense>
       )}
     </div>

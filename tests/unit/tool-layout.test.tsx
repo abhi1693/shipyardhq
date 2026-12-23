@@ -26,7 +26,9 @@ it.each(FREE_SEO_TOOLS)("uses the shared layout for $slug", async (tool) => {
     tool.faqs.length,
   )
   expect(page.querySelectorAll(".audit-scoring")).toHaveLength(
-    ["seo-audit", "bulk-seo-audit"].includes(tool.slug) ? 1 : 0,
+    ["seo-audit", "bulk-seo-audit", "seo-comparison"].includes(tool.slug)
+      ? 1
+      : 0,
   )
   const output = page.querySelector(".tool-output-info")!
   expect(output.querySelector("h2")).toHaveTextContent(tool.resultLabel)

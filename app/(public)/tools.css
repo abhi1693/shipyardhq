@@ -42,10 +42,27 @@
   text-align: center;
   background: var(--tools-cream) url("/images/shipyard-harbor.webp") center
     bottom / 100% auto no-repeat;
-  max-width: 1920px;
-  margin-inline: auto;
   min-height: min(23vw, 442px);
   padding: clamp(32px, 4vw, 78px) 16px clamp(60px, 6vw, 116px);
+}
+@media (width > 1920px) {
+  .tools-intro {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    background-image: none;
+  }
+  /* Keep the lighthouse and boat at their 1920px scale. Only widen the sea
+     between them in the 2172 × 724 illustration. */
+  .tools-intro::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 640px;
+    z-index: -1;
+    border-image: url("/images/shipyard-harbor.webp") 0 480 0 600 fill / 0 424px
+      0 530px;
+  }
 }
 .tools-intro h1 {
   font-size: clamp(2.25rem, 5vw, 4.75rem);
@@ -753,55 +770,215 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   gap: 0.75rem;
 }
-.tool-comparison {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: 1rem;
-}
-.tool-comparison-page {
-  min-width: 0;
-  padding: clamp(1rem, 2vw, 1.45rem);
+.comparison-loading {
+  display: flex;
+  gap: 16px;
+  padding: 20px;
+  background: var(--color-white);
   border: 1px solid var(--tool-line);
   border-radius: 12px;
-  background: white;
 }
-.tool-comparison-page header {
-  min-height: 5rem;
+.comparison-loading > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 20px;
 }
-.tool-comparison-page h4 {
-  font-size: 1.1rem;
-  letter-spacing: -0.02em;
-  line-height: 1.35;
+.compare-results {
+  container-type: inline-size;
+  scroll-margin-top: 5.5rem;
+  overflow-wrap: anywhere;
+}
+.compare-results:focus {
+  outline: none;
+}
+.compare-results > p {
+  margin: 8px 0;
+  color: var(--tool-muted);
+  font-size: 0.9rem;
+}
+.compare-exports,
+.compare-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.compare-controls {
+  gap: 12px 20px;
+  align-items: flex-end;
+  margin-block: 20px;
+}
+.compare-controls label {
+  flex: 1 1 13rem;
+  min-width: 0;
+  font-size: 0.925rem;
+  font-weight: 600;
+}
+.compare-controls select {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 6px;
+  padding-inline: 10px;
+  border: 1px solid var(--tool-line);
+  border-radius: 8px;
+  background: var(--color-white);
+  font-weight: 400;
+  font-size: 1rem;
+  text-overflow: ellipsis;
+}
+.compare-controls .compare-toggle {
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  flex: 0 0 auto;
+}
+.compare-highlights {
+  margin: 20px 0;
+}
+.compare-highlights h4 {
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+.compare-highlights li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 8px 16px;
+  border-top: 1px solid var(--tool-line);
+  padding-block: 10px;
+  font-size: 0.925rem;
+}
+.compare-highlights strong {
+  font-weight: 600;
+  color: var(--tool-accent);
+}
+.compare-matrix {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--tool-line);
+  border-radius: 12px;
+  background: var(--color-white);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.compare-matrix :is(th, td) {
+  vertical-align: top;
+  padding: 12px;
+  border-bottom: 1px solid var(--tool-line);
+}
+.compare-matrix th {
+  font-weight: 600;
+}
+.compare-matrix thead {
+  position: sticky;
+  top: 4rem;
+  z-index: 1;
+}
+/* A long address must not pin a tall header over the rows on small screens. */
+.compare-matrix[data-long-urls="true"] thead {
+  position: static;
+}
+@media (max-height: 480px) {
+  .compare-matrix thead {
+    position: static;
+  }
+}
+.compare-matrix thead th {
+  background: var(--tools-cream);
+}
+.compare-matrix thead th:first-child {
+  width: 9rem;
+  border-top-left-radius: 12px;
+}
+.compare-matrix thead th:last-child {
+  border-top-right-radius: 12px;
+}
+.compare-matrix small,
+.compare-matrix strong {
+  display: block;
+  font-size: 0.825rem;
+  font-weight: 600;
+}
+.compare-matrix small {
+  color: var(--tool-muted);
+  font-weight: 400;
+}
+.compare-matrix strong {
+  margin-top: 4px;
+}
+.compare-matrix [data-metric="score"] td {
+  font-size: 1.125rem;
   font-weight: 700;
 }
-.tool-comparison-page header p {
+.compare-section th {
+  color: var(--tool-accent);
+  background: var(--color-emerald-50);
+}
+.compare-matrix td + td,
+.compare-matrix thead th + th {
+  border-left: 1px solid var(--tool-line);
+}
+.compare-matrix tbody:last-child tr:last-child > * {
+  border-bottom: none;
+}
+.compare-fix td,
+.compare-matrix td p {
   color: var(--tool-muted);
   font-size: 0.875rem;
-  margin-top: 0.35rem;
 }
-.tool-score-line,
-.tool-comparison-metrics > div {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
+.compare-fix b {
+  margin-right: 6px;
+  color: var(--tool-ink);
 }
-.tool-score-line {
-  padding: 0.8rem 0;
-  border-block: 1px solid var(--tool-line);
-  font-weight: 650;
-  margin: 0.9rem 0 0.4rem;
-}
-.tool-comparison-metrics > div {
-  padding: 0.4rem 0;
-  font-size: 0.93rem;
-}
-.tool-comparison-metrics dt {
-  color: var(--tool-muted);
-}
-.tool-comparison-metrics dd {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+@container (max-width:550px) {
+  .compare-exports {
+    gap: 4px;
+  }
+  .compare-exports button {
+    padding-inline: 8px;
+  }
+  .compare-controls .compare-toggle {
+    min-height: 36px;
+  }
+  .compare-highlights li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .compare-matrix {
+    font-size: 0.875rem;
+  }
+  .compare-matrix tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .compare-matrix tr th:first-child,
+  .compare-fix td {
+    grid-column: 1/-1;
+  }
+  .compare-matrix thead th:first-child {
+    display: none;
+  }
+  .compare-matrix thead th:nth-child(2) {
+    border-left: none;
+    border-top-left-radius: 12px;
+  }
+  .compare-matrix :is(th, td) {
+    padding: 10px;
+  }
+  .compare-matrix tr[data-metric] th {
+    padding-bottom: 0;
+    border: 0;
+  }
+  .compare-matrix tr[data-metric] td {
+    padding-top: 6px;
+  }
 }
 .tool-disclosure > summary {
   cursor: pointer;
@@ -850,11 +1027,6 @@
   .tool-sidebar {
     position: static;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  }
-}
-@media (max-width: 600px) {
-  .tool-comparison-page header {
-    min-height: 0;
   }
 }
 

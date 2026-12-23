@@ -19,7 +19,10 @@ export type ToolPageShellProps = {
 }
 
 export function ToolPageShell({ tool, children }: ToolPageShellProps) {
-  const isAudit = tool.slug === "seo-audit" || tool.slug === "bulk-seo-audit"
+  const isAudit =
+    tool.slug === "seo-audit" ||
+    tool.slug === "bulk-seo-audit" ||
+    tool.slug === "seo-comparison"
   const features = tool.features.filter(
     (feature) => feature !== tool.resultLabel,
   )

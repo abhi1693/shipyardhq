@@ -1,6 +1,7 @@
+import { ScanFailures, type MultiReportProps } from "./ScanFailures"
 import { useMemo, useEffect, useRef, useState } from "react"
 import { ArrowDown, ArrowUp } from "lucide-react"
-import { batchSummary, type ScanResult } from "@/lib/tools/bulk-seo-audit"
+import { batchSummary } from "@/lib/tools/bulk-seo-audit"
 import { auditLabels } from "@/lib/tools/seo-audit"
 import { SeoAuditReport } from "./SeoAuditReport"
 import { DownloadTextButton } from "./ToolWorkspaceUi"
@@ -13,15 +14,7 @@ const columns = [
 ] as const
 type Column = (typeof columns)[number][0]
 
-export function BulkAuditReport({
-  results,
-  loading,
-  retry,
-}: {
-  results: ScanResult[]
-  loading: boolean
-  retry: (urls: string[]) => void
-}) {
+export function BulkAuditReport({ results, loading, retry }: MultiReportProps) {
   const { rows, issues, failed, markdown } = useMemo(
     () => batchSummary(results),
     [results],
@@ -81,42 +74,7 @@ export function BulkAuditReport({
           ? "Retrying failed pages…"
           : `${rows.length} of ${results.length} scanned · ${failed.length} failed · ${critical} critical · ${warnings} ${warnings === 1 ? "warning" : "warnings"}`}
       </p>
-      {!!failed.length && (
-        <section className="bulk-failures">
-          <div className="bulk-heading">
-            <h4>
-              Couldn’t scan {failed.length}{" "}
-              {failed.length === 1 ? "page" : "pages"}
-            </h4>
-            {failed.length > 1 && (
-              <button
-                className="tools-text-link"
-                disabled={loading}
-                onClick={() => retry(failed.map((r) => r.url))}
-              >
-                Retry all failed
-              </button>
-            )}
-          </div>
-          {failed.map((r) => (
-            <div key={r.url} className="bulk-heading">
-              <p>
-                {r.url}
-                <br />
-                {r.error || "Scan failed"}
-              </p>
-              <button
-                className="tools-text-link"
-                disabled={loading}
-                aria-label={"Retry " + r.url}
-                onClick={() => retry([r.url])}
-              >
-                Retry
-              </button>
-            </div>
-          ))}
-        </section>
-      )}
+      <ScanFailures failed={failed} retry={retry} loading={loading} />
       {!!rows.length && (
         <>
           <table className="bulk-table">

@@ -615,17 +615,17 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     name: "SEO Page Comparison",
     shortName: "Page Comparison",
     description:
-      "Compare up to five pages side by side across metadata, content structure, links, images, schema, and technical signals.",
+      "Compare up to five pages to see where their SEO issues, content and markup differ.",
     metaDescription:
       "Compare the on-page and technical SEO signals of up to five public URLs side by side with Shipyard's free comparison tool.",
     category: "SEO auditing",
     icon: "compare",
-    resultLabel:
-      "An audit score, issue counts and content metrics for each page",
+    resultLabel: "What you can compare",
     features: [
-      "Five-page comparison",
-      "Consistent metrics across every URL",
-      "No ranking claims or hidden weighting",
+      "Scores, critical issues and warnings",
+      "Titles, descriptions and indexing",
+      "Headings, links and images",
+      "JSON-LD, social previews and speed",
     ],
     guide: [
       {
@@ -633,8 +633,8 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
         body: "Compare pages serving the same search intent. A pricing page and a tutorial need different structures, so their raw counts are not useful benchmarks for one another.",
       },
       {
-        title: "Learn from differences, not just winners",
-        body: "Use competitors to find topics, clarity, or technical gaps. Do not copy wording or inflate counts merely because another page has more of something.",
+        title: "Check what changed",
+        body: "Turn on “Show differences only” to isolate changes. Check the actual title, headings and indexing settings before you rewrite a page.",
       },
     ],
     faqs: [
@@ -649,9 +649,9 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
           "Yes, if the pages are publicly accessible and you use the findings as research rather than copying their content.",
       },
       {
-        question: "Which score should I trust?",
+        question: "What goes into the comparison?",
         answer:
-          "Use scores as a quick index, then review the actual evidence and whether it fits the query the page should answer.",
+          "Each successful page gets 28 checks on its initial HTML and server response. The scanner skips JavaScript rendering, robots.txt and sitemap discovery. A higher word count alone does not make a page better.",
       },
     ],
     relatedTools: ["seo-audit", "bulk-seo-audit", "keyword-density-checker"],
@@ -710,7 +710,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     name: "Core Web Vitals Checker",
     shortName: "Web Vitals Checker",
     description:
-      "Test a public URL on mobile or desktop with Google PageSpeed. Review performance scores and see which changes could reduce load time.",
+      "Check how quickly your page loads, responds to input and settles into place. Compare mobile and desktop results from Google PageSpeed.",
     metaDescription:
       "Check Core Web Vitals for a public URL on mobile or desktop. Review Lighthouse lab results, available real-user measurements and estimated time savings.",
     category: "Technical SEO",
@@ -719,7 +719,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     features: [
       "Live mobile and desktop PageSpeed checks",
       "Field data clearly separated from lab data",
-      "Actionable Lighthouse opportunities",
+      "CSV and Markdown exports",
     ],
     guide: [
       {
@@ -745,7 +745,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
       {
         question: "How do I compare mobile and desktop performance?",
         answer:
-          "Run the check with Mobile selected, then choose Desktop and run it again for the same URL. Compare the loading times and recommendations from each run.",
+          "Run PageSpeed, then select the comparison button in your report. Both devices appear side by side. Switch devices to see the fixes for each run or export both results.",
       },
     ],
     relatedTools: ["seo-audit", "bulk-seo-audit", "seo-audit-checklist"],

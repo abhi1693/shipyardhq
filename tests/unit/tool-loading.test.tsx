@@ -9,6 +9,7 @@ import { ImageExportPanel } from "@/components/organisms/tools/ImageExportPanel"
 import { CoreWebVitalsTool } from "@/components/organisms/tools/CoreWebVitalsTool"
 import {
   ComparisonSkeleton,
+  SeoComparisonTool,
   BulkSeoAuditTool,
   SeoAuditTool,
 } from "@/components/organisms/tools/SeoAuditTools"
@@ -35,7 +36,11 @@ it("reserves an input panel for every tool without exposing fake controls", () =
     expect(
       host.querySelector(".tool-launch, .tools-listing, .tool-faq"),
     ).toBeNull()
-    if (slug === "bulk-seo-audit" || slug === "seo-audit") {
+    if (
+      slug === "bulk-seo-audit" ||
+      slug === "seo-audit" ||
+      slug === "seo-comparison"
+    ) {
       expect(host.querySelector(".audit-form [data-shimmer]")).not.toBeNull()
     }
     if (slug === "seo-audit") {
@@ -172,15 +177,10 @@ it("keeps the export layout and exposes a download only when ready", () => {
 it("keeps the score and metric rows visible for every pending URL", () => {
   const host = document.createElement("div")
   host.innerHTML = renderToStaticMarkup(<ComparisonSkeleton pages={3} />)
-  const columns = host.querySelectorAll(".tool-comparison-page")
+  const columns = host.querySelectorAll(".comparison-loading > div")
   expect(columns).toHaveLength(3)
-  for (const column of columns) {
-    expect(column.querySelector(".tool-score-line [data-shimmer]")).toBeTruthy()
-    expect(column).toHaveTextContent("Robots meta tag")
-    expect(
-      column.querySelectorAll(".tool-comparison-metrics dd [data-shimmer]"),
-    ).toHaveLength(8)
-  }
+  for (const column of columns)
+    expect(column.querySelectorAll("[data-shimmer]")).toHaveLength(6)
 })
 
 it("reserves the PageSpeed report through partial results and retry", async ({
@@ -535,6 +535,81 @@ it("normalizes batch input, sorts results and retries only failed pages", async 
     expect(host.querySelector(".audit-issues article")).toBeVisible()
     await click("Back to all pages")
     input("new.example.com")
+    expect(view.queryByRole("table")).toBeNull()
+  } finally {
+    act(() => root.unmount())
+    host.remove()
+    vi.unstubAllGlobals()
+  }
+})
+
+it("compares only distinct successful URLs, preserving pages through retry and view changes", async () => {
+  const { analyzeSeoHtml } = await import("@/lib/tools/seo-audit")
+  const urls = Array.from({ length: 6 }, (_, i) => "https://example.com/" + i)
+  function success(url: string) {
+    return {
+      url,
+      audit: analyzeSeoHtml({
+        requestedUrl: url,
+        finalUrl: url,
+        status: 200,
+        sizeBytes: 2000,
+        responseTimeMs: 50,
+        html: `<title>Product ${url}</title><h1>Example</h1>`,
+      }),
+    }
+  }
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({
+        results: [success(urls[0]), { url: urls[1], error: "Timeout" }],
+      }),
+    )
+    .mockResolvedValueOnce(Response.json({ results: [success(urls[1])] }))
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  vi.stubGlobal("fetch", fetcher)
+  const host = document.createElement("div")
+  document.body.append(host)
+  const root = createRoot(host)
+  try {
+    act(() => root.render(<SeoComparisonTool />))
+    const view = within(host)
+    const set = (value: string) =>
+      act(() => {
+        fireEvent.change(view.getByRole("textbox"), { target: { value } })
+      })
+    const click = async (name: string) =>
+      act(async () => {
+        fireEvent.click(view.getByRole("button", { name }))
+      })
+    set("example.com\nhttps://example.com/#first")
+    expect(view.getByText("Compare pages")).toBeDisabled()
+    set(urls.join("\n"))
+    expect(view.getByText("Compare pages")).toBeDisabled()
+    expect(host).toHaveTextContent("Remove 1 URL")
+    set(urls.slice(0, 2).join("\n") + "\ninvalid input")
+    await click("Compare 2 valid pages")
+    expect(view.queryByRole("table")).toBeNull()
+    expect(host).toHaveTextContent("Two successful scans")
+    await click("Retry " + urls[1])
+    expect(JSON.parse(fetcher.mock.calls[1][1].body).urls).toEqual([urls[1]])
+    expect(view.getByRole("table")).toBeVisible()
+    act(() => {
+      fireEvent.change(view.getByRole("combobox"), {
+        target: { value: urls[1] },
+      })
+    })
+    expect(host.querySelector("thead th:nth-child(2)")).toHaveTextContent(
+      "example.com/1",
+    )
+    act(() => {
+      fireEvent.click(view.getByRole("checkbox"))
+    })
+    expect(host.querySelector("[data-metric=status]")).toBeNull()
+    expect(host.querySelector("[data-metric=title]")).toBeVisible()
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    set("example.org")
     expect(view.queryByRole("table")).toBeNull()
   } finally {
     act(() => root.unmount())

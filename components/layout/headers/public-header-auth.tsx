@@ -6,6 +6,7 @@ import Link from "next/link"
 
 import { Button } from "@/components/atoms/button"
 import { Skeleton } from "@/components/atoms/skeleton"
+import { AppClerkProvider } from "@/components/layout/clerk-provider"
 import { UserNav } from "@/components/layout/user-nav"
 
 export default function PublicHeaderAuth() {
@@ -30,5 +31,13 @@ export default function PublicHeaderAuth() {
         )}
       </Link>
     </Button>
+  )
+}
+
+export function PublicAccountProvider() {
+  return (
+    <AppClerkProvider>
+      <PublicHeaderAuth />
+    </AppClerkProvider>
   )
 }

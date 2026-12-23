@@ -54,6 +54,19 @@ it("uses the server key and returns inline Lighthouse results", async () => {
             score: 0,
             details: { items: [{ node: { selector: "button.icon" } }] },
           },
+          "unused-javascript": {
+            title: "Remove unused JavaScript",
+            details: {
+              overallSavingsMs: 350,
+              items: [
+                {
+                  url: "https://cdn.example.com/bundle.js?token=test-only#ref",
+                },
+                { url: "https://cdn.example.com/bundle.js" },
+                { url: "data:,test-only" },
+              ],
+            },
+          },
           manual: { title: "Review manually", score: null },
         },
       },
@@ -77,6 +90,9 @@ it("uses the server key and returns inline Lighthouse results", async () => {
   expect(report.lighthouseResult.audits["largest-contentful-paint"].score).toBe(
     0.97,
   )
+  expect(
+    report.lighthouseResult.audits["unused-javascript"].details.resources,
+  ).toEqual(["cdn.example.com/bundle.js"])
   expect(report.findings).toEqual([
     {
       category: "accessibility",

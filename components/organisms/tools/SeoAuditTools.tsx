@@ -1,6 +1,8 @@
 "use client"
 
 import { AuditExample, AuditScope } from "./AuditIntro"
+import { ComparisonReport, ComparisonSkeleton } from "./ComparisonReport"
+export { ComparisonSkeleton } from "./ComparisonReport"
 import { BulkAuditReport } from "./BulkAuditReport"
 import { parseBatch, type ScanResult } from "@/lib/tools/bulk-seo-audit"
 import { SeoAuditReport, auditSummary } from "./SeoAuditReport"
@@ -8,29 +10,17 @@ import { useRef, useState } from "react"
 import { AlertCircle, LoaderCircle, ScanSearch } from "lucide-react"
 
 import { Button } from "@/components/atoms/button"
-import { SkeletonLine, SkeletonRegion } from "@/components/atoms/skeleton"
 import { Input } from "@/components/atoms/input"
 import { Textarea } from "@/components/atoms/textarea"
 import { type SeoAuditResult } from "@/lib/tools/seo-audit"
 
-import {
-  resultCardSize,
-  ToolField,
-  ToolInputPanel,
-  ToolRetry,
-  ToolPanel,
-  ToolStatusBadge,
-} from "./ToolWorkspaceUi"
+import { ToolRetry } from "./ToolWorkspaceUi"
 
 import { AuditSkeleton } from "./ToolResultSkeleton"
 
 type ScanResponse = {
   results?: ScanResult[]
   error?: string
-}
-
-function scoreTone(score: number): "good" | "warning" | "danger" {
-  return score >= 85 ? "good" : score >= 65 ? "warning" : "danger"
 }
 
 function useAuditScan() {
@@ -209,43 +199,47 @@ export function SeoAuditTool() {
   )
 }
 
-function parseUrls(value: string, max: number) {
-  return [
-    ...new Set(
-      value
-        .split(/\r?\n/)
-        .map((item) => item.trim())
-        .filter(Boolean),
-    ),
-  ].slice(0, max)
+export function BulkSeoAuditTool() {
+  return <MultiPageAudit comparison={false} />
+}
+export function SeoComparisonTool() {
+  return <MultiPageAudit comparison />
 }
 
-export function BulkSeoAuditTool() {
+function MultiPageAudit({ comparison }: { comparison: boolean }) {
+  const limit = comparison ? 5 : 10
+  const form = comparison ? "compare-form" : "bulk-form"
+  const input = comparison ? "compare-urls" : "bulk-audit-urls"
+  const Report = comparison ? ComparisonReport : BulkAuditReport
+  const Pending = comparison ? ComparisonSkeleton : AuditSkeleton
   const [raw, setRaw] = useState("")
   const { urls, invalid, duplicates } = parseBatch(raw)
   const { results, error, loading, scan, clear } = useAuditScan()
-  const excess = urls.length - 10
-  const blocked = excess > 0 || !urls.length
+  const excess = urls.length - limit
+  const blocked = excess > 0 || urls.length < (comparison ? 2 : 1)
   const count = urls.length
-  let action = `Audit ${count}${invalid.length ? " valid" : ""} ${count === 1 ? "page" : "pages"}`
-  if (blocked) action = "Run bulk audit"
+  let action = `${comparison ? "Compare" : "Audit"} ${count}${invalid.length ? " valid" : ""} ${count === 1 ? "page" : "pages"}`
+  if (blocked) action = comparison ? "Compare pages" : "Run bulk audit"
   if (results.length) action = "Run again"
   if (loading) action = results.length ? "Retrying…" : "Scanning…"
   return (
     <>
       <form
-        id="bulk-form"
+        id={form}
         className="audit-form bulk-form"
         onSubmit={(e) => {
           e.preventDefault()
           if (!loading && !blocked) void scan(urls, { bulk: true })
         }}
       >
-        <label htmlFor="bulk-audit-urls">
-          Page URLs <span>{urls.length}/10 unique</span>
+        <label htmlFor={input}>
+          Page URLs{" "}
+          <span>
+            {urls.length}/{limit} unique
+          </span>
         </label>
         <Textarea
-          id="bulk-audit-urls"
+          id={input}
           aria-describedby="batch-help batch-validation"
           aria-invalid={!!invalid.length || excess > 0}
           autoComplete="off"
@@ -262,7 +256,9 @@ export function BulkSeoAuditTool() {
           }}
         />
         <p id="batch-help">
-          One public URL per line. Each page gets 28 checks.
+          {comparison
+            ? "Enter 2–5 public URLs, one per line. The first valid URL is your reference."
+            : "One public URL per line. Each page gets 28 checks."}
         </p>
         <section id="batch-validation" aria-live="polite">
           {!!duplicates.length && (
@@ -280,7 +276,8 @@ export function BulkSeoAuditTool() {
           )}
           {excess > 0 && (
             <p className="bulk-error">
-              Remove {excess} {excess === 1 ? "URL" : "URLs"} to scan up to 10
+              Remove {excess} {excess === 1 ? "URL" : "URLs"} to scan up to{" "}
+              {limit}
               unique pages.
             </p>
           )}
@@ -300,13 +297,13 @@ export function BulkSeoAuditTool() {
       </form>
       {error &&
         (!results.length ? (
-          <ToolRetry form="bulk-form" message={error} />
+          <ToolRetry form={form} message={error} />
         ) : (
           <ScanError message={error} />
         ))}
-      {loading && !results.length && <AuditSkeleton pages={urls.length} />}
+      {loading && !results.length && <Pending pages={urls.length} />}
       {!!results.length && (
-        <BulkAuditReport
+        <Report
           results={results}
           loading={loading}
           retry={(subset) =>
@@ -315,169 +312,5 @@ export function BulkSeoAuditTool() {
         />
       )}
     </>
-  )
-}
-
-const comparisonMetrics: [
-  string,
-  (audit: SeoAuditResult) => number | string,
-][] = [
-  [
-    "Critical issues",
-    (audit) => audit.findings.filter((f) => f.tone === "error").length,
-  ],
-  [
-    "Warnings",
-    (audit) => audit.findings.filter((f) => f.tone === "warning").length,
-  ],
-  [
-    "Robots meta tag",
-    (audit) =>
-      audit.findings.some((f) => f.id === "indexing" && f.tone === "error")
-        ? "Excludes page"
-        : "No exclusion found",
-  ],
-  ["Words", (audit) => audit.words],
-  ["Headings", (audit) => audit.headings],
-  ["Links", (audit) => audit.links.total],
-  ["Images", (audit) => audit.images.total],
-  ["Response time", (audit) => `${audit.responseTimeMs.toLocaleString()} ms`],
-]
-
-function ComparisonTable({
-  audits,
-}: {
-  audits: (SeoAuditResult | undefined)[]
-}) {
-  return (
-    <ToolPanel
-      id="comparison-table"
-      title="Page comparison"
-      description="Start with each page’s audit score and issues. Use the counts below to compare what the pages contain."
-    >
-      <div className="tool-comparison">
-        {audits.map((audit, index) => (
-          <article
-            key={audit?.requestedUrl ?? index}
-            className="tool-comparison-page"
-          >
-            <header>
-              <h4>
-                {audit ? (
-                  audit.title || new URL(audit.finalUrl).hostname
-                ) : (
-                  <SkeletonLine className="w-2/3" />
-                )}
-              </h4>
-              <p>{audit?.finalUrl ?? <SkeletonLine className="w-5/6" />}</p>
-            </header>
-            <dl className="tool-score-line">
-              <dt>Audit score</dt>
-              <dd>
-                <ToolStatusBadge tone={audit && scoreTone(audit.score)}>
-                  {audit ? (
-                    `${audit.score} / 100`
-                  ) : (
-                    <SkeletonLine className="w-14" />
-                  )}
-                </ToolStatusBadge>
-              </dd>
-            </dl>
-            <dl className="tool-comparison-metrics">
-              {comparisonMetrics.map(([label, read]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>
-                    {audit ? (
-                      read(audit).toLocaleString()
-                    ) : (
-                      <SkeletonLine className="w-8" />
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </article>
-        ))}
-      </div>
-    </ToolPanel>
-  )
-}
-
-export function ComparisonSkeleton({ pages }: { pages: number }) {
-  return (
-    <SkeletonRegion label="Comparing pages" className={resultCardSize.report}>
-      <ComparisonTable audits={Array.from<undefined>({ length: pages })} />
-    </SkeletonRegion>
-  )
-}
-
-export function SeoComparisonTool() {
-  const [raw, setRaw] = useState("")
-  const urls = parseUrls(raw, 5)
-  const { results, error, loading, scan } = useAuditScan()
-  const audits = results.flatMap((result) =>
-    result.audit ? [result.audit] : [],
-  )
-  return (
-    <div className="tool-report-workspace space-y-6">
-      <ToolInputPanel>
-        <form
-          id="compare-form"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void scan(urls)
-          }}
-          className="space-y-4"
-        >
-          <ToolField
-            htmlFor="compare-urls"
-            label="Page URLs"
-            hint={`2–5 URLs, one per line · ${urls.length} unique`}
-          >
-            <Textarea
-              id="compare-urls"
-              readOnly={loading}
-              placeholder={
-                "https://example.com/first\nhttps://example.com/second"
-              }
-              value={raw}
-              onChange={(event) => setRaw(event.target.value)}
-              className="min-h-40 border-slate-300 bg-white font-mono text-xs leading-6"
-            />
-          </ToolField>
-          <Button
-            type="submit"
-            pending={loading}
-            disabled={urls.length < 2}
-            className="bg-[#285e4e] text-white hover:bg-[#204939]"
-          >
-            {loading ? (
-              <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
-            ) : (
-              <ScanSearch aria-hidden />
-            )}
-            Compare pages
-          </Button>
-        </form>
-      </ToolInputPanel>
-      {error && (
-        <ToolRetry
-          form="compare-form"
-          disabled={urls.length < 2}
-          message={error}
-        />
-      )}
-      {loading && <ComparisonSkeleton pages={urls.length} />}
-      {audits.length > 0 && <ComparisonTable audits={audits} />}
-      {results
-        .filter((result) => result.error)
-        .map((result) => (
-          <ScanError
-            key={result.url}
-            message={`${result.url}: ${result.error}`}
-          />
-        ))}
-    </div>
   )
 }

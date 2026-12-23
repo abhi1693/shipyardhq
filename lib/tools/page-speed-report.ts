@@ -14,7 +14,10 @@ const lighthouse = z.object({
       numericValue: z.number().optional(),
       score: z.number().nullable().optional(),
       details: z
-        .object({ overallSavingsMs: z.number().optional() })
+        .object({
+          overallSavingsMs: z.number().optional(),
+          resources: z.array(z.string()).optional(),
+        })
         .loose()
         .optional(),
     }),

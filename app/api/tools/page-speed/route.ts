@@ -49,11 +49,24 @@ type PsiResponse = {
         score?: number | null
         details?: {
           overallSavingsMs?: number
-          items?: { node?: { selector?: string } }[]
+          items?: { url?: string; node?: { selector?: string } }[]
         }
       }
     >
   }
+}
+
+// Limit evidence to public resource paths. Query strings can contain tokens.
+function resourcePaths(items?: { url?: string }[]) {
+  const paths = new Set<string>()
+  for (const item of items ?? []) {
+    if (typeof item?.url !== "string" || !URL.canParse(item.url)) continue
+    const url = new URL(item.url)
+    if (url.protocol !== "https:" && url.protocol !== "http:") continue
+    paths.add((url.host + url.pathname).slice(0, 200))
+    if (paths.size === 3) break
+  }
+  return [...paths]
 }
 
 function fieldMetric(
@@ -278,7 +291,12 @@ export async function POST(request: Request) {
                     displayValue: a.displayValue,
                     numericValue: a.numericValue,
                     score: a.score,
-                    details: { overallSavingsMs: a.details?.overallSavingsMs },
+                    details: {
+                      overallSavingsMs: a.details?.overallSavingsMs,
+                      resources: a.details?.overallSavingsMs
+                        ? resourcePaths(a.details.items)
+                        : undefined,
+                    },
                   },
                 ]),
             ),

@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { LEADERBOARD_PATH, MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
 import { Menu, MessageSquare } from "lucide-react"
 import { useRef } from "react"
 import { openSiteChat } from "@/components/molecules/SiteChat"
@@ -17,7 +18,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/atoms/sheet"
-import { MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
+
 import { BRAND_NAME } from "@/lib/brand"
 import { publicHeaderLinks } from "./public-header-links"
 
@@ -66,6 +67,7 @@ export default function PublicMobileMenu() {
             <SheetClose key={link.href} asChild>
               <Link
                 href={link.href}
+                prefetch={link.href === LEADERBOARD_PATH ? false : null}
                 className="flex items-center justify-between border-b border-[#dce5e3] py-4 text-[15px] font-medium leading-5 text-[#192d33] transition-colors hover:text-[#205e53]"
               >
                 {link.label}

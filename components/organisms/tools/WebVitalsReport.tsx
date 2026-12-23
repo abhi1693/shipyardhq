@@ -3,10 +3,11 @@ import type {
   AgenticAudit,
   PageSpeedReport,
 } from "@/lib/tools/page-speed-report"
-import type { CSSProperties } from "react"
 import { assessVitals, scoreRating } from "@/lib/tools/web-vitals"
 import { Disclosure } from "@/components/atoms/disclosure"
-import { ToolPanel } from "./ToolWorkspaceUi"
+import { Button } from "@/components/atoms/button"
+import { fieldAssessment, vitalsDownloads } from "@/lib/tools/vitals-report"
+import { DownloadTextButton } from "./ToolWorkspaceUi"
 
 const labMetrics = [
   [
@@ -33,10 +34,17 @@ const labMetrics = [
 ] as const
 
 const auditAdvice: Record<string, string> = {
+  "server-response-time":
+    "Open the first document request in the Network panel. Check how much time went to redirects and how long the server took to send the first byte.",
+  redirects: "Link directly to the final URL to avoid extra round trips.",
+  "unused-javascript":
+    "Use the Coverage panel to find unused scripts. Load them only on pages that need them.",
+  "unused-css-rules":
+    "Use CSS coverage to identify unused styles and split them by page.",
   "button-name":
-    "Give each icon-only button a name that describes its action, using visible text or an aria-label.",
+    "Name the button with visible text or an aria-label that describes its action.",
   "aria-prohibited-attr":
-    "Inspect the flagged elements and remove ARIA attributes their roles do not support.",
+    "Remove ARIA attributes that the element’s role does not support.",
   "color-contrast":
     "Increase the contrast between the flagged text and its background, then rerun the test.",
   "total-blocking-time":
@@ -112,11 +120,8 @@ function AgenticResults({ audits }: { audits: AgenticAudit[] }) {
     )
   }
   return (
-    <ToolPanel
-      id="vitals-agentic"
-      title="Agentic Browsing"
-      description="Experimental Lighthouse checks for how browser agents can read and use this page."
-    >
+    <section>
+      <h3>Agentic Browsing</h3>
       {assessed.length ? (
         <>
           <p className="mb-4 font-semibold">
@@ -140,7 +145,7 @@ function AgenticResults({ audits }: { audits: AgenticAudit[] }) {
           {rows(other)}
         </Disclosure>
       )}
-    </ToolPanel>
+    </section>
   )
 }
 
@@ -179,20 +184,139 @@ function MetricRanges({
   )
 }
 
-export function WebVitalsReport({ report }: { report: PageSpeedReport }) {
-  const lab = report.lighthouseResult
-  const page = assessVitals(report.loadingExperience?.metrics)
-  const origin = assessVitals(report.originLoadingExperience?.metrics)
-  const useOrigin = !page.available.length && origin.available.length > 0
-  const field = useOrigin ? origin : page
-  const siteWide = useOrigin || report.loadingExperience?.origin_fallback
-  const device = report.strategy === "mobile" ? "Mobile" : "Desktop"
+function Evidence({ elements }: { elements?: string[] }) {
+  if (!elements?.length) return null
+  return (
+    <div className="vitals-elements">
+      <small>Affected elements</small>
+      {elements.map((selector) => (
+        <code key={selector}>{selector}</code>
+      ))}
+    </div>
+  )
+}
+
+type Lab = PageSpeedReport["lighthouseResult"]
+
+function duration(ms: number) {
+  return ms >= 1000
+    ? Number((ms / 1000).toFixed(2)) + " s"
+    : Math.round(ms) + " ms"
+}
+
+function labValue(lab: Lab, id: string) {
+  const audit = lab.audits[id]
+  if (audit?.displayValue) return audit.displayValue
+  if (audit?.numericValue == null) return "—"
+  return id === "cumulative-layout-shift"
+    ? String(audit.numericValue)
+    : duration(audit.numericValue)
+}
+
+function LabScores({ lab, compact = false }: { lab: Lab; compact?: boolean }) {
   const categories = [
     "performance",
     "accessibility",
     "best-practices",
     "seo",
   ].filter((id) => lab.categories[id])
+  return (
+    <dl
+      className={compact ? "vitals-scoreline" : "vitals-diagnostics"}
+      aria-label="Lighthouse scores out of 100"
+    >
+      {categories.map((id) => {
+        const c = lab.categories[id]
+        return (
+          <div key={id}>
+            <dt>{c.title}</dt>
+            <dd>
+              <strong>
+                {c.score == null ? "—" : Math.round(c.score * 100)}
+              </strong>
+              {compact && c.score != null && <span>/100</span>}
+              {(!compact || scoreRating(c.score) !== "Good") && (
+                <Status label={scoreRating(c.score)} />
+              )}
+            </dd>
+          </div>
+        )
+      })}
+    </dl>
+  )
+}
+
+function DeviceComparison({ reports }: { reports: PageSpeedReport[] }) {
+  const fields = reports.map(fieldAssessment)
+  const includeField = fields.some((f) => f.available.length > 0)
+  const rows = [
+    ...(includeField
+      ? [
+          ["Real visits", ...fields.map((f) => f.scope)],
+          ["Assessment", ...fields.map((f) => f.verdict)],
+          ...fields[0].values.map((metric, i) => [
+            metric.short,
+            ...fields.map((f) => f.values[i].display),
+          ]),
+        ]
+      : []),
+    [
+      "Lab performance",
+      ...reports.map((r) => {
+        const score = r.lighthouseResult.categories.performance?.score
+        return score == null ? "—" : String(Math.round(100 * score))
+      }),
+    ],
+    ...labMetrics
+      .filter(([id]) => reports.some((r) => r.lighthouseResult.audits[id]))
+      .map(([id, name]) => [
+        name,
+        ...reports.map((r) => labValue(r.lighthouseResult, id)),
+      ]),
+  ]
+  return (
+    <table className="vitals-compare">
+      <caption>Mobile and desktop</caption>
+      <thead>
+        <tr>
+          <th scope="col">Metric</th>
+          <th scope="col">Mobile</th>
+          <th scope="col">Desktop</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, ...values]) => (
+          <tr key={label}>
+            <th scope="row">{label}</th>
+            {values.map((value, i) => (
+              <td key={reports[i].strategy}>{value}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+export function WebVitalsReport({
+  report,
+  comparison,
+  onCompare,
+}: {
+  report: PageSpeedReport
+  comparison?: PageSpeedReport
+  onCompare: () => void
+}) {
+  const lab = report.lighthouseResult
+  const field = fieldAssessment(report)
+  const { attention } = field
+  const reports = comparison
+    ? report.strategy === "mobile"
+      ? [report, comparison]
+      : [comparison, report]
+    : [report]
+  const downloads = vitalsDownloads(reports)
+  const device = report.strategy === "mobile" ? "Mobile" : "Desktop"
   const savings = Object.entries(lab.audits)
     .filter(([, a]) => (a.details?.overallSavingsMs ?? 0) > 0)
     .sort(
@@ -200,59 +324,94 @@ export function WebVitalsReport({ report }: { report: PageSpeedReport }) {
         b.details!.overallSavingsMs! - a.details!.overallSavingsMs!,
     )
     .slice(0, 3)
-  const attention = field.values
-    .filter((m) => m.rating === "Poor" || m.rating === "Needs improvement")
-    .sort((a, b) => Number(b.rating === "Poor") - Number(a.rating === "Poor"))
   const findings = report.findings.filter(
     (f) => !savings.some(([id]) => id === f.id),
   )
-  const hasActions = attention.length + savings.length + findings.length > 0
+
   const time = lab.fetchTime ? new Date(lab.fetchTime) : null
+
+  const hasField = field.available.length > 0
+  const labFirst = field.verdict === "Insufficient data"
+  const timestamp =
+    time && !Number.isNaN(time.getTime())
+      ? time.toLocaleString(undefined, {
+          dateStyle: "medium",
+          timeStyle: "short",
+        })
+      : null
+  const metrics = [...attention, ...field.values.filter((m) => !m.excess)]
   return (
     <div className="vitals-report">
-      <section className="vitals-assessment" aria-labelledby="vitals-verdict">
+      <section aria-labelledby="vitals-verdict">
         <header>
-          <div className="vitals-context">
-            {device} <span>·</span> {lab.finalUrl}
-          </div>
-          <div className="vitals-title">
-            <h3 id="vitals-verdict">Core Web Vitals assessment</h3>
-            <Status label={field.verdict} />
-          </div>
-          <p>
-            {field.verdict === "Insufficient data"
-              ? "Google has too few real-user measurements for an overall verdict. The Lighthouse test below shows how this page performed in one run."
-              : field.verdict === "Passed"
-                ? "Loading speed and visual stability met Google’s targets."
-                : attention.length
-                  ? `${attention.map((m) => m.name).join(" and ")} missed the good range for real visitors.`
-                  : "Loading speed and visual stability met their targets, but visitors experienced slow interactions."}
-          </p>
+          <h3 id="vitals-verdict">
+            {labFirst ? (
+              device + " Lighthouse results"
+            ) : (
+              <>
+                Core Web Vitals <Status label={field.verdict} />
+              </>
+            )}
+          </h3>
+          {!comparison && (
+            <Button type="button" variant="link" onClick={onCompare}>
+              Compare with {report.strategy === "mobile" ? "desktop" : "mobile"}
+            </Button>
+          )}
         </header>
-        {field.available.length > 0 ? (
-          <div className="vitals-field">
-            <p>
-              {siteWide ? "Across this site" : "For this page"} · Last 28 days ·
-              75th percentile
+        <p className="vitals-context">
+          {labFirst ? lab.finalUrl : device + " · " + (lab.finalUrl ?? "")}
+          {labFirst && timestamp && " · " + timestamp}
+        </p>
+        {labFirst && (
+          <>
+            <LabScores lab={lab} compact />
+            <p className="vitals-note">
+              Lab scores only. Google lacks enough visitor data to assess Core
+              Web Vitals.
             </p>
-            <div className="vitals-field-grid">
-              {field.values.map((m) => (
-                <div key={m.short}>
+          </>
+        )}
+        {comparison && <DeviceComparison reports={reports} />}
+        {hasField && (
+          <p className="vitals-scope">
+            {field.scope} · Real visits over 28 days · 75th percentile
+          </p>
+        )}
+
+        {hasField && (
+          <ul className="vitals-field">
+            {metrics.map((m) => (
+              <li key={m.short}>
+                <div>
                   <h4>
                     {m.name} <abbr title={m.fullName}>{m.short}</abbr>
                   </h4>
+                  <small>
+                    {m.value == null
+                      ? "Too few measurements"
+                      : m.excess
+                        ? m.excess + " above " + m.target.replace(" ", "\u00a0")
+                        : "Within " + m.target}
+                  </small>
+                </div>
+                <div className="vitals-value">
                   <strong>{m.display}</strong>
                   <Status label={m.rating} />
-                  <p>{m.detail}</p>
-                  <MetricRanges metric={m} />
                 </div>
-              ))}
-            </div>
-          </div>
-        ) : (
+                {m.excess && <p>{m.action}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {hasField && (
           <Disclosure
-            className="vitals-field vitals-reference"
-            summary="View Core Web Vitals ranges"
+            className="vitals-reference"
+            summary={
+              field.values.some((m) => m.shares)
+                ? "Thresholds and visit breakdown"
+                : "Metric thresholds"
+            }
           >
             <div className="vitals-field-grid">
               {field.values.map((m) => (
@@ -267,110 +426,117 @@ export function WebVitalsReport({ report }: { report: PageSpeedReport }) {
           </Disclosure>
         )}
       </section>
-      <ToolPanel
-        id="vitals-lab"
-        title="Lighthouse scores"
-        description={`One simulated ${device.toLowerCase()} visit${time && !Number.isNaN(time.getTime()) ? " · " + time.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : ""}`}
-      >
-        <div className="vitals-scores">
-          {categories.map((id) => {
-            const c = lab.categories[id]
-            const n = c.score == null ? null : Math.round(c.score * 100)
-            const rating = scoreRating(c.score)
-            return (
-              <div key={id} data-rating={rating}>
-                <div
-                  className="vitals-ring"
-                  style={{ "--score": `${n ?? 0}%` } as CSSProperties}
-                >
-                  <strong>{n ?? "—"}</strong>
-                </div>
-                <h4>{c.title}</h4>
-                <Status label={rating} />
-              </div>
-            )
-          })}
-        </div>
-        <p className="vitals-legend">
-          Out of 100 · 90–100 good · 50–89 needs improvement · 0–49 poor
-        </p>
-      </ToolPanel>
-      {report.agenticAudits && <AgenticResults audits={report.agenticAudits} />}
-      {hasActions && (
-        <ToolPanel id="vitals-actions" title="What to work on first">
+      {(savings.length > 0 || findings.length > 0) && (
+        <section>
+          <h3>Page fixes</h3>
           <ul className="vitals-actions">
-            {attention.map((m) => (
-              <li key={m.short}>
-                <b>{m.name}</b>
-                <p>
-                  Real users measured {m.display}. Aim for {m.target} or less.
-                </p>
-                <p>{m.action}</p>
-              </li>
-            ))}
             {savings.map(([id, audit]) => (
               <li key={id}>
-                <b>{audit.title ?? id}</b>
+                <div className="vitals-fix-title">
+                  <b>
+                    {id === "server-response-time" && audit.numericValue != null
+                      ? "Initial server response took " +
+                        duration(audit.numericValue)
+                      : (audit.title ?? id)}
+                  </b>
+                  <span className="vitals-saving">
+                    Potential savings{" "}
+                    <strong>
+                      {duration(audit.details!.overallSavingsMs!)}
+                    </strong>
+                  </span>
+                </div>
                 <p>
-                  Lighthouse estimates{" "}
-                  {Math.round(
-                    audit.details!.overallSavingsMs!,
-                  ).toLocaleString()}{" "}
-                  ms of potential savings.
+                  {auditAdvice[id] ??
+                    plainDescription(
+                      report.findings.find((f) => f.id === id)?.description,
+                    )}
                 </p>
+                {audit.details?.resources
+                  ?.filter(
+                    (resource) => !lab.finalUrl?.endsWith("//" + resource),
+                  )
+                  .map((resource) => (
+                    <code key={resource}>{resource}</code>
+                  ))}
+                <Evidence
+                  elements={report.findings.find((f) => f.id === id)?.elements}
+                />
               </li>
             ))}
             {findings.map((f) => (
               <li key={f.category + f.id}>
-                <small>{lab.categories[f.category]?.title ?? f.category}</small>
-                <b>{f.title}</b>
+                <div className="vitals-fix-title">
+                  <b>{f.title}</b>
+                  <small>
+                    {lab.categories[f.category]?.title ?? f.category}
+                  </small>
+                </div>
                 <p>{auditAdvice[f.id] ?? plainDescription(f.description)}</p>
-                {f.elements.length > 0 && (
-                  <Disclosure
-                    className="vitals-elements"
-                    summary="Show affected elements"
-                  >
-                    {f.elements.map((selector) => (
-                      <code key={selector}>{selector}</code>
-                    ))}
-                  </Disclosure>
-                )}
+                <Evidence elements={f.elements} />
               </li>
             ))}
           </ul>
-        </ToolPanel>
+        </section>
       )}
-      <ToolPanel
-        id="vitals-diagnostics"
-        title="Lab measurements"
-        description="Lighthouse measured these during the simulated visit."
-      >
-        <dl className="vitals-diagnostics">
-          {labMetrics.map(([id, name, help]) => {
-            const a = lab.audits[id]
-            if (!a) return null
-            const value =
-              a.displayValue ??
-              (a.numericValue == null
-                ? "—"
-                : id === "cumulative-layout-shift"
-                  ? String(a.numericValue)
-                  : Math.round(a.numericValue) + " ms")
-            return (
-              <div key={id}>
-                <dt>
-                  <b>{name}</b>
-                  <small>{help}</small>
-                </dt>
-                <dd>
-                  <strong>{value}</strong>
-                  <Status label={scoreRating(a.score)} />
-                </dd>
+      {!(comparison && labFirst) && (
+        <section>
+          <h3>{labFirst ? "Lab measurements" : "Lighthouse results"}</h3>
+          {!labFirst && (
+            <p className="vitals-context">
+              One simulated {device.toLowerCase()} visit
+              {timestamp && " · " + timestamp}
+            </p>
+          )}
+          <div className={labFirst ? "vitals-measurements" : "vitals-lab"}>
+            {!labFirst && (
+              <div>
+                <h4>Scores out of 100</h4>
+                <LabScores lab={lab} />
               </div>
-            )
-          })}
-        </dl>
-      </ToolPanel>
+            )}
+            <div>
+              {!labFirst && <h4>Lab measurements</h4>}
+              <dl className="vitals-diagnostics">
+                {labMetrics.map(([id, name, help]) => {
+                  const a = lab.audits[id]
+                  if (!a) return null
+                  const value = labValue(lab, id)
+                  return (
+                    <div key={id}>
+                      <dt>
+                        <span title={help}>{name}</span>
+                      </dt>
+                      <dd>
+                        <strong>{value}</strong>
+                        <Status label={scoreRating(a.score)} />
+                      </dd>
+                    </div>
+                  )
+                })}
+              </dl>
+            </div>
+          </div>
+        </section>
+      )}
+      {report.agenticAudits && <AgenticResults audits={report.agenticAudits} />}
+      <footer>
+        <strong>{comparison ? "Download both runs" : "Download report"}</strong>
+        <div className="compare-exports">
+          <DownloadTextButton
+            content={downloads.csv}
+            filename="core-web-vitals.csv"
+            label="Export CSV"
+            mimeType="text/csv;charset=utf-8"
+          />
+          <DownloadTextButton
+            content={downloads.markdown}
+            filename="core-web-vitals.md"
+            label="Export Markdown"
+            mimeType="text/markdown;charset=utf-8"
+          />
+        </div>
+      </footer>
     </div>
   )
 }

@@ -135,14 +135,6 @@ function Inputs({ slug }: { slug: FreeToolSlug }) {
       </div>
     )
   }
-  if (slug === "seo-comparison") {
-    return (
-      <div className="space-y-4">
-        <Field height="h-40" />
-        <Skeleton className="h-9 w-36" />
-      </div>
-    )
-  }
   if (slug === "launch-url-qr-code") {
     return (
       <div className="space-y-4">
@@ -182,7 +174,7 @@ function Inputs({ slug }: { slug: FreeToolSlug }) {
 }
 
 export function ToolWorkspaceSkeleton({ slug }: { slug: FreeToolSlug }) {
-  if (slug === "bulk-seo-audit")
+  if (slug === "bulk-seo-audit" || slug === "seo-comparison")
     return (
       <SkeletonRegion label="Loading tool">
         <div id="tool">
