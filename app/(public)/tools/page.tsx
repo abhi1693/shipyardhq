@@ -10,6 +10,7 @@ import {
   FREE_TOOLS_PAGE_DESCRIPTION,
   FREE_TOOLS_PAGE_TITLE,
 } from "@/lib/tools/catalog"
+import { groupTools } from "@/lib/tools/groups"
 
 const PAGE_TITLE = FREE_TOOLS_PAGE_TITLE
 const PAGE_DESCRIPTION = FREE_TOOLS_PAGE_DESCRIPTION
@@ -22,15 +23,18 @@ export const metadata = buildPageMetadata({
 
 export default function FreeToolsPage() {
   const siteUrl = resolveSiteUrl()
+  const orderedTools = groupTools(FREE_SEO_TOOLS).flatMap(
+    (group) => group.tools,
+  )
   const itemList = {
     "@context": "https://schema.org",
     "@type": "ItemList",
     "@id": `${siteUrl}${TOOLS_PATH}#itemlist`,
     name: PAGE_TITLE,
     description: PAGE_DESCRIPTION,
-    numberOfItems: FREE_SEO_TOOLS.length,
+    numberOfItems: orderedTools.length,
     itemListOrder: "https://schema.org/ItemListOrderAscending",
-    itemListElement: FREE_SEO_TOOLS.map((tool, index) => ({
+    itemListElement: orderedTools.map((tool, index) => ({
       "@type": "ListItem",
       position: index + 1,
       name: tool.name,

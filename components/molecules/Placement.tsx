@@ -145,6 +145,7 @@ type Props = {
   target?: string
   exclude?: string
   samplePrice?: SamplePrice
+  guideCard?: boolean
   asListItem?: boolean
 }
 export function Placement({
@@ -154,6 +155,7 @@ export function Placement({
   exclude = "",
   samplePrice,
   asListItem,
+  guideCard = !!asListItem,
 }: Props) {
   const params = new URLSearchParams({ sku, target, exclude })
   if (requestSample && sku === "promoted") params.set("sample", "1")
@@ -164,6 +166,7 @@ export function Placement({
       query={query}
       sku={sku}
       samplePrice={samplePrice}
+      guideCard={sku === "promoted" && guideCard}
       asListItem={asListItem}
     />
   )
@@ -176,13 +179,14 @@ function DisplayGroup({
   sku,
   samplePrice,
   asListItem,
+  guideCard,
 }: {
   query: string
   sku: AdSku
   samplePrice?: SamplePrice
+  guideCard: boolean
   asListItem?: boolean
 }) {
-  const guideCard = sku === "promoted" && !!asListItem
   const [items, setItems] = useState<Display[] | null>()
   const [promotedOffer, setPromotedOffer] = useState<Offer | null>(null)
   const price = promotedOffer
