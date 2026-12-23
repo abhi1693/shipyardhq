@@ -63,19 +63,26 @@ export function BrowseToolbar({
   filters,
   groups,
   total,
+  countLabel,
+  activeFilterCount,
   pathname = BROWSE_PATH,
   verification,
   defaultSort = "new",
   categoryNavigation,
 }: {
-  filters: Partial<BrowsePageFilters>
+  filters: Partial<Omit<BrowsePageFilters, "sort">> & {
+    sort?: BrowsePageFilters["sort"] | "views"
+  }
   categoryNavigation?: ReactElement
   pathname?: string
   verification?: boolean
-  defaultSort?: "new" | "trending"
+  defaultSort?: "new" | "views"
   groups: BrowseFilterGroup[]
   total: number
+  countLabel?: string
+  activeFilterCount?: number
 }) {
+  const searching = pathname === BROWSE_PATH && Boolean(filters.query)
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [selection, select] = useOptimistic(
@@ -102,7 +109,10 @@ export function BrowseToolbar({
     const params = new URLSearchParams()
     for (const [name, raw] of values) {
       const value = String(raw).trim()
-      if (value && !(name === "sort" && value === defaultSort))
+      if (
+        value &&
+        !(name === "sort" && value === (searching ? "relevance" : defaultSort))
+      )
         params.set(name, value)
     }
     if (
@@ -117,6 +127,8 @@ export function BrowseToolbar({
     }
     startTransition(() => {
       if (change) select(change)
+      if (range && window.matchMedia("(min-width: 961px)").matches)
+        document.getElementById("browse-results")?.scrollIntoView()
       const href = params.size ? `${pathname}?${params}` : pathname
       if (range || change) router.push(href, { scroll: false })
       else router.replace(href, { scroll: false })
@@ -141,9 +153,10 @@ export function BrowseToolbar({
     <BrowseFilterPanel
       label={categoryNavigation ? "Leaderboard filters" : "Filters and sorting"}
       buttonLabel={categoryNavigation ? "Filter by category" : "Filters & sort"}
-      activeCount={activeCount}
+      activeCount={activeFilterCount ?? activeCount}
       resultsHref="#browse-results"
-      resultsLabel={`Show ${total.toLocaleString("en-US")} ${total === 1 ? "product" : "products"}`}
+      countLabel={countLabel}
+      resultsLabel={`Show ${countLabel ?? total.toLocaleString("en-US") + (total === 1 ? " product" : " products")}`}
       pending={pending}
       selectedCategory={filters.category}
     >
@@ -172,12 +185,14 @@ export function BrowseToolbar({
           <fieldset className="browse-facet">
             <legend>Sort by</legend>
             <div className="browse-sort-choices">
-              {(defaultSort === "trending"
+              {(defaultSort === "views"
                 ? [
-                    { value: "trending", label: "Most viewed" },
+                    { value: "views", label: "Most viewed" },
                     ...sortOptions.filter((option) => option.value !== "votes"),
                   ]
-                : sortOptions
+                : searching
+                  ? [{ value: "relevance", label: "Relevance" }, ...sortOptions]
+                  : sortOptions
               ).map(({ value, label }) => (
                 <label key={value}>
                   <Radio
@@ -238,6 +253,7 @@ export function BrowseToolbar({
                   name="minPrice"
                   min="0"
                   max="500"
+                  step="0.01"
                   defaultValue={filters.minPrice}
                   placeholder="0"
                 />
@@ -250,6 +266,7 @@ export function BrowseToolbar({
                   name="maxPrice"
                   min="0"
                   max="500"
+                  step="0.01"
                   defaultValue={filters.maxPrice}
                   placeholder="500+"
                 />

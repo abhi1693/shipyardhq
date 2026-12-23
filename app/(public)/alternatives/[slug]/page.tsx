@@ -255,6 +255,7 @@ async function AlternativeDetailPageContent({
       parsed={parsed}
       total={productsPage.total}
       products={productsPage.products}
+      priority={productsPage.priority}
       hasMore={productsPage.hasMore}
       afterFeed={
         <section>

@@ -232,16 +232,20 @@ describe("browse category filtering", () => {
 
   it("requires the whole keyword query and paginates exact names before other matches", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")))
-    db.product.count.mockResolvedValueOnce(3).mockResolvedValueOnce(4)
+    db.product.count
+      .mockResolvedValueOnce(3)
+      .mockResolvedValueOnce(2)
+      .mockResolvedValueOnce(2)
     db.product.findMany
       .mockResolvedValueOnce([{ id: "launch-notes" }])
       .mockResolvedValueOnce([{ id: "second" }])
     const result = await getBrowseProducts({
       query: "Launch   Notes",
+      sort: "relevance",
       page: 2,
       pageSize: 2,
     })
-    const search = db.product.count.mock.calls.at(-2)![0].where.AND[0]
+    const search = db.product.count.mock.calls.at(-3)![0].where.AND[0]
     const clauses = search.AND[1].OR
     expect(clauses).toContainEqual({
       keywords: { hasEvery: ["launch", "notes"] },
@@ -250,6 +254,7 @@ describe("browse category filtering", () => {
       keywords: { hasSome: expect.anything() },
     })
 
+    const name = { name: { contains: "Launch Notes", mode: "insensitive" } }
     const exact = {
       OR: [
         { name: { equals: "Launch Notes", mode: "insensitive" } },
@@ -257,15 +262,19 @@ describe("browse category filtering", () => {
       ],
     }
     expect(
-      db.product.count.mock.calls.slice(-2).map(([{ where }]) => where),
-    ).toEqual([{ AND: [search, exact] }, { AND: [search, { NOT: exact }] }])
+      db.product.count.mock.calls.slice(-3).map(([{ where }]) => where),
+    ).toEqual([
+      { AND: [search, exact] },
+      { AND: [search, name, { NOT: exact }] },
+      { AND: [search, { NOT: { OR: [exact, name] } }] },
+    ])
     expect(
       db.product.findMany.mock.calls
         .slice(-2)
         .map(([{ where, skip, take }]) => ({ where, skip, take })),
     ).toEqual([
       { where: { AND: [search, exact] }, skip: 2, take: 1 },
-      { where: { AND: [search, { NOT: exact }] }, skip: 0, take: 1 },
+      { where: { AND: [search, name, { NOT: exact }] }, skip: 0, take: 1 },
     ])
     expect(result.products.map(({ id }) => id)).toEqual([
       "launch-notes",
@@ -274,6 +283,17 @@ describe("browse category filtering", () => {
     expect(result.total).toBe(7)
     expect(result.hasMore).toBe(true)
   })
+
+  it.each(["#", "tag:", "tags: "])(
+    "keeps an unfinished tag %s from returning the directory",
+    async (query) => {
+      expect(await getBrowseProducts({ query })).toMatchObject({
+        total: 0,
+        products: [],
+      })
+      expect(db.product.count).not.toHaveBeenCalled()
+    },
+  )
 
   it("returns no matches for an unknown category", async () => {
     expect(

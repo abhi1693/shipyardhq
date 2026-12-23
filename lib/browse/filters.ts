@@ -5,7 +5,8 @@ import {
   getProductTypeMeta,
 } from "@/lib/product-types/models"
 import { BADGE_OPTIONS } from "@/lib/constants"
-import type { BrowseSort, BrowsePageFilters } from "./cache"
+import { directorySort } from "./sort"
+import type { BrowsePageFilters } from "./cache"
 
 type StrOrArr = string | string[] | undefined
 
@@ -24,22 +25,17 @@ export interface BrowseSearchParams {
 const resolveSingle = (value: StrOrArr) =>
   Array.isArray(value) ? value[0] : value
 
-const isBrowseSort = (value: string | undefined): value is BrowseSort =>
-  value === "new" || value === "trending" || value === "votes" || value === "az"
-
 const parsePriceBound = (value: string | undefined) => {
   if (!value) return undefined
   const parsed = Number(value)
   if (!Number.isFinite(parsed)) return undefined
-  return Math.max(0, Math.min(500, Math.round(parsed)))
+  return Math.max(0, Math.min(500, Math.round(parsed * 100) / 100))
 }
 
 export const parseBrowseSearchParams = (
   params: BrowseSearchParams,
 ): BrowsePageFilters => {
   const categoryRaw = resolveSingle(params.category)
-  const requestedSort = resolveSingle(params.sort)
-  const sortRaw = requestedSort === "trending" ? "votes" : requestedSort
   const queryRaw = resolveSingle(params.q)?.trim()
   const platformRaw = resolveSingle(params.platform)
   const pricingModelRaw = resolveSingle(params.pricingModel)
@@ -49,7 +45,7 @@ export const parseBrowseSearchParams = (
   return {
     category:
       categoryRaw && categoryRaw !== "__all__" ? categoryRaw.trim() : undefined,
-    sort: isBrowseSort(sortRaw) ? sortRaw : "new",
+    sort: directorySort(resolveSingle(params.sort)),
     page: 1,
     query: queryRaw && queryRaw.length ? queryRaw : undefined,
     platform: getPlatformMeta(platformRaw)?.slug,

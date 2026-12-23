@@ -11,6 +11,7 @@ export function BrowseFilterPanel({
   activeCount,
   resultsHref,
   resultsLabel,
+  countLabel,
   pending,
   selectedCategory,
   children,
@@ -20,6 +21,7 @@ export function BrowseFilterPanel({
   activeCount: number
   resultsHref: string
   resultsLabel: string
+  countLabel?: string
   pending?: boolean
   selectedCategory?: string
   children: ReactNode
@@ -72,6 +74,11 @@ export function BrowseFilterPanel({
         )}
         {pending && <FilterProgress />}
       </Button>
+      {countLabel && (
+        <span className="browse-count" role="status">
+          {countLabel}
+        </span>
+      )}
       <div
         id={optionsId}
         ref={options}

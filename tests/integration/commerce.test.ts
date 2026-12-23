@@ -1,5 +1,6 @@
 // @vitest-environment node
 // Run only against a disposable, freshly migrated local *_test database.
+import { getDirectoryProducts } from "@/lib/server/search/directory-placement"
 import { randomUUID } from "node:crypto"
 import { expect, it, describe, vi, afterAll } from "vitest"
 import type { Payment } from "dodopayments/resources/payments"
@@ -44,6 +45,17 @@ const { testUrl, create, retrieve } = vi.hoisted(() => ({
   retrieve: vi.fn(),
 }))
 vi.mock("server-only", () => ({}))
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  connection: async () => {},
+}))
+vi.mock("@/lib/cache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/cache")>()),
+  applyCache: vi.fn(),
+}))
+vi.mock("@/lib/server/search/catalog-products", () => ({
+  getIndexedProductSlugs: async () => [],
+}))
 vi.mock("@/lib/dodo", () => ({
   dodoClient: { products: { retrieve }, checkoutSessions: { create } },
 }))
@@ -434,6 +446,93 @@ describe.skipIf(!testUrl)("Purchased services on disposable Postgres", () => {
     expect(
       await prisma.blogPost.count({ where: { productId: p.id, ...funded() } }),
     ).toBe(0)
+  }, 20000)
+
+  it("ranks one eligible campaign before pagination without displacing exact matches", async () => {
+    const { user, p, q } = await fixture({ search: 2 })
+    const category = await prisma.category.create({
+      data: {
+        name: randomUUID(),
+        slug: randomUUID(),
+        icon: "",
+        description: "",
+      },
+    })
+    await prisma.product.updateMany({
+      where: { id: { in: [p.id, q.id] } },
+      data: { categoryId: category.id },
+    })
+    const start = bookingDates(new Date())[3]
+    for (const product of [p, q]) {
+      const id = await scheduleAd(user.id, {
+        sku: "search",
+        productId: product.id,
+        target: "",
+        creative: defaultCreative(product),
+        requestId: randomUUID(),
+        start,
+      })
+      await decideAd("reviewer", id, "approve", "")
+    }
+    await prisma.product.createMany({
+      data: Array.from({ length: 50 }, (_, i) => ({
+        categoryId: category.id,
+        userId: user.id,
+        slug: randomUUID(),
+        name: "Alpha " + i,
+        websiteUrl: "https://" + randomUUID() + ".example.org",
+        tagline: "Uptime monitoring for APIs",
+        description: "Tools",
+        pricingModel: "free" as const,
+        type: "saas" as const,
+        logo: "/brand.png",
+        keywords: ["uptime"],
+        platforms: [],
+      })),
+    })
+    const options = {
+      query: "uptime",
+      sort: "az" as const,
+      pageSize: 50,
+      categorySlug: category.slug,
+    }
+    expect((await getDirectoryProducts(options)).priority).toBeUndefined()
+    vi.useFakeTimers({ toFake: ["Date"] })
+    try {
+      vi.setSystemTime(new Date(start))
+      const first = await getDirectoryProducts(options)
+      const second = await getDirectoryProducts({ ...options, page: 2 })
+      expect(first.total).toBe(52)
+      expect(first.products).toHaveLength(50)
+      expect(second.products).toHaveLength(2)
+      expect(first.priority?.slug).toBeDefined()
+      expect(first.products[0].slug).toBe(first.priority?.slug)
+      expect(second.priority).toBeUndefined()
+      expect(
+        new Set(
+          [...first.products, ...second.products].map((item) => item.slug),
+        ).size,
+      ).toBe(52)
+      expect(
+        (await getDirectoryProducts({ ...options, productIds: [q.id] }))
+          .priority?.slug,
+      ).toBe(q.slug)
+      expect(
+        (
+          await getDirectoryProducts({
+            ...options,
+            productIds: [first.products[2].id],
+          })
+        ).priority,
+      ).toBeUndefined()
+      await prisma.product.update({
+        where: { id: first.products[3].id },
+        data: { name: "Uptime" },
+      })
+      expect((await getDirectoryProducts(options)).priority).toBeUndefined()
+    } finally {
+      vi.useRealTimers()
+    }
   }, 20000)
 
   it("delivers only approved, in-window, relevant search ads and counts a render once", async () => {

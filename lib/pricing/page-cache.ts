@@ -1,5 +1,9 @@
 import { getBrowseProducts } from "@/actions/public/browse/actions"
-import { browseSortLabelMap, type BrowseSort } from "@/lib/browse/cache"
+import {
+  browseSortLabelMap,
+  directorySort,
+  type BrowseSort,
+} from "@/lib/browse/sort"
 import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
 import { PSEO_PRODUCT_SLICE_PAGE_SIZE } from "@/lib/pseo/product-slices"
 import { pluralize } from "@/lib/pluralize"
@@ -37,12 +41,7 @@ const normalizeFilters = (
   const page =
     Number.isFinite(filters.page) && filters.page > 0 ? filters.page : 1
   const query = filters.query?.trim()
-  const sort: BrowseSort =
-    filters.sort === "trending" ||
-    filters.sort === "votes" ||
-    filters.sort === "az"
-      ? filters.sort
-      : "new"
+  const sort = directorySort(filters.sort)
 
   return {
     page,

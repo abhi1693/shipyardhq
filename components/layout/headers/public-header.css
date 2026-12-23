@@ -11,12 +11,6 @@
   background: var(--mast-ink);
   box-shadow: inset 0 -1px var(--mast-line);
 }
-.public-masthead > div,
-.public-footer > div {
-  max-width: 1600px;
-  margin-inline: auto;
-  padding-inline: clamp(18px, 3vw, 48px);
-}
 .public-masthead > div {
   display: flex;
   align-items: center;
@@ -26,7 +20,6 @@
 .public-masthead [data-slot="header-brand"] {
   gap: 5px;
   flex: none;
-  margin-left: -6px;
   margin-inline-end: clamp(0px, 1.3vw, 22px);
 }
 .public-masthead [data-slot="header-brand"] img {
@@ -153,6 +146,13 @@
     justify-content: center;
   }
 }
+/* Reuse the narrow header control whenever a product search is present. */
+[data-public-layout]:has(
+    main :is([data-browse-directory], [data-taxonomy-directory]) .browse-search
+  )
+  .masthead-search {
+  flex: 0 0 40px;
+}
 @media (max-width: 767px) {
   .masthead-search {
     flex: 0 0 40px;
@@ -207,16 +207,15 @@
   .public-masthead > div {
     gap: 4px;
   }
-  .public-masthead > div,
-  .public-footer > div {
-    padding-right: 10px;
-  }
 
   .public-masthead [data-slot="header-brand"] {
     gap: 1px;
   }
 }
 @media (max-width: 370px) {
+  .public-masthead [data-slot="header-brand"] span {
+    font-size: 15px;
+  }
   .public-masthead .site-header-actions {
     gap: 2px;
   }

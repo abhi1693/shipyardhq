@@ -1,10 +1,8 @@
+import type { DirectoryPriority } from "@/lib/server/search/directory-placement"
+import { BrowseProductRows } from "../browse/BrowseProductRows"
 import { DirectoryPagination } from "@/components/molecules/DirectoryPagination"
 import { directoryPath } from "@/lib/directory-url"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
-import {
-  BrowseProductRowsClient,
-  type BrowseRowsSearchParams,
-} from "../browse/BrowseProductRowsClient"
 import { BrowseSearch } from "../browse/BrowseSearch"
 import { BrowseToolbar } from "../browse/BrowseToolbar"
 import { browseFilterGroups } from "@/lib/browse/filters"
@@ -19,7 +17,7 @@ import {
 } from "./TaxonomyDetailPage"
 
 export type DirectoryScope = Pick<
-  BrowseRowsSearchParams,
+  Partial<ParsedPseoSearchParams>,
   | "platform"
   | "category"
   | "pricingModel"
@@ -31,6 +29,7 @@ export type DirectoryScope = Pick<
 
 export async function TaxonomyListing({
   products,
+  priority,
   hasMore,
   parsed,
   scope,
@@ -40,6 +39,7 @@ export async function TaxonomyListing({
   "feed" | "filters" | "resetHref" | "search"
 > & {
   products: ProductCardBase[]
+  priority?: DirectoryPriority
   hasMore: boolean
   parsed: ParsedPseoSearchParams
   scope: DirectoryScope
@@ -48,19 +48,6 @@ export async function TaxonomyListing({
   const groups = browseFilterGroups(
     scope.category ? [] : await getBrowseCategories(),
   ).filter(({ name }) => !scope[name])
-  const feedParams: BrowseRowsSearchParams = {
-    category: filters.category,
-    platform: filters.platform,
-    productType: filters.productType,
-    pricingModel: filters.pricingModel,
-    minPrice: filters.minPrice,
-    maxPrice: filters.maxPrice,
-    sort: filters.sort,
-    q: filters.query,
-    verified: scope.verified || parsed.verified,
-    badge: scope.badge,
-    alternative: scope.alternative,
-  }
   const canReset =
     groups.some(({ name }) => filters[name]) ||
     (!scope.verified && parsed.verified) ||
@@ -88,17 +75,11 @@ export async function TaxonomyListing({
       feed={
         products.length ? (
           <>
-            <BrowseProductRowsClient
-              key={JSON.stringify([
-                page.carbonPathname,
-                filters.page,
-                feedParams,
-              ])}
-              initialProducts={products}
-              initialHasMore={hasMore}
-              initialPage={filters.page + 1}
-              pageSize={PSEO_PRODUCT_SLICE_PAGE_SIZE}
-              searchParams={feedParams}
+            <BrowseProductRows
+              products={products}
+              priority={priority}
+              searchActive={Boolean(filters.query)}
+              offset={(filters.page - 1) * PSEO_PRODUCT_SLICE_PAGE_SIZE}
             />
             <DirectoryPagination
               path={directoryPath(page.carbonPathname, parsed)}

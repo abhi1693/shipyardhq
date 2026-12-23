@@ -11,9 +11,12 @@ import {
 } from "@/lib/browse/filters"
 import type { Metadata } from "next"
 
-import { getBrowseProducts } from "@/actions/public/browse/actions"
+import {
+  getDirectoryProducts,
+  type DirectoryPriority,
+} from "@/lib/server/search/directory-placement"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
-import { applyCache, DEFAULT_TTL, TAGS } from "@/lib/cache"
+
 import {
   MIN_INDEXABLE_PRODUCTS,
   NOINDEX_FOLLOW_ROBOTS,
@@ -57,6 +60,7 @@ export type ProductSliceFilters = {
 }
 
 export type ProductSlicePayload = {
+  priority?: DirectoryPriority
   products: ProductCardBase[]
   hasMore: boolean
   total: number
@@ -102,26 +106,20 @@ export async function getProductSlicePayload({
   parsed: ParsedPseoSearchParams
   pageSize?: number
 }): Promise<ProductSlicePayload> {
-  "use cache"
-  applyCache(
-    [TAGS.products, TAGS.categories, TAGS.alternativeProducts],
-    DEFAULT_TTL.medium,
-  )
-
   const pricingModel =
     filters.pricingModel ?? pricingModelValueFromSlug(parsed.pricingModel)
-  const result = await getBrowseProducts({
+  const result = await getDirectoryProducts({
     productIds: filters.productIds,
     categorySlug: filters.categorySlug ?? parsed.category,
     platform: filters.platform ?? getPlatformMeta(parsed.platform)?.value,
     pricingModel,
     minPriceCents:
       pricingModel !== "free" && parsed.minPrice != null
-        ? parsed.minPrice * 100
+        ? Math.round(parsed.minPrice * 100)
         : undefined,
     maxPriceCents:
       pricingModel !== "free" && parsed.maxPrice != null
-        ? parsed.maxPrice * 100
+        ? Math.round(parsed.maxPrice * 100)
         : undefined,
     type: filters.productType ?? productTypeValueFromSlug(parsed.productType),
     verified: filters.verified || parsed.verified,
@@ -136,6 +134,7 @@ export async function getProductSlicePayload({
   if (parsed.page > 1 && !result.products.length) notFound()
   return {
     products: result.products,
+    priority: result.priority,
     hasMore: result.hasMore,
     total: result.total ?? result.products.length,
   }

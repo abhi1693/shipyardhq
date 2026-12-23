@@ -26,46 +26,64 @@ function FiltersSkeleton() {
   )
 }
 
-export function BrowsePageSkeleton({
-  taxonomy = false,
-}: { taxonomy?: boolean } = {}) {
+export function BrowseSearchSkeleton() {
   return (
-    <div
-      data-browse-directory={!taxonomy || undefined}
-      data-taxonomy-directory={taxonomy || undefined}
-      className="browse-page browse-loading"
-    >
-      <CarbonResourceHints />
-      <SkeletonRegion page label="Loading products" className="browse-shell">
-        <div className="browse-intro">
-          <div className="flex items-center gap-3">
-            {taxonomy && (
-              <Skeleton
-                className="size-9 shrink-0 min-[761px]:size-[46px]"
-                radius="lg"
-              />
-            )}
-            <SkeletonLine className="w-80 max-w-full text-[clamp(2rem,3vw,2.75rem)] leading-[1.12]" />
-          </div>
-          {taxonomy && <SkeletonLine className="mt-3 w-96 max-w-full" />}
-          <div className="browse-search mt-5 max-[600px]:mt-3.5">
-            <Skeleton className="size-[18px] shrink-0" radius="full" />
-            <SkeletonLine className="w-60 max-w-full text-sm" />
-          </div>
-        </div>
-        <div className="browse-sidebar">
-          <FiltersSkeleton />
-        </div>
-        <div className="browse-results">
+    <div className="browse-search" aria-hidden="true">
+      <Skeleton className="size-[18px] shrink-0" radius="full" />
+      <SkeletonLine className="w-60 max-w-full text-sm" />
+    </div>
+  )
+}
+
+function PendingRows({ taxonomy = false }: { taxonomy?: boolean }) {
+  return (
+    <>
+      <div className="browse-sidebar">
+        <FiltersSkeleton />
+      </div>
+      <div className="browse-results">
+        {taxonomy && (
           <div className="browse-list-heading">
             <SkeletonLine className="w-24 text-sm" />
             <SkeletonLine className="browse-category-heading w-16" />
             <SkeletonLine className="ml-auto w-12" />
           </div>
-          <div className="browse-list">
-            <ProductRowsSkeleton />
+        )}
+        <div className="browse-list">
+          <ProductRowsSkeleton />
+        </div>
+      </div>
+    </>
+  )
+}
+
+export function BrowseResultsSkeleton() {
+  return (
+    <SkeletonRegion page label="Loading products" className="contents">
+      <PendingRows />
+    </SkeletonRegion>
+  )
+}
+
+export function BrowsePageSkeleton() {
+  return (
+    <div data-taxonomy-directory className="browse-page browse-loading">
+      <CarbonResourceHints />
+      <SkeletonRegion page label="Loading products" className="browse-shell">
+        <div className="browse-intro">
+          <div className="flex items-center gap-3">
+            <Skeleton
+              className="size-9 shrink-0 min-[761px]:size-[46px]"
+              radius="lg"
+            />
+            <SkeletonLine className="w-80 max-w-full text-[clamp(2rem,3vw,2.75rem)] leading-[1.12]" />
+          </div>
+          <SkeletonLine className="mt-3 w-96 max-w-full" />
+          <div className="mt-5 max-[600px]:mt-3.5">
+            <BrowseSearchSkeleton />
           </div>
         </div>
+        <PendingRows taxonomy />
       </SkeletonRegion>
     </div>
   )

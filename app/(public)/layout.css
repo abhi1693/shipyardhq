@@ -1,0 +1,15 @@
+.public-masthead > div,
+.public-footer > div,
+.browse-shell,
+.edition-content {
+  width: 100%;
+  max-width: 1700px;
+  margin-inline: auto;
+  padding-inline: clamp(18px, 3vw, 54px);
+}
+
+/* Align the visible anchor, accounting for the transparent inset in brand.svg. */
+.public-masthead [data-slot="header-brand"],
+.public-footer .footer-identity > a {
+  margin-inline-start: -11px;
+}

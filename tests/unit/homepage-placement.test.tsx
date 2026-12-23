@@ -25,7 +25,7 @@ async function mount({
   live = false,
   enabled = false,
 }: {
-  sku?: "homepage" | "billboard"
+  sku?: "homepage" | "billboard" | "promoted"
   status?: number
   available?: boolean
   missing?: boolean
@@ -141,4 +141,17 @@ it("preserves the advertiser destination for a paid campaign", async () => {
     sampleAd.destination,
   )
   expect(host.querySelector("button")).toBeNull()
+})
+it("keeps promoted examples distinct from paid delivery and adds one unit", async () => {
+  await mount({ sku: "promoted", enabled: true })
+  const sample = host.querySelector<HTMLButtonElement>(
+    'button[data-sample="promoted"]',
+  )!
+  expect(sample).toHaveTextContent("Sample ad")
+  expect(sample).toHaveTextContent("$49 / 7 days")
+  expect(host.querySelector("a")).toBeNull()
+  await act(async () => sample.click())
+  expect(JSON.parse(localStorage.getItem("shipyard.services.v1")!)).toEqual([
+    { sku: "promoted", version: 7, quantity: 1 },
+  ])
 })

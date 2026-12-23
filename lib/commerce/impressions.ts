@@ -14,9 +14,11 @@ function report({ id, token }: Ticket, event: "view" | "click") {
 export function measurePlacement(link: HTMLAnchorElement, item: Ticket) {
   if (navigator.webdriver || typeof IntersectionObserver === "undefined") return
   function click(event: MouseEvent) {
+    if (!event.composedPath().includes(link)) return
     if (event.type === "click" || event.button === 1) report(item, "click")
   }
-  link.addEventListener("click", click)
+  // AdDocumentBoundary intercepts same-site links in document capture.
+  window.addEventListener("click", click, true)
   link.addEventListener("auxclick", click)
   let timer: number | undefined
   let visible = false
@@ -41,7 +43,7 @@ export function measurePlacement(link: HTMLAnchorElement, item: Ticket) {
   observer.observe(link)
   document.addEventListener("visibilitychange", check)
   return () => {
-    link.removeEventListener("click", click)
+    window.removeEventListener("click", click, true)
     link.removeEventListener("auxclick", click)
     observer.disconnect()
     window.clearTimeout(timer)

@@ -39,7 +39,7 @@ export function resolveProductLogoSrc(src?: string | null) {
   return normalized
 }
 
-function initials(name: string) {
+export function productInitials(name: string) {
   return (
     name
       .split(/\s+/)
@@ -67,7 +67,7 @@ export function ProductLogoImage({
       )}
       aria-label={`${name} logo`}
     >
-      {initials(name)}
+      {productInitials(name)}
     </span>
   )
 

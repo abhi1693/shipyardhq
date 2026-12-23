@@ -28,10 +28,12 @@ export function PlacementSkeleton() {
 export function CarbonAd({
   pathname,
   variant = "standard",
+  deferUntilVisible = false,
   className,
 }: {
   pathname: string
   variant?: "standard" | "banner"
+  deferUntilVisible?: boolean
   className?: string
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -45,7 +47,10 @@ export function CarbonAd({
     const container = containerRef.current
     const host = hostRef.current
     if (!container || !host || !eligible) return
-    let inView = pathname !== "/"
+    const lazy =
+      (pathname === "/" || deferUntilVisible) &&
+      typeof IntersectionObserver !== "undefined"
+    let inView = !lazy
     let started = false
     let animationFrame: number | undefined
     let script: HTMLScriptElement | undefined
@@ -99,13 +104,12 @@ export function CarbonAd({
         load()
       })
     })
-    const visibilityObserver =
-      pathname === "/"
-        ? new IntersectionObserver((entries) => {
-            inView = entries.some((entry) => entry.isIntersecting)
-            if (inView) load()
-          })
-        : null
+    const visibilityObserver = lazy
+      ? new IntersectionObserver((entries) => {
+          inView = entries.some((entry) => entry.isIntersecting)
+          if (inView) load()
+        })
+      : null
     visibilityObserver?.observe(container)
     observer.observe(container)
     // Strict Mode's first setup is cleaned up before this task can request ads.
@@ -121,13 +125,13 @@ export function CarbonAd({
       script?.removeEventListener("error", settle)
       host.replaceChildren()
     }
-  }, [eligible, pathname, variant])
+  }, [eligible, pathname, variant, deferUntilVisible])
 
   if (!eligible || phase === "duplicate") return null
 
   return (
     <>
-      {pathname !== "/" && <CarbonResourceHints />}
+      {pathname !== "/" && !deferUntilVisible && <CarbonResourceHints />}
       <div
         ref={containerRef}
         style={pathname === "/" ? undefined : { minHeight: 155 }}

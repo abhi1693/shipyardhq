@@ -65,16 +65,16 @@ function ticket(
 }
 
 export async function getSearchPlacements(
-  slugs: string[],
+  slugs?: string[],
   now = new Date(),
 ): Promise<SearchPlacement[]> {
-  if (!slugs.length) return []
+  if (slugs?.length === 0) return []
   const filter = active(now)
   const rows = await prisma.adCampaign.findMany({
     where: {
       ...filter,
       sku: "search",
-      product: { ...filter.product, slug: { in: slugs } },
+      product: { ...filter.product, ...(slugs ? { slug: { in: slugs } } : {}) },
     },
     select: {
       ...eligibility,
@@ -91,8 +91,7 @@ export async function getSearchPlacements(
         },
       },
     },
-    orderBy: { position: "asc" },
-    take: 100,
+    orderBy: [{ position: "asc" }, { id: "asc" }],
   })
   return rows.flatMap((row) => {
     const { product: p, use } = row
@@ -112,6 +111,7 @@ export async function getSearchPlacements(
     return [
       {
         ...ticket(row, now),
+        endsAt: row.endsAt.getTime(),
         name: p.name,
         tagline: p.tagline,
         slug: p.slug,

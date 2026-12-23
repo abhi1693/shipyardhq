@@ -34,9 +34,10 @@ export async function getIndexedProductSlugs(query: string) {
 export async function getCatalogSearchProducts(
   text: string,
   tagsOnly: boolean,
+  placementSlugs: string[] = [],
 ) {
   if (!text || text.length > 120) return []
-  const find = (prefix: boolean) => {
+  const find = (prefix: boolean, slugs?: string[]) => {
     const filters = [productTagMatch(text, prefix)]
     if (!tagsOnly) {
       const literal = text.replace(/[\\%_]/g, "\\$&")
@@ -51,7 +52,10 @@ export async function getCatalogSearchProducts(
       )
     }
     return prisma.product.findMany({
-      where: buildPublicDiscoveryProductWhere({ OR: filters }),
+      where: buildPublicDiscoveryProductWhere({
+        OR: filters,
+        ...(slugs ? { AND: [{ slug: { in: slugs } }] } : {}),
+      }),
       select: {
         id: true,
         slug: true,
@@ -61,11 +65,19 @@ export async function getCatalogSearchProducts(
         type: true,
       },
       orderBy: [{ publishedAt: "desc" }, { slug: "asc" }],
-      take: 24,
+      take: slugs?.length ?? 24,
     })
   }
   const exact = await find(false)
-  const matches = exact.length || text.length < 3 ? exact : await find(true)
+  const prefix = !exact.length && text.length >= 3
+  const matches = prefix ? await find(true) : exact
+  // A preview limit must not hide matching campaigns. Reapply the same
+  // catalog constraints, never insert a product based on campaign copy alone.
+  if (matches.length === 24 && placementSlugs.length) {
+    const seen = new Set(matches.map((item) => item.slug))
+    const remaining = placementSlugs.filter((slug) => !seen.has(slug))
+    if (remaining.length) matches.push(...(await find(prefix, remaining)))
+  }
   return matches.map(({ slug, ...product }) => ({
     ...product,
     url: new URL(productPath(slug), DEFAULT_APP_BASE_URL).href,

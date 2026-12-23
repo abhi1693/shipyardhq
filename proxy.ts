@@ -167,7 +167,14 @@ function addAgentDiscoveryHeaders(req: NextRequest, response: NextResponse) {
     return response
   }
 
-  response.headers.set("Cache-Control", PUBLIC_DOCUMENT_CACHE_CONTROL)
+  // Search documents may include a single-use impression ticket. A shared
+  // CDN response would replay it across visitors and after campaign expiry.
+  response.headers.set(
+    "Cache-Control",
+    req.nextUrl.searchParams.has("q")
+      ? PRIVATE_DOCUMENT_CACHE_CONTROL
+      : PUBLIC_DOCUMENT_CACHE_CONTROL,
+  )
   appendVary(response, "Accept")
   appendHeaderValue(
     response,

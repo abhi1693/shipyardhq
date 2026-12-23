@@ -20,7 +20,7 @@
   align-items: center;
   color: var(--footer-paper);
   gap: 5px;
-  margin: -8px 0 10px -6px;
+  margin-block: -8px 10px;
 }
 .footer-identity img {
   width: 42px;

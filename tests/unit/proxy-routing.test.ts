@@ -50,6 +50,7 @@ describe("proxy routing", () => {
       "/api/homepage/feed",
       "/api/homepage/refresh",
       "/api/search/suggestions",
+      "/api/discovery/search",
       "/api/webhooks/dodo",
     ]) {
       expect(shouldRunClerkMiddleware(path)).toBe(false)

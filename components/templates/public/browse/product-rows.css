@@ -96,3 +96,26 @@
   color: #52656c;
   font-weight: 450;
 }
+.browse-row[data-sponsored="search"] {
+  background: #f2f6f5;
+  border-inline-start: 3px solid #387568;
+}
+.browse-disclosure {
+  font-weight: 600;
+  font-size: 0.75rem;
+  color: #205c52;
+}
+/* Keep a readable mark while the remote logo is in flight. */
+.browse-logo:has(img[data-image-pending])::before {
+  content: attr(data-initials);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.browse-logo img[data-image-pending] {
+  background: transparent;
+  animation: none;
+}

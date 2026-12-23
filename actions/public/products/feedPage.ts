@@ -1,10 +1,15 @@
 "use server"
 
+import { isBrowseSort } from "@/lib/browse/sort"
+
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 
 import { createStaticProductPager } from "@/lib/products/pagination"
 import { mapProductCardRecordToBase } from "@/lib/products/selects"
-import { getBrowseProducts } from "@/actions/public/browse/actions"
+import {
+  getDirectoryProducts,
+  type DirectoryPriority,
+} from "@/lib/server/search/directory-placement"
 import { getKeywordTagProducts } from "@/actions/public/tags/actions"
 import { getAlternativeProductsPage } from "@/actions/public/alternatives/actions"
 import { getTopRankedProducts } from "@/actions/public/leaderboard/actions"
@@ -54,13 +59,9 @@ export type ProductFeedPageRequest =
 export type ProductFeedPageResponse = {
   items: ProductCardBase[]
   hasMore: boolean
+  priority?: DirectoryPriority
   total?: number
 }
-
-const isValidBrowseSort = (
-  value: string | undefined,
-): value is "new" | "trending" | "votes" | "az" =>
-  ["new", "trending", "votes", "az"].includes(value as string)
 
 export async function getProductFeedPage(
   request: ProductFeedPageRequest,
@@ -72,13 +73,13 @@ export async function getProductFeedPage(
         : undefined
       const pricingModelEnum = pricingModelValueFromSlug(request.pricingModel)
       const productTypeEnum = productTypeValueFromSlug(request.productType)
-      const result = await getBrowseProducts({
+      const result = await getDirectoryProducts({
         page: request.page,
         categorySlug: request.category,
         tagSlug: request.tag,
         backlinkVerified: request.backlinkVerified,
         verified: request.verified,
-        sort: isValidBrowseSort(request.sort) ? request.sort : undefined,
+        sort: isBrowseSort(request.sort) ? request.sort : undefined,
         pageSize: request.pageSize,
         query: request.q,
         platform: platformEnum,
@@ -86,11 +87,11 @@ export async function getProductFeedPage(
         type: productTypeEnum,
         minPriceCents:
           typeof request.minPrice === "number"
-            ? request.minPrice * 100
+            ? Math.round(request.minPrice * 100)
             : undefined,
         maxPriceCents:
           typeof request.maxPrice === "number"
-            ? request.maxPrice * 100
+            ? Math.round(request.maxPrice * 100)
             : undefined,
         badge: request.badge,
         alternativeSlug: request.alternative,
@@ -110,6 +111,7 @@ export async function getProductFeedPage(
         })),
         hasMore: result.hasMore,
         total: result.total,
+        priority: result.priority,
       }
     }
 

@@ -60,7 +60,7 @@ export function BrowseSearch({
   }, [query, visibleResults])
 
   return (
-    <div className="browse-search">
+    <label className="browse-search">
       <Search size={18} aria-hidden />
       <Input
         ref={field}
@@ -95,6 +95,6 @@ export function BrowseSearch({
           }
         }}
       />
-    </div>
+    </label>
   )
 }

@@ -139,8 +139,8 @@ export default function EditorialPolicyPage() {
               </dt>
               <dd>
                 A rank reflects eligible launch activity for the selected
-                period. In Browse, the shortlist depends on your filters, and
-                sorting by newest, trending, or name changes the order.
+                period. In Browse, filters narrow the list. Sort by newest,
+                popularity, or name. Searches default to relevance.
               </dd>
             </div>
           </dl>

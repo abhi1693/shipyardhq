@@ -1,3 +1,4 @@
+import "./layout.css"
 import PublicHeader from "@/components/layout/headers/public-header"
 import PublicFooter from "@/components/layout/footers/public-footer"
 import { buildSectionMetadata } from "@/lib/metadata"

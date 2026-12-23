@@ -19,6 +19,7 @@ const SESSION_INDEPENDENT_API_PATHS = new Set([
   "/api/homepage/feed",
   "/api/homepage/refresh",
   "/api/search/suggestions",
+  "/api/discovery/search",
   "/api/webhooks/dodo",
 ])
 

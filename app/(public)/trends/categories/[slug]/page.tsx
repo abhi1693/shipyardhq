@@ -117,26 +117,24 @@ async function TrendingToolsInCategoryPageContent({
   const raw = await searchParams
   const parsed = parsePseoSearchParams(raw)
   const requestedSort = Array.isArray(raw.sort) ? raw.sort[0] : raw.sort
-  parsed.sort =
-    requestedSort === "az" || requestedSort === "new"
-      ? requestedSort
-      : "trending"
+  const sort =
+    requestedSort === "az" || requestedSort === "new" ? requestedSort : "views"
   // This route ranks the full snapshot by measured views, including when a facet is selected.
   const result = await getProductSlicePayload({
     filters: { categorySlug: category.slug, productIds: ids },
-    parsed: { ...parsed, page: 1 },
+    parsed: { ...parsed, sort: sort === "az" ? "az" : "new", page: 1 },
     pageSize: 60,
   })
   const rank = new Map(ids.map((id, i) => [id, i]))
   const items =
-    parsed.sort === "trending"
+    sort === "views"
       ? [...result.products].sort((a, b) => rank.get(a.id)! - rank.get(b.id)!)
       : result.products
   const groups = browseFilterGroups([]).filter(
     (group) => group.name !== "category",
   )
   const canReset =
-    parsed.sort !== "trending" ||
+    sort !== "views" ||
     parsed.verified ||
     parsed.query ||
     parsed.minPrice != null ||
@@ -152,7 +150,7 @@ async function TrendingToolsInCategoryPageContent({
     name: `Trending tools in ${category.name}`,
     description: `Browse ${items.length} trending ${pluralize(items.length, "tool")} in ${category.name}.`,
     itemListOrder:
-      parsed.sort === "az"
+      sort === "az"
         ? "https://schema.org/ItemListOrderAscending"
         : "https://schema.org/ItemListOrderDescending",
     itemListElement: items.slice(0, 20).map((product, index) =>
@@ -191,8 +189,8 @@ async function TrendingToolsInCategoryPageContent({
       filters={
         <BrowseToolbar
           pathname={path}
-          defaultSort="trending"
-          filters={parsed}
+          defaultSort="views"
+          filters={{ ...parsed, sort }}
           groups={groups}
           total={items.length}
           verification={parsed.verified}
@@ -202,7 +200,11 @@ async function TrendingToolsInCategoryPageContent({
       total={items.length}
       feed={
         items.length ? (
-          <BrowseProductRows products={items} />
+          <BrowseProductRows
+            products={items}
+            priority={result.priority}
+            searchActive={Boolean(parsed.query)}
+          />
         ) : (
           <div className="browse-empty">
             <h2>{canReset ? "No matching products" : "No trend data yet"}</h2>

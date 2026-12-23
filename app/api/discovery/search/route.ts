@@ -4,7 +4,7 @@ import { getSearchPlacements } from "@/lib/server/commerce/delivery"
 import {
   discoveryResults,
   prioritizeSearch,
-  productSlug,
+  matchingSearchPlacements,
 } from "@/lib/server/search/discovery-results"
 import { getCatalogSearchMakers } from "@/lib/server/search/catalog-makers"
 import { getCatalogSearchProducts } from "@/lib/server/search/catalog-products"
@@ -21,8 +21,19 @@ export async function POST(request: Request) {
   }
   const { text: query, tagsOnly } = parseDiscoveryQuery(input)
   if (!query) return Response.json({ success: true, result: { chunks: [] } })
+  const placements = getSearchPlacements()
+    .then((rows) => matchingSearchPlacements(query, rows, tagsOnly))
+    .catch(() => [])
   const localResults = Promise.all([
-    getCatalogSearchProducts(query, tagsOnly).catch(() => null),
+    placements
+      .then((rows) =>
+        getCatalogSearchProducts(
+          query,
+          tagsOnly,
+          rows.map((row) => row.slug),
+        ),
+      )
+      .catch(() => null),
     tagsOnly ? [] : getCatalogSearchMakers(query).catch(() => []),
   ] as const)
   const [response, collections, [catalog, makers]] = await Promise.all([
@@ -59,10 +70,7 @@ export async function POST(request: Request) {
       { status: response?.status === 429 ? 429 : 503 },
     )
   }
-  const slugs = chunks.flatMap((chunk) => productSlug(chunk) ?? [])
-  const candidates = slugs.length
-    ? await getSearchPlacements(slugs).catch(() => [])
-    : []
+  const candidates = await placements
   const results = prioritizeSearch(query, chunks, candidates, tagsOnly)
   return Response.json(
     { success: true, result: { chunks: results } },

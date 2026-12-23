@@ -1,6 +1,9 @@
 import { Disclosure } from "@/components/atoms/disclosure"
 import { directoryPath } from "@/lib/directory-url"
-import { PSEO_PRODUCT_SLICE_PAGE_SIZE } from "@/lib/pseo/product-slices"
+import {
+  PSEO_PRODUCT_SLICE_PAGE_SIZE,
+  type ProductSlicePayload,
+} from "@/lib/pseo/product-slices"
 import Link from "next/link"
 import { Compass } from "lucide-react"
 
@@ -57,6 +60,7 @@ type ProductSlicePageProps = {
   breadcrumbs: BreadcrumbItem[]
   relatedLinks?: RelatedLink[]
   products: ProductCardBase[]
+  priority?: ProductSlicePayload["priority"]
   total: number
   hasMore: boolean
   parsed: ParsedPseoSearchParams
@@ -262,6 +266,7 @@ export function ProductSlicePage({
   breadcrumbs,
   relatedLinks,
   products,
+  priority,
   total,
   hasMore,
   parsed,
@@ -395,6 +400,7 @@ export function ProductSlicePage({
       description={description}
       icon={<Compass size={25} />}
       products={products}
+      priority={priority}
       hasMore={hasMore}
       parsed={parsed}
       scope={searchParams}

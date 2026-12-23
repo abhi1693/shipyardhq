@@ -75,8 +75,7 @@ export function SiteSearchButton() {
       size={null}
       type="button"
       className="site-search-button"
-      aria-label="Search products"
-      title={`Search (${shortcut})`}
+      title={`Search Shipyard (${shortcut})`}
       aria-haspopup="dialog"
       aria-keyshortcuts="Control+K Meta+K"
       {...dialogCommand}

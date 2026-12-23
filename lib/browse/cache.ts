@@ -1,3 +1,4 @@
+import type { BrowseSearchParams } from "./seo"
 import { pluralize } from "@/lib/pluralize"
 import { cache } from "react"
 import { notFound } from "next/navigation"
@@ -11,16 +12,9 @@ import { getProductTypeMeta } from "@/lib/product-types/models"
 import { BADGE_OPTIONS } from "@/lib/constants"
 import { buildPublicDiscoveryProductWhere } from "@/lib/products/public-discovery"
 
-export const browseSortLabelMap: Record<BrowseSort, string> = {
-  new: "Newest",
-  trending: "Trending",
-  votes: "Most Upvoted",
-  az: "A–Z",
-}
+import { browseSortLabelMap, isBrowseSort, type BrowseSort } from "./sort"
 
 export const BROWSE_INITIAL_PAGE_SIZE = 50
-
-export type BrowseSort = "new" | "trending" | "votes" | "az"
 
 export type BrowsePageFilters = {
   tag?: string
@@ -40,7 +34,7 @@ export type BrowsePageFilters = {
 
 const normalizePriceBound = (value: number | undefined) => {
   if (typeof value !== "number" || !Number.isFinite(value)) return undefined
-  return Math.max(0, Math.min(500, Math.round(value)))
+  return Math.max(0, Math.min(500, Math.round(value * 100) / 100))
 }
 
 export const normalizeBrowseFilters = (
@@ -154,12 +148,12 @@ function priceBound(raw: string | null) {
   if (raw === null) return undefined
   const amount = Number(raw)
   if (!Number.isFinite(amount) || amount < 0) notFound()
-  return Math.min(500, Math.round(amount))
+  return Math.min(500, Math.round(amount * 100) / 100)
 }
 
 function parseBrowseFilters(path: string) {
   const params = new URLSearchParams(path.split("?")[1])
-  const sort = params.get("sort") ?? "new"
+  const sort = params.get("sort") ?? (params.has("q") ? "relevance" : "new")
   const page = Number(params.get("page") ?? 1)
   const platform = getPlatformMeta(params.get("platform"))?.slug
   const pricingModel = getPricingModelMeta(params.get("pricingModel"))?.slug
@@ -169,7 +163,7 @@ function parseBrowseFilters(path: string) {
     !Number.isSafeInteger(page) ||
     page < 1 ||
     page > Math.floor(2147483647 / BROWSE_INITIAL_PAGE_SIZE) ||
-    !["new", "trending", "votes", "az"].includes(sort) ||
+    !isBrowseSort(sort) ||
     (params.has("platform") && !platform) ||
     (params.has("pricingModel") && !pricingModel) ||
     (params.has("productType") && !productType) ||
@@ -185,7 +179,7 @@ function parseBrowseFilters(path: string) {
     [minPrice, maxPrice] = [maxPrice, minPrice]
   return {
     page,
-    sort: sort as BrowseSort,
+    sort,
     platform,
     pricingModel,
     productType,
@@ -249,23 +243,28 @@ export const getBrowseResult = cache(async (path: string) => {
     `Sorted by ${sortLabel}`,
   ]
 
-  if (selectedCategoryLabel) {
-    filterSummary.push(`Category: ${selectedCategoryLabel}`)
+  const chips: { key: keyof BrowseSearchParams; label: string }[] = []
+  function add(key: keyof BrowseSearchParams, label: string) {
+    chips.push({ key, label })
+    filterSummary.push(label)
+  }
+  if (filters.category) {
+    add("category", `Category: ${selectedCategoryLabel ?? filters.category}`)
   }
 
   const platformLabel = getPlatformMeta(filters.platform)?.label
   if (platformLabel) {
-    filterSummary.push(`Platform: ${platformLabel}`)
+    add("platform", `Platform: ${platformLabel}`)
   }
 
   const pricingLabel = getPricingModelMeta(filters.pricingModel)?.label
   if (pricingLabel) {
-    filterSummary.push(`Pricing: ${pricingLabel}`)
+    add("pricingModel", `Pricing: ${pricingLabel}`)
   }
 
   const productTypeLabel = getProductTypeMeta(filters.productType)?.label
   if (productTypeLabel) {
-    filterSummary.push(`Type: ${productTypeLabel}`)
+    add("productType", `Type: ${productTypeLabel}`)
   }
 
   if (
@@ -274,7 +273,8 @@ export const getBrowseResult = cache(async (path: string) => {
   ) {
     const min = filters.minPrice ?? 0
     const max = filters.maxPrice
-    filterSummary.push(
+    add(
+      "minPrice",
       typeof max === "number" ? `Price: $${min}–$${max}` : `Price: $${min}+`,
     )
   }
@@ -283,28 +283,31 @@ export const getBrowseResult = cache(async (path: string) => {
     const badgeLabel =
       BADGE_OPTIONS.find((option) => option.value === filters.badge)?.label ??
       filters.badge
-    filterSummary.push(`Badge: ${badgeLabel}`)
+    add("badge", `Badge: ${badgeLabel}`)
   }
 
-  if (filters.tag) filterSummary.push(`Tag: ${filters.tag}`)
+  if (filters.tag) add("tag", `Tag: ${filters.tag}`)
   if (filters.alternative)
-    filterSummary.push(`Alternative to: ${filters.alternative}`)
-  if (filters.verified) filterSummary.push("Verified products")
-  if (filters.backlinkVerified) filterSummary.push("Verified backlink")
+    add("alternative", `Alternative to: ${filters.alternative}`)
+  if (filters.verified) add("verified", "Verified products")
+  if (filters.backlinkVerified) add("backlinkVerified", "Verified backlink")
   if (query) filterSummary.push(`Search: ${query}`)
   const labels = filterSummary.slice(2)
-  if (filters.sort !== "new") labels.push(sortLabel)
+  if (filters.sort !== (query ? "relevance" : "new")) labels.push(sortLabel)
   if (page > 1) labels.push(`Page ${page}`)
   const pageTitle = ["App Directory", ...labels].join(" · ")
 
   return {
     filters,
     feedFilters,
+    priority: result.priority,
     products,
     hasMore: result.hasMore,
     total,
     categories,
     filterSummary,
+    chips,
+    sortLabel,
     hasActiveFilters,
     pageTitle,
   }

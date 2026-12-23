@@ -3,10 +3,8 @@ import { act, type ReactNode } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { CarbonAd } from "@/components/molecules/CarbonAd"
-import { getProductFeedPage } from "@/actions/public/products/feedPage"
 import { BrowseProductRows } from "@/components/templates/public/browse/BrowseProductRows"
-import { BrowseProductRowsClient } from "@/components/templates/public/browse/BrowseProductRowsClient"
+
 import { BrowseSidebar } from "@/components/templates/public/browse/BrowseSidebar"
 import { TaxonomyDetailPage } from "@/components/templates/public/common/TaxonomyDetailPage"
 import { PublicAdLayout } from "@/components/templates/public/common/PublicAdLayout"
@@ -14,12 +12,10 @@ import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdit
 import { HomepageDiscoveryLayout } from "@/components/templates/public/homepage/HomepageDiscoveryLayout"
 import type { ProductCardBase } from "@/components/molecules/ProductCard"
 
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }))
 vi.mock("next/navigation", () => ({
   usePathname: () => location.pathname,
-  useRouter: () => ({ push: vi.fn() }),
-}))
-vi.mock("@/actions/public/products/feedPage", () => ({
-  getProductFeedPage: vi.fn(),
+  useRouter: () => router,
 }))
 vi.mock("@/components/molecules/Placement", () => ({
   Placement: ({ sku }: { sku: string }) =>
@@ -51,7 +47,7 @@ describe("Carbon and Shipyard placement boundaries", () => {
   beforeEach(() => {
     vi.useFakeTimers()
     history.replaceState(null, "", "/browse")
-    vi.mocked(getProductFeedPage).mockReset()
+
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
       new DOMRect(0, 0, 700, 155),
     )
@@ -184,59 +180,34 @@ describe("Carbon and Shipyard placement boundaries", () => {
   })
 
   it.each(["browse", "taxonomy"])(
-    "keeps one stable sidebar ad when %s pagination adds organic matches",
+    "retains one Carbon embed while %s page links replace results",
     async (kind) => {
-      vi.mocked(getProductFeedPage).mockResolvedValue({
-        items: [product("later")],
-        hasMore: false,
-      })
-      const initialProducts = [product("organic")]
-      const scope =
-        kind === "taxonomy"
-          ? { alternative: "other", pricingModel: "free" }
-          : {}
-      const rows = (
-        <BrowseProductRowsClient
-          initialProducts={initialProducts}
-          initialHasMore
-          initialPage={2}
-          pageSize={1}
-          searchParams={scope}
-        />
-      )
-      if (kind === "taxonomy") {
-        history.replaceState(null, "", "/alternatives/other")
-        await render(
+      const page = (slug: string) => {
+        const feed = <BrowseProductRows products={[product(slug)]} />
+        return kind === "taxonomy" ? (
           <TaxonomyDetailPage
             title="Other alternatives"
             description="Tools"
             icon={null}
             total={2}
-            feed={rows}
+            feed={feed}
             feedTestId="feed"
             carbonPathname="/alternatives/other"
-          />,
-        )
-      } else {
-        await render(
+          />
+        ) : (
           <>
-            <CarbonAd pathname="/browse" />
-            {rows}
-          </>,
+            <BrowseSidebar />
+            {feed}
+          </>
         )
       }
+      if (kind === "taxonomy")
+        history.replaceState(null, "", "/alternatives/other")
+      await render(page("organic"))
       const script = container.querySelector("script")
       expect(script).not.toBeNull()
-      const button = container.querySelector<HTMLButtonElement>(
-        ".browse-pagination button",
-      )!
-      await act(async () => button.click())
-      expect(getProductFeedPage).toHaveBeenCalledWith({
-        kind: "browse",
-        page: 2,
-        pageSize: 1,
-        ...scope,
-      })
+      await render(page("later"))
+      expect(container.querySelector('a[href="/products/organic"]')).toBeNull()
       expect(
         container.querySelector('a[href="/products/later"]'),
       ).not.toBeNull()
@@ -244,14 +215,132 @@ describe("Carbon and Shipyard placement boundaries", () => {
         container.querySelectorAll("[data-carbon-placement]"),
       ).toHaveLength(1)
       expect(container.querySelector("script")).toBe(script)
-      expect(
-        container.querySelector(
-          "[data-product-feed-section] [data-carbon-placement]",
-        ),
-      ).toBeNull()
     },
   )
-
+  it("counts a sponsored view and click even when document capture owns navigation", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal("fetch", fetch)
+    const priority = {
+      slug: "paid",
+      id: "campaign",
+      token: "sample-ticket",
+      endsAt: Date.now() + 60000,
+    }
+    await render(
+      <BrowseProductRows
+        products={[product("organic"), product("paid")]}
+        priority={priority}
+        searchActive
+      />,
+    )
+    const link =
+      container.querySelector<HTMLAnchorElement>("[data-sponsored] a")!
+    const observe = intersections.get(link)!
+    act(() =>
+      observe(
+        [
+          {
+            target: link,
+            isIntersecting: true,
+            intersectionRatio: 0.75,
+            boundingClientRect: link.getBoundingClientRect(),
+            intersectionRect: new DOMRect(0, 0, 525, 155),
+            rootBounds: null,
+            time: 0,
+          } as IntersectionObserverEntry,
+        ],
+        {} as IntersectionObserver,
+      ),
+    )
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    document.addEventListener(
+      "click",
+      (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+      },
+      { capture: true, once: true },
+    )
+    link.click()
+    expect(
+      fetch.mock.calls.map(([, opts]) => JSON.parse(opts.body).event),
+    ).toEqual(["view", "click"])
+  })
+  it("uses absolute positions for sponsored and organic search clicks", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(null, { status: 204 })),
+    )
+    await render(
+      <BrowseProductRows
+        products={[product("paid"), product("organic")]}
+        offset={50}
+        searchActive
+        priority={{
+          slug: "paid",
+          id: "campaign",
+          token: "ticket",
+          endsAt: Date.now() + 60000,
+        }}
+      />,
+    )
+    const events: number[] = []
+    const track = (event: Event) =>
+      events.push((event as CustomEvent).detail.params.result_position)
+    window.addEventListener("shipyard:discovery-usage", track)
+    try {
+      for (const link of container.querySelectorAll(
+        ".browse-product-title a",
+      )) {
+        link.dispatchEvent(
+          new MouseEvent("auxclick", { button: 1, bubbles: true }),
+        )
+      }
+      expect(events).toEqual([51, 52])
+    } finally {
+      window.removeEventListener("shipyard:discovery-usage", track)
+    }
+  })
+  it("moves a single eligible match, keeps four organic rows before promotion and restores order at expiry", async () => {
+    const products = ["a", "b", "c", "d", "e", "f"].map(product)
+    const priority = {
+      slug: "e",
+      id: "ad",
+      token: "ticket",
+      endsAt: Date.now() + 2000,
+    }
+    const list = (
+      <BrowseProductRows
+        searchActive
+        products={products}
+        priority={priority}
+        promotion={<div data-placement="promoted" />}
+      />
+    )
+    await render(list)
+    const links = () =>
+      Array.from(
+        container.querySelectorAll(".browse-product-title a"),
+        (a) => a.textContent,
+      )
+    expect(links()).toEqual(["e", "a", "b", "c", "d", "f"])
+    expect(container.querySelectorAll("[data-sponsored]")).toHaveLength(1)
+    expect(
+      container.querySelector(".browse-list")?.children[5],
+    ).toHaveAttribute("data-placement", "promoted")
+    expect(container.querySelector("[data-sponsored] a")).toHaveAttribute(
+      "href",
+      "/products/e",
+    )
+    await act(async () =>
+      vi.advanceTimersByTimeAsync(2001).then(() => undefined),
+    )
+    expect(router.refresh).toHaveBeenCalledOnce()
+    expect(links()).toEqual(["a", "b", "c", "d", "e", "f"])
+    expect(container.querySelector("[data-sponsored]")).toBeNull()
+  })
   it("keeps both discovery columns useful without launches or highlights", async () => {
     history.replaceState(null, "", "/")
     await render(

@@ -176,6 +176,12 @@ const nextConfig: NextConfig = {
   ],
   async redirects() {
     const pathRedirects = [
+      {
+        source: "/browse",
+        has: [{ type: "query" as const, key: "sort", value: "trending" }],
+        destination: "/browse?sort=votes",
+        permanent: true,
+      },
       { source: "/use-cases/:path*", destination: "/", permanent: true },
       { source: "/use-cases.md", destination: "/", permanent: true },
       {
@@ -220,7 +226,7 @@ const nextConfig: NextConfig = {
       // Resolve legacy paths on www directly to their final apex URL.
       ...pathRedirects.map((rule) => ({
         ...rule,
-        has: wwwHost,
+        has: [...wwwHost, ...(rule.has ?? [])],
         destination: `https://shipyardhq.dev${rule.destination}`,
       })),
       {

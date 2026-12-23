@@ -42,7 +42,7 @@ export async function ProductDirectory({
   searchParams,
 }: ProductDirectoryProps) {
   const parsed = parsePseoSearchParams(await searchParams)
-  const { products, hasMore, total } = await getProductSlicePayload({
+  const { products, hasMore, total, priority } = await getProductSlicePayload({
     filters,
     parsed,
   })
@@ -76,6 +76,7 @@ export async function ProductDirectory({
       icon={icon}
       scope={scope}
       products={products}
+      priority={priority}
       total={total}
       hasMore={hasMore}
       parsed={parsed}

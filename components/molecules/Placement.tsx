@@ -50,21 +50,22 @@ function SamplePlacement({ sku, price }: { sku: AdSku; price: SamplePrice }) {
   const { offer, available } = price
   const { items, ready } = useServiceCart()
   if (offer.sku !== sku) return null
-  const compact = sku === "homepage"
+  const compact = sku === "homepage" || sku === "promoted"
   const title = titles[sku]
   const rate = usd(offer.priceCents) + " / " + unitLabel(offer)
   const inCart = items.some((item) => item.sku === sku)
   const disabled = !ready || (!available && !inCart)
   const label = inCart ? "In cart" : available ? rate : "Unavailable"
-  const examples = compact
-    ? spotlightExamples
-    : [
-        {
-          name: "Your product",
-          headline: "Put your launch here.",
-          Icon: undefined,
-        },
-      ]
+  const examples =
+    sku === "homepage"
+      ? spotlightExamples
+      : [
+          {
+            name: "Your product",
+            headline: "Put your launch here.",
+            Icon: undefined,
+          },
+        ]
   const actionTitle = inCart
     ? "Open cart"
     : available

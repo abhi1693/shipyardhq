@@ -249,6 +249,11 @@ describe("discovery search endpoint", () => {
       ),
     )
     const result = await (await search("SVG")).json()
+    expect(getCatalogSearchProducts).toHaveBeenCalledWith("SVG", false, [
+      "ink",
+      "vectors",
+    ])
+
     expect(
       result.result.chunks.map((c: ReturnType<typeof chunk>) => c.item.key),
     ).toEqual([paid.url, "https://shipyardhq.dev/products/organic"])

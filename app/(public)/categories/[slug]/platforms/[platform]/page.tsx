@@ -166,6 +166,7 @@ async function CategoryPlatformPageContent({
         },
       ]}
       products={payload.products}
+      priority={payload.priority}
       total={resultCount}
       hasMore={payload.hasMore}
       parsed={parsed}

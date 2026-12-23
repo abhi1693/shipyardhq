@@ -29,7 +29,11 @@ export function browsePathFromParams(input: BrowseSearchParams) {
     const value = (Array.isArray(raw) ? raw[0] : raw)?.trim()
     if (!value) continue
     if (key === "page" && value === "1") continue
-    if (key === "sort" && value === "new") continue
+    if (
+      key === "sort" &&
+      ((value === "new" && !params.has("q")) || value === "relevance")
+    )
+      continue
     if (key === "category" && value === "__all__") continue
     if ((key === "verified" || key === "backlinkVerified") && value === "false")
       continue

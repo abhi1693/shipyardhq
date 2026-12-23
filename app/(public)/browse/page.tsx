@@ -1,8 +1,6 @@
 import type { Metadata } from "next"
-import { Suspense } from "react"
 
 import { BrowsePageContent } from "@/components/templates/public/browse/page-content"
-import { BrowsePageSkeleton } from "@/components/templates/public/browse/skeleton"
 import { getBrowseResult } from "@/lib/browse/cache"
 import { browsePathFromParams, type BrowseSearchParams } from "@/lib/browse/seo"
 import { buildPageMetadata } from "@/lib/metadata"
@@ -26,9 +24,5 @@ export async function generateMetadata({
 }
 
 export default function BrowsePage(props: BrowseProps) {
-  return (
-    <Suspense fallback={<BrowsePageSkeleton />}>
-      <BrowsePageContent {...props} />
-    </Suspense>
-  )
+  return <BrowsePageContent {...props} />
 }

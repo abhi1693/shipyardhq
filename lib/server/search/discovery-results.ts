@@ -260,6 +260,7 @@ export type SearchPlacement = {
   keywords: string[]
   id: string
   token: string
+  endsAt?: number
 }
 
 export function productSlug(chunk: SearchChunk) {
@@ -277,43 +278,77 @@ export function prioritizeSearch(
   eligible: SearchPlacement[],
   tagsOnly = false,
 ) {
-  if (!eligible.length || !chunks.length) return chunks
+  const match = selectSearchPlacement(
+    query,
+    chunks.map((chunk) => ({
+      slug: productSlug(chunk),
+      name: chunk.item.metadata?.title,
+    })),
+    eligible,
+    tagsOnly,
+  )
+  if (!match) return chunks
+  const { index, listing } = match
+  const chunk = chunks[index]
+  const metadata = {
+    ...chunk.item.metadata,
+    title: listing.name,
+    description: listing.tagline,
+    [SEARCH_RESULT_GROUP]: SPONSORED_SEARCH_GROUP,
+    placementId: listing.id,
+    placementToken: listing.token,
+  }
+  return [
+    { ...chunk, item: { ...chunk.item, metadata } },
+    ...chunks.slice(0, index),
+    ...chunks.slice(index + 1),
+  ]
+}
+
+export function matchingSearchPlacements(
+  query: string,
+  eligible: SearchPlacement[],
+  tagsOnly = false,
+) {
+  if (!eligible.length) return []
   const tokens = words(query.replace(/\s+on shipyard(?:\s?hq)?\s*$/i, ""))
-  const phrase = tokens.join(" ")
   const terms = tokens.filter(
     (term) => !/^(a|an|and|for|in|of|on|the|to|with)$/.test(term),
   )
-  if (!terms.some((term) => term.length >= 2)) return chunks
-  const listings = new Map(eligible.map((listing) => [listing.slug, listing]))
+  if (!terms.some((term) => term.length >= 2)) return []
+  return eligible.filter((listing) => {
+    const fields = tagsOnly
+      ? listing.keywords
+      : [listing.name, listing.slug, listing.tagline, ...listing.keywords]
+    return fields.some((field) => containsTerms(terms, words(field)))
+  })
+}
+
+export function selectSearchPlacement(
+  query: string,
+  products: { slug?: string; name: unknown }[],
+  eligible: SearchPlacement[],
+  tagsOnly = false,
+) {
+  if (!eligible.length || !products.length) return undefined
+  const phrase = words(query.replace(/\s+on shipyard(?:\s?hq)?\s*$/i, "")).join(
+    " ",
+  )
+  const matches = matchingSearchPlacements(query, eligible, tagsOnly)
+  if (!matches.length) return undefined
+  const listings = new Map(matches.map((listing) => [listing.slug, listing]))
   const exact = (value: unknown) => words(value).join(" ") === phrase
   const competingName =
     !tagsOnly &&
-    chunks.find((chunk) => {
-      const slug = productSlug(chunk)
-      return slug && (exact(slug) || exact(chunk.item.metadata?.title))
+    products.find((chunk) => {
+      const slug = chunk.slug
+      return slug && (exact(slug) || exact(chunk.name))
     })
-  for (const [index, chunk] of chunks.entries()) {
+  for (const [index, chunk] of products.entries()) {
     if (competingName && chunk !== competingName) continue
-    const slug = productSlug(chunk)
+    const slug = chunk.slug
     const listing = slug && listings.get(slug)
     if (!listing) continue
-    const fields = tagsOnly
-      ? listing.keywords
-      : [listing.name, slug, listing.tagline, ...listing.keywords]
-    if (!fields.some((field) => containsTerms(terms, words(field)))) continue
-    const metadata = {
-      ...chunk.item.metadata,
-      title: listing.name,
-      description: listing.tagline,
-      [SEARCH_RESULT_GROUP]: SPONSORED_SEARCH_GROUP,
-      placementId: listing.id,
-      placementToken: listing.token,
-    }
-    return [
-      { ...chunk, item: { ...chunk.item, metadata } },
-      ...chunks.slice(0, index),
-      ...chunks.slice(index + 1),
-    ]
+    return { index, listing }
   }
-  return chunks
 }

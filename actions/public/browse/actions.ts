@@ -1,6 +1,5 @@
-import { launchedBetween } from "@/lib/server/leaderboard/windows"
+import type { BrowseSort } from "@/lib/browse/sort"
 import { getKeywordTagBySlug } from "@/actions/public/tags/actions"
-import { getCurrentLeaderboardRun } from "@/lib/server/leaderboard/v2"
 import prisma from "@/lib/prisma"
 import { Prisma } from "@/lib/vendor/prisma/client"
 import type {
@@ -27,7 +26,7 @@ interface GetBrowseProductsOptions {
   backlinkVerified?: boolean
   categorySlug?: string
   verified?: boolean
-  sort?: "new" | "trending" | "votes" | "az"
+  sort?: BrowseSort
   page?: number
   pageSize?: number
   query?: string
@@ -53,26 +52,32 @@ const buildProductCategoryFilter = (
   }
 }
 
-export async function getBrowseProducts({
-  productIds,
-  categorySlug,
-  tagSlug,
-  backlinkVerified,
-  verified,
-  sort = "new",
-  page = 1,
-  pageSize = 20,
-  query,
-  platform,
-  pricingModel,
-  type,
-  minPriceCents,
-  maxPriceCents,
-  badge,
-  alternativeSlug,
-}: GetBrowseProductsOptions) {
+export async function getBrowseProducts(
+  {
+    productIds,
+    categorySlug,
+    tagSlug,
+    backlinkVerified,
+    verified,
+    sort,
+    page = 1,
+    pageSize = 20,
+    query,
+    platform,
+    pricingModel,
+    type,
+    minPriceCents,
+    maxPriceCents,
+    badge,
+    alternativeSlug,
+  }: GetBrowseProductsOptions,
+  prioritySlugs: string[] = [],
+) {
   "use cache"
-  applyCache([TAGS.products, TAGS.categories], DEFAULT_TTL.medium)
+  applyCache(
+    [TAGS.products, TAGS.categories, TAGS.alternativeProducts],
+    DEFAULT_TTL.medium,
+  )
 
   const skip = (page - 1) * pageSize
 
@@ -87,6 +92,7 @@ export async function getBrowseProducts({
   }
 
   const { text, tagsOnly } = parseDiscoveryQuery(query ?? "")
+  if (tagsOnly && !text) return { products: [], hasMore: false, total: 0 }
   const q = text.replace(/\s+/g, " ")
   const indexedSlugs =
     !tagsOnly && q.length >= 3 && q.length <= 120
@@ -210,7 +216,6 @@ export async function getBrowseProducts({
   }
   const baseWhere = buildPublicDiscoveryProductWhere(productFilters)
 
-  const run = sort === "trending" ? await getCurrentLeaderboardRun(now) : null
   const orderBy: Prisma.ProductOrderByWithRelationInput[] = [
     sort === "az" ? { name: "asc" } : { createdAt: "desc" },
     { id: "asc" },
@@ -222,29 +227,7 @@ export async function getBrowseProducts({
   ): Promise<ProductCardRecord[]> {
     if (!limit) return []
     const window = { skip: offset, take: limit }
-    const select = { product: { select: productCardSelect } }
-    let ranked: { product: ProductCardRecord }[]
-    let rankedFilter: Prisma.ProductWhereInput
-    if (run) {
-      const scoreFilter = { runId: run.id, score: { gt: 0 } }
-      const eligible = launchedBetween(run.periodStart, run.periodEnd)
-      rankedFilter = { ...eligible, leaderboardScores: { some: scoreFilter } }
-      ranked = await prisma.productLeaderboardScore.findMany({
-        where: { ...scoreFilter, product: { AND: [where, eligible] } },
-        orderBy: [{ rank: "asc" }, { productId: "asc" }],
-        ...window,
-        select,
-      })
-    } else if (sort === "votes") {
-      const upvotes = { gt: 0 }
-      rankedFilter = { analytics: { is: { upvotes } } }
-      ranked = await prisma.productAnalytics.findMany({
-        where: { product: where, upvotes },
-        orderBy: [{ upvotes: "desc" }, { productId: "asc" }],
-        ...window,
-        select,
-      })
-    } else {
+    if (sort !== "votes") {
       return prisma.product.findMany({
         where,
         orderBy,
@@ -252,6 +235,14 @@ export async function getBrowseProducts({
         select: productCardSelect,
       })
     }
+    const upvotes = { gt: 0 }
+    const rankedFilter = { analytics: { is: { upvotes } } }
+    const ranked = await prisma.productAnalytics.findMany({
+      where: { product: where, upvotes },
+      orderBy: [{ upvotes: "desc" }, { productId: "asc" }],
+      ...window,
+      select: { product: { select: productCardSelect } },
+    })
 
     const items = ranked.map((entry) => entry.product)
     if (items.length === limit) return items
@@ -276,16 +267,52 @@ export async function getBrowseProducts({
   const exactMatch: Prisma.ProductWhereInput = {
     OR: [{ name: { equals: literal, mode: "insensitive" } }, { slug }],
   }
-  const groups =
-    q && !tagsOnly && sort === "new"
+  // Resolve the winner against the full filtered set, even for later pages.
+  // An exact product search must never promote a competing product.
+  let prioritySlug: string | undefined
+  if (q && prioritySlugs.length) {
+    const candidateFilter = { slug: { in: prioritySlugs } }
+    const matches = await prisma.product.findMany({
+      where: {
+        AND: [
+          baseWhere,
+          tagsOnly ? candidateFilter : { OR: [candidateFilter, exactMatch] },
+        ],
+      },
+      select: { slug: true, name: true },
+      orderBy: { id: "asc" },
+    })
+    const exact =
+      !tagsOnly &&
+      matches.find(
+        (item) =>
+          item.slug === slug || item.name.toLowerCase() === q.toLowerCase(),
+      )
+    const allowed = new Set(matches.map((item) => item.slug))
+    prioritySlug = prioritySlugs.find((value) =>
+      exact ? value === exact.slug : allowed.has(value),
+    )
+  }
+  const organicWhere = prioritySlug
+    ? { AND: [baseWhere, { NOT: { slug: prioritySlug } }] }
+    : baseWhere
+  const nameMatch: Prisma.ProductWhereInput = { name: contains }
+  const organicGroups =
+    q && !tagsOnly && (!sort || sort === "relevance")
       ? [
-          { AND: [baseWhere, exactMatch] },
-          { AND: [baseWhere, { NOT: exactMatch }] },
+          { AND: [organicWhere, exactMatch] },
+          { AND: [organicWhere, nameMatch, { NOT: exactMatch }] },
+          { AND: [organicWhere, { NOT: { OR: [exactMatch, nameMatch] } }] },
         ]
-      : [baseWhere]
+      : [organicWhere]
+  const groups: Prisma.ProductWhereInput[] = prioritySlug
+    ? [{ AND: [baseWhere, { slug: prioritySlug }] }, ...organicGroups]
+    : organicGroups
 
   const counts = await Promise.all(
-    groups.map((where) => prisma.product.count({ where })),
+    groups.map((where, index) =>
+      prioritySlug && index === 0 ? 1 : prisma.product.count({ where }),
+    ),
   )
   let total = 0
   const pages = groups.map((where, index) => {
@@ -302,5 +329,5 @@ export async function getBrowseProducts({
   )
   const hasMore = skip + products.length < total
 
-  return { products, hasMore, total }
+  return { products, hasMore, total, prioritySlug }
 }

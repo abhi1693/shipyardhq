@@ -4,15 +4,12 @@
   min-height: 65vh;
 }
 .browse-shell {
-  width: 100%;
-  max-width: 1700px;
-  margin: 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(252px, 22vw, 320px);
   grid-template-rows: auto 1fr;
   grid-template-areas: "intro rail" "results rail";
   gap: 18px clamp(24px, 2.2vw, 36px);
-  padding: 30px clamp(18px, 3vw, 54px) 36px;
+  padding-block: 30px 36px;
 }
 .browse-intro {
   grid-area: intro;
@@ -53,6 +50,7 @@
   border-color: #a3bac3;
 }
 .browse-search {
+  cursor: text;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -64,7 +62,9 @@
   flex: none;
   color: #52656a;
 }
-.browse-search input {
+.browse-page .browse-search input {
+  padding-inline: 0;
+  box-shadow: none;
   min-width: 0;
   width: 100%;
   height: 32px;
@@ -109,6 +109,9 @@
 }
 .browse-facet > div {
   clear: both;
+}
+.browse-sort-choices:has(input[value="relevance"]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .browse-sort-choices {
   display: grid;
@@ -248,9 +251,32 @@
 }
 .browse-summary {
   display: flex;
-  align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  align-items: center;
+  gap: 8px;
+}
+.browse-title {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.browse-title h1 {
+  margin: 0;
+}
+.browse-count {
+  font-size: 0.875rem;
+  color: #526773;
+  white-space: nowrap;
+}
+.browse-refinements > .browse-count {
+  display: none;
+}
+[data-browse-directory] .browse-summary:not(:empty) {
+  margin-bottom: 12px;
+  font-size: 0.875rem;
 }
 .browse-summary strong {
   color: #344e59;
@@ -279,14 +305,6 @@
 .browse-empty p {
   margin: 4px 0 12px;
   color: #52656c;
-}
-.browse-pagination {
-  text-align: center;
-  margin-top: 18px;
-}
-.browse-pagination p {
-  margin-bottom: 0.5rem;
-  font-size: 0.9rem;
 }
 .browse-sidebar {
   grid-area: rail;
@@ -407,4 +425,176 @@
 /* Keep the footer below the first viewport while a directory streams. */
 .browse-loading {
   min-height: calc(100svh - 4rem);
+}
+
+.browse-summary .browse-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  background: #e5efec;
+  padding: 6px 10px;
+  min-width: 0;
+  max-width: 100%;
+  text-decoration: none;
+}
+.browse-chip span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.browse-chip svg {
+  flex: none;
+}
+.browse-summary .browse-chip:hover {
+  background: #d3e6df;
+}
+.browse-skip:not(:focus) {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.browse-skip:focus {
+  display: inline-block;
+  margin-top: 8px;
+}
+#browse-results {
+  scroll-margin-top: 80px;
+}
+[data-browse-directory] .browse-results nav {
+  margin-block: 20px;
+  color: #205c52;
+}
+[data-browse-directory] .browse-results nav a {
+  display: inline-grid;
+  place-items: center;
+  padding: 0 16px;
+  min-height: 44px;
+  background: white;
+  border: 1px solid #cbd7dd;
+  border-radius: 8px;
+}
+[data-browse-directory] .browse-results nav a[rel="next"] {
+  margin-left: auto;
+}
+[data-browse-directory] .browse-results nav a:hover {
+  background: #edf3f4;
+}
+[data-browse-directory]
+  .browse-carbon:has([aria-busy="false"]):not(:has(#carbonads)),
+[data-browse-directory] .browse-carbon:not(:has([data-carbon-placement])) {
+  display: none;
+}
+[data-browse-directory] .campaign-placement[data-placement="promoted"] {
+  margin: 0;
+  padding: 12px 16px;
+  border-bottom: 1px solid #d8e2e6;
+}
+@media (max-width: 960px) {
+  /* Keep a single Carbon embed mounted across resizes and filter changes. */
+  [data-browse-directory] .browse-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    reading-flow: flex-visual;
+  }
+  [data-browse-directory] :is(.browse-sidebar, .browse-results, .browse-list) {
+    display: contents;
+  }
+  [data-browse-directory] .browse-refinements {
+    order: 0;
+    margin-top: 12px;
+  }
+  .browse-title {
+    display: block;
+    margin-bottom: 14px;
+  }
+  .browse-title .browse-count {
+    display: none;
+  }
+  [data-browse-directory] .browse-refinements:has(.browse-count) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 4px;
+  }
+  .browse-refinements > .browse-count {
+    display: block;
+  }
+  [data-browse-directory] .browse-options {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  [data-browse-directory] .browse-row,
+  [data-browse-directory] .campaign-placement {
+    background: white;
+    border-inline: 1px solid #d8e2e6;
+  }
+  [data-browse-directory] .browse-row:first-of-type {
+    border-top: 1px solid #d8e2e6;
+    border-radius: 12px 12px 0 0;
+  }
+  [data-browse-directory] .browse-carbon {
+    order: 1;
+    margin: 16px auto;
+    width: 100%;
+    max-width: 400px;
+  }
+  [data-browse-directory]
+    .browse-row:nth-child(n + 9 of .browse-row:not([data-sponsored])) {
+    order: 2;
+  }
+  [data-browse-directory] .browse-results nav {
+    order: 3;
+    padding-right: 52px;
+  }
+}
+@media (max-width: 600px) {
+  [data-browse-directory] .browse-row {
+    padding: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  [data-browse-directory] .browse-product {
+    align-items: flex-start;
+  }
+  [data-browse-directory] .browse-product-title a {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  [data-browse-directory] .browse-product p {
+    -webkit-line-clamp: 2;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+  [data-browse-directory] .browse-price {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    flex-wrap: wrap;
+    grid-column: 1;
+    margin-left: 45px;
+    max-width: none;
+    padding-right: 42px;
+    text-align: left;
+  }
+}
+@media (max-width: 600px) {
+  [data-browse-directory] .campaign-placement .promo-listing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-browse-directory] .campaign-placement .promo-tag {
+    grid-area: 1 / 1;
+    justify-self: start;
+  }
+  [data-browse-directory] .campaign-placement .promo-identity {
+    grid-area: 2 / 1;
+  }
+  [data-browse-directory] .campaign-placement .promo-short {
+    grid-area: 3 / 1;
+  }
 }

@@ -36,6 +36,14 @@ describe("Carbon loading hints in server HTML", () => {
     expect(html).toContain("data-carbon-placement")
   })
 
+  it("defers the below-fold Browse slot until it is visible", () => {
+    const html = renderToStaticMarkup(
+      <CarbonAd pathname="/browse" deferUntilVisible />,
+    )
+    expect(html).not.toContain('rel="preload"')
+    expect(html).toContain("data-carbon-placement")
+  })
+
   it("preloads the default placement on every screen", () => {
     const html = renderToStaticMarkup(<CarbonAd pathname="/browse" />)
     expect(html).toContain('rel="preload"')

@@ -180,6 +180,7 @@ async function AlternativeCategoryPageContent({
         },
       ]}
       products={payload.products}
+      priority={payload.priority}
       total={payload.total}
       hasMore={payload.hasMore}
       parsed={parsed}
