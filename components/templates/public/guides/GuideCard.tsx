@@ -7,10 +7,12 @@ import { guidePath } from "@/lib/routes"
 export function GuideCard({
   guide,
   eager,
+  sizes = "(max-width: 600px) 90vw, (max-width: 959px) 45vw, 24vw",
   heading: Heading = "h2",
 }: {
   guide: GuideDefinition
   eager?: boolean
+  sizes?: string
   heading?: "h2" | "h3"
 }) {
   return (
@@ -18,7 +20,7 @@ export function GuideCard({
       {guide.cover && (
         <GuideCover
           eager={eager}
-          sizes="(max-width: 600px) 90vw, (max-width: 959px) 45vw, 24vw"
+          sizes={sizes}
           src={guide.cover}
           className="guide-card-image"
         />

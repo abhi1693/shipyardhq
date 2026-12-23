@@ -53,6 +53,15 @@ export async function catalog(): Promise<Offer[]> {
   })
 }
 
+export async function availablePromotedOffer() {
+  const offer = (await catalog()).find(
+    (item) => item.sku === "promoted" && item.enabled && item.capacity > 0,
+  )
+  if (!offer || !(await hasPlacementStock(prisma, offer, 1, new Date())))
+    return null
+  return offer
+}
+
 export async function inventory(
   userId: string,
   db: Pick<Tx, "commerceLine"> = prisma,

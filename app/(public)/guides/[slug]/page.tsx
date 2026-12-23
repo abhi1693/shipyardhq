@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
-import { GuideSponsorships } from "@/components/templates/public/guides/GuideSponsorships"
+import { PromotedListing } from "@/components/organisms/PromotedListing"
 import { GuidePage } from "@/components/templates/public/guides/GuidePage"
 import { GUIDES, getGuide } from "@/lib/guides/catalog"
 import { buildPageMetadata } from "@/lib/metadata"
@@ -49,5 +49,5 @@ export default async function FounderGuidePage({ params }: GuidePageProps) {
   const guide = getGuide(slug)
   if (!guide) notFound()
 
-  return <GuidePage guide={guide} sponsorships={<GuideSponsorships />} />
+  return <GuidePage guide={guide} sponsorships={<PromotedListing />} />
 }

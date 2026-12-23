@@ -16,15 +16,22 @@ import {
 } from "@/hooks/useServiceCart"
 import { trackSale } from "@/lib/analytics/commerce"
 import { sampleAd, ServiceArtwork, spotlightExamples } from "./ServiceArtwork"
+import {
+  GuidePromotionArtwork,
+  GuidePromotionFallback,
+  guideExample,
+} from "./GuidePromotionArtwork"
 import "./placement.css"
 
 type Display = { id: string; endsAt: number; creative: Creative; token: string }
 function SponsoredLink({
   item,
   billboard,
+  guideCard,
 }: {
   item: Display
   billboard: boolean
+  guideCard: boolean
 }) {
   const ref = useRef<HTMLAnchorElement>(null)
   useEffect(() => {
@@ -39,14 +46,26 @@ function SponsoredLink({
       rel="sponsored nofollow noopener noreferrer"
       target="_blank"
     >
-      <ServiceArtwork ad={item.creative} compact={!billboard} />
+      {guideCard ? (
+        <GuidePromotionArtwork ad={item.creative} />
+      ) : (
+        <ServiceArtwork ad={item.creative} compact={!billboard} />
+      )}
     </a>
   )
 }
 
 export type SamplePrice = { offer: Offer; available: boolean }
 
-function SamplePlacement({ sku, price }: { sku: AdSku; price: SamplePrice }) {
+function SamplePlacement({
+  sku,
+  price,
+  guideCard,
+}: {
+  sku: AdSku
+  price: SamplePrice
+  guideCard: boolean
+}) {
   const { offer, available } = price
   const { items, ready } = useServiceCart()
   if (offer.sku !== sku) return null
@@ -89,21 +108,29 @@ function SamplePlacement({ sku, price }: { sku: AdSku; price: SamplePrice }) {
       onClick={openCart}
       title={actionTitle}
     >
-      <ServiceArtwork
-        sample
-        sampleIcon={Icon}
-        compact={compact}
-        compactAction={compact}
-        disclosure="Sample ad"
-        ad={{
-          ...sampleAd,
-          name,
-          image: "/images/beacon-preview.webp",
-          headline,
-          description: "",
-          cta: label,
-        }}
-      />
+      {guideCard ? (
+        <GuidePromotionArtwork
+          sample
+          rate={rate}
+          ad={{ ...guideExample, cta: inCart ? "Open cart" : "Add to cart" }}
+        />
+      ) : (
+        <ServiceArtwork
+          sample
+          sampleIcon={Icon}
+          compact={compact}
+          compactAction={compact}
+          disclosure="Sample ad"
+          ad={{
+            ...sampleAd,
+            name,
+            image: "/images/beacon-preview.webp",
+            headline,
+            description: "",
+            cta: label,
+          }}
+        />
+      )}
       <span className="sr-only">
         {!offer.enabled && !inCart && available ? "Preview price. " : ""}
         {inCart ? "Open cart for " + title : actionTitle}
@@ -114,6 +141,7 @@ function SamplePlacement({ sku, price }: { sku: AdSku; price: SamplePrice }) {
 
 type Props = {
   sku: AdSku
+  requestSample?: boolean
   target?: string
   exclude?: string
   samplePrice?: SamplePrice
@@ -121,12 +149,15 @@ type Props = {
 }
 export function Placement({
   sku,
+  requestSample,
   target = "",
   exclude = "",
   samplePrice,
   asListItem,
 }: Props) {
-  const query = new URLSearchParams({ sku, target, exclude }).toString()
+  const params = new URLSearchParams({ sku, target, exclude })
+  if (requestSample && sku === "promoted") params.set("sample", "1")
+  const query = params.toString()
   return (
     <DisplayGroup
       key={query}
@@ -151,34 +182,63 @@ function DisplayGroup({
   samplePrice?: SamplePrice
   asListItem?: boolean
 }) {
+  const guideCard = sku === "promoted" && !!asListItem
   const [items, setItems] = useState<Display[] | null>()
+  const [promotedOffer, setPromotedOffer] = useState<Offer | null>(null)
+  const price = promotedOffer
+    ? { offer: promotedOffer, available: true }
+    : samplePrice
   useEffect(() => {
     const controller = new AbortController()
+    const refreshInterval = 25 * 60_000
     let timer: number | undefined
+    function refreshWhenVisible() {
+      if (document.hidden) {
+        document.addEventListener("visibilitychange", refreshWhenVisible, {
+          once: true,
+          signal: controller.signal,
+        })
+        return
+      }
+      void refresh()
+    }
     async function refresh() {
       let next: Display[] | null = null
+      let offer: Offer | null = null
       try {
         const response = await fetch(placementEndpoint + "?" + query, {
           signal: controller.signal,
           cache: "no-store",
           credentials: "omit",
         })
-        if (response.ok) next = await response.json()
+        if (response.ok) {
+          const result: Display[] | { items: Display[]; offer: Offer | null } =
+            await response.json()
+          if (Array.isArray(result)) next = result
+          else {
+            next = result.items
+            offer = result.offer
+          }
+        }
       } catch {
         /* Failed delivery must not affect the organic page. */
       }
       if (controller.signal.aborted) return
+      setPromotedOffer(offer)
       setItems(next)
-      if (next?.length) {
+      if (sku === "promoted" && !next?.length) {
+        // A campaign may start while the directory stays open.
+        timer = window.setTimeout(refreshWhenVisible, refreshInterval)
+      } else if (next?.length) {
         timer = window.setTimeout(
           () => {
-            setItems(null)
-            void refresh()
+            setItems(guideCard ? undefined : null)
+            refreshWhenVisible()
           },
           Math.max(
             1000,
             Math.min(
-              25 * 60000,
+              refreshInterval,
               ...next.map((item) => item.endsAt - Date.now()),
             ),
           ),
@@ -190,21 +250,25 @@ function DisplayGroup({
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [query])
+  }, [query, sku, guideCard])
   if (items === undefined && sku === "homepage" && samplePrice)
     return <SpotlightSkeleton />
-  if (!items || (!items.length && !samplePrice)) return null
+  if (!guideCard && (!items || (!items.length && !price))) return null
   const Container = asListItem ? "li" : "div"
   return (
     <Container className="campaign-placement" data-placement={sku}>
-      {!items.length && samplePrice && (
-        <SamplePlacement sku={sku} price={samplePrice} />
+      {guideCard && (!items || (!items.length && !price)) && (
+        <GuidePromotionFallback loading={items === undefined} />
       )}
-      {items.map((item) => (
+      {items?.length === 0 && price && (
+        <SamplePlacement sku={sku} price={price} guideCard={guideCard} />
+      )}
+      {items?.map((item) => (
         <SponsoredLink
           key={item.id}
           item={item}
           billboard={sku === "billboard"}
+          guideCard={guideCard}
         />
       ))}
     </Container>

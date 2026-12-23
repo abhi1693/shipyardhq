@@ -19,7 +19,7 @@ import { BrowseSidebar } from "./BrowseSidebar"
 import { BrowseProductRows } from "./BrowseProductRows"
 import { X } from "lucide-react"
 import { Suspense } from "react"
-import { BrowsePromotion } from "./BrowsePromotion"
+import { PromotedListing } from "@/components/organisms/PromotedListing"
 import { buildProductListItem } from "@/lib/seo/product-list"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 
@@ -187,11 +187,7 @@ async function BrowseResults({ searchParams }: Props) {
             priority={priority}
             searchActive={Boolean(normalizedFilters.query)}
             offset={(normalizedFilters.page - 1) * BROWSE_INITIAL_PAGE_SIZE}
-            promotion={
-              <Suspense fallback={null}>
-                <BrowsePromotion exclude={priority?.slug} />
-              </Suspense>
-            }
+            promotion={<PromotedListing exclude={priority?.slug} />}
           />
         ) : (
           <div className="browse-empty">

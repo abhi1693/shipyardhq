@@ -1,22 +1,17 @@
-import Link from "next/link"
-import { GuideSponsorships } from "@/components/templates/public/guides/GuideSponsorships"
+import { Fragment } from "react"
+import { PromotedListing } from "@/components/organisms/PromotedListing"
 import { GuideCard } from "@/components/templates/public/guides/GuideCard"
 import { JsonLdScript } from "next-seo"
 
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import { GUIDES } from "@/lib/guides/catalog"
 import { buildPageMetadata } from "@/lib/metadata"
-import {
-  GUIDES_PATH,
-  HOME_PATH,
-  EDITORIAL_POLICY_PATH,
-  guidePath,
-} from "@/lib/routes"
+import { GUIDES_PATH, HOME_PATH, guidePath } from "@/lib/routes"
 import { resolveSiteUrl } from "@/lib/siteConfig"
 
 const PAGE_TITLE = "Founder Guides to Launching and Growing a Product"
 const PAGE_DESCRIPTION =
-  "Twelve founder guides on customer discovery, beta testing, SaaS pricing, launch planning, search visibility, and customer retention."
+  "Explore founder guides on customer interviews, SaaS pricing, product launches, search visibility and retention. Choose a starting point for your stage."
 
 export const metadata = buildPageMetadata({
   title: PAGE_TITLE,
@@ -62,28 +57,26 @@ export default function GuidesPage() {
         <header className="guide-library-intro">
           <h1>Founder guides</h1>
           <p>
-            A monthly field guide to finding customers, launching a product, and
-            understanding why people come back.
+            Practical guides for founders, from the first customer interview to
+            the first repeat customer.
           </p>
         </header>
         <div className="guide-directory-content">
           <section aria-label="Founder guide directory">
             <ul className="guide-cards">
               {GUIDES.map((guide, index) => (
-                <GuideCard key={guide.slug} guide={guide} eager={index === 0} />
+                <Fragment key={guide.slug}>
+                  <GuideCard
+                    guide={guide}
+                    eager={index < 2}
+                    sizes="(max-width: 575px) 90vw, (max-width: 849px) 45vw, (max-width: 1139px) 30vw, 24vw"
+                  />
+                  {index === 2 && <PromotedListing asListItem />}
+                </Fragment>
               ))}
             </ul>
           </section>
-          <p className="guide-policy">
-            <Link href={EDITORIAL_POLICY_PATH}>
-              How we write and fact-check our guides
-            </Link>
-            .
-          </p>
         </div>
-        <aside className="guide-right-ads" aria-label="Sponsored placement">
-          <GuideSponsorships />
-        </aside>
       </div>
     </div>
   )

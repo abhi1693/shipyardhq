@@ -2,6 +2,7 @@ import { act } from "react"
 import { createRoot } from "react-dom/client"
 import { afterEach, expect, it, vi } from "vitest"
 import { Placement } from "@/components/molecules/Placement"
+import { PromotedListing } from "@/components/organisms/PromotedListing"
 import { openCartEvent, saveCart } from "@/hooks/useServiceCart"
 import { commerceEvent } from "@/lib/analytics/commerce"
 import { sampleAd } from "@/components/molecules/ServiceArtwork"
@@ -154,4 +155,124 @@ it("keeps promoted examples distinct from paid delivery and adds one unit", asyn
   expect(JSON.parse(localStorage.getItem("shipyard.services.v1")!)).toEqual([
     { sku: "promoted", version: 7, quantity: 1 },
   ])
+})
+
+it("refreshes empty promoted inventory on return to a visible tab", async () => {
+  vi.useFakeTimers()
+  try {
+    await mount({ sku: "promoted", enabled: true })
+    expect(host.querySelector("[data-sample]")).not.toBeNull()
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true)
+    await act(() => vi.advanceTimersByTimeAsync(25 * 60_000))
+    expect(fetch).toHaveBeenCalledTimes(1)
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json([
+        {
+          id: "new",
+          token: "token",
+          creative: sampleAd,
+          endsAt: Date.now() + 60_000,
+        },
+      ]),
+    )
+    hidden.mockReturnValue(false)
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"))
+    })
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(host.querySelector("[data-sample]")).toBeNull()
+    expect(host.querySelector("a")).toHaveTextContent("Sponsored")
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it("rechecks sample stock alongside delivery without a separate price request", async () => {
+  vi.useFakeTimers()
+  try {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+    const delivery = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          items: [],
+          offer: { ...offer, sku: "promoted", enabled: true },
+        }),
+      )
+      .mockResolvedValueOnce(Response.json({ items: [], offer: null }))
+    vi.stubGlobal("fetch", delivery)
+    root = createRoot(host)
+    await act(async () =>
+      root.render(
+        <ul>
+          <PromotedListing asListItem />
+        </ul>,
+      ),
+    )
+    expect(delivery).toHaveBeenCalledTimes(1)
+    expect(delivery.mock.calls[0][0]).toContain("sample=1")
+    expect(host.querySelector("ul > li > button")).toHaveTextContent(
+      "Sample ad",
+    )
+    expect(host.querySelector(".guide-sponsor-action")).toHaveTextContent(
+      "Add to cart",
+    )
+    expect(host.querySelector(".guide-card-meta")).toHaveTextContent(
+      "$49 / 7 days",
+    )
+    const button = host.querySelector<HTMLButtonElement>("li button")!
+    await act(async () => button.click())
+    expect(button).toHaveTextContent("Open cart")
+    await act(() => vi.advanceTimersByTimeAsync(25 * 60_000))
+    expect(delivery).toHaveBeenCalledTimes(2)
+    expect(host.querySelector("li button")).toBeNull()
+    expect(host.querySelector("li a")).toHaveAttribute(
+      "href",
+      "/advertise#promoted",
+    )
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it("reserves the guide card while loading and keeps paid artwork separate from the cart", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const pending = Promise.withResolvers<Response>()
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => pending.promise),
+  )
+  root = createRoot(host)
+  await act(async () =>
+    root.render(
+      <ul>
+        <PromotedListing asListItem />
+      </ul>,
+    ),
+  )
+  const slot = host.querySelector("li")
+  expect(slot?.querySelector('[aria-busy="true"]')).not.toBeNull()
+  await act(async () =>
+    pending.resolve(
+      Response.json({
+        items: [
+          {
+            id: "paid",
+            endsAt: Date.now() + 60000,
+            creative: { ...sampleAd, image: null },
+            token: "demo",
+          },
+        ],
+        offer: null,
+      }),
+    ),
+  )
+  expect(host.querySelector("li")).toBe(slot)
+  expect(slot?.querySelector("a")).toHaveAttribute("href", sampleAd.destination)
+  expect(slot?.querySelector(".guide-card-meta")).toHaveTextContent("Sponsored")
+  expect(slot?.querySelector(".guide-sponsor-name")).toHaveTextContent(
+    sampleAd.name,
+  )
+  expect(slot?.querySelector("[data-product-logo-fallback]")).not.toBeNull()
+  expect(slot?.querySelector("button")).toBeNull()
 })

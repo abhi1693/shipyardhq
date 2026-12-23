@@ -1,11 +1,12 @@
 .guides-surface {
+  --guide-cover-height: clamp(6rem, 9vw, 8rem);
   --guide-rule: #d8e2de;
   --guide-muted: #465e65;
   --guide-green: #285e4e;
   background: #fbfdfc;
   color: #192f36;
 }
-.guides-surface :is(a, summary):focus-visible {
+.guides-surface :is(a, summary, .campaign-link):focus-visible {
   outline: 2px solid #267369;
   outline-offset: 4px;
   border-radius: 3px;
@@ -21,7 +22,7 @@
   padding-inline: clamp(16px, 2vw, 32px);
 }
 .guide-library-intro {
-  grid-area: intro;
+  margin-bottom: 24px;
 }
 .guides-surface h1 {
   font-size: clamp(2rem, 3vw, 2.75rem);
@@ -41,7 +42,8 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: 16px;
 }
-.guide-card {
+.guide-card,
+.guide-library .campaign-link {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -73,11 +75,13 @@
   font-weight: 650;
   color: var(--guide-green);
 }
-.guide-card :is(h2, h3) {
+.guide-card :is(h2, h3),
+.guide-sponsor-name {
   font-size: 1.22rem;
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 .guide-card a::after {
   content: "";
@@ -91,6 +95,7 @@
   text-underline-offset: 3px;
 }
 .guide-card p,
+.guide-sponsor-copy,
 .guide-policy {
   font-size: 0.91rem;
   line-height: 1.55;
@@ -310,7 +315,7 @@
 }
 .guide-card-image {
   width: 100%;
-  height: clamp(6rem, 9vw, 8rem);
+  height: var(--guide-cover-height);
   object-fit: cover;
   border-radius: 7px;
 }
@@ -345,8 +350,11 @@
 @media (max-width: 959px) {
   .guide-reader {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "intro" "contents" "body" "related" "right";
+    grid-template-areas: "intro" "contents" "body" "related";
     gap: 18px;
+  }
+  .guide-reader:has(> .campaign-placement) {
+    grid-template-areas: "intro" "right" "contents" "body" "related";
   }
   .guide-contents {
     border: 1px solid var(--guide-rule);
@@ -380,22 +388,123 @@
   }
 }
 
-.guide-library {
-  display: grid;
-  grid-template-areas: "intro right" "directory right";
-  grid-template-columns: minmax(0, 1fr) clamp(11.5rem, 15vw, 15rem);
-  gap: 24px clamp(18px, 2vw, 36px);
-  align-items: start;
+.guide-directory-content .guide-cards {
+  /* Four equal columns at most, allowing for three 16px gaps. */
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(16rem, 25% - 12px)), 1fr)
+  );
 }
-.guide-directory-content {
-  grid-area: directory;
-  min-width: 0;
+.guides-surface .campaign-placement[data-placement="promoted"] {
+  margin-block: 0;
 }
-.guide-right-ads {
+.guide-reader > .campaign-placement[data-placement="promoted"] {
   grid-area: right;
+}
+.guides-surface .promo-price {
+  font-weight: 650;
+  color: var(--guide-green);
+}
+.guides-surface .promo-identity > span:last-child {
   min-width: 0;
+}
+.guide-library .campaign-placement {
+  grid-column: auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.guide-library .campaign-link {
+  /* Reserve two title lines and three lines of copy even before delivery. */
+  min-height: calc(var(--guide-cover-height) + 15.5rem);
+  background:
+    linear-gradient(white, white) padding-box,
+    linear-gradient(135deg, #e4ae43, var(--guide-green)) border-box;
+  border-color: transparent;
+  overflow-wrap: anywhere;
+  text-align: left;
+  color: inherit;
+}
+.guide-library .campaign-link:is(:hover, :focus-visible) {
+  border-color: var(--guide-green);
+}
+.guide-library .campaign-link .guide-card-meta span:first-child {
+  padding-inline: 8px;
+  border-radius: 6px;
+  background: #ffe6a8;
+  color: inherit;
+}
+.guide-sponsor-cover {
   display: grid;
-  gap: 20px;
+  place-items: center;
+  overflow: hidden;
+}
+.guide-sponsor-preview {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: top;
+}
+.guide-sponsor-logo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  border-radius: 10px;
+}
+.guide-sponsor-cover > [data-product-logo-fallback] {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  font-size: 1.4rem;
+}
+.guide-sponsor-mark {
+  display: inline-block;
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.guide-sponsor-mark > * {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+}
+.guide-sponsor-action {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  color: var(--guide-green);
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+.guide-library .campaign-link:is(:hover, :focus-visible) .guide-sponsor-action {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.guide-sponsor-name,
+.guide-sponsor-copy {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.guide-sponsor-copy {
+  -webkit-line-clamp: 3;
+}
+.guide-library .campaign-link[aria-busy="true"] {
+  pointer-events: none;
+}
+.guide-library .campaign-link[aria-busy="true"] > * {
+  color: transparent;
+  background: var(--guide-rule);
+  border-radius: 6px;
+}
+.guide-library .campaign-link[aria-busy="true"] > :not(.guide-card-image) {
+  width: 65%;
+}
+.guide-library .campaign-link[aria-busy="true"] > .guide-card-meta {
+  width: 30%;
 }
 .guide-card > time {
   margin-top: auto;
@@ -406,15 +515,11 @@
   display: none;
 }
 @media (min-width: 960px) {
-  .guide-directory-content .guide-cards {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(10px, 1vw, 16px);
-  }
-  .guide-directory-content .guide-card {
+  .guide-directory-content :is(.guide-card, .campaign-link) {
     padding: clamp(12px, 1.2vw, 20px);
     gap: 10px;
   }
-  .guide-directory-content .guide-card h2 {
+  .guide-directory-content :is(.guide-card h2, .guide-sponsor-name) {
     font-size: clamp(1.06rem, 1.5vw, 1.22rem);
   }
   .guide-contents-rail {
@@ -424,27 +529,27 @@
     flex-direction: column;
     justify-content: flex-end;
   }
-  .guide-contents-stack,
-  .guide-right-ads {
+  .guide-contents-stack {
     /* Tall rails scroll with the page until their final placement comes into view. */
     position: sticky;
     bottom: 1rem;
-  }
-  .guide-contents-stack {
     min-height: calc(100dvh - 5.25rem - 1rem);
     align-content: start;
   }
-  .guide-right-ads {
-    /* Subtract the fixed header, page padding and footer clearance from one screen. */
-    min-height: calc(100dvh - 4rem - var(--guide-block-padding) - 1rem);
-    align-self: end;
-    align-content: stretch;
+  .guide-reader > .campaign-placement {
+    position: sticky;
+    top: 5.25rem;
   }
-}
-@media (max-width: 959px) {
-  .guide-library {
-    grid-template-areas: "intro" "directory" "right";
+  .guide-reader .promo-listing {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px 12px;
+  }
+  .guide-reader .promo-tag {
+    grid-area: 1 / 1;
+  }
+  .guide-reader .promo-listing .promo-identity {
+    grid-area: 2 / 1;
+  }
+  .guide-reader .promo-short {
+    grid-area: 3 / 1;
   }
 }

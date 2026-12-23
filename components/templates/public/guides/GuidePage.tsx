@@ -110,6 +110,7 @@ export function GuidePage({
             />
           )}
         </header>
+        {sponsorships}
         <div className="guide-contents-rail">
           <div className="guide-contents-stack">
             <nav aria-label="Guide contents" className="guide-contents">
@@ -252,9 +253,6 @@ export function GuidePage({
             </ul>
           </section>
         )}
-        <aside className="guide-right-ads" aria-label="Sponsored placement">
-          {sponsorships}
-        </aside>
       </div>
     </div>
   )
