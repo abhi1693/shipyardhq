@@ -74,9 +74,25 @@ describe("Standard Carbon embed", () => {
     })
   }
 
+  it("reserves the standard placeholder height on the homepage until delivery settles", async () => {
+    history.replaceState(null, "", "/")
+    await render(<CarbonAd pathname="/" placeholderTimeoutMs={1500} />)
+    const slot = container.querySelector<HTMLElement>(
+      "[data-carbon-placement]",
+    )!
+    expect(slot.style.minHeight).toBe("155px")
+    act(() => intersect([{ isIntersecting: true }]))
+    expect(slot.querySelector("[data-shimmer]")).toBeTruthy()
+    expect(slot.style.minHeight).toBe("155px")
+    await act(async () => vi.advanceTimersByTimeAsync(1500))
+    expect(slot.querySelector("[data-shimmer]")).toBeNull()
+    expect(slot.style.minHeight).toBe("")
+    expect(slot.querySelectorAll("script")).toHaveLength(1)
+  })
+
   it("waits for the homepage placement to enter the viewport", async () => {
     history.replaceState(null, "", "/")
-    await render(<CarbonAd pathname="/" variant="banner" />)
+    await render(<CarbonAd pathname="/" variant="cover" />)
     expect(container.querySelector("script")).toBeNull()
     expect(container.querySelector("[data-shimmer]")).toBeNull()
     act(() => intersect([{ isIntersecting: true }]))
@@ -86,16 +102,15 @@ describe("Standard Carbon embed", () => {
     expect(container.querySelectorAll("script")).toHaveLength(1)
   })
 
-  it.each([
-    "/tools/image-format-converter",
-    "/guides/product-launch-checklist",
-    "/member/products/shipyard-hq",
-  ])("loads one responsive ad on %s", async (pathname) => {
-    history.replaceState(null, "", pathname)
-    await render(<CarbonAd pathname={pathname} variant="banner" />)
-    expect(container.querySelectorAll("script")).toHaveLength(1)
-    expect(container.firstElementChild).not.toHaveClass("hidden")
-  })
+  it.each(["/tools/image-format-converter", "/member/products/shipyard-hq"])(
+    "loads one responsive ad on %s",
+    async (pathname) => {
+      history.replaceState(null, "", pathname)
+      await render(<CarbonAd pathname={pathname} variant="banner" />)
+      expect(container.querySelectorAll("script")).toHaveLength(1)
+      expect(container.firstElementChild).not.toHaveClass("hidden")
+    },
+  )
 
   it("does not load a product detail ad on another member page", async () => {
     history.replaceState(null, "", "/member/products")
@@ -242,6 +257,45 @@ describe("Standard Carbon embed", () => {
     expect(container.querySelector("script")).toBe(script)
   })
 
+  it("reserves the cover host and clears the placeholder on delivery", async () => {
+    const path = "/guides/product-demo-video"
+    history.replaceState(null, "", path)
+    await render(<CarbonAd pathname={path} variant="cover" />)
+    const script = container.querySelector("script")!
+    expect(script.src).toBe(
+      "https://cdn.carbonads.com/carbon.js?serve=CWBI4KJN&placement=shipyardhqdev&format=cover",
+    )
+    expect(script.parentElement).toHaveStyle({ minHeight: "280px" })
+    expect(script.id).toBe("_carbonads_js")
+    expect(script.async).toBe(true)
+    const ad = document.createElement("div")
+    ad.id = "carbon-cover"
+    await act(async () => {
+      script.after(ad)
+    })
+    expect(container.querySelector("[data-shimmer]")).toBeNull()
+    expect(container.querySelectorAll("script")).toHaveLength(1)
+  })
+
+  it("ends the guide placeholder without cancelling late Carbon delivery", async () => {
+    const path = "/guides/product-demo-video"
+    history.replaceState(null, "", path)
+    await render(
+      <CarbonAd pathname={path} variant="cover" placeholderTimeoutMs={1500} />,
+    )
+    const script = container.querySelector("script")!
+    expect(container.querySelector("[data-shimmer]")).toBeTruthy()
+    await act(async () => vi.advanceTimersByTimeAsync(1500))
+    expect(container.querySelector("[data-shimmer]")).toBeNull()
+    const ad = document.createElement("div")
+    ad.id = "carbonads"
+    await act(async () => {
+      script.after(ad)
+    })
+    expect(container.querySelector("#carbonads")).toBe(ad)
+    expect(container.querySelectorAll("script")).toHaveLength(1)
+  })
+
   it("preserves reserved space on blocked loads and never retries", async () => {
     await render()
     act(() =>
@@ -258,18 +312,18 @@ describe("Standard Carbon embed", () => {
     expect(container.innerHTML).toBe("")
   })
 
-  it("uses the production responsive embed for the mobile-enabled homepage slot", async () => {
+  it("uses the supplied Cover tag for the homepage slot", async () => {
     history.replaceState(null, "", "/")
-    await render(<CarbonAd pathname="/" variant="banner" />)
+    await render(<CarbonAd pathname="/" variant="cover" />)
     act(() => intersect([{ isIntersecting: true }]))
     const script = container.querySelector("script")!
     expect(new URL(script.src).searchParams.get("serve")).toBe("CWBI4KJN")
     expect(new URL(script.src).searchParams.get("placement")).toBe(
       "shipyardhqdev",
     )
-    expect(new URL(script.src).searchParams.get("format")).toBe("responsive")
+    expect(new URL(script.src).searchParams.get("format")).toBe("cover")
     expect(container.firstElementChild).not.toHaveClass("hidden")
-    await render(<CarbonAd pathname="/" variant="banner" />)
+    await render(<CarbonAd pathname="/" variant="cover" />)
     expect(container.querySelector("script")).toBe(script)
   })
 
@@ -277,7 +331,7 @@ describe("Standard Carbon embed", () => {
     history.replaceState(null, "", "/")
     await render(
       <>
-        <CarbonAd pathname="/" variant="banner" />
+        <CarbonAd pathname="/" variant="cover" />
         <CarbonAd pathname="/" />
       </>,
     )

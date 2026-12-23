@@ -31,7 +31,7 @@ it("keeps the promotion after three guides without changing editorial order", ()
   ).toEqual(GUIDES.map((guide) => guide.title))
 })
 
-it("puts one article promotion between the intro and the contents", () => {
+it("puts one article promotion after the worked example", () => {
   const page = document.createElement("div")
   page.innerHTML = renderToStaticMarkup(
     <GuidePage
@@ -41,8 +41,22 @@ it("puts one article promotion between the intro and the contents", () => {
   )
   expect(page.querySelectorAll("[data-placement]")).toHaveLength(1)
   expect(
-    page.querySelector(
-      ".guide-reader-intro + [data-placement] + .guide-contents-rail",
-    ),
+    page.querySelector(".guide-example + .guide-promotion > [data-placement]"),
   ).not.toBeNull()
+})
+
+it("renders the full article with a single reading time and no mode switch", () => {
+  const guide = GUIDES[0]
+  const page = document.createElement("div")
+  page.innerHTML = renderToStaticMarkup(<GuidePage guide={guide} />)
+  expect(page.querySelector(".guide-byline")).toHaveTextContent(
+    `${guide.readingMinutes} min read`,
+  )
+  expect(page.querySelector('article input[type="radio"]')).toBeNull()
+  for (const section of guide.sections) {
+    const body = page.querySelector(`article section[id="${section.id}"]`)
+    expect(
+      Array.from(body!.querySelectorAll(":scope > p"), (p) => p.textContent),
+    ).toEqual([section.summary, ...section.paragraphs])
+  }
 })

@@ -24,6 +24,9 @@ function LaunchTools() {
   return (
     <nav className="edition-tools" aria-labelledby="launch-tools-title">
       <h2 id="launch-tools-title">Launch tools</h2>
+      <Link href={TOOLS_PATH} className="edition-sidebar-archive-link">
+        All free tools
+      </Link>
       <ul>
         {launchTools.map(({ slug, label, Icon }) => (
           <li key={slug}>
@@ -34,9 +37,6 @@ function LaunchTools() {
           </li>
         ))}
       </ul>
-      <Link href={TOOLS_PATH} className="edition-sidebar-archive-link">
-        All free tools
-      </Link>
     </nav>
   )
 }
@@ -69,11 +69,15 @@ export function HomepageDiscoveryLayout({
           {children}
         </div>
         <aside className="edition-right" aria-label="More to discover">
+          <LaunchTools />
           <div className="edition-carbon" data-public-ad-slot>
-            <CarbonAd pathname={HOME_PATH} variant="standard" />
+            <CarbonAd
+              pathname={HOME_PATH}
+              variant="cover"
+              placeholderTimeoutMs={1500}
+            />
           </div>
           {highlights}
-          <LaunchTools />
         </aside>
         <DiscoverySidebar activePath={HOME_PATH}>
           <Suspense fallback={<CategoryNavSkeleton count={18} />}>

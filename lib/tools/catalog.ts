@@ -852,7 +852,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     description:
       "Find repeated words and phrases in pasted copy. Review their frequency and density without treating a percentage as an SEO target.",
     metaDescription:
-      "Review word and phrase frequency, keyword density, and repetition in your content with a free browser-based tool.",
+      "Review word and phrase frequency, keyword density, and repeated wording in your content with a free browser-based tool before publishing.",
     category: "Content analysis",
     icon: "keywords",
     resultLabel: "Word and phrase frequency with repetition cues",
@@ -1091,21 +1091,21 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     name: "SEO Audit Checklist",
     shortName: "SEO Checklist",
     description:
-      "Work through a practical 50-point on-page, technical, content, authority, and measurement review and track completed checks.",
+      "Check off 50 SEO tasks across five categories. Your browser saves progress as you go.",
     metaDescription:
       "Use a free 50-point SEO audit checklist with category progress, saved progress, completion filters and a downloadable Markdown report.",
     category: "SEO auditing",
     icon: "checklist",
-    resultLabel: "A 50-point review with saved progress and Markdown export",
+    resultLabel: "Your SEO checklist",
     features: [
-      "50 concrete checks in five categories",
-      "Resume a previous review",
-      "Filter and Markdown export",
+      "Progress across five categories",
+      "Progress saved in this browser",
+      "Full checklist in Markdown",
     ],
     guide: [
       {
-        title: "Assign evidence to every check",
-        body: "Mark an item complete only after verifying the deployed page, response, report, or analytics view. A checklist is useful when it records reality rather than intention.",
+        title: "Check off a task",
+        body: "Click anywhere on a row to cross out the task. Click again to undo it.",
       },
       {
         title: "Repeat after meaningful changes",
@@ -1116,17 +1116,17 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
       {
         question: "Where is progress saved?",
         answer:
-          "Completed items are stored in local browser storage on this device, not in a Shipyard account.",
+          "Progress stays in this browser on this device. Clearing site data removes your checks.",
       },
       {
         question: "Does completing every item guarantee rankings?",
         answer:
-          "No. The checklist establishes a strong operating baseline but cannot replace useful content, reputation, and intent fit.",
+          "No. Completing these checks can help you spot problems, but rankings also depend on how well your page answers a search.",
       },
       {
         question: "Can I export the checklist?",
         answer:
-          "Yes. Download a Markdown snapshot with complete and remaining items for planning or review.",
+          "Export Markdown downloads all 50 tasks with their checkmarks, even when filters hide some rows.",
       },
     ],
     relatedTools: ["seo-audit", "bulk-seo-audit", "core-web-vitals-checker"],

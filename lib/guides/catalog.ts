@@ -20,16 +20,14 @@ export type {
 } from "./types"
 
 function withReadingTime(guide: GuideContent): GuideDefinition {
-  const overview = [
+  const wordCount = [
     guide.lede,
     guide.example.title,
     ...guide.example.rows.flatMap(({ label, text }) => [label, text]),
     guide.directAnswer,
-    ...guide.sections.flatMap((section) => [section.title, section.summary]),
-  ]
-  const quickWords = overview.join(" ").trim().split(/\s+/).length
-  const additionalWords = [
     ...guide.sections.flatMap((section) => [
+      section.title,
+      section.summary,
       ...section.paragraphs,
       ...(section.bullets ?? []),
     ]),
@@ -38,12 +36,10 @@ function withReadingTime(guide: GuideContent): GuideDefinition {
     .join(" ")
     .trim()
     .split(/\s+/).length
-  const wordCount = quickWords + additionalWords
   return {
     ...guide,
     wordCount,
     readingMinutes: Math.round(wordCount / 200),
-    quickReadingMinutes: Math.max(1, Math.round(quickWords / 200)),
   }
 }
 

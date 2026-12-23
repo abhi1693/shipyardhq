@@ -7,6 +7,7 @@ import {
   AuditExample,
   AuditScope,
 } from "@/components/organisms/tools/AuditIntro"
+import { ChecklistSkeleton } from "@/components/organisms/tools/ChecklistSkeleton"
 import { ToolInputPanel } from "@/components/organisms/tools/ToolWorkspaceUi"
 import {
   sourceUtilities,
@@ -143,10 +144,7 @@ function Inputs({ slug }: { slug: FreeToolSlug }) {
       </div>
     )
   }
-  if (
-    slug === "seo-audit-checklist" ||
-    slug === "robots-txt-ai-crawler-generator"
-  ) {
+  if (slug === "robots-txt-ai-crawler-generator") {
     return (
       <div className="space-y-5">
         <SkeletonLine className="w-1/2 text-lg" />
@@ -174,6 +172,7 @@ function Inputs({ slug }: { slug: FreeToolSlug }) {
 }
 
 export function ToolWorkspaceSkeleton({ slug }: { slug: FreeToolSlug }) {
+  if (slug === "seo-audit-checklist") return <ChecklistSkeleton id="tool" />
   if (slug === "bulk-seo-audit" || slug === "seo-comparison")
     return (
       <SkeletonRegion label="Loading tool">

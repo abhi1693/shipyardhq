@@ -1,4 +1,4 @@
-import { Radio } from "@/components/atoms/radio"
+import { ArrowRight, CalendarDays } from "lucide-react"
 import { Disclosure } from "@/components/atoms/disclosure"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
 import type { ReactNode } from "react"
@@ -7,6 +7,7 @@ import Link from "next/link"
 import { JsonLdScript } from "next-seo"
 
 import { GuideCard } from "./GuideCard"
+import { GuidePromotion } from "./GuidePromotion"
 import { CoreStructuredData } from "@/components/seo/CoreStructuredData"
 import type { GuideDefinition } from "@/lib/guides/catalog"
 import { getGuide } from "@/lib/guides/catalog"
@@ -51,7 +52,7 @@ export function GuidePage({
       ))}
       {Boolean(guide.sources?.length) && (
         <li>
-          <a href="#sources">Sources and evidence</a>
+          <a href="#sources">References</a>
         </li>
       )}
       {guide.faqs.length > 0 && (
@@ -93,6 +94,7 @@ export function GuidePage({
             <p className="guide-lede">{guide.lede}</p>
             <div className="guide-byline">
               <span>By {author.name}</span>
+              <span>{guide.readingMinutes} min read</span>
               <span>
                 Edition of{" "}
                 <time dateTime={guide.editionDate}>
@@ -110,7 +112,6 @@ export function GuidePage({
             />
           )}
         </header>
-        {sponsorships}
         <div className="guide-contents-rail">
           <div className="guide-contents-stack">
             <nav aria-label="Guide contents" className="guide-contents">
@@ -126,26 +127,15 @@ export function GuidePage({
               </Disclosure>
             </nav>
             <div className="guide-carbon" data-public-ad-slot>
-              <CarbonAd pathname={path} />
+              <CarbonAd
+                pathname={path}
+                variant="cover"
+                placeholderTimeoutMs={1500}
+              />
             </div>
           </div>
         </div>
         <article className="guide-prose" aria-label={guide.title}>
-          <fieldset className="guide-reading-mode">
-            <legend className="sr-only">Reading length</legend>
-            <label>
-              <Radio
-                name={`reading-length-${guide.slug}`}
-                value="quick"
-                defaultChecked
-              />
-              <span>Quick read · {guide.quickReadingMinutes} min</span>
-            </label>
-            <label>
-              <Radio name={`reading-length-${guide.slug}`} value="full" />
-              <span>Full guide · {guide.readingMinutes} min</span>
-            </label>
-          </fieldset>
           <section className="guide-example">
             <h2>{guide.example.title}</h2>
             <dl>
@@ -158,6 +148,7 @@ export function GuidePage({
             </dl>
             <p>{guide.directAnswer}</p>
           </section>
+          {sponsorships && <GuidePromotion>{sponsorships}</GuidePromotion>}
           {guide.sections.map((section) => (
             <section key={section.id} id={section.id} tabIndex={-1}>
               <h2>{section.title}</h2>
@@ -172,27 +163,25 @@ export function GuidePage({
                   </Link>
                 </p>
               )}
-              <div className="guide-section-detail">
-                {section.paragraphs.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-                {section.bullets?.length ? (
-                  <ul className="guide-bullets">
-                    {section.bullets.map((bullet) => (
-                      <li key={bullet}>{bullet}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
+              {section.paragraphs.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+              {section.bullets?.length ? (
+                <ul className="guide-bullets">
+                  {section.bullets.map((bullet) => (
+                    <li key={bullet}>{bullet}</li>
+                  ))}
+                </ul>
+              ) : null}
             </section>
           ))}
           {guide.sources?.length ? (
-            <section id="sources" tabIndex={-1}>
+            <section>
               <Disclosure
                 className="guide-references"
-                summary={<>Sources and evidence ({guide.sources.length})</>}
+                summary={<>References ({guide.sources.length})</>}
               >
-                <ul className="guide-sources">
+                <ul id="sources" tabIndex={-1} className="guide-sources">
                   {guide.sources.map((source) => (
                     <li key={source.url}>
                       <a href={source.url}>{source.title}</a>
@@ -217,31 +206,42 @@ export function GuidePage({
               ))}
             </section>
           )}
-          <div className="guide-dates">
-            {" "}
-            {guide.publishedAt ? (
-              <time dateTime={guide.publishedAt}>
-                Published {formatGuideDate(guide.publishedAt)}
-              </time>
-            ) : null}
-            <time dateTime={guide.updatedAt}>
-              Updated {formatGuideDate(guide.updatedAt)}
-            </time>
-            {guide.factCheckedAt ? (
-              <time dateTime={guide.factCheckedAt}>
-                Fact-checked {formatGuideDate(guide.factCheckedAt)}
-              </time>
-            ) : null}
-            {guide.reviewer ? (
-              <span>Reviewed by {guide.reviewer.name}</span>
-            ) : null}
-          </div>
-          <p className="guide-policy">
-            <Link href={EDITORIAL_POLICY_PATH}>Read our editorial policy</Link>
-            <Link href={MEMBER_PRODUCTS_ADD_PATH} prefetch={false}>
-              Submit your product
-            </Link>
-          </p>
+          <footer className="guide-footer">
+            <div className="guide-editorial">
+              <div className="guide-dates">
+                <CalendarDays size={16} aria-hidden="true" />
+                {guide.publishedAt ? (
+                  <time dateTime={guide.publishedAt}>
+                    Published {formatGuideDate(guide.publishedAt)}
+                  </time>
+                ) : null}
+                <time dateTime={guide.updatedAt}>
+                  Updated {formatGuideDate(guide.updatedAt)}
+                </time>
+                {guide.factCheckedAt ? (
+                  <time dateTime={guide.factCheckedAt}>
+                    Fact-checked {formatGuideDate(guide.factCheckedAt)}
+                  </time>
+                ) : null}
+                {guide.reviewer ? (
+                  <span>Reviewed by {guide.reviewer.name}</span>
+                ) : null}
+              </div>
+              <Link href={EDITORIAL_POLICY_PATH}>
+                Read our editorial policy
+              </Link>
+            </div>
+            <aside className="guide-launch" aria-label="Product submission">
+              <h2>Launch on Shipyard HQ</h2>
+              <p>
+                Get a public product page and a spot in the weekly launch feed
+                for free.
+              </p>
+              <Link href={MEMBER_PRODUCTS_ADD_PATH} prefetch={false}>
+                Submit your product <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </aside>
+          </footer>
         </article>
         {relatedGuides.length > 0 && (
           <section className="guide-related">

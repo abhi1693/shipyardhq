@@ -81,6 +81,9 @@ describe("guide provenance", () => {
         )
       }
       const page = new DOMParser().parseFromString(html, "text/html")
+      expect(
+        page.querySelector("details.guide-references #sources"),
+      ).not.toBeNull()
       expect(page.querySelector(".guide-example h2")?.textContent).toBe(
         guide.example.title,
       )

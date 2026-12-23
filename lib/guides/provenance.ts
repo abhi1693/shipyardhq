@@ -81,7 +81,7 @@ export function guideProvenanceMarkdown(guide: GuideDefinition) {
     ...(guide.sources?.length
       ? [
           "",
-          "## Sources and evidence",
+          "## References",
           "",
           ...guide.sources.map(
             (source) =>

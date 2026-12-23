@@ -397,9 +397,15 @@ describe("Carbon and Shipyard placement boundaries", () => {
     )
     const sidebar = container.querySelector(".edition-left")!
     const ad = container.querySelector(
-      ".edition-right > [data-public-ad-slot]:first-child",
+      ".edition-right > .edition-tools:first-child + [data-public-ad-slot]",
     )!
-    expect(ad.querySelector("[data-carbon-placement]")).not.toBeNull()
+    const script = ad.querySelector<HTMLScriptElement>("#_carbonads_js")!
+    expect(script.src).toBe(
+      "https://cdn.carbonads.com/carbon.js?serve=CWBI4KJN&placement=shipyardhqdev&format=cover",
+    )
+    expect(script.async).toBe(true)
+    expect(script.type).toBe("text/javascript")
+    expect(script.parentElement).toHaveStyle({ minHeight: "280px" })
     expect(sidebar.querySelector("[data-carbon-placement]")).toBeNull()
     const categories = sidebar.querySelector(
       '[aria-label="Discover by category"]',

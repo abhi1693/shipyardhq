@@ -37,6 +37,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "coverage/**",
+    "artifacts/**",
     "node_modules/**",
     "packages/braces/**",
     "next-env.d.ts",

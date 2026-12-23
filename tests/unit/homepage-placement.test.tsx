@@ -276,3 +276,17 @@ it("reserves the guide card while loading and keeps paid artwork separate from t
   expect(slot?.querySelector("[data-product-logo-fallback]")).not.toBeNull()
   expect(slot?.querySelector("button")).toBeNull()
 })
+
+it("keeps the reader slot outside a list and labels an unavailable sample without a cart button", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const delivery = vi.fn(async () => Response.json({ items: [], offer: null }))
+  vi.stubGlobal("fetch", delivery)
+  root = createRoot(host)
+  await act(async () => root.render(<PromotedListing guideCard />))
+  expect(delivery).toHaveBeenCalledTimes(1)
+  expect(
+    host.querySelector("div[data-placement='promoted'] a"),
+  ).toHaveAttribute("href", "/advertise#promoted")
+  expect(host.querySelector(".guide-card-meta")).toHaveTextContent("Sample ad")
+  expect(host.querySelector("button, li")).toBeNull()
+})

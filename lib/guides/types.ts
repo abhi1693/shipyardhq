@@ -49,5 +49,4 @@ export type GuideContent = {
 export type GuideDefinition = GuideContent & {
   wordCount: number
   readingMinutes: number
-  quickReadingMinutes: number
 }

@@ -7,19 +7,17 @@ been removed.
 
 ## Embeds
 
-`CarbonAd` loads Carbon's hosted `carbon.js` with its standard `responsive`
-format. Carbon owns the markup, creative selection, asset sizing, description,
+`CarbonAd` loads Carbon's hosted `carbon.js` with `format=cover` on the homepage and guide articles
+and `format=responsive` elsewhere. Carbon owns the markup, creative selection, asset sizing, description,
 attribution, click tracking, pixels, and viewability. Shipyard only provides a
 container; it does not resize, crop, hide, replace, or restyle creative elements.
-The script URL is defined in `lib/ads/config.ts`.
+The script URLs are defined in `lib/ads/config.ts`.
 
 The initial server HTML includes a low-priority preload for that exact script
 and an anonymous preconnect to Carbon's serving host. This overlaps the script
 download and connection setup with application loading. Preloading does not
 execute the script or request a creative; the existing client effect still owns
-execution, visibility checks, and the one-ad document claim. Both placement
-variants preload and display on every screen size; the default variant has no
-desktop-only visibility restriction. Client-side transitions use
+execution, visibility checks, and the one-ad document claim. Guide articles preload the same Cover URL they execute. Client-side transitions use
 the existing guarded loader instead of issuing speculative ad requests.
 
 This follows the [placement policy](https://www.carbonads.net/placement-policy):
@@ -27,13 +25,10 @@ load the ad code once per page and retain the approved format and all elements.
 The standard responsive format can render both image/text and rich campaigns;
 any format-specific sizing comes from Carbon's unmodified script.
 
-The homepage uses the supplied standard responsive embed with the confirmed production
-zone `CWBI4KJN`. The supplied custom banner examples require logo, company, CTA,
-and campaign color fields that this zone does not always return. A non-counting
-preview returned an image/text creative without those fields. Using the hosted
-renderer avoids broken images, blank sponsor labels, omitted assets, and a second
-fallback ad request. It also supports rich creatives when the zone returns them.
-Public Carbon pages share `PublicAdLayout`. The main content stays centered in
+The homepage uses the same dashboard Cover tag as the guides. Carbon selects
+a compatible presentation when the creative lacks rich media fields.
+
+Pages using `PublicAdLayout` share the layout described below. The main content stays centered in
 the viewport at every width. From 1200px, its width shrinks symmetrically to
 reserve equal margins on both sides; only the right margin contains Carbon.
 The ad grows from 240px to 300px (`clamp(240px, 20vw, 300px)`). The content width
@@ -45,12 +40,10 @@ page content, or 88px above it when the fixed partner bar is present. It stops
 at the end of the content before the footer. Sticky positioning is disabled
 below 480px viewport height. Internal page columns use the named `public-ad`
 container's available width: filters, statistics, and product details stack when
-the centered content is too narrow for their desktop columns. The homepage's
-sponsored launch and traffic chart also stack based on available content width.
+the centered content is too narrow for their desktop columns.
 
 Below 1200px, the same responsive unit appears centered before the page content,
-below the hero where present. The homepage keeps its sponsored launch, Carbon,
-live launch board order on those screens. The vendor retains its 400px maximum
+below the hero where present. The vendor retains its 400px maximum
 width. CSS moves the single placement without remounting or requesting another
 ad. Each visible slot reserves at least 155px during loading, no-fill, and
 blocked loads. Member placements keep their existing layout. The supplied
@@ -58,16 +51,16 @@ blocked loads. Member placements keep their existing layout. The supplied
 
 ## Placements
 
-| Pages                                              | Location                                                                                                             |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Homepage `/`                                       | One sticky right-margin unit beside sponsored launch and the feed; inline after sponsored launch on narrower screens |
-| `/browse`                                          | Shared right-margin unit outside the results and filters; inline below the hero on narrower screens                  |
-| Taxonomy indexes, details and filtered directories | Shared right-margin unit outside the directory and sidebar; inline below the hero on narrower screens                |
-| `/products/[slug]`                                 | Shared right-margin unit outside product content and the sidebar; inline before product content on narrower screens  |
-| `/leaderboard` and daily, weekly, monthly archives | Shared right-margin unit outside rankings and the sidebar; inline before page content on narrower screens            |
-| Tool pages                                         | One responsive unit below Related tools in the tool sidebar.                                                         |
-| Guide articles                                     | Directly below the “In this guide” navigation on desktop and mobile.                                                 |
-| `/member/products/[slug]`                          | One responsive unit directly below Public Listing Preview                                                            |
+| Pages                                              | Location                                                                                                            |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Homepage `/`                                       | One Cover unit directly after Launch tools and before highlights in the discovery sidebar.                          |
+| `/browse`                                          | Shared right-margin unit outside the results and filters; inline below the hero on narrower screens                 |
+| Taxonomy indexes, details and filtered directories | Shared right-margin unit outside the directory and sidebar; inline below the hero on narrower screens               |
+| `/products/[slug]`                                 | Shared right-margin unit outside product content and the sidebar; inline before product content on narrower screens |
+| `/leaderboard` and daily, weekly, monthly archives | Shared right-margin unit outside rankings and the sidebar; inline before page content on narrower screens           |
+| Tool pages                                         | One responsive unit below Related tools in the tool sidebar.                                                        |
+| Guide articles                                     | One Cover unit below the contents on desktop and after the article on mobile.                                       |
+| `/member/products/[slug]`                          | One responsive unit directly below Public Listing Preview                                                           |
 
 Carbon loading does not move sidebar content. Sidebar sponsors do not suppress the ad.
 Product feeds, date sections, Rising Stars, and paginated lists contain no
@@ -90,7 +83,10 @@ pagination do not reload the embed.
 A document-level `carbonAdRequested` claim permits only one Carbon embed for the
 entire document lifetime. Additional components collapse, including after a
 failed request or an unmount/remount. No application retry or refresh occurs.
-Blocked scripts and no-fill leave the reserved 155px container in place. The vendor
+The homepage and guide articles reserve 280px for Carbon Cover.
+On both surfaces the empty slot collapses after 1.5 seconds of loading or on
+a script error. A late `#carbon-cover` or `#carbonads` restores the slot without
+a second embed. The vendor
 handles its own serving lifecycle. No fallback network is added by Shipyard.
 
 `AdDocumentBoundary` and `lib/ads/document.ts` retain document isolation across

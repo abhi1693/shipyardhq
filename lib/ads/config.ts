@@ -1,6 +1,7 @@
-// CWBI4KJN serves both image/text and rich creatives. Carbon's hosted renderer
-// selects the compatible responsive format and preserves all creative assets.
-export const CARBON_SCRIPT_URL =
-  "https://cdn.carbonads.com/carbon.js?serve=CWBI4KJN&placement=shipyardhqdev&format=responsive"
+const carbonScript =
+  "https://cdn.carbonads.com/carbon.js?serve=CWBI4KJN&placement=shipyardhqdev"
+
+export const CARBON_SCRIPT_URL = carbonScript + "&format=responsive"
+export const CARBON_COVER_SCRIPT_URL = carbonScript + "&format=cover"
 
 export const CARBON_SERVING_ORIGIN = "https://srv.carbonads.net"

@@ -11,6 +11,9 @@ type GuidePageProps = {
   params: Promise<{ slug: string }>
 }
 
+// Serve the complete prerendered article even when scripts cannot run.
+export const instant = false
+
 export function generateStaticParams() {
   return GUIDES.map((guide) => ({ slug: guide.slug }))
 }
@@ -49,5 +52,7 @@ export default async function FounderGuidePage({ params }: GuidePageProps) {
   const guide = getGuide(slug)
   if (!guide) notFound()
 
-  return <GuidePage guide={guide} sponsorships={<PromotedListing />} />
+  return (
+    <GuidePage guide={guide} sponsorships={<PromotedListing guideCard />} />
+  )
 }

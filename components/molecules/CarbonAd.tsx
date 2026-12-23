@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { Skeleton, SkeletonLine } from "@/components/atoms/skeleton"
 import { CarbonResourceHints } from "@/components/atoms/carbon-resource-hints"
 
-import { CARBON_SCRIPT_URL } from "@/lib/ads/config"
+import { CARBON_COVER_SCRIPT_URL, CARBON_SCRIPT_URL } from "@/lib/ads/config"
 import { claimAdDocument } from "@/lib/ads/document"
 import { isCarbonAdPath } from "@/lib/ads/placement"
 import { cn } from "@/lib/utils"
@@ -29,11 +29,13 @@ export function CarbonAd({
   pathname,
   variant = "standard",
   deferUntilVisible = false,
+  placeholderTimeoutMs = 8000,
   className,
 }: {
   pathname: string
-  variant?: "standard" | "banner"
+  variant?: "standard" | "banner" | "cover"
   deferUntilVisible?: boolean
+  placeholderTimeoutMs?: number
   className?: string
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -41,6 +43,8 @@ export function CarbonAd({
   const [phase, setPhase] = useState<
     "waiting" | "loading" | "settled" | "duplicate"
   >("waiting")
+  const cover = variant === "cover"
+  const scriptUrl = cover ? CARBON_COVER_SCRIPT_URL : CARBON_SCRIPT_URL
   const eligible = isCarbonAdPath(pathname)
 
   useEffect(() => {
@@ -84,15 +88,15 @@ export function CarbonAd({
       script.async = true
       script.type = "text/javascript"
       script.id = "_carbonads_js"
-      script.src = CARBON_SCRIPT_URL
+      script.src = scriptUrl
       // Script load precedes the creative. Stop the placeholder after a
       // no-fill or blocked request without cancelling or repeating the embed.
       setPhase("loading")
       creative = new MutationObserver(() => {
-        if (host.querySelector("#carbonads")) settle()
+        if (host.querySelector("#carbonads, #carbon-cover")) settle()
       })
       creative.observe(host, { childList: true, subtree: true })
-      deadline = window.setTimeout(settle, 8000)
+      deadline = window.setTimeout(settle, placeholderTimeoutMs)
       script.addEventListener("error", settle, { once: true })
       host.appendChild(script)
     }
@@ -125,19 +129,25 @@ export function CarbonAd({
       script?.removeEventListener("error", settle)
       host.replaceChildren()
     }
-  }, [eligible, pathname, variant, deferUntilVisible])
+  }, [eligible, pathname, scriptUrl, deferUntilVisible, placeholderTimeoutMs])
 
   if (!eligible || phase === "duplicate") return null
 
   return (
     <>
-      {pathname !== "/" && !deferUntilVisible && <CarbonResourceHints />}
+      {pathname !== "/" && !deferUntilVisible && (
+        <CarbonResourceHints scriptUrl={scriptUrl} />
+      )}
       <div
         ref={containerRef}
-        style={pathname === "/" ? undefined : { minHeight: 155 }}
+        style={
+          cover || (pathname === "/" && phase === "settled")
+            ? undefined
+            : { minHeight: 155 }
+        }
         className={cn(
           "relative w-full max-w-[400px] text-left",
-          variant === "standard" && "mx-auto lg:mx-0",
+          variant !== "banner" && "mx-auto lg:mx-0",
           className,
         )}
         data-carbon-placement
@@ -145,7 +155,7 @@ export function CarbonAd({
         aria-label="Advertisement via Carbon"
         aria-busy={phase !== "settled"}
       >
-        <div ref={hostRef} />
+        <div ref={hostRef} style={cover ? { minHeight: 280 } : undefined} />
         {phase === "loading" && (
           <div className="pointer-events-none absolute inset-x-0 top-0">
             <PlacementSkeleton />

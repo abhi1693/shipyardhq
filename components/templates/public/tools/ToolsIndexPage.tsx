@@ -1,3 +1,4 @@
+import { ToolHarborPreload } from "./ToolHarborPreload"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { PromotedListing } from "@/components/organisms/PromotedListing"
@@ -30,20 +31,7 @@ export function ToolsIndexPage({
   const entries = getLaunchSteps(tools)
   return (
     <div className="tools-surface">
-      <link
-        rel="preload"
-        as="image"
-        href="/images/shipyard-harbor-small.webp"
-        media="(max-width: 879px)"
-        fetchPriority="high"
-      />
-      <link
-        rel="preload"
-        as="image"
-        href="/images/shipyard-harbor.webp"
-        media="(width > 879px)"
-        fetchPriority="high"
-      />
+      <ToolHarborPreload />
       {structuredData}
       <header className="tools-intro">
         <div>
