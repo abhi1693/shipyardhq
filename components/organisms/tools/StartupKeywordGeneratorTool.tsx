@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import { Input } from "@/components/atoms/input"
+import { buildKeywordClusters } from "@/lib/tools/startup-keywords"
 
 import {
   CopyTextButton,
@@ -16,115 +17,6 @@ import {
   ToolWorkspaceGrid,
 } from "./ToolWorkspaceUi"
 
-type KeywordCluster = {
-  name: string
-  intent: string
-  keywords: string[]
-}
-
-function cleanPhrase(value: string) {
-  return value
-    .trim()
-    .toLocaleLowerCase()
-    .replace(/[“”"']/g, "")
-    .replace(/\s+/g, " ")
-}
-
-function unique(values: string[]) {
-  return [...new Set(values.map(cleanPhrase).filter(Boolean))]
-}
-
-function buildClusters({
-  productName,
-  offering,
-  audience,
-  outcome,
-  competitor,
-}: {
-  productName: string
-  offering: string
-  audience: string
-  outcome: string
-  competitor: string
-}): KeywordCluster[] {
-  const product = cleanPhrase(productName)
-  const category = cleanPhrase(offering)
-  const people = cleanPhrase(audience)
-  const result = cleanPhrase(outcome)
-  const rival = cleanPhrase(competitor)
-
-  if (!category || !people) return []
-
-  return [
-    {
-      name: "Core category",
-      intent: "People exploring the type of product",
-      keywords: unique([
-        category,
-        `best ${category}`,
-        `${category} for ${people}`,
-        `${category} platform`,
-        `${category} software`,
-      ]),
-    },
-    {
-      name: "Problem and outcome",
-      intent: "People trying to accomplish a specific job",
-      keywords: unique([
-        result ? `how to ${result}` : "",
-        result ? `tools to ${result}` : "",
-        result ? `${result} for ${people}` : "",
-        result ? `best way to ${result}` : "",
-        result ? `${category} to ${result}` : "",
-      ]),
-    },
-    {
-      name: "Commercial investigation",
-      intent: "People comparing options before choosing",
-      keywords: unique([
-        `${category} pricing`,
-        `${category} reviews`,
-        `affordable ${category}`,
-        `free ${category}`,
-        `${category} comparison`,
-      ]),
-    },
-    {
-      name: "Comparison pages",
-      intent: "People looking for alternatives or head-to-head pages",
-      keywords: unique([
-        product ? `${product} alternatives` : "",
-        product && rival ? `${product} vs ${rival}` : "",
-        rival ? `${rival} alternatives` : "",
-        rival ? `${category} like ${rival}` : "",
-        `top ${category} tools`,
-      ]),
-    },
-    {
-      name: "Questions and education",
-      intent: "People learning about the category",
-      keywords: unique([
-        `what is ${category}`,
-        `how does ${category} work`,
-        `how to choose ${category}`,
-        `${category} guide for ${people}`,
-        `do ${people} need ${category}`,
-      ]),
-    },
-    {
-      name: "Branded searches",
-      intent: "People already aware of your product",
-      keywords: unique([
-        product,
-        product ? `${product} pricing` : "",
-        product ? `${product} reviews` : "",
-        product ? `${product} demo` : "",
-        product ? `how to use ${product}` : "",
-      ]),
-    },
-  ].filter((cluster) => cluster.keywords.length > 0)
-}
-
 function csvCell(value: string) {
   return `"${value.replace(/"/g, '""')}"`
 }
@@ -136,7 +28,7 @@ export function StartupKeywordGeneratorTool() {
   const [outcome, setOutcome] = useState("")
   const [competitor, setCompetitor] = useState("")
 
-  const clusters = buildClusters({
+  const clusters = buildKeywordClusters({
     productName,
     offering,
     audience,
@@ -163,7 +55,11 @@ export function StartupKeywordGeneratorTool() {
     <ToolWorkspaceGrid>
       <ToolInputPanel>
         <div className="space-y-5">
-          <ToolField htmlFor="keyword-product" label="Product name">
+          <ToolField
+            htmlFor="keyword-product"
+            label="Product name"
+            hint="Adds branded ideas"
+          >
             <Input
               id="keyword-product"
               value={productName}
@@ -224,10 +120,28 @@ export function StartupKeywordGeneratorTool() {
             />
           </ToolField>
 
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+            <p className="text-slate-700">
+              {clusters.length
+                ? `${allKeywords.length} ideas in ${clusters.length} clusters ready.`
+                : "Add a category and audience to see keyword ideas."}
+            </p>
+            <span role="status" className="sr-only">
+              {clusters.length
+                ? `${allKeywords.length} keyword ideas ready in ${clusters.length} clusters.`
+                : ""}
+            </span>
+            {clusters.length > 0 && (
+              <a href="#keyword-results-heading" className="tools-text-link">
+                View keyword ideas
+              </a>
+            )}
+          </div>
+
           <ToolField
             htmlFor="keyword-outcome"
             label="Main outcome"
-            hint="Start with a verb"
+            hint="Adds problem ideas; start with a verb"
           >
             <Input
               id="keyword-outcome"
@@ -241,7 +155,7 @@ export function StartupKeywordGeneratorTool() {
           <ToolField
             htmlFor="keyword-competitor"
             label="Known alternative"
-            hint="Optional"
+            hint="Adds named comparisons"
           >
             <Input
               id="keyword-competitor"

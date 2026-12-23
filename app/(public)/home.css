@@ -30,6 +30,9 @@
 .edition-feed > .campaign-placement[data-placement="homepage"] {
   margin: 0 0 28px;
 }
+.edition-keyword-shortcut {
+  display: none;
+}
 .edition-home a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -687,6 +690,20 @@
   }
   .edition-feed-heading h2 {
     font-size: clamp(21px, 6.3vw, 25px);
+  }
+}
+@media (max-width: 759px) {
+  .edition-keyword-shortcut {
+    display: block;
+    margin: 0 0 16px;
+    color: var(--edition-muted);
+    font-size: 14px;
+  }
+  .edition-keyword-shortcut a {
+    color: var(--edition-green);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
 @media (max-width: 370px) {

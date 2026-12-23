@@ -60,6 +60,12 @@ export function HomepageDiscoveryLayout({
       <div className="edition-content">
         <div className="edition-feed">
           {sponsors}
+          <p className="edition-keyword-shortcut">
+            Planning a launch?{" "}
+            <Link href={toolPath("startup-keyword-generator")} prefetch={false}>
+              Find keywords
+            </Link>
+          </p>
           {children}
         </div>
         <aside className="edition-right" aria-label="More to discover">

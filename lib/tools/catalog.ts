@@ -117,7 +117,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     name: "Startup Keyword Generator",
     shortName: "Keyword Generator",
     description:
-      "Turn your product, audience, and use case into practical branded, category, problem, and long-tail keyword ideas for launch content.",
+      "Find category and search-intent ideas for your audience. Add a product name, outcome, or alternative for more specific phrases.",
     metaDescription:
       "Generate startup SEO keyword ideas from your product, audience, and use case with Shipyard's free founder-focused keyword generator.",
     category: "Keyword research",
@@ -125,7 +125,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     resultLabel: "Organized keyword clusters for product and launch pages",
     features: [
       "Founder-focused keyword prompts",
-      "Branded, problem, category, and comparison clusters",
+      "Optional branded, problem, and comparison clusters",
       "Copyable groups for content planning",
     ],
     guide: [
