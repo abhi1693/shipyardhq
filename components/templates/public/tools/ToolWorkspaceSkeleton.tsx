@@ -3,6 +3,10 @@ import {
   SkeletonLine,
   SkeletonRegion,
 } from "@/components/atoms/skeleton"
+import {
+  AuditExample,
+  AuditScope,
+} from "@/components/organisms/tools/AuditIntro"
 import { ToolInputPanel } from "@/components/organisms/tools/ToolWorkspaceUi"
 import {
   sourceUtilities,
@@ -85,14 +89,6 @@ function Inputs({ slug }: { slug: FreeToolSlug }) {
           "open-graph-image-maker",
         ].includes(slug) && <Field height="h-6" />}
         {submit}
-      </div>
-    )
-  }
-  if (slug === "seo-audit") {
-    return (
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <Field height="h-11" />
-        <Skeleton className="h-11 sm:w-28" />
       </div>
     )
   }
@@ -186,6 +182,22 @@ function Inputs({ slug }: { slug: FreeToolSlug }) {
 }
 
 export function ToolWorkspaceSkeleton({ slug }: { slug: FreeToolSlug }) {
+  if (slug === "seo-audit")
+    return (
+      <SkeletonRegion label="Loading tool">
+        <div id="tool">
+          <div className="audit-form" data-tool-input>
+            <SkeletonLine className="w-20" />
+            <div>
+              <Skeleton tone="soft" border="subtle" className="h-12" />
+              <Skeleton tone="brand" className="h-12" />
+            </div>
+            <AuditScope />
+          </div>
+          <AuditExample />
+        </div>
+      </SkeletonRegion>
+    )
   return (
     <SkeletonRegion
       label="Loading tool"

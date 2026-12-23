@@ -1,30 +1,19 @@
 "use client"
 
-import { Disclosure } from "@/components/atoms/disclosure"
-import { useState } from "react"
-import {
-  AlertCircle,
-  ChevronDown,
-  LoaderCircle,
-  ScanSearch,
-} from "lucide-react"
+import { AuditExample, AuditScope } from "./AuditIntro"
+import { SeoAuditReport, BulkAuditReport, auditSummary } from "./SeoAuditReport"
+import { useRef, useState } from "react"
+import { AlertCircle, LoaderCircle, ScanSearch } from "lucide-react"
 
 import { Button } from "@/components/atoms/button"
 import { SkeletonLine, SkeletonRegion } from "@/components/atoms/skeleton"
 import { Input } from "@/components/atoms/input"
 import { Textarea } from "@/components/atoms/textarea"
-import {
-  auditToMarkdown,
-  type AuditFinding,
-  type SeoAuditResult,
-} from "@/lib/tools/seo-audit"
-import { cn } from "@/lib/utils"
+import { type SeoAuditResult } from "@/lib/tools/seo-audit"
 
 import {
-  DownloadTextButton,
   resultCardSize,
   ToolField,
-  ToolMetric,
   ToolInputPanel,
   ToolRetry,
   ToolPanel,
@@ -42,132 +31,16 @@ function scoreTone(score: number): "good" | "warning" | "danger" {
   return score >= 85 ? "good" : score >= 65 ? "warning" : "danger"
 }
 
-function FindingRow({ finding }: { finding: AuditFinding }) {
-  const tone =
-    finding.tone === "pass"
-      ? "border-emerald-200 bg-emerald-50/60"
-      : finding.tone === "warning"
-        ? "border-amber-200 bg-amber-50/60"
-        : "border-red-200 bg-red-50/60"
-  return (
-    <Disclosure
-      className={cn("group rounded-xl border", tone)}
-      summaryClassName="flex cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm font-semibold text-slate-950 [&::-webkit-details-marker]:hidden"
-      showIndicator={false}
-      summary={
-        <>
-          <span
-            className={cn(
-              "size-2.5 shrink-0 rounded-full",
-              finding.tone === "pass"
-                ? "bg-emerald-500"
-                : finding.tone === "warning"
-                  ? "bg-amber-500"
-                  : "bg-red-500",
-            )}
-          />
-          <span className="flex-1">{finding.label}</span>
-          <span className="text-xs uppercase text-slate-500">
-            {finding.tone}
-          </span>
-          <ChevronDown
-            className="size-4 transition-transform group-open:rotate-180"
-            aria-hidden
-          />
-        </>
-      }
-    >
-      <div className="border-t border-current/10 px-4 py-3 text-sm leading-6 text-slate-700">
-        <p>{finding.evidence}</p>
-        {finding.tone !== "pass" && finding.recommendation ? (
-          <p className="mt-2">
-            <strong>Recommended:</strong> {finding.recommendation}
-          </p>
-        ) : null}
-      </div>
-    </Disclosure>
-  )
-}
-
-function AuditReport({
-  audit,
-  collapseFindings = false,
-}: {
-  audit: SeoAuditResult
-  collapseFindings?: boolean
-}) {
-  const errors = audit.findings.filter((item) => item.tone === "error")
-  const warnings = audit.findings.filter((item) => item.tone === "warning")
-  const passes = audit.findings.filter((item) => item.tone === "pass")
-  return (
-    <div className={cn("space-y-5", resultCardSize.summary)}>
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-base font-semibold [overflow-wrap:anywhere] text-slate-950">
-            {audit.title || audit.finalUrl}
-          </p>
-          <p className="mt-1 text-sm [overflow-wrap:anywhere] text-slate-500">
-            {audit.finalUrl}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <ToolStatusBadge tone={scoreTone(audit.score)}>
-            {audit.score}/100
-          </ToolStatusBadge>
-          <DownloadTextButton
-            content={auditToMarkdown(audit)}
-            filename="seo-audit.md"
-            label="Export"
-          />
-        </div>
-      </div>
-      <div className="tool-metrics">
-        <ToolMetric label="Critical" value={errors.length} />
-        <ToolMetric label="Warnings" value={warnings.length} />
-        <ToolMetric label="Passed" value={passes.length} />
-        <ToolMetric label="Response" value={`${audit.responseTimeMs} ms`} />
-      </div>
-      <div className="space-y-3">
-        {[
-          {
-            label: "Issues to review",
-            findings: [...errors, ...warnings],
-            open: !collapseFindings,
-          },
-          { label: "Passed checks", findings: passes, open: false },
-        ]
-          .filter((group) => group.findings.length)
-          .map((group) => (
-            <Disclosure
-              key={group.label}
-              open={group.open}
-              className="tool-disclosure"
-              summary={
-                <>
-                  {group.label} ({group.findings.length})
-                </>
-              }
-            >
-              <div className="mt-3 space-y-2">
-                {group.findings.map((finding) => (
-                  <FindingRow key={finding.id} finding={finding} />
-                ))}
-              </div>
-            </Disclosure>
-          ))}
-      </div>
-    </div>
-  )
-}
-
 function useAuditScan() {
   const [results, setResults] = useState<NonNullable<ScanResponse["results"]>>(
     [],
   )
   const [error, setError] = useState("")
+  const [retryable, setRetryable] = useState(false)
   const [loading, setLoading] = useState(false)
   async function scan(urls: string[], includeSiteFiles = false) {
     setLoading(true)
+    setRetryable(false)
     setError("")
     setResults([])
     try {
@@ -176,16 +49,25 @@ function useAuditScan() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ urls, includeSiteFiles }),
       })
-      const data = (await response.json()) as ScanResponse
+      setRetryable(response.status >= 500)
+      const data = (await response.json().catch(() => ({}))) as ScanResponse
       if (!response.ok) throw new Error(data.error || "The scan failed.")
-      setResults(data.results ?? [])
+      if (!data.results?.length)
+        throw new Error("No results returned. Try again.")
+      setResults(data.results)
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The scan failed.")
+      if (caught instanceof TypeError) {
+        setRetryable(true)
+        setError(
+          "Could not reach the scanner. Check your connection and try again.",
+        )
+      } else
+        setError(caught instanceof Error ? caught.message : "The scan failed.")
     } finally {
       setLoading(false)
     }
   }
-  return { results, error, loading, scan }
+  return { results, error, loading, scan, retryable }
 }
 
 function ScanError({ message }: { message: string }) {
@@ -200,64 +82,106 @@ function ScanError({ message }: { message: string }) {
   )
 }
 
+function validPageUrl(value: string) {
+  try {
+    const page = new URL(
+      /^[a-z][a-z\d+.-]*:/i.test(value) ? value : "https://" + value,
+    )
+    return (
+      ["https:", "http:"].includes(page.protocol) &&
+      !page.username &&
+      !page.password &&
+      (page.hostname.includes(".") || page.hostname.startsWith("["))
+    )
+  } catch {
+    return false
+  }
+}
+
 export function SeoAuditTool() {
   const [url, setUrl] = useState("")
-  const { results, error, loading, scan } = useAuditScan()
-  const result = results[0]
+  const [previous, setPrevious] = useState<SeoAuditResult>()
+  const [submitted, setSubmitted] = useState("")
+  const [invalid, setInvalid] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const { results, error, loading, scan, retryable } = useAuditScan()
+  const current = submitted === url.trim()
+  const audit = current ? results[0]?.audit : undefined
+  const failure = current ? error || results[0]?.error : undefined
+  const message = invalid
+    ? "Enter a public page URL, for example https://example.com/pricing."
+    : retryable
+      ? undefined
+      : failure
   return (
-    <div className="space-y-6">
-      <ToolInputPanel>
-        <form
-          id="audit-form"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void scan([url], true)
-          }}
-          className="flex flex-col gap-3 sm:flex-row sm:items-end"
-        >
-          <ToolField htmlFor="audit-url" label="Page URL" className="flex-1">
-            <Input
-              id="audit-url"
-              readOnly={loading}
-              type="text"
-              inputMode="url"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-              placeholder="https://example.com/page"
-              className="h-11 flex-1 border-slate-300 bg-white"
-              required
-            />
-          </ToolField>
-          <Button
-            type="submit"
-            pending={loading}
-            disabled={!url.trim()}
-            className="h-11 bg-[#285e4e] text-white hover:bg-[#204939]"
-          >
+    <>
+      <form
+        className="audit-form"
+        id="audit-form"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (loading) return
+          if (!validPageUrl(url.trim())) {
+            setInvalid(true)
+            input.current?.focus()
+            return
+          }
+          if (audit || !current) setPrevious(audit)
+          setSubmitted(url.trim())
+          void scan([url.trim()], true)
+        }}
+      >
+        <label htmlFor="audit-url">Page URL</label>
+        <div>
+          <Input
+            ref={input}
+            id="audit-url"
+            autoComplete="off"
+            type="text"
+            inputMode="url"
+            maxLength={2048}
+            readOnly={loading}
+            autoCapitalize="none"
+            spellCheck={false}
+            value={url}
+            onChange={(event) => {
+              setUrl(event.target.value)
+              setInvalid(false)
+            }}
+            aria-invalid={invalid}
+            aria-describedby={message ? "audit-error" : "audit-scope"}
+            placeholder="https://example.com/pricing"
+            className="h-12 min-w-0 bg-white"
+          />
+          <Button type="submit" pending={loading} className="h-12 px-6">
             {loading ? (
               <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
             ) : (
               <ScanSearch aria-hidden />
             )}
-            Run audit
+            {loading ? "Scanning…" : audit ? "Run again" : "Run audit"}
           </Button>
-        </form>
-      </ToolInputPanel>
+        </div>
+        {message && (
+          <p role="alert" id="audit-error">
+            {message}
+          </p>
+        )}
+        <AuditScope />
+      </form>
+      <p aria-live="polite" className="sr-only">
+        {audit ? "Scan complete. " + auditSummary(audit) : ""}
+      </p>
       {loading ? (
         <AuditSkeleton />
-      ) : error || result?.error ? (
-        <ToolRetry
-          form="audit-form"
-          layout="summary"
-          disabled={!url.trim()}
-          message={error || result?.error || "The scan failed."}
-        />
-      ) : result?.audit ? (
-        <AuditReport audit={result.audit} />
-      ) : null}
-    </div>
+      ) : failure && retryable ? (
+        <ToolRetry form="audit-form" layout="summary" message={failure} />
+      ) : audit ? (
+        <SeoAuditReport audit={audit} previous={previous} />
+      ) : (
+        !message && <AuditExample />
+      )}
+    </>
   )
 }
 
@@ -325,7 +249,7 @@ export function BulkSeoAuditTool() {
           {results.map((result) => (
             <article key={result.url} className="tool-bulk-report">
               {result.audit ? (
-                <AuditReport audit={result.audit} collapseFindings />
+                <BulkAuditReport audit={result.audit} />
               ) : (
                 <ScanError
                   message={`${result.url} · ${result.error || "The page could not be scanned."}`}
@@ -350,6 +274,13 @@ const comparisonMetrics: [
   [
     "Warnings",
     (audit) => audit.findings.filter((f) => f.tone === "warning").length,
+  ],
+  [
+    "Robots meta tag",
+    (audit) =>
+      audit.findings.some((f) => f.id === "indexing" && f.tone === "error")
+        ? "Excludes page"
+        : "No exclusion found",
   ],
   ["Words", (audit) => audit.words],
   ["Headings", (audit) => audit.headings],

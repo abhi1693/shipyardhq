@@ -511,42 +511,53 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     name: "Free SEO Audit",
     shortName: "SEO Audit",
     description:
-      "Scan a public page for search, content, social, accessibility, and technical issues, then work through a prioritized report.",
+      "Find what could keep your page out of search and see what to fix first.",
     metaDescription:
-      "Run a free SEO audit covering metadata, headings, links, images, schema, crawl controls, social tags, and page experience.",
+      "Check a public URL for indexing directives, metadata, headings, links and JSON-LD errors. Get a prioritized SEO report with evidence and Markdown export.",
     category: "SEO auditing",
     icon: "audit",
-    resultLabel: "A prioritized page score with evidence for every check",
+    resultLabel: "Checks in this audit",
     features: [
-      "30 transparent, evidence-based checks",
-      "Critical fixes separated from improvements",
-      "Markdown report export",
+      "Indexing, canonical URLs and sitemaps",
+      "Titles, headings and internal links",
+      "Image alt text and social previews",
+      "JSON-LD syntax and response time",
     ],
     guide: [
       {
-        title: "Fix blockers before polish",
-        body: "Start with crawlability, status, canonical, title, description, and the main heading. These determine whether search engines can access and understand the page before smaller optimizations matter.",
+        title: "Check the destination",
+        body: "If your URL redirects, compare the final address with the page you meant to test. The report describes the destination.",
       },
       {
-        title: "Treat the score as a review queue",
-        body: "A score is useful for prioritization, not as a ranking promise. Read the evidence, confirm it against the rendered page, and only apply recommendations that fit the page's intent.",
+        title: "Verify each change",
+        body: "Export the report, publish your fix and scan the same URL again. Compare the evidence for that check, even if the score stays the same.",
       },
     ],
     faqs: [
       {
-        question: "Does the audit change my website?",
+        question: "What does the scanner fetch?",
         answer:
-          "No. It reads the public HTML and response details and does not write to the scanned site.",
+          "It reads the initial HTML, then checks robots.txt and sitemap.xml at the destination host. It does not follow links across your site or change your pages.",
       },
       {
-        question: "Can a high score guarantee rankings?",
+        question: "Does a passing result mean my page is indexed?",
         answer:
-          "No. The report covers controllable page signals, while rankings also depend on usefulness, competition, reputation, and search intent.",
+          "No. The audit looks for exclusions in robots meta tags. It does not check search engine indexes, HTTP robots headers or whether a specific crawler can access the page.",
       },
       {
-        question: "Why might a JavaScript page look incomplete?",
+        question: "Why is content visible in my browser missing here?",
         answer:
-          "The audit reads the initial server response. Metadata and important content should be present there for reliable crawling and sharing.",
+          "The scanner does not run JavaScript. Check the original page source for the missing text or tags. Content added after loading may only appear in the browser’s rendered view.",
+      },
+      {
+        question: "Why did the scan fail?",
+        answer:
+          "Open the URL in a signed-out browser. Check that it serves HTML without a login, returns a successful status and stays within the 2 MB limit. A firewall can also block automated requests.",
+      },
+      {
+        question: "Can I audit multiple pages?",
+        answer:
+          "Use Bulk Audit to compare up to 10 public URLs. Bulk scans skip the two host file checks, so their scores can differ.",
       },
     ],
     relatedTools: [

@@ -31,6 +31,14 @@ it("reserves an input panel for every tool without exposing fake controls", () =
     expect(host.querySelector("button, input, textarea")).toBeNull()
     expect(host.querySelectorAll('[role="status"]')).toHaveLength(1)
     expect(host.querySelector("[inert] #tool")).not.toBeNull()
+    if (slug === "seo-audit") {
+      expect(host.querySelector(".audit-form [data-shimmer]")).not.toBeNull()
+      expect(host.querySelector(".audit-example")).toHaveTextContent(
+        "Example finding",
+      )
+      expect(host.querySelector(".tool-launch")).toBeNull()
+      continue
+    }
     expect(host.querySelector("[inert] .tool-launch a")).toBeNull()
     expect(
       host.querySelector("[inert] .tool-launch [data-shimmer]"),
@@ -168,9 +176,10 @@ it("keeps the score and metric rows visible for every pending URL", () => {
   expect(columns).toHaveLength(3)
   for (const column of columns) {
     expect(column.querySelector(".tool-score-line [data-shimmer]")).toBeTruthy()
+    expect(column).toHaveTextContent("Robots meta tag")
     expect(
       column.querySelectorAll(".tool-comparison-metrics dd [data-shimmer]"),
-    ).toHaveLength(7)
+    ).toHaveLength(8)
   }
 })
 
@@ -276,6 +285,11 @@ it("keeps the audit form in place and removes loading on error and retry", async
     expect(action).toHaveAttribute("aria-busy", "true")
     expect(action).toHaveAttribute("data-shimmer")
     expect(view.getByRole("status")).toHaveTextContent("Scanning page")
+    expect(
+      host.querySelector(".audit-report .audit-filters [data-shimmer]"),
+    ).not.toBeNull()
+    expect(host.querySelector(".audit-pending-finding")).not.toBeNull()
+    expect(host.querySelector(".tool-metrics")).toBeNull()
     const reservedSize = ["min-h-96", "sm:min-h-64"]
     expect(host.querySelector("[data-skeleton-region]")).toHaveClass(
       ...reservedSize,
@@ -295,6 +309,142 @@ it("keeps the audit form in place and removes loading on error and retry", async
     expect(host.querySelector("[data-shimmer]")).toBeNull()
     expect(view.queryByRole("alert")).toBeNull()
     expect(fetcher).toHaveBeenCalledTimes(2)
+  } finally {
+    act(() => root.unmount())
+    host.remove()
+    vi.unstubAllGlobals()
+  }
+})
+
+it("validates before scanning and retires the report when the URL changes", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const host = document.createElement("div")
+  document.body.append(host)
+  const root = createRoot(host)
+  const fetcher = vi.fn().mockResolvedValue(
+    Response.json({
+      results: [
+        {
+          url: "https://example.com/",
+          audit: {
+            requestedUrl: "https://example.com/",
+            finalUrl: "https://example.com/",
+            status: 200,
+            title: "Example",
+            score: 49,
+            scannedAt: "2026-01-02T12:00:00Z",
+            responseTimeMs: 40,
+            findings: [
+              {
+                id: "indexing",
+                label: "Indexing directive",
+                tone: "error",
+                evidence: "noindex",
+                recommendation: "Check the tag.",
+              },
+            ],
+          },
+        },
+      ],
+    }),
+  )
+  vi.stubGlobal("fetch", fetcher)
+  try {
+    act(() => root.render(<SeoAuditTool />))
+    const view = within(host)
+    const field = view.getByLabelText("Page URL")
+    expect(field).toHaveAttribute("autocomplete", "off")
+    const form = host.querySelector("form")!
+    act(() => {
+      fireEvent.change(field, { target: { value: "bad url" } })
+      fireEvent.submit(form)
+    })
+    expect(fetcher).not.toHaveBeenCalled()
+    expect(field).toHaveAttribute("aria-invalid", "true")
+    expect(view.getByRole("alert")).toHaveTextContent("public page URL")
+    await act(async () => {
+      fireEvent.change(field, { target: { value: "example.com" } })
+      fireEvent.submit(form)
+    })
+    expect(host.querySelector(".audit-issues article")).toHaveTextContent(
+      "noindex",
+    )
+    expect(host.querySelector('[aria-live="polite"]')).toHaveTextContent(
+      "exclude",
+    )
+    expect(view.getByText("Export Markdown")).toBeVisible()
+    act(() => {
+      fireEvent.change(field, { target: { value: "example.com/about" } })
+    })
+    expect(view.queryByText("Export Markdown")).toBeNull()
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  } finally {
+    act(() => root.unmount())
+    host.remove()
+    vi.unstubAllGlobals()
+  }
+})
+
+it("keeps drafts local across filters and compares only repeat scans of the same page", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const host = document.createElement("div")
+  document.body.append(host)
+  const root = createRoot(host)
+  const { analyzeSeoHtml } = await import("@/lib/tools/seo-audit")
+  let description = "Original"
+  const fetcher = vi.fn(async (_path: string, init: RequestInit) => {
+    const url = JSON.parse(String(init.body)).urls[0]
+    return Response.json({
+      results: [
+        {
+          url,
+          audit: analyzeSeoHtml({
+            requestedUrl: url,
+            finalUrl: url,
+            status: 200,
+            sizeBytes: 1200,
+            responseTimeMs: 34,
+            html: `<title>Example page</title><meta name="description" content="${description}">`,
+          }),
+        },
+      ],
+    })
+  })
+  vi.stubGlobal("fetch", fetcher)
+  try {
+    act(() => root.render(<SeoAuditTool />))
+    const view = within(host)
+    const run = async (value: string) => {
+      await act(async () => {
+        fireEvent.change(view.getByLabelText("Page URL"), { target: { value } })
+        fireEvent.submit(host.querySelector("form")!)
+      })
+    }
+    await run("https://example.com")
+    const draft = view.getByLabelText("Draft description")
+    expect(draft).toHaveValue("Original")
+    expect(host.querySelector(".audit-issues details")).toBeNull()
+    const issues = host.querySelectorAll(".audit-issues article")
+    expect(issues.length).toBeGreaterThan(1)
+    for (const row of issues)
+      expect(row.querySelector(".audit-finding-body")).toBeVisible()
+    expect(view.queryByText("Edit description")).toBeNull()
+    act(() => {
+      fireEvent.change(draft, { target: { value: "My local edit" } })
+    })
+    act(() => view.getByRole("button", { name: /Passed/ }).click())
+    expect(view.getByText("Successful HTTP response")).toBeVisible()
+    act(() => view.getByRole("button", { name: /Issues/ }).click())
+    expect(draft).toHaveValue("My local edit")
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    description = "Useful page description. ".repeat(6)
+    await run("https://example.com")
+    expect(view.getByText(/Previous score/)).toBeVisible()
+    expect(host.querySelector(".audit-changes")).toHaveTextContent(
+      "Warning → Passed",
+    )
+    await run("https://example.org")
+    expect(view.queryByText(/Previous score/)).toBeNull()
   } finally {
     act(() => root.unmount())
     host.remove()

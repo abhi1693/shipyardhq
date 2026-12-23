@@ -5,22 +5,6 @@ import {
 } from "@/components/atoms/skeleton"
 import { resultCardSize, ToolPanel } from "./ToolWorkspaceUi"
 
-function MetricPlaceholders() {
-  return (
-    <div className="tool-metrics">
-      {Array.from({ length: 4 }, (_, index) => (
-        <div
-          key={index}
-          className="rounded-lg border border-slate-200 bg-slate-50 p-3"
-        >
-          <SkeletonLine className="w-3/4 text-xs" />
-          <SkeletonLine className="mt-1 w-2/5 text-lg" />
-        </div>
-      ))}
-    </div>
-  )
-}
-
 function ResultLines() {
   return (
     <div className="space-y-3">
@@ -38,20 +22,70 @@ export function AuditSkeleton({ pages }: { pages?: number }) {
       className={`space-y-5 ${pages ? resultCardSize.report : resultCardSize.summary}`}
     >
       {Array.from({ length: Math.min(pages ?? 1, 2) }, (_, index) => (
-        <div
-          key={index}
-          className={pages ? "tool-bulk-report space-y-5" : "space-y-5"}
-        >
-          <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex-1">
-              <SkeletonLine className="w-2/3" />
-              <SkeletonLine className="mt-1 w-1/2 text-sm" />
-            </div>
-            <Skeleton className="h-8 w-40" />
-          </div>
-          <MetricPlaceholders />
-          <div className="py-[0.65rem]">
-            <SkeletonLine className="w-40 max-w-full" />
+        <div key={index} className={pages ? "tool-bulk-report" : undefined}>
+          <div
+            className={
+              pages ? "audit-report" : "audit-report audit-page-report"
+            }
+          >
+            <header>
+              {!pages ? (
+                <div className="audit-overview">
+                  <Skeleton className="h-12 w-24" />
+                  <div>
+                    <SkeletonLine className="w-4/5 text-xl" />
+                    <SkeletonLine className="mt-1 w-1/2 text-sm" />
+                  </div>
+                </div>
+              ) : (
+                <div className="audit-headline">
+                  <SkeletonLine className="w-3/5 text-xl" />
+                  <SkeletonLine className="w-14 text-lg" />
+                </div>
+              )}
+              {pages && <SkeletonLine className="mt-3 w-2/5 text-sm" />}
+              <SkeletonLine className="mt-3 w-1/2 text-sm" />
+              <div className="audit-meta">
+                <SkeletonLine className="w-64 max-w-full" />
+                <Skeleton className="h-8 w-36" tone="soft" />
+              </div>
+              {pages && (
+                <div className="audit-counts">
+                  {Array.from({ length: 4 }, (_, i) => (
+                    <SkeletonLine key={i} className="w-16" />
+                  ))}
+                </div>
+              )}
+            </header>
+            {!pages && (
+              <div>
+                <div className="audit-filters">
+                  {[0, 1, 2].map((i) => (
+                    <SkeletonLine key={i} className="w-16" />
+                  ))}
+                </div>
+                <div className="audit-pending-finding">
+                  <div className="flex min-h-12 items-center justify-between border-b border-[var(--tool-line)]">
+                    <SkeletonLine className="w-2/5" />
+                    <SkeletonLine className="w-16 text-sm" />
+                  </div>
+                  <div className="space-y-2 py-4">
+                    <SkeletonLine className="w-2/3" />
+                    <SkeletonLine className="w-5/6" />
+                    <SkeletonLine className="w-1/3" />
+                  </div>
+                </div>
+              </div>
+            )}
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="audit-fold flex min-h-12 items-center justify-between"
+              >
+                <SkeletonLine className={i === 1 ? "w-1/3" : "w-1/2"} />
+                <Skeleton className="size-3" />
+              </div>
+            ))}
           </div>
         </div>
       ))}

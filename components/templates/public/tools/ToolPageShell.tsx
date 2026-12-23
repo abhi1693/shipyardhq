@@ -1,5 +1,8 @@
+import { ToolHarborPreload } from "./ToolHarborPreload"
 import { Suspense, type ReactNode } from "react"
 import Link from "next/link"
+import { ToolListingPanel } from "./ToolListingPanel"
+import { auditScoring } from "@/lib/tools/seo-audit"
 import { Check } from "lucide-react"
 
 import { CarbonAd } from "@/components/molecules/CarbonAd"
@@ -26,7 +29,9 @@ function DefaultEducation({ tool }: { tool: FreeToolDefinition }) {
 
   return (
     <section className="tool-notes" aria-labelledby="tool-guide-heading">
-      <h2 id="tool-guide-heading">Using the results</h2>
+      <h2 id="tool-guide-heading">
+        {tool.slug === "seo-audit" ? "After your scan" : "Using the results"}
+      </h2>
       <div>
         {tool.guide.map((section) => (
           <article key={section.title}>
@@ -47,6 +52,7 @@ export function ToolPageShell({
   educationContent,
   faqContent,
 }: ToolPageShellProps) {
+  const singleAudit = tool.slug === "seo-audit"
   const resolvedRelatedTools = relatedTools ?? getRelatedFreeTools(tool, 3)
   const resolvedEducation =
     educationContent === undefined ? (
@@ -57,11 +63,28 @@ export function ToolPageShell({
   const resolvedFaq =
     faqContent === undefined ? <ToolFaqSection items={tool.faqs} /> : faqContent
 
+  const support = (
+    <>
+      {" "}
+      {resolvedEducation}
+      {singleAudit && (
+        <section className="audit-scoring">
+          <h2>How scoring works</h2>
+          <p>{auditScoring}</p>
+        </section>
+      )}
+      {resolvedFaq}
+    </>
+  )
+  const fallback = <ToolWorkspaceSkeleton slug={tool.slug} />
   return (
     <div className="tools-surface">
+      {singleAudit && <ToolHarborPreload />}
       {structuredData}
-      <div className="tools-wrap tool-detail">
-        <header className="tool-intro">
+      <div className={singleAudit ? "audit-page" : "tools-wrap tool-detail"}>
+        <header
+          className={singleAudit ? "tools-intro audit-intro" : "tool-intro"}
+        >
           <nav className="tool-trail" aria-label="Breadcrumb">
             <Link href={FREE_TOOLS_PATH} prefetch={false}>
               Free tools
@@ -72,12 +95,27 @@ export function ToolPageShell({
           <h1>{tool.name}</h1>
           <p>{tool.description}</p>
         </header>
-        <div className="tool-detail-layout">
+        <div
+          className={
+            singleAudit
+              ? "tool-detail-layout tools-wrap tool-detail"
+              : "tool-detail-layout"
+          }
+        >
           {/* The position of every link below the form depends on its height.
               Reveal them together so a late form can't move a link under a pointer. */}
           <Suspense
             key={tool.slug}
-            fallback={<ToolWorkspaceSkeleton slug={tool.slug} />}
+            fallback={
+              singleAudit ? (
+                <div className="tool-main">
+                  {fallback}
+                  {support}
+                </div>
+              ) : (
+                fallback
+              )
+            }
           >
             <div className="tool-main">
               <section id="tool" aria-labelledby="tool-workspace-heading">
@@ -86,9 +124,8 @@ export function ToolPageShell({
                 </h2>
                 {children}
               </section>
-              <FounderLaunchCta />
-              {resolvedEducation}
-              {resolvedFaq}
+              {!singleAudit && <FounderLaunchCta />}
+              {support}
             </div>
           </Suspense>
           <aside className="tool-sidebar">
@@ -96,11 +133,15 @@ export function ToolPageShell({
               className="tool-output-info"
               aria-labelledby="tool-output-title"
             >
-              <span className="tool-icon">
-                <ToolIcon name={tool.icon} />
-              </span>
-              <h2 id="tool-output-title">What you get</h2>
-              <p>{tool.resultLabel}</p>
+              {!singleAudit && (
+                <span className="tool-icon">
+                  <ToolIcon name={tool.icon} />
+                </span>
+              )}
+              <h2 id="tool-output-title">
+                {singleAudit ? tool.resultLabel : "What you get"}
+              </h2>
+              {!singleAudit && <p>{tool.resultLabel}</p>}
               <ul>
                 {tool.features.map((feature) => (
                   <li key={feature}>
@@ -114,6 +155,11 @@ export function ToolPageShell({
             <CarbonAd pathname={toolPath(tool.slug)} />
           </aside>
         </div>
+        {singleAudit && (
+          <div className="tools-wrap tool-detail audit-listing">
+            <ToolListingPanel />
+          </div>
+        )}
       </div>
     </div>
   )
