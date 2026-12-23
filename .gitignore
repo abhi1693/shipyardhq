@@ -18,6 +18,10 @@
 /.next/
 /out/
 
+# generated design captures and reports
+/artifacts/
+/docs/design-reviews/
+
 # production
 /build
 

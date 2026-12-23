@@ -1,39 +1,38 @@
-# Repository Guidelines
+# Repository Agent Instructions
 
-Shipyard HQ runs on Next.js App Router with Prisma and Tailwind. Use this guide to stay aligned with house standards.
+Shipyard HQ is a production application built with Next.js App Router, Prisma, React and Tailwind. These instructions govern every agent working in this repository. They apply to investigations, audits, proposals, plans, implementation, verification and release, including short requests and follow-ups.
 
-## Project Structure & Module Organization
+## Always follow this contract
 
-- `app/` hosts routes, layouts, and API handlers; keep segment folders lowercase and colocate route helpers inside the segment.
-- `components/` follows Atomic Design (`atoms/` → `molecules` → `organisms` → `pages` → `layout`); only import upward.
-- Shared logic lives in `hooks/`, `lib/`, and `types/`; keep data access in `lib/` to avoid circular imports.
-- Prisma schema, migrations, and seeds sit in `prisma/`; regenerate clients with `npm run prisma:generate`.
-- Static assets belong in `public/`; automation scripts in `scripts/`.
+1. Read this file at the beginning of every repository task. Then read the linked instruction files that apply to the request before acting. Re-read relevant sections before handoff. A user request is not exempt merely because it does not mention these guidelines.
+2. Classify the deliverable: investigation, design audit, design proposal, implementation plan, implementation, verification or release. Combine requirements for mixed work. Preserve the requested scope. Investigation, audit and planning do not authorize implementation, publication or release.
+3. Establish the target before work: current checkout unless the user specifies otherwise; branch and commit; existing working tree changes to preserve; intended environment; route/component/data surface; deliverable. Do not overwrite, discard, stage or include unrelated changes. Never silently substitute production, another worktree or a stale build. For rendered work, prove the server belongs to this checkout and its output matches current source.
+4. Identify applicable instructions, skills, tools, commands, data and gates. Keep a concise checklist with evidence as work proceeds. State any material target mismatch or blocker early. Discover and read skills before applying them; user instructions take precedence over skill defaults.
+5. Complete required work before relying on its results. If a required tool is unavailable, attempt the documented setup or fallback where authorized, record the actual obstacle, do equivalent manual checks and mark the automated gate BLOCKED. Continue independent work. Do not defer research required by the requested deliverable.
+6. Preserve user authorization boundaries. Do not perform external publication, deployment, release or communications unless requested or already authorized. Do not ask again for authorization already given. Ask only when necessary information or approval is genuinely required; meanwhile continue independent work.
+7. Do not claim a check passed unless it ran and its evidence supports the claim. Do not call an unattempted check blocked or inapplicable. Keep uncertainty and limitations explicit.
+8. Before handoff, revisit the request and corrections, inspect the diff and preserved work, reconcile the checklist, resolve in-scope issues, and report applicable gates with evidence and remaining risks. Follow [engineering and release](docs/agent-guides/engineering.md) and [handoff](docs/agent-guides/handoff.md).
 
-## Build and Development Commands
+## Read the applicable guide
 
-- `npm run dev` starts the Next.js dev server with hot reload.
-- `npm run build` compiles production bundles; run before every PR.
-- `npm start` serves the built app for smoke checks.
-- `npm run lint` and `npm run format` enforce ESLint and Prettier (2-space indent, semicolons per config).
-- Prisma lifecycle: `npm run prisma:init`, `npm run prisma:deploy`, `npm run prisma:migrate:reset`, `npm run prisma:seed`.
+- **Every task:** this file; [engineering and release](docs/agent-guides/engineering.md); [handoff](docs/agent-guides/handoff.md).
+- **Any task evaluating, proposing, changing or verifying user experience:** [design workflow](docs/agent-guides/design-workflow.md), including its stage matrix, product/commercial requirements, research, implementation and verification standards.
+- **Any rendering, data-access, cache, API or performance work:** [performance and data](docs/agent-guides/performance-and-data.md).
+- **Any test, schema, security, configuration or release work:** [engineering and release](docs/agent-guides/engineering.md).
 
-## Coding Style & Naming Conventions
+If a task touches multiple areas, read all corresponding guides. The guides are mandatory policy, not optional reference material.
 
-- Default to TypeScript functional React 19 components and Tailwind CSS 4; prefer server components unless client hooks are required.
-- Name components in PascalCase (`InvoicesPanel.tsx`), hooks/utilities in camelCase, env vars in SCREAMING_SNAKE_CASE.
-- Keep route folders lowercase, favor Tailwind utility classes, and rely on Prettier plus ESLint autofix before pushing.
+## Repository map
 
-## Commit & Pull Request Guidelines
+- `app/`: routes, layouts and API handlers; route folders are lowercase and route helpers stay with their segment.
+- `components/`: Atomic Design layers `atoms/` → `molecules/` → `organisms/` → `templates/` → `pages/` → `layout/`. Higher layers compose lower layers; lower layers never import higher layers.
+- `hooks/`, `lib/`, `types/`: shared hooks, business/data access logic and types. Keep data access in `lib/` to avoid circular imports.
+- `prisma/`: schema, migrations and seeds. Regenerate the client with `npm run prisma:generate` when needed.
+- `public/`: static assets. `scripts/`: automation and operational scripts.
 
-- Use Conventional Commits (`feat:`, `fix:`, `chore:`) with scoped messages, e.g. `feat(app/dashboard): add usage graph`.
-- PRs must describe scope, link work items, and include screenshots or GIFs whenever UI changes.
-- Verify `npm run lint`, `npm run format`, `npm run build`, and any Prisma commands touched; document schema impacts and rollback steps.
+## Next.js version warning
 
-## Security & Configuration Tips
-
-- Required env vars: `DATABASE_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `DODO_API_KEY`; store them in `.env.local` only.
-- For reset flows run `npm run prisma:init` then `npx prisma migrate reset --force`; avoid logging sensitive payloads to third-party services.
+This repository's installed Next.js may differ materially from general training knowledge. Before writing or changing Next.js code, read the relevant guide under `node_modules/next/dist/docs/` resolved from this repository (or the relevant package in a monorepo). Heed deprecations and installed-version conventions. The CLI-generated agent upgrade reminders are authoritative unless the user declines an upgrade. The `BEGIN:nextjs-agent-rules` block below is maintained by Next.js; verify its generator before changing it.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

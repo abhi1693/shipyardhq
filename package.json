@@ -75,7 +75,12 @@
     "test:watch": "vitest --watch",
     "test:ci": "vitest run && npm run test:dependency-security && npm run test:release-contract",
     "test:release-contract": "python3 scripts/ci/test-release-contract.py",
-    "test:dependency-security": "node --test scripts/check-braces.cjs"
+    "test:dependency-security": "node --test scripts/check-braces.cjs",
+    "design:preflight": "node scripts/design-checks.mjs preflight",
+    "design:capture": "node scripts/design-checks.mjs capture",
+    "design:lint": "node scripts/design-checks.mjs lint",
+    "design:performance": "node scripts/design-checks.mjs performance",
+    "design:verify": "node scripts/design-checks.mjs verify"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1188.0",
@@ -159,6 +164,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.1",
     "jsdom": "^31.1.0",
+    "lighthouse": "^13.9.1",
     "postcss": "^8.5.34",
     "prettier": "^3.10.2",
     "tailwindcss": "^4.3.5",
