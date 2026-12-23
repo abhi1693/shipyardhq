@@ -1,7 +1,7 @@
 "use client"
 
 import { SourceToolResult } from "./SourceToolResult"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Button } from "@/components/atoms/button"
 import { Input } from "@/components/atoms/input"
 import { Textarea } from "@/components/atoms/textarea"
@@ -33,11 +33,14 @@ export function LocalSourceTool({
   const [result, setResult] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false)
+  const inFlight = useRef(false)
   function reset() {
     setResult("")
     setError("")
   }
   async function run() {
+    if (inFlight.current) return
+    inFlight.current = true
     setBusy(true)
     reset()
     try {
@@ -68,6 +71,7 @@ export function LocalSourceTool({
         e instanceof Error ? e.message : "Check the input and try again.",
       )
     } finally {
+      inFlight.current = false
       setBusy(false)
     }
   }
@@ -164,9 +168,12 @@ export function LocalSourceTool({
                 />
               </ToolField>
             )}
+          </fieldset>
+          <div className="mt-4">
             <Button
               type="submit"
-              pending={busy}
+              aria-busy={busy}
+              aria-disabled={busy}
               disabled={
                 !(tool.preserveWhitespace && slug !== "markdown-to-html"
                   ? source
@@ -180,8 +187,15 @@ export function LocalSourceTool({
                   ? "Check URL"
                   : "Get result"}
             </Button>
-          </fieldset>
+          </div>
         </form>
+        <span role="status" className="sr-only">
+          {busy
+            ? "Working on the result."
+            : result
+              ? `${tool.resultTitle} ready. Tab to copy or download.`
+              : ""}
+        </span>
         {error && !tool.documentType && (
           <p className="mt-3 text-sm text-red-700" role="alert">
             {error}

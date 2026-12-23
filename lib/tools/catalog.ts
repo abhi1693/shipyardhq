@@ -166,7 +166,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     name: "Product Description SEO Grader",
     shortName: "Description Grader",
     description:
-      "Check whether your product description clearly explains the audience, problem, outcome, keywords, and proof a visitor needs before launch.",
+      "Check whether your product description names its audience, explains the outcome, uses a focus phrase, and includes a specific detail.",
     metaDescription:
       "Grade a startup product description for SEO clarity, search intent, readability, and launch readiness with Shipyard's free tool.",
     category: "On-page SEO",
@@ -174,7 +174,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     resultLabel: "An actionable description score with specific fixes",
     features: [
       "Clarity and search-intent checks",
-      "Audience, benefit, and proof coverage",
+      "Audience, benefit, and detail checks",
       "Prioritized recommendations instead of filler scores",
     ],
     guide: [
@@ -850,13 +850,12 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     name: "Keyword Density Checker",
     shortName: "Keyword Density",
     description:
-      "Analyze pasted copy for repeated words and phrases, density, readability, and possible overuse without pretending there is a perfect percentage.",
+      "Find repeated words and phrases in pasted copy. Review their frequency and density without treating a percentage as an SEO target.",
     metaDescription:
-      "Analyze word and phrase frequency, keyword density, readability, and repetition in your content with a free browser-based tool.",
+      "Review word and phrase frequency, keyword density, and repetition in your content with a free browser-based tool.",
     category: "Content analysis",
     icon: "keywords",
-    resultLabel:
-      "Word and phrase frequency with context-aware repetition flags",
+    resultLabel: "Word and phrase frequency with repetition cues",
     features: [
       "One-, two-, and three-word phrases",
       "Optional stop-word filtering",

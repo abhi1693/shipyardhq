@@ -1001,6 +1001,12 @@
   font-size: 0.86rem;
   color: var(--tool-accent);
 }
+.tool-result-list li > strong[data-alt-status="missing"] {
+  color: var(--color-red-700);
+}
+.tool-result-list li > strong[data-alt-status="review"] {
+  color: var(--color-amber-800);
+}
 .tool-readout {
   font-size: clamp(1.6rem, 3vw, 2.4rem);
   font-weight: 700;

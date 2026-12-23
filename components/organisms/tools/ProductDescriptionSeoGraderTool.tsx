@@ -5,12 +5,14 @@ import { CheckCircle2, CircleAlert } from "lucide-react"
 
 import { Input } from "@/components/atoms/input"
 import { Textarea } from "@/components/atoms/textarea"
-import { analyzeProductDescriptionPhrases } from "@/lib/tools/product-description-seo"
+import {
+  analyzeProductDescriptionPhrases,
+  countWholePhraseOccurrences,
+} from "@/lib/tools/product-description-seo"
 
 import {
   CopyTextButton,
   DownloadTextButton,
-  ToolEmptyState,
   ToolField,
   ToolMetric,
   ToolInputPanel,
@@ -39,7 +41,12 @@ function sentencesIn(value: string) {
     .filter(Boolean)
 }
 
-function analyzeDescription(description: string, focusKeyword: string) {
+function analyzeDescription(
+  description: string,
+  focusKeyword: string,
+  targetAudience: string,
+  supportingDetail: string,
+) {
   const words = wordsIn(description)
   const sentences = sentencesIn(description)
   const wordCount = words.length
@@ -49,9 +56,13 @@ function analyzeDescription(description: string, focusKeyword: string) {
   const normalizedKeyword = focusKeyword.trim()
   const { keywordCount, topicStatedEarly, hasBenefit, hasAction } =
     analyzeProductDescriptionPhrases(description, focusKeyword)
-  const hasSpecificity = /\b\d+(?:[.,]\d+)?%?\b/.test(description)
-  const hasAudience = /\b(for|built for|designed for|made for)\b/i.test(
-    description,
+  const hasSpecificity = Boolean(
+    supportingDetail.trim() &&
+    countWholePhraseOccurrences(description, supportingDetail) > 0,
+  )
+  const hasAudience = Boolean(
+    targetAudience.trim() &&
+    countWholePhraseOccurrences(description, targetAudience) > 0,
   )
 
   const checks: SeoCheck[] = [
@@ -130,8 +141,8 @@ function analyzeDescription(description: string, focusKeyword: string) {
     {
       label: "Audience clarity",
       detail: hasAudience
-        ? "The description signals who the product is for."
-        : "Name the audience explicitly, for example “built for indie founders.”",
+        ? `“${targetAudience.trim()}” appears in the description.`
+        : "Name your target audience explicitly in the description.",
       points: hasAudience ? 10 : 0,
       maximum: 10,
       passed: hasAudience,
@@ -139,8 +150,8 @@ function analyzeDescription(description: string, focusKeyword: string) {
     {
       label: "Concrete detail",
       detail: hasSpecificity
-        ? "A number adds a verifiable, concrete detail."
-        : "If relevant, add a truthful number such as time saved, price, or supported integrations.",
+        ? "The supporting detail appears in the description. Verify the claim before publishing."
+        : "Add a specific, truthful detail to the description and enter it above to check for it.",
       points: hasSpecificity ? 5 : 0,
       maximum: 5,
       passed: hasSpecificity,
@@ -176,8 +187,18 @@ function scoreLabel(score: number) {
 export function ProductDescriptionSeoGraderTool() {
   const [description, setDescription] = useState("")
   const [focusKeyword, setFocusKeyword] = useState("")
+  const [targetAudience, setTargetAudience] = useState("")
+  const [supportingDetail, setSupportingDetail] = useState("")
 
-  const analysis = analyzeDescription(description, focusKeyword)
+  const ready = Boolean(
+    description.trim() && focusKeyword.trim() && targetAudience.trim(),
+  )
+  const analysis = analyzeDescription(
+    description,
+    focusKeyword,
+    targetAudience,
+    supportingDetail,
+  )
   const scoreState = scoreLabel(analysis.score)
   const report = [
     `Product description SEO checklist: ${analysis.score}/100`,
@@ -185,6 +206,8 @@ export function ProductDescriptionSeoGraderTool() {
     `Sentences: ${analysis.sentenceCount}`,
     `Average sentence length: ${analysis.averageSentenceLength} words`,
     `Focus phrase uses: ${analysis.keywordCount}`,
+    `Target audience: ${targetAudience.trim()}`,
+    `Supporting detail to check: ${supportingDetail.trim() || "Not supplied"}`,
     "",
     ...analysis.checks.map(
       (check) =>
@@ -220,6 +243,7 @@ export function ProductDescriptionSeoGraderTool() {
                   : undefined
               }
               maxLength={3000}
+              required
             />
           </ToolField>
 
@@ -246,6 +270,37 @@ export function ProductDescriptionSeoGraderTool() {
                   : undefined
               }
               maxLength={100}
+              required
+            />
+          </ToolField>
+
+          <ToolField
+            htmlFor="description-audience"
+            label="Target audience"
+            hint="A phrase to look for"
+            required
+          >
+            <Input
+              id="description-audience"
+              value={targetAudience}
+              onChange={(event) => setTargetAudience(event.target.value)}
+              placeholder="startup founders"
+              maxLength={100}
+              required
+            />
+          </ToolField>
+
+          <ToolField
+            htmlFor="description-detail"
+            label="Supporting detail"
+            hint="Optional; checks an exact phrase"
+          >
+            <Input
+              id="description-detail"
+              value={supportingDetail}
+              onChange={(event) => setSupportingDetail(event.target.value)}
+              placeholder="works with your existing tools"
+              maxLength={120}
             />
           </ToolField>
 
@@ -259,9 +314,15 @@ export function ProductDescriptionSeoGraderTool() {
               content={report}
               filename="product-description-seo-report.txt"
               label="Download report"
-              disabled={!description.trim()}
+              disabled={!ready}
             />
           </div>
+
+          {description.trim() && !ready && (
+            <p role="status" className="text-sm text-slate-600">
+              Complete the required fields to see the checklist.
+            </p>
+          )}
 
           <p className="text-pretty text-xs leading-5 text-slate-500">
             This is a transparent writing checklist, not a Google ranking score.
@@ -270,74 +331,65 @@ export function ProductDescriptionSeoGraderTool() {
           </p>
         </div>
       </ToolInputPanel>
-      {Boolean(description.trim()) && (
+      {ready && (
         <ToolPanel
           id="description-results"
           title="SEO writing checklist"
           description="Each check maps to a visible rule so you can decide which suggestions fit your product."
           action={
-            description.trim() ? (
-              <ToolStatusBadge tone={scoreState.tone}>
-                {scoreState.label}
-              </ToolStatusBadge>
-            ) : null
+            <ToolStatusBadge tone={scoreState.tone}>
+              {scoreState.label}
+            </ToolStatusBadge>
           }
         >
-          {!description.trim() ? (
-            <ToolEmptyState
-              title="Paste your product description"
-              description="Your score, content metrics, and specific improvements will appear here."
-            />
-          ) : (
-            <div aria-live="polite" className="space-y-5">
-              <div className="tool-metrics">
-                <ToolMetric
-                  label="Checklist score"
-                  value={`${analysis.score}/100`}
-                />
-                <ToolMetric label="Words" value={analysis.wordCount} />
-                <ToolMetric label="Sentences" value={analysis.sentenceCount} />
-                <ToolMetric
-                  label="Focus phrase"
-                  value={`${analysis.keywordCount}×`}
-                />
-              </div>
-
-              <div className="space-y-3">
-                {analysis.checks.map((check) => (
-                  <div
-                    key={check.label}
-                    className="flex gap-3 rounded-lg border border-slate-200 p-4"
-                  >
-                    {check.passed ? (
-                      <CheckCircle2
-                        className="mt-0.5 size-5 shrink-0 text-emerald-600"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <CircleAlert
-                        className="mt-0.5 size-5 shrink-0 text-amber-600"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <p className="text-sm font-medium text-slate-950">
-                          {check.label}
-                        </p>
-                        <span className="shrink-0 text-xs text-slate-500 tabular-nums">
-                          {check.points}/{check.maximum}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-pretty text-sm leading-5 text-slate-600">
-                        {check.detail}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+          <div aria-live="polite" className="space-y-5">
+            <div className="tool-metrics">
+              <ToolMetric
+                label="Checklist score"
+                value={`${analysis.score}/100`}
+              />
+              <ToolMetric label="Words" value={analysis.wordCount} />
+              <ToolMetric label="Sentences" value={analysis.sentenceCount} />
+              <ToolMetric
+                label="Focus phrase"
+                value={`${analysis.keywordCount}×`}
+              />
             </div>
-          )}
+
+            <div className="space-y-3">
+              {analysis.checks.map((check) => (
+                <div
+                  key={check.label}
+                  className="flex gap-3 rounded-lg border border-slate-200 p-4"
+                >
+                  {check.passed ? (
+                    <CheckCircle2
+                      className="mt-0.5 size-5 shrink-0 text-emerald-600"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <CircleAlert
+                      className="mt-0.5 size-5 shrink-0 text-amber-600"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="text-sm font-medium text-slate-950">
+                        {check.label}
+                      </p>
+                      <span className="shrink-0 text-xs text-slate-500 tabular-nums">
+                        {check.points}/{check.maximum}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-pretty text-sm leading-5 text-slate-600">
+                      {check.detail}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </ToolPanel>
       )}
     </ToolWorkspaceGrid>

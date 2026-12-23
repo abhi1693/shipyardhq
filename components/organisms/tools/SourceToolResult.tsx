@@ -69,9 +69,19 @@ export function SourceToolResult({
               const labelLast =
                 slug === "link-extractor" || slug === "image-alt-text-checker"
               const value = labelLast ? first : rest
+              const altStatus =
+                slug === "image-alt-text-checker"
+                  ? rest === "Missing alt"
+                    ? "missing"
+                    : rest === "Empty alt (review context)"
+                      ? "review"
+                      : undefined
+                  : undefined
               return (
                 <li key={index}>
-                  <strong>{labelLast ? rest : first}</strong>
+                  <strong data-alt-status={altStatus}>
+                    {labelLast ? rest : first}
+                  </strong>
                   {labelLast && value.length > 96 ? (
                     <Disclosure
                       className="tool-url-detail"

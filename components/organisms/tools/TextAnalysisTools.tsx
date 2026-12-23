@@ -85,9 +85,15 @@ function frequencyRows(words: string[], size: number, hideStopWords: boolean) {
     .slice(0, 15)
 }
 
-function FrequencyTable({ rows }: { rows: ReturnType<typeof frequencyRows> }) {
+function FrequencyTable({
+  rows,
+  emptyMessage = "Add more text to see terms.",
+}: {
+  rows: ReturnType<typeof frequencyRows>
+  emptyMessage?: string
+}) {
   if (!rows.length) {
-    return <p className="text-sm text-slate-500">Add more text to see terms.</p>
+    return <p className="text-sm text-slate-500">{emptyMessage}</p>
   }
 
   return (
@@ -207,7 +213,14 @@ export function KeywordDensityTool() {
     () => frequencyRows(stats.words, phraseSize, hideStopWords),
     [hideStopWords, phraseSize, stats.words],
   )
-  const highest = rows[0]?.density ?? 0
+  const highest = rows[0]?.density
+  const hasRepeatedTerms = rows.some((row) => row.count > 1)
+  const emptyMessage =
+    stats.words.length < phraseSize
+      ? "Add more words or choose a shorter phrase length."
+      : hideStopWords
+        ? "No terms match this filter. Turn off Hide common stop words to inspect all words."
+        : "No terms to show."
 
   return (
     <ToolWorkspaceGrid>
@@ -255,8 +268,12 @@ export function KeywordDensityTool() {
             id="density-summary"
             title="Content summary"
             action={
-              <ToolStatusBadge tone={highest > 5 ? "warning" : "good"}>
-                {highest > 5 ? "Review repetition" : "No obvious stuffing"}
+              <ToolStatusBadge tone={hasRepeatedTerms ? "warning" : "neutral"}>
+                {!rows.length
+                  ? "No terms in this view"
+                  : hasRepeatedTerms
+                    ? "Review repeated terms"
+                    : "No repeated terms shown"}
               </ToolStatusBadge>
             }
           >
@@ -268,7 +285,7 @@ export function KeywordDensityTool() {
               />
               <ToolMetric
                 label="Top density"
-                value={`${highest.toFixed(2)}%`}
+                value={highest == null ? "—" : `${highest.toFixed(2)}%`}
               />
             </div>
             <p className="mt-4 text-sm leading-6 text-slate-600">
@@ -277,7 +294,7 @@ export function KeywordDensityTool() {
             </p>
           </ToolPanel>
           <ToolPanel id="density-terms" title="Frequent terms and phrases">
-            <FrequencyTable rows={rows} />
+            <FrequencyTable rows={rows} emptyMessage={emptyMessage} />
           </ToolPanel>
         </div>
       )}
