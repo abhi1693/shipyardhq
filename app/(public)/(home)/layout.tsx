@@ -5,5 +5,23 @@ export default function HomeLayout({
 }: {
   children: React.ReactNode
 }) {
-  return children
+  return (
+    <>
+      <link
+        rel="preload"
+        as="image"
+        href="/images/shipyard-harbor-small.webp"
+        media="(max-width: 800px)"
+        fetchPriority="high"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href="/images/shipyard-harbor.webp"
+        media="(width > 800px)"
+        fetchPriority="high"
+      />
+      {children}
+    </>
+  )
 }

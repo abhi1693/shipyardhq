@@ -147,6 +147,7 @@ export function setupSiteChat(chat: ChatBubbleSnippet) {
   // Keep the snippet's 500px window clear of the fixed header on short screens.
   const sheet = new CSSStyleSheet()
   sheet.replaceSync(`
+    .bubble-button:not(.hidden), .minimize-button { display: var(--shipyard-chat-controls, flex); }
     .chat-window { max-height: calc(100dvh - var(--chat-bubble-button-bottom) - 4.5rem); }
     .chat-window:not(.expanded), .bubble-button.hidden { visibility: hidden; }
     .chat-empty { height: auto; flex: none; align-items: stretch; margin-block: auto; padding: 4px; text-align: start; }

@@ -214,8 +214,11 @@ describe.skipIf(!testUrl)(
                 : 2,
         version: o.version,
       }))
-      const url = await beginCheckout(user, cart, attempt)
-      expect(url).toBe("https://checkout.example.org/")
+      const session = await beginCheckout(user, cart, attempt)
+      expect(session).toEqual({
+        url: "https://checkout.example.org/",
+        mode: "test",
+      })
       const checkout = create.mock.calls[0][0]
       const order = await prisma.commerceOrder.findUniqueOrThrow({
         where: { sessionId: session_id },

@@ -1,4 +1,4 @@
-import { ArrowUpRight, RadioTower } from "lucide-react"
+import { Hexagon, Layers, RadioTower } from "lucide-react"
 import { Image } from "@/components/atoms/image"
 import { ProductLogoImage } from "@/components/atoms/product-logo-image"
 import type { Creative } from "@/lib/commerce/creative"
@@ -15,6 +15,12 @@ export const sampleAd: Creative = {
   image: "/images/beacon-billboard.webp",
   color: "#04293a",
 }
+export const spotlightExamples = [
+  { name: "Beacon", headline: "Monitor uptime", Icon: RadioTower },
+  { name: "Forma", headline: "Draw diagrams", Icon: Hexagon },
+  { name: "Stackly", headline: "Organize docs", Icon: Layers },
+]
+
 function darkText(hex: string) {
   const channels = hex
     .slice(1)
@@ -30,16 +36,22 @@ export function ServiceArtwork({
   ad,
   sample = false,
   compact = false,
+  sampleIcon: SampleIcon = RadioTower,
+  compactAction = false,
+  disclosure = "Sponsored",
 }: {
   ad: Creative
   sample?: boolean
   compact?: boolean
+  sampleIcon?: typeof RadioTower
+  compactAction?: boolean
+  disclosure?: string
 }) {
   const name = (
     <span className="promo-identity">
       {sample ? (
-        <span className="promo-mark">
-          <RadioTower size={20} aria-hidden />
+        <span className="promo-mark" data-example={ad.name}>
+          <SampleIcon size={20} aria-hidden />
         </span>
       ) : (
         <span className="promo-logo">
@@ -58,10 +70,12 @@ export function ServiceArtwork({
     return (
       <span className="promo-listing">
         {name}
-        <span className="promo-short">{ad.headline}</span>
-        <span className="promo-tag">
-          Sponsored <ArrowUpRight aria-hidden size={14} />
-        </span>
+        {compactAction ? (
+          <span className="promo-short promo-price">{ad.cta}</span>
+        ) : (
+          <span className="promo-short">{ad.headline}</span>
+        )}
+        <span className="promo-tag">{disclosure}</span>
       </span>
     )
   const art = ad.image && ad.template !== "minimal"
@@ -85,17 +99,14 @@ export function ServiceArtwork({
             />
           </span>
         )}
-        <span className="promo-disclosure">Sponsored</span>
+        <span className="promo-disclosure">{disclosure}</span>
         <span className="promo-copy">
           {name}
           <strong>{ad.headline}</strong>
           {ad.description && (
             <span className="promo-description">{ad.description}</span>
           )}
-          <span className="promo-cta">
-            {ad.cta}
-            <ArrowUpRight size={16} aria-hidden />
-          </span>
+          <span className="promo-cta">{ad.cta}</span>
         </span>
       </span>
     </span>

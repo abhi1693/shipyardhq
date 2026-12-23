@@ -1,10 +1,39 @@
 import prisma from "@/lib/prisma"
 import { Prisma } from "@/lib/vendor/prisma/client"
-import { isSku, type Sku, type Offer, skus } from "@/lib/commerce/catalog"
+import {
+  isAd,
+  bookingDays,
+  isSku,
+  type Sku,
+  type Offer,
+  skus,
+} from "@/lib/commerce/catalog"
 
 export type Tx = Prisma.TransactionClient
 export class CommerceError extends Error {}
 export const mode = () => process.env.DODO_ENV?.trim() || "unconfigured"
+
+export const checkoutHold = 30 * 60 * 1000
+// Each purchase buys time, not a particular date. Cap advance sales of shared
+// inventory in days, including outstanding grants and recent checkout holds.
+// Actual dates are allocated separately under the same catalog row lock.
+export async function hasPlacementStock(
+  tx: Tx,
+  offer: { sku: string; days: number; capacity: number },
+  quantity: number,
+  now: Date,
+) {
+  if (!isAd(offer.sku) || offer.sku === "category" || offer.sku === "keyword")
+    return true
+  const [{ days }] = await tx.$queryRaw<{ days: number }[]>`
+ SELECT coalesce(sum(l.days*(l.units*l.quantity-
+   (SELECT count(*) FROM "CommerceUse" u WHERE u."lineId"=l.id AND u."returnedAt" IS NULL
+     AND EXISTS(SELECT 1 FROM "AdCampaign" a WHERE a."useId"=u.id AND a."endsAt"<=${now} AND a.status='approved')))),0)::int AS days
+ FROM "CommerceLine" l JOIN "CommerceOrder" o ON o.id=l."orderId"
+ WHERE l.sku=${offer.sku} AND o."providerMode"=${mode()} AND
+ (o.state IN ('paid','held') OR (o.state='pending' AND o."createdAt">=${new Date(now.getTime() - checkoutHold)}))`
+  return days + offer.days * quantity <= bookingDays * offer.capacity
+}
 
 export async function catalog(): Promise<Offer[]> {
   const rows = await prisma.commerceOffer.findMany({

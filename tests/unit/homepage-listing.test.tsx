@@ -2,7 +2,11 @@ import { act } from "react"
 import { createRoot } from "react-dom/client"
 import { fireEvent, within } from "@testing-library/dom"
 import { expect, it, vi } from "vitest"
-import { ListingForm } from "@/components/templates/public/homepage/ListingForm"
+import {
+  ListingForm,
+  ListingPreviewName,
+  ListingPreviewProvider,
+} from "@/components/templates/public/homepage/ListingForm"
 import { navigateDocument } from "@/lib/ui/navigateDocument"
 
 vi.mock("@/lib/ui/navigateDocument", () => ({ navigateDocument: vi.fn() }))
@@ -16,7 +20,14 @@ it("checks domains before sign-in and keeps a single submission in flight until 
   const request = Promise.withResolvers<void>()
   vi.mocked(navigateDocument).mockReturnValueOnce(request.promise)
   try {
-    act(() => root.render(<ListingForm />))
+    act(() =>
+      root.render(
+        <ListingPreviewProvider>
+          <ListingForm />
+          <ListingPreviewName />
+        </ListingPreviewProvider>,
+      ),
+    )
     const form = view.getByRole("form")
     const field = view.getByRole("textbox")
     const button = view.getByRole("button")
@@ -32,7 +43,13 @@ it("checks domains before sign-in and keeps a single submission in flight until 
     }
     expect(form).toHaveAttribute("method", "get")
     expect(form).toHaveAttribute("action", "/member/products/add")
+    expect(host.querySelector("strong")).toHaveTextContent("Your product")
+    enter("https://APP.example.org/")
+    expect(host.querySelector("strong")).toHaveTextContent(/^app.example.org$/)
+    enter("")
+    expect(host.querySelector("strong")).toHaveTextContent("Your product")
     enter("https://example.org/test")
+    expect(host.querySelector("strong")).toHaveTextContent("Your product")
     submit()
     expect(field).toHaveFocus()
     expect(field).toHaveAccessibleDescription(

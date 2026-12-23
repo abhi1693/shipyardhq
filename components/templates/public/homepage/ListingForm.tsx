@@ -1,13 +1,42 @@
 "use client"
 
-import { type SubmitEvent, useId, useState, useTransition } from "react"
+import {
+  createContext,
+  useContext,
+  type ReactNode,
+  type SubmitEvent,
+  useId,
+  useState,
+  useTransition,
+} from "react"
 import { Input } from "@/components/atoms/input"
 import { Button } from "@/components/atoms/button"
 import { MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
-import { productWebsiteInputError } from "@/lib/productWizard/transform"
+import {
+  cleanWebsiteUrlInput,
+  productWebsiteInputError,
+} from "@/lib/productWizard/transform"
 import { navigateDocument } from "@/lib/ui/navigateDocument"
 
+const PreviewDomain = createContext("")
+const UpdateDomain = createContext<(domain: string) => void>(() => {})
+
+export function ListingPreviewProvider({ children }: { children: ReactNode }) {
+  const [domain, setDomain] = useState("")
+  return (
+    <UpdateDomain.Provider value={setDomain}>
+      <PreviewDomain.Provider value={domain}>{children}</PreviewDomain.Provider>
+    </UpdateDomain.Provider>
+  )
+}
+
+export function ListingPreviewName() {
+  const domain = useContext(PreviewDomain)
+  return <strong>{domain || "Your product"}</strong>
+}
+
 export function ListingForm() {
+  const updateDomain = useContext(UpdateDomain)
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState("")
   const errorId = useId()
@@ -67,7 +96,15 @@ export function ListingForm() {
         readOnly={pending}
         aria-invalid={!!error}
         aria-describedby={error ? errorId : undefined}
-        onChange={() => setError("")}
+        onChange={(event) => {
+          setError("")
+          const raw = event.currentTarget.value.trim()
+          updateDomain(
+            !raw || productWebsiteInputError(raw)
+              ? ""
+              : new URL(cleanWebsiteUrlInput(raw)).hostname.replace(/\.$/, ""),
+          )
+        }}
       />
       <Button
         variant="ghost"

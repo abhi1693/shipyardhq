@@ -15,12 +15,7 @@ export default function PublicHeaderAuth() {
   const signedOut = isLoaded && status !== "error"
 
   return (
-    <Button
-      asChild
-      variant="ghost"
-      size="icon"
-      className="size-10 rounded-[4px] border-0 p-0 text-[12px] font-medium leading-4 text-[#43474c] shadow-none hover:border-transparent hover:bg-[#F8FAFC] hover:text-black"
-    >
+    <Button asChild variant="ghost" size="icon" className="size-10 p-0">
       <Link
         href="/login"
         prefetch={false}

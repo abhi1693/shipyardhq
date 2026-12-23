@@ -10,7 +10,6 @@ import {
   ArrowUpRight,
   Check,
   Cuboid,
-  Hexagon,
   Layers,
   Monitor,
   Eye,
@@ -28,7 +27,11 @@ import {
   DialogTrigger,
   DialogDescription,
 } from "@/components/atoms/dialog"
-import { ServiceArtwork, sampleAd } from "@/components/molecules/ServiceArtwork"
+import {
+  ServiceArtwork,
+  sampleAd,
+  spotlightExamples,
+} from "@/components/molecules/ServiceArtwork"
 import {
   addService,
   openCartEvent,
@@ -57,7 +60,7 @@ const details = {
   billboard: {
     tag: "Exclusive to one advertiser",
     pitch:
-      "Run a full-width ad between the day’s launches with a direct link to your site.",
+      "Run a full-width ad after up to four weekly launches with a direct link to your site.",
     features: [
       "One advertiser at a time on the homepage",
       "Your artwork, headline and button text",
@@ -265,7 +268,7 @@ export function FeedExample({ sku = "billboard" }: { sku?: AdSku }) {
         ? "Uptime monitoring"
         : sku === "promoted"
           ? "Explore products"
-          : "Today’s launches"
+          : "This week’s launches"
   return (
     <div
       className="ad-mock"
@@ -287,15 +290,15 @@ export function FeedExample({ sku = "billboard" }: { sku?: AdSku }) {
         <div className="ad-screen-heading">{title}</div>
         {sku === "homepage" ? (
           <div className="ad-sponsored-row">
-            <ServiceArtwork ad={sampleAd} sample compact />
-            <div aria-hidden>
-              <Hexagon />
-              <span>Forma</span>
-            </div>
-            <div aria-hidden>
-              <Layers />
-              <span>Stackly</span>
-            </div>
+            {spotlightExamples.map(({ name, headline, Icon }) => (
+              <ServiceArtwork
+                key={name}
+                ad={{ ...sampleAd, name, headline }}
+                sample
+                sampleIcon={Icon}
+                compact
+              />
+            ))}
           </div>
         ) : null}
         <ProductExample

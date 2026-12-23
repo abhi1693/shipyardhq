@@ -1,6 +1,6 @@
 import { SkeletonLine } from "@/components/atoms/skeleton"
 import { ListingForm } from "./ListingForm"
-import type { ReactNode } from "react"
+import { MEMBER_PRODUCTS_ADD_PATH } from "@/lib/routes"
 import Link from "next/link"
 import { ANALYTICS_PATH } from "@/lib/routes"
 
@@ -83,6 +83,7 @@ export function EditionBrowseLink({
   launchCount?: number
   current?: boolean
 }) {
+  if (launchCount === 0) return null
   return (
     <a className="edition-launch-count" href="#launch-board">
       <span className="edition-browse-label">
@@ -103,24 +104,53 @@ export function EditionBrowseLink({
 }
 
 export function LaunchHero({
-  visits,
-  browseLink,
+  count,
+  current = true,
+  hasRecent = false,
 }: {
-  visits: ReactNode
-  browseLink: ReactNode
+  count: number
+  hasRecent?: boolean
+  current?: boolean
 }) {
+  const quietWeek = current && count === 0 && hasRecent
+  const discovery = count > 0 || quietWeek
   return (
     <header className="edition-intro">
-      <div className="edition-traffic">{visits}</div>
-      <h1>
-        Discover new tools. <span>Launch your own.</span>
-      </h1>
-      <p>
-        Shipyard is a launch directory for apps and tools from independent
-        makers.
-      </p>
-      <ListingForm />
-      {browseLink}
+      {discovery ? (
+        <>
+          <h1>
+            Find tools built by <span>independent makers.</span>
+          </h1>
+          <p>
+            Shipyard HQ brings new apps and tools together each week so you can
+            find the right one for your next project.
+          </p>
+          <div className="edition-actions">
+            {quietWeek ? (
+              <a className="edition-launch-count" href="#launch-board">
+                Browse recent launches
+              </a>
+            ) : (
+              <EditionBrowseLink launchCount={count} current={current} />
+            )}
+            <Link href={MEMBER_PRODUCTS_ADD_PATH} prefetch={false}>
+              List your product
+            </Link>
+          </div>
+        </>
+      ) : (
+        <>
+          <h1>
+            Give your product <span>a place to be found.</span>
+          </h1>
+          <p>
+            Shipyard HQ is a weekly launch directory for independent makers. Get
+            a public page for your product so people can find it by category.
+          </p>
+          <ListingForm />
+          <small>You’ll need an account to finish your listing.</small>
+        </>
+      )}
     </header>
   )
 }

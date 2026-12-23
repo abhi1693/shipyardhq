@@ -318,22 +318,6 @@
   color: #375767;
   border-radius: 6px;
 }
-.ad-sponsored-row {
-  display: grid;
-  grid-template-columns: 2.2fr 1fr 1fr;
-  gap: 8px;
-  margin: 14px 0;
-}
-.ad-sponsored-row > div {
-  border-radius: 8px;
-  background: #f6f7fb;
-  color: #5b6d77;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-weight: 600;
-}
 .ad-proof {
   background: #113743;
   color: #fff;
@@ -703,12 +687,6 @@
   max-width: 72ch;
 }
 @container (max-width:510px) {
-  .ad-sponsored-row {
-    grid-template-columns: 1fr;
-  }
-  .ad-sponsored-row > div {
-    display: none;
-  }
   .ad-browser > span:nth-child(2) {
     display: none;
   }
@@ -1715,38 +1693,6 @@
   }
   .ad-ending .ad-section {
     padding-block: 10px;
-  }
-}
-@container (min-width:520.01px) {
-  .advertise :is(.ad-flagship, .ad-stage:not([data-mobile])) .promo-creative {
-    min-height: 0;
-  }
-  .advertise :is(.ad-flagship, .ad-stage:not([data-mobile])) .promo-copy {
-    padding: 3.5cqw 4cqw;
-    gap: 1.05cqw;
-  }
-  .advertise
-    :is(.ad-flagship, .ad-stage:not([data-mobile]))
-    .promo-copy
-    strong {
-    font-size: clamp(22px, 4.45cqw, 34px);
-  }
-  .advertise
-    :is(.ad-flagship, .ad-stage:not([data-mobile]))
-    .promo-description {
-    font-size: clamp(13px, 1.85cqw, 15px);
-  }
-  .advertise :is(.ad-flagship, .ad-stage:not([data-mobile])) .promo-cta {
-    margin-top: 1.2cqw;
-    padding: 8px 13px;
-    font-size: 13px;
-  }
-  .advertise
-    :is(.ad-flagship, .ad-stage:not([data-mobile]))
-    .promo-copy
-    .promo-identity {
-    margin-bottom: 1cqw;
-    font-size: clamp(14px, 2.35cqw, 18px);
   }
 }
 @media (min-width: 1800px) {

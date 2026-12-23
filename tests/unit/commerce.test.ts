@@ -112,6 +112,8 @@ describe("fixed price cart", () => {
 
 const order: Parameters<typeof verifyServicePayment>[1] = {
   id: "order",
+  gaClient: null,
+  gaSession: null,
   userId: "owner",
   state: "pending",
   totalCents: 14700,

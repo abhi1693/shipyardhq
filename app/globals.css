@@ -465,16 +465,14 @@ body {
   }
 }
 
-.public-desktop-nav,
-.public-desktop-actions {
+.public-desktop-nav {
   display: flex;
 }
 .public-mobile-menu {
   display: none;
 }
 @media (width < 768px) {
-  .public-desktop-nav,
-  .public-desktop-actions {
+  .public-desktop-nav {
     display: none;
   }
   .public-mobile-menu {
@@ -485,19 +483,6 @@ body {
 @media (768px <= width < 1024px) {
   .public-desktop-nav {
     gap: 12px;
-  }
-  .site-header-actions .site-search-button kbd {
-    display: none;
-  }
-}
-@media (768px <= width < 840px) {
-  .site-header-actions .site-search-button span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 }
 .site-header-actions,
@@ -526,16 +511,6 @@ body {
 .site-search-button:focus-visible {
   outline: 2px solid #297468;
   outline-offset: 2px;
-}
-.site-search-button kbd {
-  margin-inline-start: 8px;
-  padding: 2px 5px;
-  border: 1px solid #dce5e3;
-  border-radius: 4px;
-  background: #f6f8f7;
-  color: #50656a;
-  font: inherit;
-  font-size: 11px;
 }
 [data-slot="top-layer-dialog"] {
   padding: 0;
@@ -776,11 +751,6 @@ body:has([data-filter-progress]) .navigation-progress {
   min-width: 16px;
   text-align: center;
   border-radius: 10px;
-}
-@media (768px <= width < 920px) {
-  .public-desktop-actions {
-    display: none;
-  }
 }
 @media (max-width: 420px) {
   .site-header-actions {

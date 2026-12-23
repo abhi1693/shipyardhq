@@ -6,6 +6,23 @@ import { createElement, useCallback, useState } from "react"
 import type { ChatBubbleSnippet } from "@cloudflare/ai-search-snippet/chat"
 import type { setupSiteChat } from "./site-search-chat"
 
+function showChat(element: ChatBubbleSnippet) {
+  const shadow = element.shadowRoot
+  shadow
+    ?.querySelector<HTMLButtonElement>(".bubble-button:not(.hidden)")
+    ?.click()
+  shadow
+    ?.querySelector<HTMLButtonElement>(".chat-window.expanded .close-button")
+    ?.focus({ preventScroll: true })
+}
+
+// The snippet replaces the lazy launcher after the first open.
+export function openSiteChat() {
+  const chat = document.querySelector<ChatBubbleSnippet>("chat-bubble-snippet")
+  if (chat) showChat(chat)
+  else document.querySelector<HTMLButtonElement>(".site-chat-launch")?.click()
+}
+
 export function SiteChat() {
   const [setup, setSetup] = useState<typeof setupSiteChat>()
   const [status, setStatus] = useState<"idle" | "loading" | "failed">("idle")
@@ -14,11 +31,7 @@ export function SiteChat() {
     (element: ChatBubbleSnippet | null) => {
       if (!element || !setup) return
       const cleanup = setup(element)
-      const button = element.shadowRoot?.querySelector<HTMLButtonElement>(
-        ".bubble-button:not(.hidden)",
-      )
-      button?.focus({ preventScroll: true })
-      button?.click()
+      showChat(element)
       return cleanup
     },
     [setup],

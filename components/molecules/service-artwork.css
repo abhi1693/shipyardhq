@@ -221,3 +221,187 @@
     top: 22px;
   }
 }
+
+.ad-sponsored-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 14px 0;
+}
+.promo-mark[data-example="Forma"] {
+  background: #5046bb;
+  color: white;
+}
+.promo-mark[data-example="Stackly"] {
+  background: #205e53;
+  color: white;
+}
+:is(.ad-sponsored-row, [data-placement="homepage"]) .promo-listing {
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 5px 10px;
+  align-content: center;
+}
+:is(.ad-sponsored-row, [data-placement="homepage"]) .promo-identity {
+  display: contents;
+}
+:is(.ad-sponsored-row, [data-placement="homepage"])
+  .promo-identity
+  > :first-child {
+  grid-area: 1/1/3/2;
+}
+:is(.ad-sponsored-row, [data-placement="homepage"])
+  .promo-identity
+  > :last-child {
+  grid-area: 1/2;
+}
+:is(.ad-sponsored-row, [data-placement="homepage"]) .promo-tag {
+  grid-area: 1/3;
+}
+:is(.ad-sponsored-row, [data-placement="homepage"]) .promo-short {
+  grid-area: 2/2/3/-1;
+}
+:is(.ad-sponsored-row, .campaign-placement[data-placement="homepage"]) {
+  --spot-rule: var(--edition-rule, #dce5e3);
+  gap: 0;
+  border: 1px solid var(--spot-rule);
+  border-radius: 12px;
+  background: var(--edition-surface, white);
+}
+:is(.ad-sponsored-row, .campaign-placement[data-placement="homepage"]) > * + * {
+  border-inline-start: 1px solid var(--spot-rule);
+}
+:is(.ad-sponsored-row, .campaign-placement[data-placement="homepage"])
+  .promo-listing {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 16px 14px;
+  gap: 3px 10px;
+  min-height: 74px;
+}
+.campaign-placement[data-placement="homepage"] .campaign-link {
+  border-radius: 0;
+  text-decoration: none;
+}
+.campaign-placement[data-placement="homepage"]
+  .campaign-link:is(:hover, :focus-visible) {
+  background: #f2f6f5;
+}
+.campaign-placement[data-placement="homepage"] .campaign-link:first-child {
+  border-radius: 11px 0 0 11px;
+}
+.campaign-placement[data-placement="homepage"] .campaign-link:last-of-type {
+  border-radius: 0 11px 11px 0;
+}
+[data-sample="homepage"] .promo-listing .promo-tag {
+  grid-area: 2/2;
+  font-size: 12px;
+  color: var(--edition-muted);
+}
+[data-sample="homepage"] .promo-listing .promo-price {
+  grid-area: 1/3/3/4;
+  border: 1px solid #bed4ce;
+  color: var(--edition-green, #205e53);
+  background: transparent;
+  border-radius: 7px;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 6px 8px;
+  justify-self: end;
+  white-space: nowrap;
+}
+[data-sample="homepage"]:is(:hover, :focus-visible)
+  .promo-listing
+  .promo-price {
+  color: white;
+  background: var(--edition-green, #205e53);
+  border-color: var(--edition-green, #205e53);
+}
+@container (max-width:42.5rem) {
+  :is(.ad-sponsored-row, .campaign-placement[data-placement="homepage"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :is(.ad-sponsored-row, .campaign-placement[data-placement="homepage"])
+    > *
+    + * {
+    border-inline-start: 0;
+    border-top: 1px solid var(--spot-rule);
+  }
+  :is(.ad-sponsored-row, .campaign-placement[data-placement="homepage"])
+    .promo-listing {
+    min-height: 64px;
+    padding-block: 10px;
+  }
+  .campaign-placement[data-placement="homepage"] .campaign-link:first-child {
+    border-radius: 11px 11px 0 0;
+  }
+  .campaign-placement[data-placement="homepage"] .campaign-link:last-of-type {
+    border-radius: 0 0 11px 11px;
+  }
+}
+@container (min-width:42.501rem) and (max-width:47rem) {
+  :is(.ad-sponsored-row, .campaign-placement[data-placement="homepage"])
+    .promo-listing {
+    padding-inline: 10px;
+    column-gap: 7px;
+  }
+  [data-sample="homepage"] .promo-listing .promo-price {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+.campaign-placement[data-placement="homepage"] .campaign-link:only-child {
+  border-radius: 11px;
+}
+
+@container (min-width:520.01px) {
+  :is(
+      .advertise .ad-flagship,
+      .advertise .ad-stage:not([data-mobile]),
+      [data-sample="billboard"]
+    )
+    .promo-creative {
+    /* Reserve the Advertise example's two headline lines, one description line,
+       logo, action and spacing even when the sample has shorter copy. */
+    min-height: calc(
+      34px + 16px + 13px * 1.3 + 12.35cqw + 2.08 * clamp(22px, 4.45cqw, 34px) +
+        1.5 * clamp(13px, 1.85cqw, 15px)
+    );
+  }
+  :is(
+      .advertise .ad-flagship,
+      .advertise .ad-stage:not([data-mobile]),
+      [data-sample="billboard"]
+    )
+    .promo-copy {
+    padding: 3.5cqw 4cqw;
+    gap: 1.05cqw;
+  }
+  .advertise
+    :is(.ad-flagship, .ad-stage:not([data-mobile]))
+    .promo-copy
+    strong {
+    font-size: clamp(22px, 4.45cqw, 34px);
+  }
+  .advertise
+    :is(.ad-flagship, .ad-stage:not([data-mobile]))
+    .promo-description {
+    font-size: clamp(13px, 1.85cqw, 15px);
+  }
+  :is(
+      .advertise .ad-flagship,
+      .advertise .ad-stage:not([data-mobile]),
+      [data-sample="billboard"]
+    )
+    .promo-cta {
+    margin-top: 1.2cqw;
+    padding: 8px 13px;
+    font-size: 13px;
+  }
+  .advertise
+    :is(.ad-flagship, .ad-stage:not([data-mobile]))
+    .promo-copy
+    .promo-identity {
+    margin-bottom: 1cqw;
+    font-size: clamp(14px, 2.35cqw, 18px);
+  }
+}

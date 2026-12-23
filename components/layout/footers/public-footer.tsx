@@ -1,5 +1,6 @@
 import Link from "next/link"
-import { Globe2, Rss, Users } from "lucide-react"
+import "./public-footer.css"
+import { BrandWordmark } from "@/components/molecules/BrandWordmark"
 
 import { CurrentYear } from "@/components/layout/footers/current-year"
 import { BRAND_NAME } from "@/lib/brand"
@@ -12,7 +13,6 @@ import {
   LEADERBOARD_PATH,
   LEGAL_PRIVACY_PATH,
   LEGAL_TERMS_PATH,
-  MEMBER_BASE_PATH,
   MEMBER_PRODUCTS_ADD_PATH,
   ADVERTISE_PATH,
   DIRECTORIES_PATH,
@@ -23,98 +23,78 @@ import {
 
 const footerColumns = [
   {
-    title: "Product",
+    title: "Discover",
     links: [
-      { label: "Ship a Product", href: MEMBER_PRODUCTS_ADD_PATH },
-      { label: "Advertise", href: ADVERTISE_PATH },
-      { label: "Product Hunt Alternative", href: WHY_SHIPYARD_PATH },
-      { label: "Analytics", href: ANALYTICS_PATH },
+      ["Browse products", BROWSE_PATH],
+      ["Leaderboard", LEADERBOARD_PATH],
+      ["Makers", USERS_PATH],
+      ["Founder blog", "/blog"],
     ],
   },
   {
-    title: "Community",
+    title: "Launch",
     links: [
-      { label: "Browse Products", href: BROWSE_PATH },
-      { label: "Founder Guides", href: GUIDES_PATH },
-      { label: "Founder Blog", href: "/blog" },
-      { label: "Free SEO Tools", href: TOOLS_PATH },
-      { label: "Submission Directories", href: DIRECTORIES_PATH },
-      { label: "Leaderboard", href: LEADERBOARD_PATH },
-      { label: "Makers", href: USERS_PATH },
+      ["List your product", MEMBER_PRODUCTS_ADD_PATH],
+      ["Why Shipyard", WHY_SHIPYARD_PATH],
+      ["Analytics", ANALYTICS_PATH],
+      ["Advertise", ADVERTISE_PATH],
     ],
   },
   {
-    title: "Legal",
+    title: "Resources",
     links: [
-      { label: "Terms of Service", href: LEGAL_TERMS_PATH },
-      { label: "Privacy Policy", href: LEGAL_PRIVACY_PATH },
-      { label: "About Shipyard", href: ABOUT_PATH },
-      { label: "Editorial Standards", href: EDITORIAL_POLICY_PATH },
-      { label: "Cookie Policy", href: `${LEGAL_PRIVACY_PATH}#cookies` },
-      { label: "Contact", href: `${LEGAL_PRIVACY_PATH}#contact` },
+      ["Founder guides", GUIDES_PATH],
+      ["Free SEO tools", TOOLS_PATH],
+      ["Directories", DIRECTORIES_PATH],
+      ["llms.txt", "/llms.txt"],
+    ],
+  },
+  {
+    title: "Shipyard",
+    links: [
+      ["About us", ABOUT_PATH],
+      ["Editorial standards", EDITORIAL_POLICY_PATH],
+      ["Contact", LEGAL_PRIVACY_PATH + "#contact"],
     ],
   },
 ] as const
 
 export default function PublicFooter() {
   return (
-    <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-16 text-[#0b1c30] sm:px-6">
-      <div className="mx-auto max-w-[1200px]">
-        <div
-          data-footer-links
-          className="mb-12 grid grid-cols-1 gap-6 md:grid-cols-4"
-        >
-          <div>
-            <Link href="/" className="mb-4 block text-lg font-black text-black">
-              {BRAND_NAME}
-            </Link>
-            <p className="mb-6 text-sm leading-5 text-[#43474c]">
-              A focused discovery engine for launch-ready digital products and
-              independent builders.
+    <footer className="public-footer">
+      <div>
+        <div data-footer-links>
+          <div className="footer-identity">
+            <BrandWordmark aria-label="Shipyard HQ home" prefetch={false} />
+            <p>
+              Discover new tools each week and meet the independent makers
+              behind them.
             </p>
-            <div className="flex gap-3 text-[#43474c]">
-              <Link
-                href="/"
-                className="opacity-60 transition-opacity hover:opacity-100"
-                aria-label="Shipyard website"
-              >
-                <Globe2 className="size-5" aria-hidden />
-              </Link>
-              <Link
-                href={USERS_PATH}
-                className="opacity-60 transition-opacity hover:opacity-100"
-                aria-label="Shipyard community"
-              >
-                <Users className="size-5" aria-hidden />
-              </Link>
-              <Link
-                href="/llms.txt"
-                className="opacity-60 transition-opacity hover:opacity-100"
-                aria-label="Shipyard feed"
-              >
-                <Rss className="size-5" aria-hidden />
-              </Link>
-            </div>
+            <svg
+              viewBox="0 0 266 68"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path
+                d="M1 53h45m6 0h59m31 0h83m7 0h27M26 59h29m90 0h28m11 0h13M72 64h44m-51-5h69"
+                opacity=".55"
+              />
+              <path d="M80 46h62l-10 7H88zM115 43V3l-28 38q14-3 28 2Zm5-33 19 31-19 2z" />
+              <path d="M161 53a18 18 0 0136 0M179 24v5m-19 2 4 4m34-4-4 4m-42 6 5 2m49-2-5 2M50 25q6-1 9 4 2-5 8-6m-2-8q4 0 6 3 2-4 7-4" />
+            </svg>
           </div>
-
-          {footerColumns.map((column) => (
-            <nav key={column.title} aria-label={`${column.title} footer links`}>
-              <p className="mb-6 text-xs font-semibold uppercase tracking-wider text-black">
-                {column.title}
-              </p>
-              <ul className="space-y-4">
-                {column.links.map((link) => (
-                  <li key={`${column.title}-${link.label}`}>
-                    <Link
-                      href={link.href}
-                      prefetch={
-                        link.href.startsWith(`${MEMBER_BASE_PATH}/`)
-                          ? false
-                          : undefined
-                      }
-                      className="text-sm leading-5 text-[#43474c] transition-colors hover:text-[#0051d5]"
-                    >
-                      {link.label}
+          {footerColumns.map(({ title, links }) => (
+            <nav key={title} aria-label={title + " footer links"}>
+              <p>{title}</p>
+              <ul>
+                {links.map(([label, href]) => (
+                  <li key={href}>
+                    <Link href={href} prefetch={false}>
+                      {label}
                     </Link>
                   </li>
                 ))}
@@ -122,11 +102,21 @@ export default function PublicFooter() {
             </nav>
           ))}
         </div>
-
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] pt-8 md:flex-row">
-          <p className="text-xs font-semibold uppercase tracking-[0.05em] text-[#43474c]">
-            © <CurrentYear /> {BRAND_NAME}. All rights reserved.
+        <div className="footer-legal">
+          <p>
+            © <CurrentYear /> {BRAND_NAME}
           </p>
+          <nav aria-label="Legal footer links">
+            <Link prefetch={false} href={LEGAL_TERMS_PATH}>
+              Terms of service
+            </Link>
+            <Link prefetch={false} href={LEGAL_PRIVACY_PATH}>
+              Privacy policy
+            </Link>
+            <Link prefetch={false} href={LEGAL_PRIVACY_PATH + "#cookies"}>
+              Cookies
+            </Link>
+          </nav>
         </div>
       </div>
     </footer>

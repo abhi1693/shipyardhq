@@ -1,8 +1,45 @@
 import { Suspense } from "react"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
-import { HOME_PATH } from "@/lib/routes"
+import Link from "next/link"
+import { FileText, Search, Share2 } from "lucide-react"
+import { HOME_PATH, TOOLS_PATH, toolPath } from "@/lib/routes"
 import { CategoryNavSkeleton } from "../CategoryNavSkeleton"
 import { DiscoverySidebar } from "../DiscoverySidebar"
+
+const launchTools = [
+  {
+    slug: "product-description-seo-grader",
+    label: "Check your description",
+    Icon: FileText,
+  },
+  { slug: "startup-keyword-generator", label: "Find keywords", Icon: Search },
+  {
+    slug: "open-graph-social-preview-generator",
+    label: "Preview social shares",
+    Icon: Share2,
+  },
+] as const
+
+function LaunchTools() {
+  return (
+    <nav className="edition-tools" aria-labelledby="launch-tools-title">
+      <h2 id="launch-tools-title">Launch tools</h2>
+      <ul>
+        {launchTools.map(({ slug, label, Icon }) => (
+          <li key={slug}>
+            <Link href={toolPath(slug)} prefetch={false}>
+              <Icon size={16} aria-hidden />
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Link href={TOOLS_PATH} className="edition-sidebar-archive-link">
+        All free tools
+      </Link>
+    </nav>
+  )
+}
 
 export function HomepageDiscoveryLayout({
   categories,
@@ -19,24 +56,25 @@ export function HomepageDiscoveryLayout({
 }) {
   return (
     <div className="edition-shell" data-homepage-discovery>
-      <DiscoverySidebar activePath={HOME_PATH}>
-        <Suspense fallback={<CategoryNavSkeleton count={18} />}>
-          {categories}
-        </Suspense>
-      </DiscoverySidebar>
-      <div className="edition-opening">
-        <div className="edition-first-screen">
-          {hero}
+      {hero}
+      <div className="edition-content">
+        <div className="edition-feed">
           {sponsors}
+          {children}
         </div>
+        <aside className="edition-right" aria-label="More to discover">
+          <div className="edition-carbon" data-public-ad-slot>
+            <CarbonAd pathname={HOME_PATH} variant="standard" />
+          </div>
+          {highlights}
+          <LaunchTools />
+        </aside>
+        <DiscoverySidebar activePath={HOME_PATH}>
+          <Suspense fallback={<CategoryNavSkeleton count={18} />}>
+            {categories}
+          </Suspense>
+        </DiscoverySidebar>
       </div>
-      <div className="edition-feed">{children}</div>
-      <aside className="edition-right" aria-label="More to discover">
-        {highlights}
-        <div className="edition-carbon" data-public-ad-slot>
-          <CarbonAd pathname={HOME_PATH} variant="standard" />
-        </div>
-      </aside>
     </div>
   )
 }

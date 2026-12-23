@@ -252,6 +252,32 @@ describe("Carbon and Shipyard placement boundaries", () => {
     },
   )
 
+  it("keeps both discovery columns useful without launches or highlights", async () => {
+    history.replaceState(null, "", "/")
+    await render(
+      <HomepageDiscoveryLayout
+        hero={<h1>Shipyard HQ</h1>}
+        categories={null}
+        sponsors={<div data-placement="homepage" />}
+      >
+        <LaunchEdition items={[]} week="2026-09-07" currentWeek="2026-09-07" />
+      </HomepageDiscoveryLayout>,
+    )
+    const columns = container.querySelector(".edition-content")!
+    expect(columns.previousElementSibling).toHaveTextContent("Shipyard HQ")
+    expect(columns.querySelector(":scope > .edition-left")).toHaveTextContent(
+      "Explore",
+    )
+    expect(
+      columns.querySelector(":scope > .edition-right .edition-tools"),
+    ).toHaveAccessibleName("Launch tools")
+    expect(columns.querySelectorAll(".edition-tools li a")).toHaveLength(3)
+    const feed = columns.querySelector(":scope > .edition-feed")!
+    expect(feed.firstElementChild).toHaveAttribute("data-placement", "homepage")
+    expect(feed.querySelector("[data-placement=billboard]")).toBeTruthy()
+    expect(feed).toHaveTextContent("Example listing")
+  })
+
   it("shows tools from different launch days in one weekly list with Carbon in the sidebar", async () => {
     history.replaceState(null, "", "/")
     await render(
@@ -282,7 +308,7 @@ describe("Carbon and Shipyard placement boundaries", () => {
     )
     const sidebar = container.querySelector(".edition-left")!
     const ad = container.querySelector(
-      ".edition-right > [data-public-ad-slot]:last-child",
+      ".edition-right > [data-public-ad-slot]:first-child",
     )!
     expect(ad.querySelector("[data-carbon-placement]")).not.toBeNull()
     expect(sidebar.querySelector("[data-carbon-placement]")).toBeNull()
@@ -328,6 +354,33 @@ describe("Carbon and Shipyard placement boundaries", () => {
         "[data-product-feed-section] [data-carbon-placement]",
       ),
     ).toBeNull()
+  })
+
+  it("keeps recent products first during a quiet week and inserts one billboard after four", async () => {
+    const recent = Array.from({ length: 6 }, (_, i) => ({
+      slug: "recent-" + i,
+      name: "Recent " + i,
+      logo: "",
+      tagline: null,
+      launchedAt: new Date("2026-09-02"),
+    }))
+    await render(
+      <LaunchEdition
+        items={[]}
+        week="2026-09-07"
+        currentWeek="2026-09-07"
+        recent={recent}
+      />,
+    )
+    expect(container).not.toHaveTextContent(/No launches|0 tools/i)
+    const list = container.querySelector(".edition-rows")!
+    expect(list).toHaveAccessibleName("Recently launched")
+    expect(list.children[0]).toHaveTextContent("Recent 0")
+    expect(list.children[4]).toHaveAttribute("data-placement", "billboard")
+    expect(list.children[5]).toHaveTextContent("Recent 4")
+    expect(
+      container.querySelectorAll("[data-placement=billboard]"),
+    ).toHaveLength(1)
   })
 
   it("shows the billboard alone on an empty current feed, never on an archive", async () => {

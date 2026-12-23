@@ -25,27 +25,21 @@
   background: #e8f3ee;
   border-color: #9fc6b6;
 }
-.campaign-link:is(:hover, :focus-visible) .promo-cta svg {
-  transform: translate(1px, -1px);
-}
-.campaign-link .promo-cta svg {
-  transition: transform 0.2s;
-}
 .campaign-link:is(:hover, :focus-visible) .promo-cta {
   box-shadow: 0 2px 15px #0002;
 }
 .campaign-placement[data-placement="homepage"] {
   margin-block: 14px;
 }
-.campaign-placement[data-placement="homepage"] .promo-listing {
-  background: #fff8eb;
-  border-color: #ecdfbf;
-}
-.campaign-placement[data-placement="homepage"]
-  .campaign-link:hover
-  .promo-listing {
-  border-color: #c5a46b;
-}
 .campaign-placement[data-placement="promoted"] {
   margin-block: 12px;
+}
+
+button.campaign-link[data-sample] {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+button.campaign-link[data-sample]:disabled {
+  cursor: not-allowed;
 }

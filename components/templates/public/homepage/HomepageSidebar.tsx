@@ -63,17 +63,18 @@ export function HomepageSidebar({
 }: SidebarProps) {
   return (
     <div className="edition-sidebar-discovery">
-      <section
-        id="homepage-top-three"
-        aria-labelledby="sidebar-leaders-title"
-        className="edition-sidebar-leaders"
-      >
-        <h2 id="sidebar-leaders-title">
-          <Link href={leaderboardHref} prefetch={false}>
-            {current ? "Top 3 this week" : "Top 3 that week"}
-          </Link>
-        </h2>
-        {leaders.length ? (
+      {leaders.length > 0 && (
+        <section
+          id="homepage-top-three"
+          aria-labelledby="sidebar-leaders-title"
+          className="edition-sidebar-leaders"
+        >
+          <h2 id="sidebar-leaders-title">
+            <Link href={leaderboardHref} prefetch={false}>
+              {current ? "Top 3 this week" : "Top 3 that week"}
+            </Link>
+          </h2>
+
           <ol className="edition-sidebar-list">
             {leaders.map((product, index) => (
               <li key={product.slug}>
@@ -87,14 +88,8 @@ export function HomepageSidebar({
               </li>
             ))}
           </ol>
-        ) : (
-          <p>
-            {current
-              ? "Scores update after each day ends at midnight UTC."
-              : "No launches scored that week."}
-          </p>
-        )}
-      </section>
+        </section>
+      )}
       {pick && (
         <section
           aria-labelledby="sidebar-pick-title"

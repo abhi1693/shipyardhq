@@ -3,7 +3,13 @@
 import { SearchStartup, SearchResultsSkeleton } from "./SiteSearchLoading"
 import { Button } from "@/components/atoms/button"
 import { TopLayerDialog } from "@/components/atoms/top-layer-dialog"
-import { createElement, useEffect, useRef, useState } from "react"
+import {
+  createElement,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import { Search } from "lucide-react"
 import { useSelectedLayoutSegments } from "next/navigation"
 import { SiteChat } from "./SiteChat"
@@ -52,13 +58,25 @@ function pruneSavedPages() {
   return changed
 }
 
+// The keyboard modifier is fixed for the lifetime of this page.
+const subscribeToPlatform = () => () => {}
+const searchShortcut = () =>
+  /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? "⌘ K" : "Ctrl K"
+
 export function SiteSearchButton() {
+  const shortcut = useSyncExternalStore(
+    subscribeToPlatform,
+    searchShortcut,
+    () => "Ctrl K",
+  )
   return (
     <Button
       variant="ghost"
       size={null}
       type="button"
       className="site-search-button"
+      aria-label="Search products"
+      title={`Search (${shortcut})`}
       aria-haspopup="dialog"
       aria-keyshortcuts="Control+K Meta+K"
       {...dialogCommand}
@@ -70,8 +88,10 @@ export function SiteSearchButton() {
       }}
     >
       <Search size={16} aria-hidden="true" />
-      <span>Search</span>
-      <kbd>Ctrl + K</kbd>
+      <span>
+        Search<span className="search-scope"> products</span>
+      </span>
+      <kbd aria-hidden="true">{shortcut}</kbd>
     </Button>
   )
 }

@@ -3,19 +3,19 @@ import { createHash } from "node:crypto"
 import { z } from "zod"
 import { getAppBaseUrl } from "@/lib/app-url"
 import { dodoClient } from "@/lib/dodo"
-import {
-  bookingDays,
-  readCart,
-  type CartItem,
-  isAd,
-  isSku,
-} from "@/lib/commerce/catalog"
+import { readCart, type CartItem, isAd, isSku } from "@/lib/commerce/catalog"
 import { Prisma, type CommerceOffer } from "@/lib/vendor/prisma/client"
 import prisma from "@/lib/prisma"
-import { audit, CommerceError, mode, type Tx } from "./ledger"
+import {
+  audit,
+  CommerceError,
+  mode,
+  type Tx,
+  checkoutHold,
+  hasPlacementStock,
+} from "./ledger"
 
 export const checkoutPurpose = "shipyard_services"
-const checkoutHold = 30 * 60 * 1000
 export async function checkProviderProduct(
   externalId: string,
   priceCents: number,
@@ -37,25 +37,13 @@ export async function checkProviderProduct(
     )
 }
 
-// Each purchase buys time, not a particular date. Cap advance sales of shared
-// inventory in days, including outstanding grants and recent checkout holds.
-// Actual dates are allocated separately under the same catalog row lock.
 async function checkStock(
   tx: Tx,
   offer: CommerceOffer,
   quantity: number,
   now: Date,
 ) {
-  if (!isAd(offer.sku) || offer.sku === "category" || offer.sku === "keyword")
-    return
-  const [{ days }] = await tx.$queryRaw<{ days: number }[]>`
- SELECT coalesce(sum(l.days*(l.units*l.quantity-
-   (SELECT count(*) FROM "CommerceUse" u WHERE u."lineId"=l.id AND u."returnedAt" IS NULL
-     AND EXISTS(SELECT 1 FROM "AdCampaign" a WHERE a."useId"=u.id AND a."endsAt"<=${now} AND a.status='approved')))),0)::int AS days
- FROM "CommerceLine" l JOIN "CommerceOrder" o ON o.id=l."orderId"
- WHERE l.sku=${offer.sku} AND o."providerMode"=${mode()} AND
- (o.state IN ('paid','held') OR (o.state='pending' AND o."createdAt">=${new Date(now.getTime() - checkoutHold)}))`
-  if (days + offer.days * quantity > bookingDays * offer.capacity)
+  if (!(await hasPlacementStock(tx, offer, quantity, now)))
     throw new CommerceError(
       "There isn’t enough advertising inventory for that quantity. Reduce it or try again later.",
     )

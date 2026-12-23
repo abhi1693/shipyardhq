@@ -933,3 +933,30 @@ export async function getLatestLaunchDate(before = new Date()) {
   })
   return latest?.launchedAt ?? null
 }
+
+// A quiet week can follow a gap of several editions. Only show the most
+// recent public appearance of each product, outside the weekly ranking.
+export async function getRecentLaunches(before: string) {
+  return prisma.$queryRaw<
+    {
+      slug: string
+      name: string
+      logo: string
+      tagline: string | null
+      launchedAt: Date
+    }[]
+  >`
+    SELECT p.slug, p.name, p.logo, p.tagline, recent."launchedAt"
+    FROM (
+      SELECT "productId", max("launchedAt") AS "launchedAt"
+      FROM "ProductLaunch"
+      WHERE state = 'launched' AND "launchDate" < ${new Date(before)}::date
+        AND "launchedAt" IS NOT NULL
+      GROUP BY "productId"
+    ) recent
+    JOIN "Product" p ON p.id = recent."productId"
+    WHERE p.status = 'published'
+    ORDER BY recent."launchedAt" DESC, p.id ASC
+    LIMIT 6
+  `
+}

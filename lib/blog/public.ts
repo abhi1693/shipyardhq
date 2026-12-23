@@ -22,10 +22,11 @@ export const getArticle = cache(async (id: string) => {
   if (!post) notFound()
   return { ...post, ...articleSchema.parse(post.published) }
 })
-export async function listArticles() {
+export async function listArticles(limit?: number) {
   await navigation()
   const posts = await prisma.blogPost.findMany({
     where: live,
+    take: limit,
     select,
     orderBy: { publishedAt: "desc" },
   })

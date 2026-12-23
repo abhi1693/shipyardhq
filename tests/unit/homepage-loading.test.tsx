@@ -6,7 +6,11 @@ import {
   HighlightsSkeleton,
   LaunchEditionSkeleton,
 } from "@/components/templates/public/homepage/LaunchSkeletons"
-import { EditionBrowseLink } from "@/components/templates/public/homepage/LaunchHero"
+import { LaunchEdition } from "@/components/templates/public/homepage/LaunchEdition"
+import {
+  LaunchHero,
+  EditionBrowseLink,
+} from "@/components/templates/public/homepage/LaunchHero"
 
 it("keeps the launch shortcut and its destination available before counts arrive", () => {
   const node = document.createElement("div")
@@ -30,6 +34,73 @@ it("keeps the launch shortcut and its destination available before counts arrive
   ).toBeTruthy()
   expect(view.getAllByRole("status")).toHaveLength(2)
   node.innerHTML = renderToStaticMarkup(<EditionBrowseLink launchCount={0} />)
-  expect(view.getByRole("link")).toHaveTextContent("0 launches")
+  expect(view.queryByRole("link")).toBeNull()
   expect(node.querySelector("[data-shimmer]")).toBeNull()
+})
+
+it("leads with a listing form until launches are available", () => {
+  const node = document.createElement("div")
+  node.innerHTML = renderToStaticMarkup(<LaunchHero count={0} />)
+  expect(within(node).getByRole("form")).toHaveAccessibleName(
+    "Start a product listing",
+  )
+  expect(node).not.toHaveTextContent("0 launches")
+  node.innerHTML = renderToStaticMarkup(<LaunchHero count={1} />)
+  expect(within(node).getByRole("link", { name: /1 launch/ })).toHaveAttribute(
+    "href",
+    "#launch-board",
+  )
+  expect(node.querySelector("form")).toBeNull()
+})
+
+it("sends quiet-week visitors to recent products without a weekly count", () => {
+  const node = document.createElement("div")
+  node.innerHTML = renderToStaticMarkup(<LaunchHero count={0} hasRecent />)
+  const view = within(node)
+  expect(
+    view.getByRole("link", { name: "Browse recent launches" }),
+  ).toHaveAttribute("href", "#launch-board")
+  expect(view.getByRole("link", { name: "List your product" })).toHaveAttribute(
+    "href",
+    "/member/products/add",
+  )
+  expect(node.querySelector("form,.edition-count-label")).toBeNull()
+  expect(node).not.toHaveTextContent("0 launches")
+})
+
+it("replaces the illustrative listing with dated products without counting them this week", () => {
+  const node = document.createElement("div")
+  const empty = { week: "2026-12-21", currentWeek: "2026-12-21", items: [] }
+  node.innerHTML = renderToStaticMarkup(<LaunchEdition {...empty} />)
+  expect(node).toHaveTextContent("Example listing")
+  expect(node.querySelector(".edition-example a")).toBeNull()
+  expect(node.querySelector(".edition-example strong")).toHaveTextContent(
+    "Your product",
+  )
+  expect(node.querySelector(".edition-example")).not.toHaveTextContent(
+    /Stackly|Developer tools|Free/,
+  )
+  node.innerHTML = renderToStaticMarkup(
+    <LaunchEdition
+      {...empty}
+      recent={[
+        {
+          slug: "test",
+          name: "Test",
+          logo: "",
+          tagline: null,
+          launchedAt: new Date("2026-12-01"),
+        },
+      ]}
+    />,
+  )
+  expect(node).toHaveTextContent("Recently launched")
+  expect(node).not.toHaveTextContent(/No launches|0 tools/i)
+  expect(
+    within(node).getByRole("link", { name: "Browse all products" }),
+  ).toHaveAttribute("href", "/browse")
+  expect(node.querySelector("time")).toHaveTextContent("Dec 1, 2026")
+  expect(
+    node.querySelector(".edition-example, [data-product-feed-section=weekly]"),
+  ).toBeNull()
 })
