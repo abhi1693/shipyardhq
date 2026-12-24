@@ -142,8 +142,14 @@ export function LaunchImageTool({ slug }: { slug: ImageToolSlug }) {
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                className="h-auto py-1.5 file:text-xs sm:file:text-sm"
               />
             </ToolField>
+            {file && (
+              <p className="break-all text-xs text-slate-600">
+                Selected: {file.name}
+              </p>
+            )}
             {resize && (
               <>
                 <ToolField label="Resize by" htmlFor="resize-by">
@@ -302,6 +308,7 @@ export function LaunchImageTool({ slug }: { slug: ImageToolSlug }) {
           originalSize={file.size}
           output={output}
           iconSize={favicon ? width : undefined}
+          transparentBackground={mime !== "image/jpeg"}
         />
       )}
     </div>

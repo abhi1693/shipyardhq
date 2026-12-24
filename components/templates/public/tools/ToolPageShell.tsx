@@ -5,6 +5,7 @@ import Link from "next/link"
 import { CarbonAd } from "@/components/molecules/CarbonAd"
 import { toolPath } from "@/lib/routes"
 import { FREE_TOOLS_PATH, getRelatedFreeTools } from "@/lib/tools/catalog"
+import { groupTools } from "@/lib/tools/groups"
 import { auditScoring } from "@/lib/tools/seo-audit"
 import type { FreeToolDefinition } from "@/lib/tools/types"
 import { ToolFaqSection } from "./ToolFaqSection"
@@ -26,9 +27,12 @@ export function ToolPageShell({ tool, children }: ToolPageShellProps) {
   const features = tool.features.filter(
     (feature) => feature !== tool.resultLabel,
   )
+  const isLaunchImageTool = groupTools([tool])[0]?.id === "images"
 
   return (
-    <div className="tools-surface tool-page">
+    <div
+      className={`tools-surface tool-page${isLaunchImageTool ? " tool-page--launch-images" : ""}`}
+    >
       <ToolHarborPreload />
       <header className="tools-intro tool-intro">
         <nav className="tool-trail" aria-label="Breadcrumb">

@@ -262,6 +262,30 @@
   .tools-intro {
     padding-block: 24px 58px;
   }
+  .tool-page--launch-images .tools-intro {
+    padding-block: 16px 30px;
+    background-image:
+      linear-gradient(
+        to bottom,
+        var(--tools-cream) 0%,
+        var(--tools-cream) 84%,
+        transparent 100%
+      ),
+      url("/images/shipyard-harbor-small.webp");
+    background-position:
+      center,
+      center bottom;
+    background-size:
+      cover,
+      100% auto;
+  }
+  .tool-page--launch-images .tools-intro h1 {
+    font-size: clamp(1.9rem, 7.5vw, 2.25rem);
+  }
+  .tool-page--launch-images .tools-intro p {
+    font-size: 1rem;
+    line-height: 1.45;
+  }
   .tools-intro-actions {
     gap: 12px;
     margin-top: 14px;
@@ -1054,8 +1078,22 @@
 }
 #tool [data-slot="select-trigger"]:is(:focus-visible, [data-state="open"]) {
   border-color: var(--tool-accent);
-  outline: 2px solid #cfdfd5;
-  outline-offset: 1px;
+  outline: 2px solid var(--tool-accent);
+  outline-offset: 2px;
+}
+.tool-transparency-preview {
+  background-color: var(--color-white);
+  background-image:
+    linear-gradient(45deg, var(--tool-line) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--tool-line) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--tool-line) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--tool-line) 75%);
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+  background-size: 16px 16px;
 }
 .tool-select-menu {
   max-width: var(--radix-select-content-available-width);

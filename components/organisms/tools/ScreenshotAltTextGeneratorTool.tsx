@@ -45,6 +45,24 @@ function normalizeFragment(value: string) {
     .replace(/[.!?,;:]+$/, "")
 }
 
+function repeatsDescription(fragments: string[]) {
+  const normalized = fragments
+    .map((fragment) => normalizeFragment(fragment).toLowerCase())
+    .filter(Boolean)
+
+  return normalized.some((fragment, index) =>
+    normalized.slice(index + 1).some((other) => {
+      if (fragment === other) return true
+      if (fragment.split(" ").length < 2 || other.split(" ").length < 2)
+        return false
+      return (
+        ` ${fragment} `.includes(` ${other} `) ||
+        ` ${other} `.includes(` ${fragment} `)
+      )
+    }),
+  )
+}
+
 function buildAltText({
   screenshotType,
   subject,
@@ -111,13 +129,29 @@ export function ScreenshotAltTextGeneratorTool() {
     decorative,
   })
   const htmlSnippet = `<img src="/images/product-screenshot.webp" alt="${escapeHtml(altText)}" />`
+  const repeatedDescription =
+    !decorative &&
+    repeatsDescription([
+      subject,
+      detail,
+      context,
+      includeVisibleText ? visibleText : "",
+    ])
   const lengthState = decorative
     ? { label: "Empty alt is correct", tone: "good" as const }
     : !altText
       ? { label: "Describe the subject", tone: "neutral" as const }
-      : altText.length <= 160
-        ? { label: "Concise description", tone: "good" as const }
-        : { label: "Review for unnecessary detail", tone: "warning" as const }
+      : repeatedDescription
+        ? {
+            label:
+              altText.length > 160
+                ? "Review repetition and length"
+                : "Review repeated information",
+            tone: "warning" as const,
+          }
+        : altText.length <= 160
+          ? { label: "Concise description", tone: "good" as const }
+          : { label: "Review for unnecessary detail", tone: "warning" as const }
 
   function handleImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -157,9 +191,14 @@ export function ScreenshotAltTextGeneratorTool() {
               onChange={handleImage}
               aria-invalid={Boolean(fileError)}
               aria-describedby={fileError ? "alt-image-error" : undefined}
-              className="h-auto py-1.5"
+              className="h-auto py-1.5 file:text-xs sm:file:text-sm"
             />
           </ToolField>
+          {preview && (
+            <p className="break-all text-xs text-slate-600">
+              Selected: {preview.name}
+            </p>
+          )}
 
           {preview ? (
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
@@ -305,9 +344,11 @@ export function ScreenshotAltTextGeneratorTool() {
             title="Generated alt text"
             description="Describe the image’s purpose in this page context, not every visual detail."
             action={
-              <ToolStatusBadge tone={lengthState.tone}>
-                {lengthState.label}
-              </ToolStatusBadge>
+              <span role="status" aria-live="polite" aria-atomic="true">
+                <ToolStatusBadge tone={lengthState.tone}>
+                  {lengthState.label}
+                </ToolStatusBadge>
+              </span>
             }
           >
             <div aria-live="polite" className="space-y-4">
@@ -326,6 +367,13 @@ export function ScreenshotAltTextGeneratorTool() {
                   </p>
                 )}
               </div>
+
+              {repeatedDescription && (
+                <p className="text-sm text-amber-800">
+                  The same phrase appears in more than one field. Keep the
+                  detail that adds context.
+                </p>
+              )}
 
               <div className="flex flex-wrap gap-2">
                 <CopyTextButton

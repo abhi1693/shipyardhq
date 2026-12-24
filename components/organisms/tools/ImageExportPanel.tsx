@@ -25,10 +25,12 @@ export function ImageExportPanel({
   originalSize,
   output,
   iconSize,
+  transparentBackground = false,
 }: {
   originalSize: number
   output: Exported | null
   iconSize?: number
+  transparentBackground?: boolean
 }) {
   return (
     <ToolPanel
@@ -90,7 +92,11 @@ export function ImageExportPanel({
         />
       </div>
       <div
-        className="relative mx-auto aspect-video max-h-80 w-full overflow-hidden rounded-md bg-slate-50"
+        className={
+          transparentBackground
+            ? "tool-transparency-preview relative mx-auto aspect-video max-h-80 w-full overflow-hidden rounded-md"
+            : "relative mx-auto aspect-video max-h-80 w-full overflow-hidden rounded-md bg-slate-50"
+        }
         style={iconSize ? { height: Math.max(96, iconSize) } : undefined}
       >
         {output ? (
@@ -107,6 +113,11 @@ export function ImageExportPanel({
           </SkeletonRegion>
         )}
       </div>
+      {transparentBackground && output && (
+        <p className="mt-2 text-xs text-slate-600">
+          Checkerboard areas are transparent in the exported image.
+        </p>
+      )}
     </ToolPanel>
   )
 }
