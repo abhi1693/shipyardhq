@@ -5,6 +5,10 @@ import { AlertTriangle } from "lucide-react"
 
 import { Input } from "@/components/atoms/input"
 import { Textarea } from "@/components/atoms/textarea"
+import {
+  disavowLimitError,
+  parseDisavowEntries,
+} from "@/lib/tools/crawling-validation"
 
 import {
   CopyableCode,
@@ -17,44 +21,10 @@ import {
   ToolWorkspaceGrid,
 } from "./ToolWorkspaceUi"
 
-function parseEntries(raw: string) {
-  const valid: string[] = []
-  const invalid: string[] = []
-  for (const line of raw
-    .split(/\r?\n/)
-    .map((item) => item.trim())
-    .filter(Boolean)) {
-    if (line.startsWith("#")) {
-      valid.push(line)
-      continue
-    }
-    if (line.toLowerCase().startsWith("domain:")) {
-      const domain = line
-        .slice(7)
-        .trim()
-        .toLowerCase()
-        .replace(/^https?:\/\//, "")
-        .replace(/\/.*$/, "")
-      if (/^(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z]{2,}$/i.test(domain))
-        valid.push(`domain:${domain}`)
-      else invalid.push(line)
-      continue
-    }
-    try {
-      const url = new URL(line)
-      if (["http:", "https:"].includes(url.protocol)) valid.push(url.toString())
-      else invalid.push(line)
-    } catch {
-      invalid.push(line)
-    }
-  }
-  return { valid: [...new Set(valid)], invalid }
-}
-
 export function DisavowFileGeneratorTool() {
   const [entries, setEntries] = useState("")
   const [site, setSite] = useState("")
-  const parsed = useMemo(() => parseEntries(entries), [entries])
+  const parsed = useMemo(() => parseDisavowEntries(entries), [entries])
   const domains = parsed.valid.filter((item) =>
     item.startsWith("domain:"),
   ).length
@@ -65,6 +35,11 @@ export function DisavowFileGeneratorTool() {
       "# Generated with Shipyard — review every entry before submission",
       ...parsed.valid,
     ].join("\n") + "\n"
+  const limitError = disavowLimitError(output)
+  const canExport =
+    parsed.valid.some((item) => !item.startsWith("#")) &&
+    !parsed.invalid.length &&
+    !limitError
 
   return (
     <div className="space-y-6">
@@ -105,7 +80,7 @@ export function DisavowFileGeneratorTool() {
               hint="One URL or domain:example.com per line"
               error={
                 parsed.invalid.length
-                  ? `${parsed.invalid.length} invalid entr${parsed.invalid.length === 1 ? "y" : "ies"} will be skipped.`
+                  ? `${parsed.invalid.length} invalid entr${parsed.invalid.length === 1 ? "y" : "ies"}. Correct them before exporting; domain rules cannot include paths.`
                   : undefined
               }
             >
@@ -149,11 +124,23 @@ export function DisavowFileGeneratorTool() {
               <DownloadTextButton
                 content={output}
                 filename="disavow.txt"
-                disabled={!parsed.valid.length}
+                disabled={!canExport}
               />
             }
           >
-            <CopyableCode code={output} label="disavow.txt" />
+            {limitError && (
+              <p role="alert" className="mb-3 text-sm text-red-700">
+                {limitError}
+              </p>
+            )}
+            <CopyableCode
+              code={
+                canExport
+                  ? output
+                  : "Correct all entries and limits before exporting."
+              }
+              label="disavow.txt"
+            />
           </ToolPanel>
         </div>
       </ToolWorkspaceGrid>

@@ -89,7 +89,7 @@ export function StartupFaqSchemaGeneratorTool() {
             >
               <legend className="sr-only">FAQ {index + 1}</legend>
               <div className="flex items-center justify-between gap-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <p className="text-sm font-semibold text-slate-700">
                   FAQ {index + 1}
                 </p>
                 <Button
@@ -115,7 +115,7 @@ export function StartupFaqSchemaGeneratorTool() {
                 onChange={(event) =>
                   updateEntry(entry.id, "question", event.target.value)
                 }
-                className="h-10 border-slate-300 bg-white"
+                className="h-10 border-slate-500! bg-white"
                 placeholder="Does your product offer a free plan?"
               />
               <label
@@ -130,7 +130,7 @@ export function StartupFaqSchemaGeneratorTool() {
                 onChange={(event) =>
                   updateEntry(entry.id, "answer", event.target.value)
                 }
-                className="min-h-24 border-slate-300 bg-white"
+                className="min-h-24 border-slate-500! bg-white"
                 placeholder="Yes. The free plan includes..."
               />
             </fieldset>
@@ -179,7 +179,7 @@ export function StartupFaqSchemaGeneratorTool() {
           <ToolPanel
             id="faq-code"
             title="FAQPage JSON-LD"
-            description="Valid structured data does not guarantee a search rich result."
+            description="Google no longer shows FAQ rich results. Publish this markup only with the same visible questions and answers."
             action={
               <DownloadTextButton
                 content={json}

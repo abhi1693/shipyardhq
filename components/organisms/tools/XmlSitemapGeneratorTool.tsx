@@ -34,8 +34,8 @@ export function XmlSitemapGeneratorTool() {
   const [rawUrls, setRawUrls] = useState("")
   const [changeFrequency, setChangeFrequency] = useState<
     NonNullable<SitemapOptions["changeFrequency"]> | "omit"
-  >("weekly")
-  const [priority, setPriority] = useState("0.8")
+  >("omit")
+  const [priority, setPriority] = useState("")
   const [includeLastModified, setIncludeLastModified] = useState(false)
   const [lastModified, setLastModified] = useState("")
 
@@ -53,7 +53,15 @@ export function XmlSitemapGeneratorTool() {
     [changeFrequency, includeLastModified, lastModified, priority, urls],
   )
   const tooMany = parsed.valid.length > 50000
-  const hasIssues = parsed.invalid.length > 0 || tooMany
+  const tooLarge = new TextEncoder().encode(xml).byteLength > 50_000_000
+  const invalidPriority =
+    priority !== "" &&
+    (!Number.isFinite(Number(priority)) ||
+      Number(priority) < 0 ||
+      Number(priority) > 1)
+  const hasIssues =
+    parsed.invalid.length > 0 || tooMany || tooLarge || invalidPriority
+  const canExport = urls.length > 0 && !hasIssues
 
   return (
     <ToolWorkspaceGrid>
@@ -65,7 +73,7 @@ export function XmlSitemapGeneratorTool() {
             hint={`One URL per line, same protocol and host · ${parsed.valid.length} valid`}
             error={
               parsed.invalid.length
-                ? `${parsed.invalid.length} invalid value${parsed.invalid.length === 1 ? "" : "s"} will be skipped.`
+                ? `${parsed.invalid.length} invalid value${parsed.invalid.length === 1 ? "" : "s"} must be corrected before export.`
                 : undefined
             }
             required
@@ -86,9 +94,12 @@ export function XmlSitemapGeneratorTool() {
           {parsed.invalid.length ? (
             <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-800">
               <p className="font-semibold">Skipped values</p>
-              <ul className="mt-1 list-inside list-disc">
-                {parsed.invalid.slice(0, 3).map((value) => (
-                  <li key={value} className="[overflow-wrap:anywhere]">
+              <ul className="mt-1 max-h-40 list-inside list-disc overflow-auto">
+                {parsed.invalid.map((value, index) => (
+                  <li
+                    key={`${index}-${value}`}
+                    className="[overflow-wrap:anywhere]"
+                  >
                     {value}
                   </li>
                 ))}
@@ -96,8 +107,19 @@ export function XmlSitemapGeneratorTool() {
             </div>
           ) : null}
 
+          {tooMany && (
+            <p role="alert" className="text-sm text-red-700">
+              A sitemap can contain at most 50,000 URLs. Reduce the list before
+              exporting.
+            </p>
+          )}
+
           <div className="grid gap-5 sm:grid-cols-2">
-            <ToolField htmlFor="sitemap-frequency" label="Change frequency">
+            <ToolField
+              htmlFor="sitemap-frequency"
+              label="Change frequency"
+              hint="Google ignores this hint"
+            >
               <ToolSelect
                 id="sitemap-frequency"
                 value={changeFrequency}
@@ -116,10 +138,11 @@ export function XmlSitemapGeneratorTool() {
                 ]}
               />
             </ToolField>
+
             <ToolField
               htmlFor="sitemap-priority"
               label="Priority"
-              hint="0.0 to 1.0"
+              hint="0.0 to 1.0 · Google ignores this hint"
             >
               <Input
                 id="sitemap-priority"
@@ -173,10 +196,10 @@ export function XmlSitemapGeneratorTool() {
           <ToolPanel
             id="sitemap-summary"
             title="Sitemap summary"
-            description="The generator removes duplicate URLs and skips unsupported protocols."
+            description="Duplicates are removed; unsupported protocols must be corrected before export."
             action={
               <ToolStatusBadge tone={hasIssues ? "warning" : "good"}>
-                {hasIssues ? "Review warnings" : "Ready to export"}
+                {hasIssues ? "Correct issues" : "Ready to export"}
               </ToolStatusBadge>
             }
           >
@@ -187,16 +210,14 @@ export function XmlSitemapGeneratorTool() {
                 detail="Unique HTTP or HTTPS pages"
               />
               <ToolMetric
-                label="Skipped"
+                label="Invalid"
                 value={parsed.invalid.length.toLocaleString()}
-                detail="Invalid or unsupported values"
+                detail="Correct before export"
               />
               <ToolMetric
                 label="Protocol limit"
                 value="50,000"
-                detail={
-                  tooMany ? "Extra URLs were omitted" : "URLs per sitemap"
-                }
+                detail={tooMany ? "Reduce the URL list" : "URLs per sitemap"}
               />
             </div>
           </ToolPanel>
@@ -204,18 +225,35 @@ export function XmlSitemapGeneratorTool() {
           <ToolPanel
             id="sitemap-output"
             title="Generated sitemap.xml"
-            description="Upload this file, then reference it in robots.txt and submit it in search consoles."
+            description="Review this generated XML before publishing. URL input and protocol limits are checked; live page status and indexability are not."
             action={
               <DownloadTextButton
                 content={xml}
                 filename="sitemap.xml"
                 label="Download XML"
                 mimeType="application/xml;charset=utf-8"
-                disabled={!urls.length}
+                disabled={!canExport}
               />
             }
           >
-            <CopyableCode code={xml} label="XML sitemap" />
+            {tooLarge && (
+              <p role="alert" className="mb-3 text-sm text-red-700">
+                The XML exceeds the 50 MB uncompressed sitemap limit.
+              </p>
+            )}
+            {invalidPriority && (
+              <p role="alert" className="mb-3 text-sm text-red-700">
+                Priority must be between 0 and 1.
+              </p>
+            )}
+            <CopyableCode
+              code={
+                canExport
+                  ? xml
+                  : "Correct all URL and size issues before exporting."
+              }
+              label="XML sitemap"
+            />
           </ToolPanel>
         </div>
       )}

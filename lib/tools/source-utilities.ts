@@ -19,7 +19,11 @@ type SourceTool = {
   documentType?: "html" | "xml" | "markdown" | "schema"
   secondText?: { label: string; example: string }
   fields?: readonly [string, string]
-  run: (source: string, option: string) => string | Promise<string>
+  run: (
+    source: string,
+    option: string,
+    sourceUrl?: string,
+  ) => string | Promise<string>
 }
 
 export function usesMultilineSource(slug: SourceSlug) {
@@ -113,7 +117,7 @@ function inspectSchema(source: string) {
     })
     .join("\n\n")
 }
-function checkSitemap(source: string) {
+function checkSitemap(source: string, sourceUrl?: string) {
   if (/<!DOCTYPE/i.test(source))
     throw new Error("Supply a sitemap with no document type declaration.")
   const doc = new DOMParser().parseFromString(source, "application/xml")
@@ -140,7 +144,10 @@ function checkSitemap(source: string) {
     const loc = locs[0]?.textContent?.trim() ?? ""
     if (locs.length !== 1) issues.push(`Entry ${count} needs exactly one loc.`)
     try {
-      const key = webAddress(loc).href
+      const parsed = webAddress(loc)
+      const key = parsed.href
+      if (sourceUrl && parsed.host !== webAddress(sourceUrl).host)
+        issues.push(`Entry ${count}: location is on a different host: ${loc}`)
       if (seen.has(key)) issues.push(`Duplicate: ${loc}`)
       seen.add(key)
     } catch {
@@ -274,6 +281,8 @@ export const sourceUtilities: Record<SourceSlug, SourceTool> = {
     example: "https://example.com/apps/calendar#features",
     run: (s) => {
       const u = webAddress(s)
+      if (u.username || u.password)
+        throw new Error("Remove credentials from the canonical URL.")
       u.hash = ""
       return `<link rel="canonical" href="${escapeHtmlAttribute(u.href)}">`
     },
@@ -414,7 +423,7 @@ export const sourceUtilities: Record<SourceSlug, SourceTool> = {
     documentType: "xml",
     label: "Sitemap URL",
     example: "https://example.com/sitemap.xml",
-    run: checkSitemap,
+    run: (source, _option, sourceUrl) => checkSitemap(source, sourceUrl),
   },
   "organic-ctr-calculator": {
     resultTitle: "Organic click-through rate",

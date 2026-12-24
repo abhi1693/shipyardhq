@@ -75,18 +75,16 @@ export async function POST(request: Request) {
       )
     const allowed = documentTypes[documentType]
     try {
-      const documents = await Promise.all(
+      const fetched = await Promise.all(
         urls.map(async (url) => {
-          const page = await fetchPublicResource(
-            url,
-            allowed.join(","),
-            allowed,
-          )
-          return page.body
+          return fetchPublicResource(url, allowed.join(","), allowed)
         }),
       )
       return NextResponse.json(
-        { documents },
+        {
+          documents: fetched.map((page) => page.body),
+          finalUrls: fetched.map((page) => page.finalUrl),
+        },
         { headers: { "Cache-Control": "no-store" } },
       )
     } catch (error) {

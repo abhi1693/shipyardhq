@@ -7,6 +7,7 @@ import { Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/atoms/button"
 import { Input } from "@/components/atoms/input"
 import { escapeHtmlAttribute, escapeXml } from "@/lib/tools/generators"
+import { publicPageUrl } from "@/lib/tools/crawling-validation"
 
 import {
   ToolSelect,
@@ -37,31 +38,45 @@ export function HreflangGeneratorTool() {
     setEntries((items) =>
       items.map((item) => (item.id === id ? { ...item, ...patch } : item)),
     )
+  const parsed = useMemo(() => {
+    const valid: { code: string; url: string }[] = []
+    const errors: { id: number; message: string }[] = []
+    const codes = new Set<string>()
+    for (const entry of entries) {
+      try {
+        const url = publicPageUrl(entry.url)
+        const language = entry.isDefault
+          ? "x-default"
+          : entry.language.trim().toLowerCase()
+        if (!entry.isDefault && !/^[a-z]{2,3}$/.test(language))
+          throw new Error("Enter a two- or three-letter language code.")
+        const region = entry.region.trim().toUpperCase()
+        if (region && !/^[A-Z]{2}$/.test(region))
+          throw new Error("Enter a two-letter region code.")
+        const code = entry.isDefault
+          ? language
+          : [language, region].filter(Boolean).join("-")
+        if (codes.has(code)) throw new Error(`Duplicate locale: ${code}.`)
+        if (valid.some((item) => item.url === url.href))
+          throw new Error("Each alternate needs a distinct URL.")
+        codes.add(code)
+        valid.push({ code, url: url.href })
+      } catch (error) {
+        errors.push({
+          id: entry.id,
+          message: entry.url.trim()
+            ? error instanceof Error
+              ? error.message
+              : "Invalid alternate."
+            : "Enter a URL for this alternate.",
+        })
+      }
+    }
+    return { valid, errors }
+  }, [entries])
   const validEntries = useMemo(
-    () =>
-      entries.flatMap((entry) => {
-        try {
-          const url = new URL(entry.url.trim())
-          if (!["http:", "https:"].includes(url.protocol)) return []
-          const language = entry.isDefault
-            ? "x-default"
-            : entry.language.trim().toLowerCase()
-          if (!entry.isDefault && !/^[a-z]{2,3}$/.test(language)) return []
-          const region = entry.region.trim().toUpperCase()
-          if (region && !/^[A-Z]{2}$/.test(region)) return []
-          return [
-            {
-              code: entry.isDefault
-                ? language
-                : [language, region].filter(Boolean).join("-"),
-              url: url.toString(),
-            },
-          ]
-        } catch {
-          return []
-        }
-      }),
-    [entries],
+    () => (parsed.errors.length ? [] : parsed.valid),
+    [parsed],
   )
   const output = useMemo(() => {
     if (!validEntries.length) return ""
@@ -74,13 +89,18 @@ export function HreflangGeneratorTool() {
         .join(",\n")
     if (format === "xml")
       return [
-        `<url>`,
-        `  <loc>${escapeXml(validEntries[0].url)}</loc>`,
-        ...validEntries.map(
-          (entry) =>
-            `  <xhtml:link rel=\"alternate\" hreflang=\"${entry.code}\" href=\"${escapeXml(entry.url)}\" />`,
-        ),
-        `</url>`,
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+        ...validEntries.flatMap((page) => [
+          "  <url>",
+          `    <loc>${escapeXml(page.url)}</loc>`,
+          ...validEntries.map(
+            (entry) =>
+              `    <xhtml:link rel="alternate" hreflang="${entry.code}" href="${escapeXml(entry.url)}" />`,
+          ),
+          "  </url>",
+        ]),
+        "</urlset>",
       ].join("\n")
     return validEntries
       .map(
@@ -181,19 +201,33 @@ export function HreflangGeneratorTool() {
                   className="bg-white"
                 />
               </div>
+              {parsed.errors
+                .filter((error) => error.id === entry.id)
+                .map((error) => (
+                  <p
+                    key={error.id}
+                    role="alert"
+                    className="mt-2 text-sm text-red-700"
+                  >
+                    {error.message}
+                  </p>
+                ))}
             </div>
           ))}
         </div>
       </ToolInputPanel>
-      {Boolean(validEntries.length > 0) && (
+      {Boolean(
+        entries.some((entry) => entry.url.trim() || entry.language.trim()) ||
+        entries.length > 1,
+      ) && (
         <ToolPanel
           id="hreflang-output"
           title="Generated annotations"
           action={
-            <ToolStatusBadge
-              tone={validEntries.length === entries.length ? "good" : "warning"}
-            >
-              {validEntries.length}/{entries.length} valid
+            <ToolStatusBadge tone={parsed.errors.length ? "warning" : "good"}>
+              {parsed.errors.length
+                ? `${parsed.errors.length} issue${parsed.errors.length === 1 ? "" : "s"}`
+                : `${validEntries.length} valid`}
             </ToolStatusBadge>
           }
         >
@@ -206,17 +240,23 @@ export function HreflangGeneratorTool() {
               options={[
                 ["html", "HTML link tags"],
                 ["header", "HTTP Link header"],
-                ["xml", "XML sitemap fragment"],
+                ["xml", "XML sitemap"],
               ]}
             />
           </ToolField>
+          {format !== "xml" && (
+            <p className="mb-4 text-sm text-slate-700">
+              Add this complete set to every alternate page so each page lists
+              itself and its peers.
+            </p>
+          )}
           <CopyableCode
-            code={output || "Add at least one valid alternate."}
+            code={output || "Correct all alternate rows before exporting."}
             label={
               format === "header"
                 ? "Link header"
                 : format === "xml"
-                  ? "XML fragment"
+                  ? "XML sitemap"
                   : "HTML tags"
             }
           />

@@ -43,7 +43,7 @@ async function findHallmark() {
 }
 
 function requiredArgs() {
-  const files = args.filter((value) => !value.startsWith('--'));
+  const files = args.filter((value, index) => !value.startsWith('--') && args[index - 1] !== '--url');
   let url = args.find((value) => value.startsWith('--url='))?.slice(6);
   if (!url && args.includes('--url')) url = args[args.indexOf('--url') + 1];
   return { files, url };
@@ -65,7 +65,7 @@ async function preflight() {
 }
 
 async function capture() {
-  const { url, files } = requiredArgs();
+  const { url } = requiredArgs();
   const target = url ?? process.env.DESIGN_URL;
   if (!target) throw new Error('Pass --url <url> or set DESIGN_URL');
   if (!browserPath) throw new Error('Capture requires Chrome. Set CHROME_PATH to its executable path.');

@@ -27,7 +27,8 @@ export function ToolPageShell({ tool, children }: ToolPageShellProps) {
   const features = tool.features.filter(
     (feature) => feature !== tool.resultLabel,
   )
-  const isLaunchImageTool = groupTools([tool])[0]?.id === "images"
+  const toolGroup = groupTools([tool])[0]
+  const isLaunchImageTool = toolGroup?.id === "images"
 
   return (
     <div
@@ -40,7 +41,9 @@ export function ToolPageShell({ tool, children }: ToolPageShellProps) {
             Free tools
           </Link>
           <span aria-hidden>/</span>
-          <span>{tool.category}</span>
+          <span>
+            {toolGroup?.id === "crawling" ? toolGroup.title : tool.category}
+          </span>
         </nav>
         <h1>{tool.name}</h1>
         <p>{tool.description}</p>

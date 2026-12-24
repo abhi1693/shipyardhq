@@ -45,7 +45,8 @@ export function LocalSourceTool({
     reset()
     try {
       let input = source,
-        second = option
+        second = option,
+        sourceUrl = source
       if (tool.documentType) {
         const urls = tool.secondText ? [source, option] : [source]
         const reply = await fetch("/api/tools/seo-audit", {
@@ -62,9 +63,14 @@ export function LocalSourceTool({
           throw new Error(data.error || "Unable to open the public URL.")
         input = data.documents[0]
         second = data.documents[1] ?? ""
+        sourceUrl = data.finalUrls?.[0] ?? source
       }
       setResult(
-        await tool.run(tool.preserveWhitespace ? input : input.trim(), second),
+        await tool.run(
+          tool.preserveWhitespace ? input : input.trim(),
+          second,
+          tool.documentType ? sourceUrl : undefined,
+        ),
       )
     } catch (e) {
       setError(
@@ -112,7 +118,15 @@ export function LocalSourceTool({
                 ))}
               </div>
             ) : (
-              <ToolField htmlFor="source-value" label={tool.label}>
+              <ToolField
+                htmlFor="source-value"
+                label={tool.label}
+                hint={
+                  tool.documentType === "xml"
+                    ? "Checks files up to 2 MB."
+                    : undefined
+                }
+              >
                 {usesMultilineSource(slug) ? (
                   <Textarea
                     id="source-value"

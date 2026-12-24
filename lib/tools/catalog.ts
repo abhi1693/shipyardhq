@@ -323,7 +323,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     features: [
       "Founder-focused question prompts",
       "Editable FAQ pairs",
-      "Validated FAQPage JSON-LD output",
+      "FAQPage JSON-LD for visible FAQs",
     ],
     guide: [
       {
@@ -339,7 +339,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
       {
         question: "Will FAQ schema guarantee a rich result?",
         answer:
-          "No. Valid structured data makes content machine-readable, but search engines decide whether and how to display enhanced results.",
+          "No. Google stopped showing FAQ rich results in May 2026. FAQPage can still describe questions and answers visible on your page for other consumers.",
       },
       {
         question: "Can I mark up user-submitted answers as FAQPage?",
@@ -366,13 +366,13 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     description:
       "Generate JSON-LD for a SaaS product, web app, mobile app, API, browser extension, or desktop product without hand-writing schema.",
     metaDescription:
-      "Generate SoftwareApplication JSON-LD for SaaS, web, mobile, API, and desktop products with Shipyard's free validated schema tool.",
+      "Generate SoftwareApplication JSON-LD for SaaS, web, mobile, API, and desktop products with Shipyard's free form and offer checks.",
     category: "Structured data",
     icon: "schema",
     resultLabel: "Formatted SoftwareApplication JSON-LD markup",
     features: [
       "Inputs tailored to software products",
-      "Optional offer and product image fields",
+      "Required offer price and optional product image",
       "Formatted, copy-ready JSON-LD",
     ],
     guide: [
@@ -471,7 +471,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     features: [
       "Bulk URL cleanup and duplicate removal",
       "Optional last-modified dates",
-      "XML validation before download",
+      "URL and sitemap size checks before download",
     ],
     guide: [
       {
@@ -661,16 +661,17 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     name: "Schema Markup Generator",
     shortName: "Schema Generator",
     description:
-      "Generate valid JSON-LD for organizations, articles, products, local businesses, events, breadcrumbs, jobs, how-tos, and FAQs.",
+      "Draft JSON-LD for organizations, articles, products, local businesses, events, breadcrumbs, jobs, how-tos, and FAQs.",
     metaDescription:
-      "Generate copy-ready JSON-LD for nine common Schema.org types with Shipyard's free structured data generator and live validation.",
+      "Draft JSON-LD for nine common Schema.org types with Shipyard's free structured data generator, explicit facts, and field checks before copying.",
     category: "Structured data",
     icon: "schema",
-    resultLabel: "Validated, copy-ready JSON-LD for the selected content type",
+    resultLabel:
+      "Field-checked JSON-LD to review for the selected content type",
     features: [
       "Nine schema templates",
-      "Only complete fields are emitted",
-      "Live JSON validation",
+      "Explicit offer and event details",
+      "Field checks before copying",
     ],
     guide: [
       {
@@ -899,7 +900,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     name: "Redirect Rule Generator",
     shortName: "Redirect Generator",
     description:
-      "Turn old and new URL pairs into 301 or 302 rules for Apache, Nginx, Next.js, and Vercel.",
+      "Turn old and new URL pairs into platform-specific redirect rules for Apache, Nginx, Next.js, and Vercel.",
     metaDescription:
       "Generate validated bulk redirect rules for Apache, Nginx, Next.js, and Vercel from old and new URL pairs with Shipyard's free tool.",
     category: "Technical SEO",
@@ -907,7 +908,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     resultLabel: "Copy-ready redirect configuration for four platforms",
     features: [
       "Bulk source and destination pairs",
-      "301 and 302 output",
+      "301/302 for Apache and Nginx; 308/307 for Next.js and Vercel",
       "Loop and duplicate warnings",
     ],
     guide: [
@@ -934,7 +935,7 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
       {
         question: "Can paths contain query strings?",
         answer:
-          "They can, but platform matching rules differ. Test parameter-sensitive redirects in a staging environment.",
+          "Destination URLs may include query strings. This generator accepts only static source paths; parameter-sensitive matching needs platform-specific rules and staging tests.",
       },
     ],
     relatedTools: [

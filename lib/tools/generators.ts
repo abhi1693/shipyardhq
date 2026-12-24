@@ -1,3 +1,5 @@
+import { isNonnegativePrice } from "./schema-markup-validation"
+
 export type OpenGraphInput = {
   title: string
   description: string
@@ -136,6 +138,7 @@ export function generateSoftwareApplicationSchema(
   input: SoftwareApplicationInput,
 ) {
   const price = clean(input.price)
+  const currency = clean(input.currency).toUpperCase()
   const data: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -147,11 +150,11 @@ export function generateSoftwareApplicationSchema(
   }
 
   if (clean(input.imageUrl ?? "")) data.image = clean(input.imageUrl ?? "")
-  if (price) {
+  if (isNonnegativePrice(price) && /^[A-Z]{3}$/.test(currency)) {
     data.offers = {
       "@type": "Offer",
       price,
-      priceCurrency: clean(input.currency).toUpperCase() || "USD",
+      priceCurrency: currency,
     }
   }
 
@@ -212,7 +215,12 @@ export function parseSitemapUrls(input: string) {
   for (const candidate of candidates) {
     try {
       const url = new URL(candidate)
-      if (!["http:", "https:"].includes(url.protocol)) {
+      if (
+        !["http:", "https:"].includes(url.protocol) ||
+        url.username ||
+        url.password ||
+        url.hash
+      ) {
         invalid.push(candidate)
         continue
       }

@@ -231,7 +231,7 @@
   display: none;
 }
 @media (width < 768px) {
-  body:has([data-homepage]) .mobile-ask-shipyard {
+  body:has(:is([data-homepage], .tool-page)) .mobile-ask-shipyard {
     display: flex;
     align-items: center;
     justify-content: space-between;

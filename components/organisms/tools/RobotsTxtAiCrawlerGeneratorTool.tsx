@@ -17,6 +17,7 @@ import {
   ToolWorkspaceGrid,
 } from "@/components/organisms/tools/ToolWorkspaceUi"
 import { generateRobotsTxt } from "@/lib/tools/generators"
+import { publicPageUrl } from "@/lib/tools/crawling-validation"
 import { cn } from "@/lib/utils"
 
 const crawlers = [
@@ -64,6 +65,15 @@ export function RobotsTxtAiCrawlerGeneratorTool() {
     useState<CrawlerState>(initialCrawlerState)
   const [sitemapUrl, setSitemapUrl] = useState("")
   const [privatePaths, setPrivatePaths] = useState("")
+  let sitemapError = ""
+  if (sitemapUrl.trim()) {
+    try {
+      publicPageUrl(sitemapUrl)
+    } catch {
+      sitemapError =
+        "Enter an absolute HTTP or HTTPS sitemap URL without credentials or a fragment."
+    }
+  }
   const disallowPaths = useMemo(
     () =>
       Array.from(
@@ -125,7 +135,7 @@ export function RobotsTxtAiCrawlerGeneratorTool() {
                     className={cn(
                       "flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-colors",
                       selected
-                        ? "border-[#0051d5] bg-blue-50 text-[#003f9f]"
+                        ? "border-emerald-800 bg-emerald-50 text-emerald-950"
                         : "border-slate-200 bg-white text-slate-700 hover:border-slate-300",
                     )}
                   >
@@ -199,6 +209,7 @@ export function RobotsTxtAiCrawlerGeneratorTool() {
             htmlFor="robots-sitemap"
             label="Sitemap URL"
             hint="Recommended"
+            error={sitemapError || undefined}
           >
             <Input
               id="robots-sitemap"
@@ -219,13 +230,21 @@ export function RobotsTxtAiCrawlerGeneratorTool() {
           description="Upload this file at the root of your domain as /robots.txt."
           action={
             <DownloadTextButton
-              content={output}
+              content={sitemapError ? "" : output}
               filename="robots.txt"
               label="Download"
+              disabled={Boolean(sitemapError)}
             />
           }
         >
-          <CopyableCode code={output} label="robots.txt" />
+          <CopyableCode
+            code={
+              sitemapError
+                ? "Correct the sitemap URL before exporting."
+                : output
+            }
+            label="robots.txt"
+          />
         </ToolPanel>
 
         <ToolPanel
@@ -240,7 +259,7 @@ export function RobotsTxtAiCrawlerGeneratorTool() {
         >
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              <p className="text-sm font-medium text-slate-700">
                 Default crawler rule
               </p>
               <p className="mt-2 font-semibold text-slate-950">
@@ -248,7 +267,7 @@ export function RobotsTxtAiCrawlerGeneratorTool() {
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              <p className="text-sm font-medium text-slate-700">
                 Explicit AI rules
               </p>
               <p className="mt-2 font-semibold text-slate-950">
@@ -257,7 +276,7 @@ export function RobotsTxtAiCrawlerGeneratorTool() {
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              <p className="text-sm font-medium text-slate-700">
                 Disallowed paths
               </p>
               <p className="mt-2 font-semibold text-slate-950">

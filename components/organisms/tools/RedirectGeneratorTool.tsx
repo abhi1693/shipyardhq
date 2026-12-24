@@ -4,6 +4,7 @@ import { Checkbox } from "@/components/atoms/checkbox"
 import { useMemo, useState } from "react"
 
 import { Textarea } from "@/components/atoms/textarea"
+import { validateRedirectPairs } from "@/lib/tools/redirect-validation"
 
 import {
   ToolSelect,
@@ -33,44 +34,41 @@ function parsePairs(value: string) {
     })
 }
 
-function pathFrom(value: string) {
-  try {
-    return new URL(value).pathname + new URL(value).search
-  } catch {
-    return value.startsWith("/") ? value : `/${value}`
-  }
-}
-
 export function RedirectGeneratorTool() {
   const [pairs, setPairs] = useState("")
   const [permanent, setPermanent] = useState(true)
   const [platform, setPlatform] = useState<Platform>("next")
   const rows = useMemo(() => parsePairs(pairs), [pairs])
-  const valid = rows.filter(
-    (row) => row.source && row.destination && row.source !== row.destination,
-  )
-  const duplicates = valid.length - new Set(valid.map((row) => row.source)).size
+  const { rules, errors } = useMemo(() => validateRedirectPairs(rows), [rows])
+  const valid = useMemo(() => (errors.length ? [] : rules), [errors, rules])
   const status = permanent ? 301 : 302
+  const platformStatus =
+    platform === "next" || platform === "vercel"
+      ? permanent
+        ? 308
+        : 307
+      : status
   const output = useMemo(() => {
+    if (!valid.length) return ""
     if (platform === "apache")
       return valid
         .map(
           (row) =>
-            `Redirect ${status} ${pathFrom(row.source)} ${row.destination}`,
+            `RedirectMatch ${status} ^${row.source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$ ${row.destination}`,
         )
         .join("\n")
     if (platform === "nginx")
       return valid
         .map(
           (row) =>
-            `location = ${pathFrom(row.source)} { return ${status} ${row.destination}; }`,
+            `location = ${row.source} { return ${status} ${row.destination}; }`,
         )
         .join("\n")
     if (platform === "vercel")
       return JSON.stringify(
         {
           redirects: valid.map((row) => ({
-            source: pathFrom(row.source),
+            source: row.source,
             destination: row.destination,
             permanent,
           })),
@@ -80,7 +78,7 @@ export function RedirectGeneratorTool() {
       )
     return `async redirects() {\n  return ${JSON.stringify(
       valid.map((row) => ({
-        source: pathFrom(row.source),
+        source: row.source,
         destination: row.destination,
         permanent,
       })),
@@ -98,12 +96,17 @@ export function RedirectGeneratorTool() {
           <ToolField
             htmlFor="redirect-pairs"
             label="Source and destination pairs"
-            hint={`One pair per line, separated by a comma, tab or => · ${valid.length} valid`}
+            hint={`One pair per line, separated by a comma, tab or => · ${rules.length} parsed`}
+            error={
+              errors.length
+                ? `${errors.length} issue${errors.length === 1 ? "" : "s"} must be fixed before export.`
+                : undefined
+            }
           >
             <Textarea
               id="redirect-pairs"
               placeholder={
-                "/old-page, /new-page\nhttps://example.com/legacy, https://example.com/guides"
+                "/old-page, /new-page\n/legacy, https://example.com/guides"
               }
               value={pairs}
               onChange={(event) => setPairs(event.target.value)}
@@ -126,7 +129,9 @@ export function RedirectGeneratorTool() {
               />
             </ToolField>
             <label className="flex items-center justify-between self-end rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium">
-              <span>{permanent ? "301 permanent" : "302 temporary"}</span>
+              <span>
+                {platformStatus} {permanent ? "permanent" : "temporary"}
+              </span>
               <Checkbox
                 checked={permanent}
                 onCheckedChange={(checked) => setPermanent(checked === true)}
@@ -142,28 +147,30 @@ export function RedirectGeneratorTool() {
             id="redirect-summary"
             title="Validation summary"
             action={
-              <ToolStatusBadge
-                tone={
-                  duplicates || rows.length !== valid.length
-                    ? "warning"
-                    : "good"
-                }
-              >
-                {duplicates || rows.length !== valid.length
-                  ? "Review map"
-                  : "Ready"}
+              <ToolStatusBadge tone={errors.length ? "warning" : "good"}>
+                {errors.length ? "Correct map" : "Ready"}
               </ToolStatusBadge>
             }
           >
             <div className="tool-metrics">
               <ToolMetric label="Valid rules" value={valid.length} />
-              <ToolMetric label="Skipped" value={rows.length - valid.length} />
-              <ToolMetric label="Duplicate sources" value={duplicates} />
+              <ToolMetric label="Issues" value={errors.length} />
+              <ToolMetric label="Status" value={platformStatus} />
             </div>
+            {errors.length > 0 && (
+              <ul
+                role="alert"
+                className="mt-4 list-inside list-disc text-sm text-red-700"
+              >
+                {errors.map((error, index) => (
+                  <li key={`${index}-${error}`}>{error}</li>
+                ))}
+              </ul>
+            )}
           </ToolPanel>
           <ToolPanel
             id="redirect-output"
-            title={`${platform === "next" ? "Next.js" : platform[0].toUpperCase() + platform.slice(1)} configuration`}
+            title={`${platform === "next" ? "Next.js configuration snippet" : `${platform[0].toUpperCase()}${platform.slice(1)} configuration`}`}
             action={
               <DownloadTextButton
                 content={output}
@@ -172,14 +179,21 @@ export function RedirectGeneratorTool() {
                     ? ".htaccess"
                     : platform === "nginx"
                       ? "redirects.conf"
-                      : "redirects.txt"
+                      : platform === "vercel"
+                        ? "vercel.json"
+                        : "redirects-snippet.txt"
                 }
                 disabled={!valid.length}
               />
             }
           >
             <CopyableCode
-              code={output || "Add a valid redirect pair."}
+              code={
+                output ||
+                (errors.length
+                  ? "Correct all redirect issues before exporting."
+                  : "Add a valid redirect pair.")
+              }
               label="Redirect rules"
             />
           </ToolPanel>

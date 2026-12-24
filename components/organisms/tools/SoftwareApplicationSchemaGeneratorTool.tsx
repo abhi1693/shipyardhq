@@ -19,8 +19,9 @@ import {
   generateSoftwareApplicationSchema,
   wrapJsonLdInScriptTag,
 } from "@/lib/tools/generators"
+import { validateSoftwareApplicationValues } from "@/lib/tools/schema-markup-validation"
 
-const inputClassName = "h-10 border-slate-300 bg-white"
+const inputClassName = "h-10 border-slate-500! bg-white"
 
 const categories = [
   "BusinessApplication",
@@ -69,15 +70,26 @@ export function SoftwareApplicationSchemaGeneratorTool() {
     ],
   )
   const script = wrapJsonLdInScriptTag(json)
+  const issues = validateSoftwareApplicationValues({
+    name,
+    description,
+    url,
+    imageUrl,
+    operatingSystem,
+    price,
+    currency,
+  })
   const requiredFields = [
     name,
     description,
     url,
     applicationCategory,
     operatingSystem,
+    price,
+    currency,
   ]
   const completeCount = requiredFields.filter((value) => value.trim()).length
-  const isComplete = completeCount === requiredFields.length
+  const isComplete = Object.keys(issues).length === 0
 
   return (
     <ToolWorkspaceGrid>
@@ -104,22 +116,41 @@ export function SoftwareApplicationSchemaGeneratorTool() {
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               maxLength={300}
-              className="min-h-28 border-slate-300 bg-white"
+              className="min-h-28 border-slate-500! bg-white"
             />
           </ToolField>
-          <ToolField htmlFor="software-url" label="Canonical URL" required>
+          <ToolField
+            htmlFor="software-url"
+            label="Canonical URL"
+            error={url.trim() ? issues.url : undefined}
+            required
+          >
             <Input
               id="software-url"
               type="url"
+              aria-invalid={Boolean(url.trim() && issues.url)}
+              aria-describedby={
+                url.trim() && issues.url ? "software-url-error" : undefined
+              }
               value={url}
               onChange={(event) => setUrl(event.target.value)}
               className={inputClassName}
               placeholder="https://example.com"
             />
           </ToolField>
-          <ToolField htmlFor="software-image" label="Product image URL">
+          <ToolField
+            htmlFor="software-image"
+            label="Product image URL"
+            error={imageUrl.trim() ? issues.imageUrl : undefined}
+          >
             <Input
               id="software-image"
+              aria-invalid={Boolean(imageUrl.trim() && issues.imageUrl)}
+              aria-describedby={
+                imageUrl.trim() && issues.imageUrl
+                  ? "software-image-error"
+                  : undefined
+              }
               type="url"
               value={imageUrl}
               onChange={(event) => setImageUrl(event.target.value)}
@@ -135,6 +166,7 @@ export function SoftwareApplicationSchemaGeneratorTool() {
             >
               <ToolSelect
                 id="software-category"
+                className="border-slate-500! bg-white"
                 value={applicationCategory}
                 onValueChange={setApplicationCategory}
                 options={categories.map((category) => [
@@ -158,6 +190,8 @@ export function SoftwareApplicationSchemaGeneratorTool() {
               htmlFor="software-price"
               label="Starting price"
               hint="Use 0 for free"
+              error={price.trim() ? issues.price : undefined}
+              required
             >
               <Input
                 id="software-price"
@@ -165,14 +199,32 @@ export function SoftwareApplicationSchemaGeneratorTool() {
                 type="number"
                 min="0"
                 step="0.01"
+                aria-invalid={Boolean(price.trim() && issues.price)}
+                aria-describedby={
+                  price.trim() && issues.price
+                    ? "software-price-error"
+                    : undefined
+                }
                 value={price}
                 onChange={(event) => setPrice(event.target.value)}
                 className={inputClassName}
               />
             </ToolField>
-            <ToolField htmlFor="software-currency" label="Currency">
+            <ToolField
+              htmlFor="software-currency"
+              label="Currency"
+              hint="Three-letter ISO code"
+              error={currency.trim() ? issues.currency : undefined}
+              required
+            >
               <Input
                 id="software-currency"
+                aria-invalid={Boolean(currency.trim() && issues.currency)}
+                aria-describedby={
+                  currency.trim() && issues.currency
+                    ? "software-currency-error"
+                    : undefined
+                }
                 value={currency}
                 onChange={(event) => setCurrency(event.target.value)}
                 className={inputClassName}
@@ -183,15 +235,21 @@ export function SoftwareApplicationSchemaGeneratorTool() {
           </div>
         </div>
       </ToolInputPanel>
-      {Boolean(name.trim() || description.trim() || url.trim()) && (
+      {Boolean(
+        name.trim() ||
+        description.trim() ||
+        url.trim() ||
+        price.trim() ||
+        currency.trim(),
+      ) && (
         <div className="space-y-6" aria-live="polite">
           <ToolPanel
             id="software-schema-summary"
             title="Markup summary"
-            description="Check the key properties before adding the schema to your product page."
+            description="Check these properties against the visible product page before publishing."
             action={
               <ToolStatusBadge tone={isComplete ? "good" : "warning"}>
-                {isComplete ? "Ready to use" : "Needs details"}
+                {isComplete ? "Ready to review" : "Needs details"}
               </ToolStatusBadge>
             }
           >
@@ -199,12 +257,16 @@ export function SoftwareApplicationSchemaGeneratorTool() {
               <ToolMetric
                 label="Required fields"
                 value={`${completeCount}/${requiredFields.length}`}
-                detail="Name, description, URL, category, and OS"
+                detail="Name, description, URL, category, OS, price, and currency"
               />
               <ToolMetric
                 label="Offer"
                 value={price === "0" ? "Free" : price || "Not set"}
-                detail={price ? currency.toUpperCase() || "USD" : "Optional"}
+                detail={
+                  price
+                    ? currency.toUpperCase() || "Add currency"
+                    : "Required for Google"
+                }
               />
               <ToolMetric
                 label="Schema type"
@@ -214,22 +276,38 @@ export function SoftwareApplicationSchemaGeneratorTool() {
             </div>
           </ToolPanel>
 
-          <ToolPanel
-            id="software-schema-code"
-            title="SoftwareApplication JSON-LD"
-            description="Paste the script into the product page that describes this application."
-            action={
-              <DownloadTextButton
-                content={json}
-                filename="software-application-schema.json"
-                label="Download JSON"
-                mimeType="application/ld+json;charset=utf-8"
-                disabled={!isComplete}
-              />
-            }
-          >
-            <CopyableCode code={script} label="JSON-LD script" />
-          </ToolPanel>
+          {!isComplete && (
+            <div
+              role="status"
+              className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+            >
+              <p className="font-semibold">
+                Complete these details before copying the markup:
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                {Object.values(issues).map((issue) => (
+                  <li key={issue}>{issue}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {isComplete && (
+            <ToolPanel
+              id="software-schema-code"
+              title="SoftwareApplication JSON-LD"
+              description="Paste the script into the product page that describes this application."
+              action={
+                <DownloadTextButton
+                  content={json}
+                  filename="software-application-schema.json"
+                  label="Download JSON"
+                  mimeType="application/ld+json;charset=utf-8"
+                />
+              }
+            >
+              <CopyableCode code={script} label="JSON-LD script" />
+            </ToolPanel>
+          )}
         </div>
       )}
     </ToolWorkspaceGrid>

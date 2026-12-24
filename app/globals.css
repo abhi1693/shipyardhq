@@ -576,6 +576,25 @@ chat-bubble-snippet {
   --search-snippet-border-radius: 12px;
   --search-snippet-font-family: system-ui, sans-serif;
 }
+/* Tool forms need an identifiable boundary and a visible keyboard focus state. */
+.tools-surface
+  [data-tool-input]
+  :is(input[data-slot="input"], textarea[data-slot="textarea"]) {
+  border-color: #64748b;
+}
+.tools-surface
+  [data-tool-input]
+  :is(input[data-slot="input"], textarea[data-slot="textarea"]):focus-visible {
+  outline: 2px solid #205e53;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+@media (max-width: 767px) {
+  /* The mobile menu retains Ask Shipyard without a floating control over tool text. */
+  body:has(.tool-page) .site-chat-launch {
+    display: none;
+  }
+}
 .site-chat-launch,
 chat-bubble-snippet {
   --chat-bubble-button-size: 46px;

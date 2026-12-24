@@ -92,7 +92,7 @@ function fitWords(words: string[], maximumLength: number, separator: string) {
 
   for (const word of words) {
     const candidate = [...fitted, word].join(separator)
-    if (candidate.length > maximumLength) break
+    if (candidate.length > maximumLength) continue
     fitted.push(word)
   }
 
@@ -143,6 +143,8 @@ function createSlug({
 function getBaseUrl(value: string) {
   const trimmed = value.trim().replace(/\/+$/, "")
   if (!trimmed) return { valid: true, value: "" }
+  if (/^[a-z][a-z\d+.-]*:\/\//i.test(trimmed) && !/^https?:\/\//i.test(trimmed))
+    return { valid: false, value: "" }
 
   try {
     const url = new URL(
