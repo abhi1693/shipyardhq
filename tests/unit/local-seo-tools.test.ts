@@ -9,6 +9,24 @@ import {
 } from "@/lib/tools/search-exports"
 
 describe("local SEO tools", () => {
+  it("treats empty social tag values as missing while flagging duplicates", async () => {
+    const inspect = sourceUtilities["social-meta-inspector"].run
+    const empty = await inspect(
+      '<meta property="og:title" content=" "><meta property="og:description" content=""><meta property="og:image" content=""><meta property="og:url" content=""><meta name="twitter:card" content=""><meta property="og:title" content="Second">',
+      "",
+    )
+    expect(empty).toContain(
+      "Missing: og:description, og:image, og:url, twitter:card",
+    )
+    expect(empty).toContain("og:title = Second (repeated)")
+    expect(empty).not.toContain("All core fields present.")
+
+    const complete = await inspect(
+      '<meta property="og:title" content="Product"><meta property="og:description" content="A useful product"><meta property="og:image" content="https://example.com/card.png"><meta property="og:url" content="https://example.com/"><meta name="twitter:card" content="summary">',
+      "",
+    )
+    expect(complete).toContain("All core fields present.")
+  })
   it("preserves the encoding, order and fragment of non-tracking parameters", async () => {
     const url =
       "https://example.com/?signed=a%20b&UTM_Source=x&flag&key=1&key=2#plans"

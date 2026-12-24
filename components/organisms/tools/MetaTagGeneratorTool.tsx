@@ -33,6 +33,11 @@ export function MetaTagGeneratorTool() {
       return false
     }
   }, [canonical])
+  const completeFields = [
+    title.trim(),
+    description.trim(),
+    canonicalValid,
+  ].filter(Boolean).length
   const output = useMemo(() => {
     const lines = [
       '<meta charset="utf-8" />',
@@ -68,9 +73,14 @@ export function MetaTagGeneratorTool() {
     <ToolWorkspaceGrid>
       <ToolInputPanel
         action={
-          <ToolStatusBadge tone={!index ? "warning" : "good"}>
-            {index ? "Indexable" : "Noindex enabled"}
-          </ToolStatusBadge>
+          <>
+            <ToolStatusBadge tone={completeFields === 3 ? "good" : "warning"}>
+              {completeFields}/3 complete
+            </ToolStatusBadge>
+            {!index ? (
+              <ToolStatusBadge tone="warning">Noindex enabled</ToolStatusBadge>
+            ) : null}
+          </>
         }
       >
         <div className="space-y-5">
@@ -78,9 +88,11 @@ export function MetaTagGeneratorTool() {
             htmlFor="meta-title"
             label="SEO title"
             hint={`${title.length}/60`}
+            required
           >
             <Input
               id="meta-title"
+              required
               placeholder="Studio Calendar — Online booking for tutors"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
@@ -92,9 +104,11 @@ export function MetaTagGeneratorTool() {
             htmlFor="meta-description"
             label="Meta description"
             hint={`${description.length}/160`}
+            required
           >
             <Textarea
               id="meta-description"
+              required
               placeholder="Describe who the product serves and what they can do with it."
               value={description}
               onChange={(event) => setDescription(event.target.value)}
@@ -105,6 +119,7 @@ export function MetaTagGeneratorTool() {
           <ToolField
             htmlFor="meta-canonical"
             label="Canonical URL"
+            required
             error={
               canonical && !canonicalValid
                 ? "Enter an absolute HTTP or HTTPS URL."
@@ -113,12 +128,18 @@ export function MetaTagGeneratorTool() {
           >
             <Input
               id="meta-canonical"
+              required
               placeholder="https://example.com/product"
               type="url"
               value={canonical}
               onChange={(event) => setCanonical(event.target.value)}
               className="h-10 border-slate-300 bg-white"
               aria-invalid={Boolean(canonical && !canonicalValid)}
+              aria-describedby={
+                canonical && !canonicalValid
+                  ? "meta-canonical-error"
+                  : undefined
+              }
             />
           </ToolField>
           <div className="grid gap-5 sm:grid-cols-2">
@@ -197,7 +218,14 @@ export function MetaTagGeneratorTool() {
             </div>
           </ToolPanel>
           <ToolPanel id="meta-output" title="Generated HTML">
-            <CopyableCode code={output} label="Meta tags" />
+            {completeFields === 3 ? (
+              <CopyableCode code={output} label="Meta tags" />
+            ) : (
+              <p className="text-sm leading-6 text-slate-600">
+                Complete the title, description and canonical URL to copy the
+                tag set.
+              </p>
+            )}
           </ToolPanel>
         </div>
       )}

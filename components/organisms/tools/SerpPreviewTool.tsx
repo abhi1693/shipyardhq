@@ -54,11 +54,20 @@ function getUrlParts(value: string) {
     return {
       valid: true,
       canonical: url.toString(),
+      hasTrackingParameters: Array.from(url.searchParams.keys()).some((key) =>
+        /^(utm_|gclid$|fbclid$|msclkid$)/i.test(key),
+      ),
       host: url.hostname.replace(/^www\./, ""),
       path: url.pathname === "/" ? "" : url.pathname.replace(/\/$/, ""),
     }
   } catch {
-    return { valid: false, canonical: "", host: "Your website", path: "" }
+    return {
+      valid: false,
+      canonical: "",
+      hasTrackingParameters: false,
+      host: "Your website",
+      path: "",
+    }
   }
 }
 
@@ -109,7 +118,7 @@ function LengthGuide({
         </span>
         <span className="text-slate-500 tabular-nums">
           <span className="inline-block min-w-[3ch] text-right">{length}</span>{" "}
-          characters · recommended {min}–{max}
+          characters · recommended {min} to {max}
         </span>
       </div>
       <div
@@ -147,11 +156,13 @@ export function SerpPreviewTool() {
   )
   const [fetching, setFetching] = useState(false)
   const [fetchError, setFetchError] = useState("")
+  const [fetched, setFetched] = useState(false)
 
   async function fetchMetadata() {
-    if (!url.valid) return
+    if (!url.valid || fetching) return
     setFetching(true)
     setFetchError("")
+    setFetched(false)
     try {
       const response = await fetch("/api/tools/seo-audit", {
         method: "POST",
@@ -179,6 +190,7 @@ export function SerpPreviewTool() {
       setTitle(result.audit.title)
       setDescription(result.audit.description)
       setPageUrl(result.audit.canonical || result.audit.finalUrl)
+      setFetched(true)
     } catch (error) {
       setFetchError(
         error instanceof Error
@@ -221,8 +233,10 @@ export function SerpPreviewTool() {
               type="button"
               variant="outline"
               size="sm"
-              pending={fetching}
               disabled={!url.valid}
+              aria-disabled={fetching}
+              aria-busy={fetching}
+              className="focus-visible:ring-[3px] focus-visible:ring-ring/50"
               onClick={() => void fetchMetadata()}
             >
               {fetching ? (
@@ -238,6 +252,15 @@ export function SerpPreviewTool() {
             <ToolStatusBadge tone={completeFields === 3 ? "good" : "warning"}>
               {completeFields}/3 complete
             </ToolStatusBadge>
+            <span className="sr-only" role="status">
+              {fetching
+                ? "Fetching page metadata"
+                : fetchError
+                  ? "Metadata fetch failed"
+                  : fetched
+                    ? "Page metadata loaded"
+                    : ""}
+            </span>
           </div>
         }
       >
@@ -254,6 +277,7 @@ export function SerpPreviewTool() {
           >
             <Input
               id="serp-title"
+              required
               readOnly={fetching}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
@@ -288,6 +312,7 @@ export function SerpPreviewTool() {
           >
             <Textarea
               id="serp-description"
+              required
               readOnly={fetching}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
@@ -322,12 +347,14 @@ export function SerpPreviewTool() {
           >
             <Input
               id="serp-url"
+              required
               readOnly={fetching}
               type="url"
               inputMode="url"
               value={pageUrl}
               onChange={(event) => {
                 setFetchError("")
+                setFetched(false)
                 setPageUrl(event.target.value)
               }}
               placeholder="https://example.com/product"
@@ -348,6 +375,14 @@ export function SerpPreviewTool() {
                 className="inline-flex text-xs font-medium text-red-700"
               >
                 {fetchError}
+              </p>
+            ) : url.hasTrackingParameters ? (
+              <p
+                id="serp-url-guidance"
+                className="text-xs font-medium text-amber-700"
+              >
+                This URL includes campaign tracking. Review the canonical before
+                copying it.
               </p>
             ) : url.valid ? (
               <p
@@ -460,24 +495,30 @@ export function SerpPreviewTool() {
                   </span>
                   <div>
                     <h4 className="text-balance text-sm font-semibold text-slate-950">
-                      Ready-to-paste meta tags
+                      {completeFields === 3
+                        ? "Ready-to-paste meta tags"
+                        : "HTML meta tags"}
                     </h4>
                     <p className="mt-1 text-pretty text-xs leading-5 text-slate-500">
-                      Add these once inside the page&apos;s head element.
+                      {completeFields === 3
+                        ? "Add these once inside the page's head element."
+                        : "Complete the title, description and canonical URL to copy the tag set."}
                     </p>
                   </div>
                 </div>
                 <CopyTextButton
                   text={metaTags}
                   label="Copy tags"
-                  disabled={!metaTags}
+                  disabled={completeFields !== 3}
                 />
               </div>
-              <CopyableCode
-                code={metaTags}
-                label="HTML meta tags"
-                showHeader={false}
-              />
+              {completeFields === 3 ? (
+                <CopyableCode
+                  code={metaTags}
+                  label="HTML meta tags"
+                  showHeader={false}
+                />
+              ) : null}
             </div>
           </div>
         </ToolPanel>

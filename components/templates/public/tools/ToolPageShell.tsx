@@ -96,7 +96,7 @@ export function ToolPageShell({ tool, children }: ToolPageShellProps) {
             </ul>
           </section>
           <ToolRelatedCards tools={getRelatedFreeTools(tool, 3)} />
-          <CarbonAd pathname={toolPath(tool.slug)} />
+          <CarbonAd pathname={toolPath(tool.slug)} deferUntilVisible />
         </aside>
       </div>
       <div className="tools-wrap tool-detail tool-listing">

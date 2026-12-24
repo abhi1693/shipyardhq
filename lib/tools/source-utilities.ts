@@ -465,14 +465,19 @@ export const sourceUtilities: Record<SourceSlug, SourceTool> = {
     example: "https://example.com/product",
     run: (s) => {
       const seen = new Set<string>()
+      const populated = new Set<string>()
       const found = Array.from(htmlSource(s).querySelectorAll("meta")).flatMap(
         (m) => {
-          const key = (m.getAttribute("property") || m.name || "").toLowerCase()
+          const key = (m.getAttribute("property") || m.name || "")
+            .trim()
+            .toLowerCase()
           if (!/^(?:og|twitter):/.test(key)) return []
           const repeated = seen.has(key)
           seen.add(key)
+          const content = m.getAttribute("content")?.trim() ?? ""
+          if (content) populated.add(key)
           return [
-            `${key} = ${m.content || "(empty)"}${repeated ? " (repeated)" : ""}`,
+            `${key} = ${content || "(empty)"}${repeated ? " (repeated)" : ""}`,
           ]
         },
       )
@@ -482,7 +487,7 @@ export const sourceUtilities: Record<SourceSlug, SourceTool> = {
         "og:image",
         "og:url",
         "twitter:card",
-      ].filter((k) => !seen.has(k))
+      ].filter((k) => !populated.has(k))
       return [
         missing.length
           ? `Missing: ${missing.join(", ")}`
