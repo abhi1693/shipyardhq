@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest"
 import { contrastRatio } from "@/lib/tools/launch-copy"
+import { buildCampaignUrl } from "@/lib/tools/campaign-url"
 import { sourceUtilities } from "@/lib/tools/source-utilities"
 import {
   redirectMap,
@@ -33,6 +34,69 @@ describe("local SEO tools", () => {
     expect(await sourceUtilities["tracking-url-cleaner"].run(url, "")).toBe(
       "https://example.com/?signed=a%20b&flag&key=1&key=2#plans",
     )
+  })
+  it("keeps untouched query bytes and existing optional UTM values", () => {
+    const result = buildCampaignUrl(
+      "https://example.com/path?sig=a%20b&flag&utm_term=existing&key=1&key=2#part",
+      {
+        source: "Newsletter",
+        medium: "Email",
+        campaign: "Launch Test",
+        term: "",
+        content: "",
+      },
+    )
+    expect(result).toBe(
+      "https://example.com/path?sig=a%20b&flag&utm_term=existing&key=1&key=2&utm_source=newsletter&utm_medium=email&utm_campaign=launch_test#part",
+    )
+    expect(
+      buildCampaignUrl("https://example.com/?", {
+        source: "news",
+        medium: "email",
+        campaign: "launch",
+        term: "",
+        content: "",
+      }),
+    ).toBe(
+      "https://example.com/?utm_source=news&utm_medium=email&utm_campaign=launch",
+    )
+  })
+  it("replaces only the selected UTM pair and rejects URL credentials", () => {
+    expect(
+      buildCampaignUrl(
+        "https://example.com/?sig=a%20b&utm_source=old&flag&utm_source=duplicate#part",
+        {
+          source: "New Source",
+          medium: "email",
+          campaign: "launch",
+          term: "",
+          content: "",
+        },
+      ),
+    ).toBe(
+      "https://example.com/?sig=a%20b&utm_source=new_source&flag&utm_medium=email&utm_campaign=launch#part",
+    )
+    expect(() =>
+      buildCampaignUrl("https://user:secret@example.com/", {
+        source: "news",
+        medium: "email",
+        campaign: "launch",
+        term: "",
+        content: "",
+      }),
+    ).toThrow("without embedded credentials")
+  })
+  it("removes current click IDs without changing retained parameters", async () => {
+    const clean = sourceUtilities["tracking-url-cleaner"].run
+    expect(
+      await clean(
+        "https://example.com/?signed=a%20b&gbraid=x&wbraid=y&gclid=z&plan=team#pricing",
+        "",
+      ),
+    ).toBe("https://example.com/?signed=a%20b&plan=team#pricing")
+    expect(() =>
+      clean("https://user:secret@example.com/?utm_source=news", ""),
+    ).toThrow("without embedded credentials")
   })
   it("distinguishes absent and empty alt attributes without loading embedded content", async () => {
     const output = await sourceUtilities["image-alt-text-checker"].run(
@@ -76,6 +140,16 @@ describe("local SEO tools", () => {
         'Top queries,Clicks,Impressions\r\n"calendar, best",9,100\r\nbooking,1,900',
       ),
     ).toContain("1.00% weighted CTR")
+  })
+  it("uses singular count labels and rejects totals beyond safe integers", () => {
+    expect(
+      searchConsoleSummary("Top queries,Clicks,Impressions\none,1,1"),
+    ).toContain("1 row · 1 click · 1 impression · 100.00% weighted CTR")
+    expect(() =>
+      searchConsoleSummary(
+        "Top queries,Clicks,Impressions\na,9007199254740991,9007199254740991\nb,1,1",
+      ),
+    ).toThrow("totals exceed")
   })
   it("catches loops and distinguishes direct redirects from chains", () => {
     const output = redirectMap(

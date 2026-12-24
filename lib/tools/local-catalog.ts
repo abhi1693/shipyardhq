@@ -326,7 +326,7 @@ const tools: LocalTool[] = [
     output: "Clean shareable URLs",
     question: "Which parameters are removed?",
     answer:
-      "The cleaner removes utm_ parameters and common click IDs such as gclid, fbclid and msclkid. Other parameters and fragments stay in place.",
+      "The cleaner removes utm_ parameters, gclid, dclid, gbraid, wbraid, fbclid, msclkid, mc_cid and mc_eid. Other parameters and fragments stay in place.",
     tip: "Check the destination",
     guidance:
       "Open the cleaned link yourself before adding it to a directory. A checkout or signed link can depend on its exact query string.",

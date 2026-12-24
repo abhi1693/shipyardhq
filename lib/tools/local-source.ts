@@ -17,3 +17,10 @@ export function webAddress(value: string) {
     throw new Error("Use an HTTP or HTTPS address.")
   return url
 }
+
+export function publicWebAddress(value: string) {
+  const url = webAddress(value)
+  if (url.username || url.password)
+    throw new Error("Enter a URL without embedded credentials.")
+  return url
+}

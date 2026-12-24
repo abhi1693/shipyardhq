@@ -5,7 +5,7 @@ import {
 } from "./search-exports"
 import { markdownLinks, markdownContents } from "./markdown-utilities"
 import { escapeHtmlAttribute } from "./generators"
-import { htmlSource, webAddress } from "./local-source"
+import { htmlSource, publicWebAddress, webAddress } from "./local-source"
 import type { SOURCE_TOOL_SLUGS } from "./types"
 
 export type SourceSlug = (typeof SOURCE_TOOL_SLUGS)[number]
@@ -225,14 +225,14 @@ export const sourceUtilities: Record<SourceSlug, SourceTool> = {
     run: (source) =>
       lines(source)
         .map((line) => {
-          const url = webAddress(line)
+          const url = publicWebAddress(line)
           // Preserve the original encoding of every retained parameter (including signed values).
           const pairs = url.search
             .slice(1)
             .split("&")
             .filter((pair) => {
               const key = new URLSearchParams(pair).keys().next().value ?? ""
-              return !/^(?:utm_.*|gclid|dclid|fbclid|msclkid|mc_cid|mc_eid)$/i.test(
+              return !/^(?:utm_.*|gclid|dclid|gbraid|wbraid|fbclid|msclkid|mc_cid|mc_eid)$/i.test(
                 key,
               )
             })

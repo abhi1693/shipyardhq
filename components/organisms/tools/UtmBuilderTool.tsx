@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react"
 
 import { Input } from "@/components/atoms/input"
+import { buildCampaignUrl } from "@/lib/tools/campaign-url"
 
 import {
   CopyableCode,
@@ -14,10 +15,6 @@ import {
   ToolWorkspaceGrid,
 } from "./ToolWorkspaceUi"
 
-function normalizeCampaignValue(value: string) {
-  return value.trim().toLocaleLowerCase().replace(/\s+/g, "_")
-}
-
 export function UtmBuilderTool() {
   const [websiteUrl, setWebsiteUrl] = useState("")
   const [source, setSource] = useState("")
@@ -28,23 +25,26 @@ export function UtmBuilderTool() {
 
   const result = useMemo(() => {
     try {
-      const url = new URL(websiteUrl.trim())
-      if (!["http:", "https:"].includes(url.protocol)) throw new Error()
-      const values = {
-        utm_source: source,
-        utm_medium: medium,
-        utm_campaign: campaign,
-        utm_term: term,
-        utm_content: content,
+      return {
+        valid: true,
+        url: buildCampaignUrl(websiteUrl, {
+          source,
+          medium,
+          campaign,
+          term,
+          content,
+        }),
+        error: "",
       }
-      for (const [key, value] of Object.entries(values)) {
-        const normalized = normalizeCampaignValue(value)
-        if (normalized) url.searchParams.set(key, normalized)
-        else url.searchParams.delete(key)
+    } catch (error) {
+      return {
+        valid: false,
+        url: "",
+        error:
+          error instanceof Error
+            ? error.message
+            : "Enter an absolute HTTP or HTTPS URL.",
       }
-      return { valid: true, url: url.toString() }
-    } catch {
-      return { valid: false, url: "" }
     }
   }, [campaign, content, medium, source, term, websiteUrl])
 
@@ -61,7 +61,9 @@ export function UtmBuilderTool() {
           >
             {result.valid && requiredComplete
               ? "Ready"
-              : "Complete required fields"}
+              : websiteUrl.trim() && !result.valid
+                ? "Check destination URL"
+                : "Complete required fields"}
           </ToolStatusBadge>
         }
       >
@@ -71,9 +73,7 @@ export function UtmBuilderTool() {
             label="Destination URL"
             required
             error={
-              websiteUrl.trim() && !result.valid
-                ? "Enter an absolute HTTP or HTTPS URL."
-                : undefined
+              websiteUrl.trim() && !result.valid ? result.error : undefined
             }
           >
             <Input
@@ -84,6 +84,9 @@ export function UtmBuilderTool() {
               onChange={(event) => setWebsiteUrl(event.target.value)}
               className="h-11 border-slate-300 bg-white"
               aria-invalid={Boolean(websiteUrl.trim()) && !result.valid}
+              aria-describedby={
+                websiteUrl.trim() && !result.valid ? "utm-url-error" : undefined
+              }
             />
           </ToolField>
           <div className="grid gap-5 sm:grid-cols-2">
@@ -170,7 +173,9 @@ export function UtmBuilderTool() {
               code={
                 requiredComplete && result.url
                   ? result.url
-                  : "Complete the required fields to build a URL."
+                  : result.valid
+                    ? "Complete the required fields to build a URL."
+                    : result.error
               }
               label="Campaign URL"
               showHeader={false}
@@ -185,7 +190,12 @@ export function UtmBuilderTool() {
               <li>
                 <strong className="text-slate-900">Public:</strong> never
                 include email addresses, customer IDs, tokens, or secrets in
-                campaign parameters.
+                campaign parameters or destination URL.
+              </li>
+              <li>
+                <strong className="text-slate-900">Signed links:</strong> adding
+                parameters can invalidate a link signed against its full query
+                string. Test the finished URL before sharing it.
               </li>
               <li>
                 <strong className="text-slate-900">Transparent:</strong> this

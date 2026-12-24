@@ -67,10 +67,17 @@ export function searchConsoleSummary(source: string) {
     }),
     { clicks: 0, impressions: 0 },
   )
+  if (
+    !Number.isSafeInteger(total.clicks) ||
+    !Number.isSafeInteger(total.impressions)
+  )
+    throw new Error("CSV totals exceed the supported whole-number range.")
   const pct = (clicks: number, impressions: number) =>
     impressions ? `${((clicks / impressions) * 100).toFixed(2)}%` : "—"
+  const count = (value: number, singular: string) =>
+    `${value} ${singular}${value === 1 ? "" : "s"}`
   return [
-    `${entries.length} rows · ${total.clicks} clicks · ${total.impressions} impressions · ${pct(total.clicks, total.impressions)} weighted CTR`,
+    `${count(entries.length, "row")} · ${count(total.clicks, "click")} · ${count(total.impressions, "impression")} · ${pct(total.clicks, total.impressions)} weighted CTR`,
     "",
     "Top rows by impressions",
     ...entries
@@ -78,7 +85,7 @@ export function searchConsoleSummary(source: string) {
       .slice(0, 25)
       .map(
         (r) =>
-          `${r.key} · ${r.clicks} clicks / ${r.impressions} impressions · ${pct(r.clicks, r.impressions)}`,
+          `${r.key} · ${count(r.clicks, "click")} / ${count(r.impressions, "impression")} · ${pct(r.clicks, r.impressions)}`,
       ),
   ].join("\n")
 }

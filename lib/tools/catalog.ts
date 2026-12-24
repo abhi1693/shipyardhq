@@ -1043,12 +1043,12 @@ export const FREE_SEO_TOOLS: readonly FreeToolDefinition[] = [
     name: "Campaign URL & UTM Builder",
     shortName: "UTM Builder",
     description:
-      "Build correctly encoded campaign URLs with source, medium, campaign, term, and content parameters, then copy a consistent naming summary.",
+      "Build correctly encoded campaign URLs with source, medium, campaign, term, and content parameters, then copy the finished link.",
     metaDescription:
       "Build correctly encoded Google Analytics campaign URLs with UTM source, medium, campaign, term, and content parameters for free.",
     category: "Marketing utilities",
     icon: "campaign",
-    resultLabel: "An encoded campaign URL plus a reusable naming summary",
+    resultLabel: "An encoded campaign URL ready to copy",
     features: [
       "Correct URL and Unicode encoding",
       "Existing query parameter preservation",

@@ -4,7 +4,7 @@ import { useState } from "react"
 import { urlQrSvg } from "@/lib/tools/qr-code"
 import { Input } from "@/components/atoms/input"
 import { Button } from "@/components/atoms/button"
-import { webAddress } from "@/lib/tools/local-source"
+import { publicWebAddress } from "@/lib/tools/local-source"
 import {
   DownloadTextButton,
   ToolField,
@@ -21,9 +21,7 @@ export function LaunchQrTool() {
   function generate() {
     setError("")
     try {
-      const url = webAddress(input.trim())
-      if (url.username || url.password)
-        throw new Error("Enter a URL without embedded credentials.")
+      const url = publicWebAddress(input.trim())
       setResult({ url: url.href, svg: urlQrSvg(url) })
     } catch (e) {
       setError(
